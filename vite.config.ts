@@ -2,4 +2,12 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 // BASE_PATH=/joganoclique/ for GitHub Pages project site; / for Cloudflare/custom domain
-export default defineConfig({ plugins: [react(), tailwindcss()], base: process.env.BASE_PATH || '/' })
+export default defineConfig({
+  plugins: [react(), tailwindcss()],
+  base: process.env.BASE_PATH || '/',
+  build: {
+    rollupOptions: {
+      output: { manualChunks: { react: ['react', 'react-dom'], lucide: ['lucide-react'] } },
+    },
+  },
+})
