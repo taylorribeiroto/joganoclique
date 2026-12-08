@@ -55,7 +55,7 @@ export const FAMOUS_SLUGS: string[] = [
 
 export const categoryLabel = (slug:string)=>categories.find(c=>c.slug===slug)?.label ?? slug
 export const gamesIn = (slug:string, list:Game[]=games)=>list.filter(g=>g.categories.includes(slug))
-export const SITE_URL = (import.meta.env.VITE_SITE_URL as string|undefined) || 'https://joganoclique.pages.dev'
+export const SITE_URL = (import.meta.env.VITE_SITE_URL as string|undefined) || 'https://joganoclique.top'
 export const isAllowedEmbed = (url:string)=>{
   try { const h=new URL(url).hostname; return h==='html5.gamemonetize.co'||h.endsWith('.gamemonetize.com')||h==='gamemonetize.com' }
   catch { return false }

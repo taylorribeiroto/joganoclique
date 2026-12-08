@@ -19,6 +19,19 @@ function goAnchor(id: string) {
   if (route() !== '/') { history.pushState({}, '', BASE + '/'); dispatchEvent(new PopStateEvent('popstate')) }
   setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60)
 }
+
+// GA4: só com ID real configurado (VITE_GA_ID/VITE_GA4_ID) E consentimento aceito.
+// Sem ID ou sem consentimento, nenhum script carrega e nenhum evento dispara.
+const GA_ID = (import.meta.env.VITE_GA_ID || import.meta.env.VITE_GA4_ID) as string | undefined
+type GtagWindow = Window & { dataLayer?: unknown[]; gtag?: (...a: unknown[]) => void }
+function gaReady() { return !!GA_ID && ls.get<string>('consent', '') === 'accepted' }
+function track(event: string, params: Record<string, unknown> = {}) {
+  if (!gaReady()) return
+  const w = window as GtagWindow
+  w.dataLayer = w.dataLayer || []
+  if (!w.gtag) w.gtag = (...a: unknown[]) => { w.dataLayer!.push(a) }
+  w.gtag('event', event, params)
+}
 const norm = (t: string) => t.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
 // "Novo" honesto: últimos 20 jogos adicionados ao catálogo (maior feedOrder).
 const isNewGame = (g: Game) => g.feedOrder >= 481
@@ -102,15 +115,37 @@ export default function App() {
   useEffect(() => { const f = () => { setPath(route()); setMenu(false) }; addEventListener('popstate', f); return () => removeEventListener('popstate', f) }, [])
   useEffect(() => { if (searchFocus) searchRef.current?.focus() }, [searchFocus])
   useEffect(() => {
-    const id = import.meta.env.VITE_GA4_ID as string | undefined
-    if (id && consent === 'accepted' && !document.querySelector('script[data-ga4]')) {
-      const s = document.createElement('script'); s.async = true; s.dataset.ga4 = '1'
-      s.src = `https://www.googletagmanager.com/gtag/js?id=${id}`; document.head.appendChild(s)
-    }
+    if (!GA_ID || consent !== 'accepted' || document.querySelector('script[data-ga4]')) return
+    const w = window as GtagWindow
+    w.dataLayer = w.dataLayer || []
+    if (!w.gtag) w.gtag = (...a: unknown[]) => { w.dataLayer!.push(a) }
+    w.gtag('js', new Date())
+    // send_page_view:false — page_view é manual (SPA), uma vez por rota, sem duplicar.
+    w.gtag('config', GA_ID, { send_page_view: false })
+    const s = document.createElement('script'); s.async = true; s.dataset.ga4 = '1'
+    s.src = `https://www.googletagmanager.com/gtag/js?id=${GA_ID}`; document.head.appendChild(s)
   }, [consent])
+  // page_view manual por mudança de rota (inclui a primeira após consentimento)
+  useEffect(() => { track('page_view', { page_path: path, page_location: SITE_URL + path }) }, [path, consent])
+  // evento de categoria ao abrir página de categoria
+  useEffect(() => {
+    const m = path.match(/^\/categoria\/([\w-]+)\/?$/)
+    if (m) track('categoria', { categoria: m[1] })
+  }, [path, consent])
+  // evento de pesquisa (debounce, termo com 3+ caracteres)
+  useEffect(() => {
+    if (query.trim().length < 3) return
+    const t = setTimeout(() => track('pesquisa', { search_term: query.trim() }), 800)
+    return () => clearTimeout(t)
+  }, [query])
 
-  const toggleFav = (slug: string) => setFavs(f => f.includes(slug) ? f.filter(s => s !== slug) : [slug, ...f])
+  const toggleFav = (slug: string) => {
+    const adding = !favs.includes(slug)
+    if (adding) track('favorito', { jogo: slug })
+    setFavs(f => f.includes(slug) ? f.filter(s => s !== slug) : [slug, ...f])
+  }
   const onPlay = (g: Game) => {
+    track('inicio_jogo', { jogo: g.slug, titulo: g.title, categoria: g.categories[0] })
     setPlays(p => ({ ...p, [g.slug]: (p[g.slug] || 0) + 1 }))
     setRecent(r => [g.slug, ...r.filter(s => s !== g.slug)].slice(0, 12))
   }
