@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  Baby, Bike, Box, Brain, Brush, Bus, Calculator, CalendarDays, Car, Check, ChevronRight, Clock, Compass, Construction,
+  Baby, Bike, Box, Brain, Brush, Bus, Calculator, CalendarDays, Car, Check, ChevronRight, Clock, Compass, Construction, EllipsisVertical,
   Crosshair, Crown, Download, Flag, Flame, Footprints, Gamepad2, Ghost, Globe, GraduationCap, Hammer, Heart, History,
-  Home as HomeIcon, Joystick, Laptop, Layers, LayoutGrid, Lightbulb, Link2, Map, Maximize, Menu, MessageCircle,
-  Minimize, MonitorCog, MousePointerClick, PanelLeftClose, PanelLeftOpen, Play, Puzzle, Rocket, RotateCcw, Search, Share2, Shapes, Shield, Shirt, Shuffle, Siren, Skull, Smartphone, Spade, Trash2, Upload, UserRound,
+  Home as HomeIcon, Joystick, Laptop, Layers, LayoutGrid, Lightbulb, Link2, Map, Maximize, Menu, MessageCircle, Monitor,
+  Minimize, MonitorCog, MousePointerClick, PanelLeftClose, PanelLeftOpen, Play, Puzzle, Rocket, RotateCcw, Search, Share, Share2, Shapes, Shield, Shirt, Shuffle, Siren, Skull, Smartphone, Spade, SquarePlus, Trash2, Upload, UserRound,
   Sparkles, SquareParking, Star, Swords, Target, Tent, Tractor, Trophy, Truck, Users, Volleyball, X, Zap, type LucideIcon,
 } from 'lucide-react'
 import { categories, categoryLabel, FAMOUS_SLUGS, gamesIn, isAllowedEmbed, loadCatalogDetails, loadCatalogIndex, SITE_URL, type Game, type GameDetail, type GameLight } from './catalog'
@@ -106,6 +106,155 @@ function Logo({ compact = false }: { compact?: boolean }) {
   )
 }
 
+
+// ---- Instalar como app (PWA): jogar sem a barra do navegador ----
+// No iPhone/iPad o Safari não permite tela cheia de verdade dentro do
+// navegador; instalado na Tela de Início, o site abre como app, sem barra.
+type InstallPlatform = 'ios' | 'android' | 'desktop'
+function detectInstallPlatform(): InstallPlatform {
+  if (typeof navigator === 'undefined') return 'desktop'
+  const ua = navigator.userAgent
+  if (/iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) return 'ios'
+  if (/Android/.test(ua)) return 'android'
+  return 'desktop'
+}
+function isStandaloneApp() {
+  if (typeof window === 'undefined') return false
+  return matchMedia('(display-mode: standalone)').matches
+    || matchMedia('(display-mode: fullscreen)').matches
+    || (navigator as { standalone?: boolean }).standalone === true
+}
+const INSTALL_BANNER_SNOOZE_MS = 14 * 24 * 60 * 60 * 1000
+
+function InstallSteps({ platform, canPrompt }: { platform: InstallPlatform; canPrompt: boolean }) {
+  const steps: { icon: LucideIcon; title: string; desc: string }[] =
+    platform === 'ios' ? [
+      { icon: Share, title: 'Toque em Compartilhar', desc: 'É o botão com um quadrado e uma seta para cima, na barra do Safari.' },
+      { icon: SquarePlus, title: 'Adicionar à Tela de Início', desc: 'Role a lista de opções e toque nessa opção. Depois confirme em “Adicionar”.' },
+      { icon: Smartphone, title: 'Abra pelo ícone novo', desc: 'O Joga no Clique abre como um app, sem a barra do navegador — só o jogo, em tela cheia de verdade.' },
+    ] : platform === 'android' ? [
+      canPrompt
+        ? { icon: Download, title: 'Toque em “Instalar agora”', desc: 'O próprio Chrome confirma a instalação em segundos, sem loja de apps.' }
+        : { icon: EllipsisVertical, title: 'Abra o menu do Chrome', desc: 'Toque nos três pontinhos no canto superior direito do navegador.' },
+      { icon: SquarePlus, title: 'Instalar app', desc: canPrompt ? 'Confirme a instalação quando o Chrome perguntar.' : 'Toque em “Instalar app” ou “Adicionar à tela inicial” e confirme.' },
+      { icon: Smartphone, title: 'Abra pelo ícone novo', desc: 'O Joga no Clique abre como um app, sem a barra do navegador — só o jogo, em tela cheia de verdade.' },
+    ] : [
+      { icon: Monitor, title: 'Ícone de instalar na barra de endereço', desc: 'No Chrome ou Edge, clique no ícone de instalar (um monitor com seta) no fim da barra de endereço.' },
+      { icon: SquarePlus, title: 'Confirme “Instalar”', desc: canPrompt ? 'Ou use o botão “Instalar agora” aqui embaixo.' : 'Se o ícone não aparecer, abra o menu do navegador e procure “Instalar Joga no Clique”.' },
+      { icon: Maximize, title: 'Abra como app', desc: 'O portal abre em janela própria, sem barra de endereço — mais espaço para jogar.' },
+    ]
+  return (
+    <ol className="space-y-3">
+      {steps.map((step, i) => (
+        <li key={step.title} className="flex gap-3.5">
+          <span className="relative grid place-items-center w-11 h-11 shrink-0 rounded-2xl bg-violet-500/15 border border-violet-400/30">
+            <step.icon className="w-5.5 h-5.5 text-[#22E6A0]" />
+            <span className="absolute -top-1.5 -left-1.5 grid place-items-center w-5 h-5 rounded-full bg-[#22E6A0] text-black text-[11px] font-extrabold">{i + 1}</span>
+          </span>
+          <span className="min-w-0 pt-0.5">
+            <span className="block font-extrabold leading-snug">{step.title}</span>
+            <span className="block text-sm text-slate-400 leading-snug mt-0.5">{step.desc}</span>
+          </span>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+function InstallModal({ platform, canPrompt, onInstall, onClose }: {
+  platform: InstallPlatform; canPrompt: boolean; onInstall: () => void; onClose: () => void
+}) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    addEventListener('keydown', onKey)
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => { removeEventListener('keydown', onKey); document.body.style.overflow = prevOverflow }
+  }, [onClose])
+  return (
+    <div className="fixed inset-0 z-[70] grid place-items-end sm:place-items-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="install-title">
+      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm fade-in" onClick={onClose} />
+      <div className="rise relative w-full sm:max-w-md max-h-[92dvh] overflow-y-auto rounded-t-[26px] sm:rounded-[26px] bg-[#11182B] border border-white/12 shadow-2xl shadow-black/70 p-5 sm:p-6"
+        style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 20px)' }}>
+        <button onClick={onClose} aria-label="Fechar" autoFocus
+          className="absolute top-4 right-4 grid place-items-center w-9 h-9 rounded-full bg-white/[.06] border border-white/10 text-slate-300 hover:text-white transition-colors">
+          <X className="w-5 h-5" />
+        </button>
+        <span className="grid place-items-center w-12 h-12 rounded-2xl bg-[#22E6A0]/15 border border-[#22E6A0]/30 mb-3.5">
+          <Smartphone className="w-6 h-6 text-[#22E6A0]" />
+        </span>
+        <h2 id="install-title" className="text-[22px] font-extrabold tracking-tight leading-tight pr-10">
+          Jogue em tela cheia de verdade
+        </h2>
+        <p className="text-sm text-slate-400 leading-relaxed mt-1.5 mb-5">
+          Instale o <strong className="text-slate-200">Joga no Clique</strong> e abra pelo ícone:
+          sem a barra do navegador, só o jogo. É grátis e não precisa da loja de apps.
+        </p>
+        <InstallSteps platform={platform} canPrompt={canPrompt} />
+        {canPrompt && (
+          <button onClick={onInstall}
+            className="mt-6 w-full flex items-center justify-center gap-2 rounded-full bg-[#22E6A0] text-black font-extrabold px-5 py-3.5 hover:brightness-110 transition">
+            <Download className="w-5 h-5" /> Instalar agora
+          </button>
+        )}
+        <button onClick={onClose}
+          className="mt-3 w-full rounded-full bg-white/[.06] border border-white/10 font-bold px-5 py-3 hover:bg-white/10 transition-colors">
+          Agora não
+        </button>
+      </div>
+    </div>
+  )
+}
+
+function InstallBanner({ platform, canPrompt, onInstall, onOpenGuide, onDismiss }: {
+  platform: InstallPlatform; canPrompt: boolean
+  onInstall: () => void; onOpenGuide: () => void; onDismiss: () => void
+}) {
+  const hint = platform === 'ios'
+    ? 'No iPhone: Compartilhar → Adicionar à Tela de Início → abrir pelo ícone.'
+    : platform === 'android'
+      ? (canPrompt ? 'Toque em instalar e abra pelo ícone, sem a barra do navegador.'
+        : 'No Chrome: menu ⋮ → Instalar app → abrir pelo ícone.')
+      : 'Instale pelo ícone na barra de endereço e abra como app, sem barra.'
+  return (
+    <section aria-label="Instalar o Joga no Clique como aplicativo"
+      className="rise relative mb-4 rounded-[20px] bg-[#141B2D] border border-violet-400/25 px-4 py-3.5 shadow-[0_16px_40px_-24px_rgba(124,58,237,.9)]">
+      <button onClick={onDismiss} aria-label="Fechar aviso de instalação"
+        className="absolute top-2.5 right-2.5 grid place-items-center w-8 h-8 rounded-full text-slate-400 hover:text-white hover:bg-white/[.06] transition-colors">
+        <X className="w-4.5 h-4.5" />
+      </button>
+      <div className="flex items-center gap-3.5 pr-7">
+        <span className="hidden sm:grid place-items-center w-11 h-11 shrink-0 rounded-2xl bg-[#22E6A0]/15 border border-[#22E6A0]/30">
+          <Smartphone className="w-5.5 h-5.5 text-[#22E6A0]" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="font-extrabold leading-snug">Jogue em tela cheia de verdade — instale o Joga no Clique</p>
+          <p className="text-[13px] text-slate-400 leading-snug mt-0.5">{hint}</p>
+        </div>
+        <div className="flex shrink-0 flex-col sm:flex-row gap-1.5">
+          {canPrompt ? (
+            <button onClick={onInstall}
+              className="flex items-center justify-center gap-1.5 rounded-full bg-[#22E6A0] text-black text-sm font-extrabold px-4 py-2 hover:brightness-110 transition">
+              <Download className="w-4 h-4" /> Instalar
+            </button>
+          ) : (
+            <button onClick={onOpenGuide}
+              className="flex items-center justify-center gap-1.5 rounded-full bg-[#22E6A0] text-black text-sm font-extrabold px-4 py-2 hover:brightness-110 transition">
+              <Smartphone className="w-4 h-4" /> Como instalar
+            </button>
+          )}
+          {canPrompt && (
+            <button onClick={onOpenGuide}
+              className="rounded-full bg-white/[.06] border border-white/10 text-sm font-bold px-4 py-2 hover:bg-white/10 transition-colors">
+              Como funciona
+            </button>
+          )}
+        </div>
+      </div>
+    </section>
+  )
+}
+
 export default function App() {
   const [path, setPath] = useState(route())
   const [query, setQuery] = useState('')
@@ -131,13 +280,34 @@ export default function App() {
   const [catalogState, setCatalogState] = useState<'loading' | 'ready' | 'error'>('loading')
   const [details, setDetails] = useState<Record<string, GameDetail> | null>(null)
   const [installPrompt, setInstallPrompt] = useState<any>(null)
+  const [installModal, setInstallModal] = useState(false)
+  const [standalone, setStandalone] = useState(isStandaloneApp)
+  const [installDismissedAt, setInstallDismissedAt] = useLocal<number>('install-banner-dismissed-at', 0)
+  const installPlatform = useMemo(detectInstallPlatform, [])
   useEffect(() => {
     loadCatalogIndex().then(gs => { setCatalog(gs); setCatalogState('ready') }).catch(() => setCatalogState('error'))
   }, [])
   useEffect(() => {
     const f = (e: Event) => { e.preventDefault(); setInstallPrompt(e) }
-    addEventListener('beforeinstallprompt', f); return () => removeEventListener('beforeinstallprompt', f)
+    const installed = () => { setStandalone(true); setInstallPrompt(null); setInstallModal(false) }
+    addEventListener('beforeinstallprompt', f)
+    addEventListener('appinstalled', installed)
+    return () => { removeEventListener('beforeinstallprompt', f); removeEventListener('appinstalled', installed) }
   }, [])
+  const openInstallGuide = () => { track('instalar_app_abrir', { plataforma: installPlatform }); setInstallModal(true) }
+  const runInstallPrompt = async () => {
+    if (!installPrompt) { openInstallGuide(); return }
+    track('instalar_app_prompt', { plataforma: installPlatform })
+    try {
+      await installPrompt.prompt()
+      const choice = await installPrompt.userChoice.catch(() => null)
+      if (choice?.outcome === 'accepted') { setStandalone(true); setInstallModal(false) }
+    } catch { /* prompt já usado ou recusado: o guia continua disponível */ }
+    setInstallPrompt(null)
+  }
+  const dismissInstallBanner = () => setInstallDismissedAt(Date.now())
+  const showInstallBanner = !standalone
+    && Date.now() - installDismissedAt > INSTALL_BANNER_SNOOZE_MS
   const ensureDetails = () => { if (!details) loadCatalogDetails().then(setDetails).catch(() => {}) }
   const all = useMemo<GameLight[]>(() => [
     ...custom.map((g): GameLight => ({ id: g.id, slug: g.slug, title: g.title, thumbUrl: g.thumbUrl, categories: g.categories, featured: g.featured, feedOrder: g.feedOrder, sourceCategory: g.sourceCategory, mobile: false, light: false })),
@@ -206,7 +376,7 @@ export default function App() {
       return { ...p, stats: { ...p.stats, [slug]: { ...st, seconds: st.seconds + seconds } } }
     })
   }
-  const ctx = { visible, all, favs, toggleFav, recent, plays, onPlay, profile, updateProfile, addPlaySeconds, query, setQuery, disabled, setDisabled, featuredExtra, setFeaturedExtra, custom, setCustom, catOverrides, setCatOverrides, catalogState, details, ensureDetails, reports, setReports, surprise }
+  const ctx = { visible, all, favs, toggleFav, recent, plays, onPlay, profile, updateProfile, addPlaySeconds, query, setQuery, disabled, setDisabled, featuredExtra, setFeaturedExtra, custom, setCustom, catOverrides, setCatOverrides, catalogState, details, ensureDetails, reports, setReports, surprise, openInstallGuide, standalone }
 
   let page: React.ReactNode
   const gameMatch = path.match(/^\/jogo\/([\w-]+)\/?$/)
@@ -256,6 +426,12 @@ export default function App() {
       <Link to="/perfil" className={navLink(path === '/perfil')} ariaLabel="Meu perfil">
         <UserRound className="w-[18px] h-[18px] shrink-0 text-[#22E6A0]" /> {!mini && (profile.name ? 'Perfil • ' + profile.name : 'Meu perfil')}
       </Link>
+      {!standalone && (
+        <button onClick={() => { setMenu(false); openInstallGuide() }} aria-label="Instalar app: jogar sem a barra do navegador"
+          className={`${navLink(false)} w-full text-left`}>
+          <Download className="w-[18px] h-[18px] shrink-0 text-[#22E6A0]" /> {!mini && 'Instalar app'}
+        </button>
+      )}
       {!mini && <p className="px-3 pt-4 pb-1.5 text-[11px] font-bold uppercase tracking-[.14em] text-slate-500">Categorias</p>}
       {mini && <div className="mx-3 my-3 border-t border-white/10" />}
       {POPULAR_CATEGORIES.map(slug => categories.find(c => c.slug === slug)).filter(Boolean).map(c0 => { const c = c0!
@@ -340,8 +516,8 @@ export default function App() {
               className="hidden md:flex shrink-0 items-center gap-2 rounded-full bg-[#7C3AED] hover:brightness-110 px-4 py-2.5 font-extrabold text-sm transition">
               <Shuffle className="w-4.5 h-4.5" /> Surpreenda-me
             </button>
-            {installPrompt && (
-              <button onClick={() => { installPrompt.prompt(); setInstallPrompt(null) }} aria-label="Instalar o Joga no Clique como aplicativo"
+            {!standalone && (
+              <button onClick={openInstallGuide} aria-label="Instalar o Joga no Clique como aplicativo"
                 className="hidden md:flex shrink-0 items-center gap-2 rounded-full bg-white/[.06] border border-white/10 hover:border-[#22E6A0]/50 px-4 py-2.5 font-bold text-sm transition-colors">
                 <Download className="w-4.5 h-4.5 text-[#22E6A0]" /> Instalar app
               </button>
@@ -429,7 +605,13 @@ export default function App() {
             <div className="max-h-[calc(100vh-150px)] overflow-y-auto no-scrollbar pr-1">{sidebar(collapsed)}</div>
           </div>
         </aside>
-        <main id="conteudo" className="flex-1 min-w-0 py-3 sm:py-4 pb-24 lg:pb-6">{page}</main>
+        <main id="conteudo" className="flex-1 min-w-0 py-3 sm:py-4 pb-24 lg:pb-6">
+          {showInstallBanner && (path === '/' || gameMatch) && (
+            <InstallBanner platform={installPlatform} canPrompt={!!installPrompt}
+              onInstall={runInstallPrompt} onOpenGuide={openInstallGuide} onDismiss={dismissInstallBanner} />
+          )}
+          {page}
+        </main>
       </div>
 
       <footer className="border-t border-white/[.07] bg-[#070B14] mb-16 lg:mb-0">
@@ -446,6 +628,11 @@ export default function App() {
               <Link to="/cookies" className="hover:text-[#22E6A0]">Cookies</Link>
               <Link to="/termos" className="hover:text-[#22E6A0]">Termos de Uso</Link>
               <Link to="/direitos-autorais" className="hover:text-[#22E6A0]">Direitos Autorais</Link>
+              {!standalone && (
+                <button onClick={openInstallGuide} className="flex items-center gap-1.5 text-left hover:text-[#22E6A0]">
+                  <Download className="w-4 h-4 text-[#22E6A0]" /> Instalar app
+                </button>
+              )}
             </nav>
             <nav className="flex flex-col gap-2 text-sm font-semibold text-slate-300" aria-label="Categorias populares">
               {['corrida', 'futebol', 'acao', 'aventura', 'dois-jogadores'].map(s => (
@@ -477,6 +664,11 @@ export default function App() {
           ))}
         </div>
       </nav>
+
+      {installModal && !standalone && (
+        <InstallModal platform={installPlatform} canPrompt={!!installPrompt}
+          onInstall={runInstallPrompt} onClose={() => setInstallModal(false)} />
+      )}
 
       {!consent && (
         <div className="fixed bottom-[76px] lg:bottom-3 inset-x-3 sm:left-auto sm:right-3 sm:max-w-md z-50 rounded-xl bg-[#141B2D]/97 border border-white/12 px-3.5 py-2.5 shadow-2xl shadow-black/60 rise">
@@ -1220,6 +1412,28 @@ function ProfilePage(ctx: Ctx) {
         Sincronizar entre aparelhos exige uma conta (ainda não disponível; use o backup abaixo para transferir).
         O progresso dentro de cada jogo é guardado pelo próprio jogo no navegador, quando ele suporta.
       </p>
+
+      <section className="rounded-[22px] bg-[#141B2D] border border-violet-400/25 p-5 mb-5 max-w-2xl">
+        <div className="flex flex-wrap items-center gap-4">
+          <span className="grid place-items-center w-11 h-11 shrink-0 rounded-2xl bg-[#22E6A0]/15 border border-[#22E6A0]/30">
+            <Smartphone className="w-5.5 h-5.5 text-[#22E6A0]" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="font-extrabold leading-snug">Jogue em tela cheia de verdade</p>
+            <p className="text-sm text-slate-400 leading-snug mt-0.5">
+              {ctx.standalone
+                ? 'Você já está usando o Joga no Clique como app, sem a barra do navegador.'
+                : 'Instale o Joga no Clique e abra pelo ícone: sem a barra do navegador, só o jogo.'}
+            </p>
+          </div>
+          {!ctx.standalone && (
+            <button onClick={ctx.openInstallGuide}
+              className="flex items-center gap-2 rounded-full bg-[#22E6A0] text-black font-extrabold px-5 py-2.5 hover:brightness-110 transition">
+              <Download className="w-4.5 h-4.5" /> Instalar app
+            </button>
+          )}
+        </div>
+      </section>
 
       <section className="rounded-[22px] bg-[#141B2D] border border-white/[.08] p-5 mb-5 max-w-2xl">
         <label htmlFor="player-name" className="block font-extrabold mb-2">Nome do jogador</label>
