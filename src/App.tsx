@@ -4,9 +4,9 @@ import {
   Crosshair, Crown, Flag, Flame, Gamepad2, Globe, Hammer, Heart, History,
   Home as HomeIcon, Joystick, LayoutGrid, Lightbulb, Link2, Maximize, Menu, MessageCircle,
   MonitorCog, MousePointerClick, Play, Puzzle, Rocket, Search, Share2, Shapes, Spade,
-  Sparkles, Swords, Target, Trophy, Users, Volleyball, X, Zap, type LucideIcon,
+  Sparkles, Star, Swords, Target, Trophy, Users, Volleyball, X, Zap, type LucideIcon,
 } from 'lucide-react'
-import { games as catalog, categories, categoryLabel, gamesIn, isAllowedEmbed, SITE_URL, type Game } from './catalog'
+import { games as catalog, categories, categoryLabel, FAMOUS_SLUGS, gamesIn, isAllowedEmbed, SITE_URL, type Game } from './catalog'
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, '')
 const ls = {
@@ -411,6 +411,7 @@ function Home(ctx: Ctx) {
     </>
   )
   const featured = v.filter(g => g.featured || ctx.featuredExtra.includes(g.slug))
+  const famosos = FAMOUS_SLUGS.map(s => v.find(g => g.slug === s)).filter(Boolean) as Game[]
   const novidades = [...v].slice(20).reverse().slice(0, 10)
   const recomendados = [...v]
     .filter(g => !featured.includes(g))
@@ -421,6 +422,7 @@ function Home(ctx: Ctx) {
       <Hero games={v} ctx={ctx} />
       <CategoryShortcuts visible={v} />
       <Section title="Destaques" icon={Crown} games={featured.slice(0, 10)} ctx={ctx} />
+      <Section title="Jogos famosos" icon={Star} games={famosos} ctx={ctx} />
       {played.length > 0
         ? <Section title="Mais jogados neste aparelho" icon={Flame} games={played.slice(0, 10)} ctx={ctx} />
         : (

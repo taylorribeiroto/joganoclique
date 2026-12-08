@@ -35,6 +35,24 @@ export const categories: Category[] = [
   ['classicos','Jogos Clássicos','jogos clássicos online grátis'],
 ].map(([slug,label,seo])=>({slug,label,seo}))
 
+// Curadoria editorial da secção "Jogos famosos" da página inicial:
+// jogos reais do catálogo com nomes muito conhecidos (versões de fãs/clones
+// do GameMonetize, não jogos oficiais das marcas). Ordem por apelo.
+export const FAMOUS_SLUGS: string[] = [
+  'mario-vs-luigi',
+  'paper-minecraft',
+  'sonic-hidden-diamonds-game',
+  'plants-vs-zombies-merge-defense',
+  'fifa-world-cup-2021-free-kick',
+  'minecraft-towerdefense',
+  'snake-2048-cube-merge',
+  'stickman-archero-fight',
+  'top-drift-racing',
+  'klondike-solitaire-game',
+  'chess-master-king',
+  'mahjong-tasty-pairs',
+]
+
 export const categoryLabel = (slug:string)=>categories.find(c=>c.slug===slug)?.label ?? slug
 export const gamesIn = (slug:string, list:Game[]=games)=>list.filter(g=>g.categories.includes(slug))
 export const SITE_URL = (import.meta.env.VITE_SITE_URL as string|undefined) || 'https://joganoclique.pages.dev'
