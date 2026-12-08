@@ -16,7 +16,9 @@ jobs:
         env:
           BASE_PATH: /
           VITE_SITE_URL: https://joganoclique.top
-          VITE_FIREBASE_CONFIG: ${{ vars.JNC_FIREBASE_PUBLIC_CONFIG }}
+          # Public Firebase Web app identifiers; Firestore enforces access by verified UID.
+          VITE_FIREBASE_CONFIG: >-
+            ${{ vars.JNC_FIREBASE_PUBLIC_CONFIG || '{"apiKey":"AIzaSyAb6CeDZyy1DLRKDV3UUUhWh2I4r7-24K8","authDomain":"joga-no-clique.firebaseapp.com","projectId":"joga-no-clique","appId":"1:467444035755:web:d7573db8947c91c42747ee"}' }}
           # Measurement ID público do GA4 (não é segredo); a tag só carrega
           # no navegador após consentimento de cookies do visitante.
           VITE_GA_ID: G-HL0GXZ0J5Y
