@@ -75,3 +75,12 @@ img { max-width: 100%; }
 }
 @keyframes skeleton-wave { from { background-position: 120% 0; } to { background-position: -80% 0; } }
 @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
+
+/* Busca: foco elegante (sem contorno grosso), anel suave roxo/verde */
+.search-input:focus, .search-input:focus-visible {
+  outline: none;
+  border-color: rgba(124,58,237,.65);
+  background: rgba(255,255,255,.09);
+  box-shadow: 0 0 0 3px rgba(124,58,237,.22), 0 0 0 4px rgba(34,230,160,.10);
+}
+.search-input::-webkit-search-cancel-button { display: none; }

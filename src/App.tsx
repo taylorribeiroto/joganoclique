@@ -3,10 +3,11 @@ import {
   Baby, Bike, Box, Brain, Brush, Bus, Calculator, CalendarDays, Car, Check, ChevronRight, Clock, Compass, Construction,
   Crosshair, Crown, Download, Flag, Flame, Footprints, Gamepad2, Ghost, Globe, GraduationCap, Hammer, Heart, History,
   Home as HomeIcon, Joystick, Laptop, Layers, LayoutGrid, Lightbulb, Link2, Map, Maximize, Menu, MessageCircle,
-  MonitorCog, MousePointerClick, PanelLeftClose, PanelLeftOpen, Play, Puzzle, Rocket, RotateCcw, Search, Share2, Shapes, Shield, Shirt, Shuffle, Siren, Skull, Smartphone, Spade,
+  MonitorCog, MousePointerClick, PanelLeftClose, PanelLeftOpen, Play, Puzzle, Rocket, RotateCcw, Search, Share2, Shapes, Shield, Shirt, Shuffle, Siren, Skull, Smartphone, Spade, Trash2, Upload, UserRound,
   Sparkles, SquareParking, Star, Swords, Target, Tent, Tractor, Trophy, Truck, Users, Volleyball, X, Zap, type LucideIcon,
 } from 'lucide-react'
 import { categories, categoryLabel, FAMOUS_SLUGS, gamesIn, isAllowedEmbed, loadCatalogDetails, loadCatalogIndex, SITE_URL, type Game, type GameDetail, type GameLight } from './catalog'
+import { formatDuration, formatWhen, loadProfile, normalizeProfile, saveProfile, totalPlays, totalSeconds, type PlayerProfile } from './player'
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, '')
 const ls = {
@@ -108,9 +109,14 @@ export default function App() {
   const [menu, setMenu] = useState(false)
   const [searchFocus, setSearchFocus] = useState(0)
   const searchRef = useRef<HTMLInputElement>(null)
-  const [favs, setFavs] = useLocal<string[]>('favorites', [])
-  const [recent, setRecent] = useLocal<string[]>('recent', [])
-  const [plays, setPlays] = useLocal<Record<string, number>>('plays', {})
+  const searchRefMobile = useRef<HTMLInputElement>(null)
+  const [profile, setProfileState] = useState<PlayerProfile>(() => loadProfile())
+  const updateProfile = (fn: (p: PlayerProfile) => PlayerProfile) =>
+    setProfileState(prev => { const next = fn(prev); saveProfile(next); return next })
+  const favs = profile.favorites
+  const recent = profile.recent
+  const plays = useMemo(() => Object.fromEntries(
+    Object.entries(profile.stats).map(([slug, v]) => [slug, v.plays])), [profile.stats])
   const [disabled, setDisabled] = useLocal<string[]>('admin-disabled', [])
   const [featuredExtra, setFeaturedExtra] = useLocal<string[]>('admin-featured', [])
   const [custom, setCustom] = useLocal<Game[]>('admin-custom-games', [])
@@ -143,7 +149,7 @@ export default function App() {
     track('surpreenda_me', { jogo: g.slug }); go('/jogo/' + g.slug)
   }
   useEffect(() => { const f = () => { setPath(route()); setMenu(false) }; addEventListener('popstate', f); return () => removeEventListener('popstate', f) }, [])
-  useEffect(() => { if (searchFocus) searchRef.current?.focus() }, [searchFocus])
+  useEffect(() => { if (searchFocus) (innerWidth >= 1024 ? searchRef : searchRefMobile).current?.focus() }, [searchFocus])
   useEffect(() => {
     if (!GA_ID || consent !== 'accepted' || document.querySelector('script[data-ga4]')) return
     const w = window as GtagWindow
@@ -165,21 +171,39 @@ export default function App() {
   // evento de pesquisa (debounce, termo com 3+ caracteres)
   useEffect(() => {
     if (query.trim().length < 3) return
-    const t = setTimeout(() => track('pesquisa', { search_term: query.trim() }), 800)
+    const t = setTimeout(() => {
+      track('pesquisa', { search_term: query.trim() })
+      updateProfile(p => ({ ...p, searches: [{ term: query.trim(), at: new Date().toISOString() },
+        ...p.searches.filter(x => x.term.toLowerCase() !== query.trim().toLowerCase())].slice(0, 20) }))
+    }, 800)
     return () => clearTimeout(t)
   }, [query])
 
   const toggleFav = (slug: string) => {
     const adding = !favs.includes(slug)
     if (adding) track('favorito', { jogo: slug })
-    setFavs(f => f.includes(slug) ? f.filter(s => s !== slug) : [slug, ...f])
+    updateProfile(p => ({ ...p, favorites: p.favorites.includes(slug)
+      ? p.favorites.filter(s => s !== slug) : [slug, ...p.favorites] }))
   }
   const onPlay = (g: GameLight) => {
     track('inicio_jogo', { jogo: g.slug, titulo: g.title, categoria: g.categories[0] })
-    setPlays(p => ({ ...p, [g.slug]: (p[g.slug] || 0) + 1 }))
-    setRecent(r => [g.slug, ...r.filter(s => s !== g.slug)].slice(0, 12))
+    updateProfile(p => {
+      const st = p.stats[g.slug] || { plays: 0, seconds: 0, lastPlayedAt: null }
+      const categoryPlays = { ...p.categoryPlays }
+      g.categories.forEach(c => { categoryPlays[c] = (categoryPlays[c] || 0) + 1 })
+      return { ...p, categoryPlays,
+        recent: [g.slug, ...p.recent.filter(s => s !== g.slug)].slice(0, 50),
+        stats: { ...p.stats, [g.slug]: { ...st, plays: st.plays + 1, lastPlayedAt: new Date().toISOString() } } }
+    })
   }
-  const ctx = { visible, all, favs, toggleFav, recent, plays, onPlay, query, setQuery, disabled, setDisabled, featuredExtra, setFeaturedExtra, custom, setCustom, catOverrides, setCatOverrides, catalogState, details, ensureDetails, reports, setReports, surprise }
+  const addPlaySeconds = (slug: string, seconds: number) => {
+    if (seconds <= 0) return
+    updateProfile(p => {
+      const st = p.stats[slug] || { plays: 0, seconds: 0, lastPlayedAt: null }
+      return { ...p, stats: { ...p.stats, [slug]: { ...st, seconds: st.seconds + seconds } } }
+    })
+  }
+  const ctx = { visible, all, favs, toggleFav, recent, plays, onPlay, profile, updateProfile, addPlaySeconds, query, setQuery, disabled, setDisabled, featuredExtra, setFeaturedExtra, custom, setCustom, catOverrides, setCatOverrides, catalogState, details, ensureDetails, reports, setReports, surprise }
 
   let page: React.ReactNode
   const gameMatch = path.match(/^\/jogo\/([\w-]+)\/?$/)
@@ -193,6 +217,7 @@ export default function App() {
     empty="Você ainda não jogou nenhum jogo neste aparelho. Os jogos que você abrir aparecem aqui." {...ctx} />
   else if (path === '/favoritos') page = <ListPage title="Meus Favoritos" games={visible.filter(g => favs.includes(g.slug))}
     empty="Você ainda não favoritou nenhum jogo. Toque no coração de um jogo para ele aparecer aqui." {...ctx} />
+  else if (path === '/perfil') page = <ProfilePage {...ctx} />
   else if (path === '/') page = <Home {...ctx} />
   else page = <NotFound />
 
@@ -225,6 +250,9 @@ export default function App() {
       <Link to="/historico" className={navLink(path === '/historico')} ariaLabel="Histórico">
         <History className="w-[18px] h-[18px] shrink-0 text-sky-300" /> {!mini && 'Histórico'}
       </Link>
+      <Link to="/perfil" className={navLink(path === '/perfil')} ariaLabel="Meu perfil">
+        <UserRound className="w-[18px] h-[18px] shrink-0 text-[#22E6A0]" /> {!mini && (profile.name ? 'Perfil • ' + profile.name : 'Meu perfil')}
+      </Link>
       {!mini && <p className="px-3 pt-4 pb-1.5 text-[11px] font-bold uppercase tracking-[.14em] text-slate-500">Categorias</p>}
       {mini && <div className="mx-3 my-3 border-t border-white/10" />}
       {POPULAR_CATEGORIES.map(slug => categories.find(c => c.slug === slug)).filter(Boolean).map(c0 => { const c = c0!
@@ -245,20 +273,23 @@ export default function App() {
       <a href="#conteudo" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:rounded-full focus:bg-[#22E6A0] focus:text-black focus:font-bold focus:px-4 focus:py-2">
         Ir para o conteúdo
       </a>
-      {/* Header */}
-      <header className="sticky top-0 z-40 bg-[#090D18]/85 backdrop-blur-xl border-b border-white/[.07]">
-        <div className="max-w-[1600px] mx-auto px-3 sm:px-5 h-16 flex items-center gap-3 sm:gap-5">
-          <button aria-label="Abrir categorias" onClick={() => setMenu(true)}
-            className="lg:hidden grid place-items-center w-10 h-10 rounded-xl hover:bg-white/[.06] text-slate-200">
-            <Menu className="w-6 h-6" />
-          </button>
-          <Link to="/" className="shrink-0" ariaLabel="Joga no Clique — início"><Logo /></Link>
-          <div className="flex-1 relative max-w-xl mx-auto w-full">
+      {/* Header: mobile em duas linhas (logo+ações / busca largura total);
+          desktop numa linha com busca integrada. */}
+      <header className="sticky top-0 z-40 bg-[#090D18]/90 backdrop-blur-xl border-b border-white/[.07]">
+        <div className="max-w-[1600px] mx-auto px-3 sm:px-5">
+          <div className="flex items-center gap-2 sm:gap-5 h-14 lg:h-16">
+            <button aria-label="Abrir categorias" onClick={() => setMenu(true)}
+              className="lg:hidden shrink-0 grid place-items-center w-10 h-10 -ml-1 rounded-xl hover:bg-white/[.06] text-slate-200">
+              <Menu className="w-6 h-6" />
+            </button>
+            <Link to="/" className="shrink-0 min-w-0" ariaLabel="Joga no Clique — início"><Logo /></Link>
+            <div className="hidden lg:block flex-1 min-w-0">
+          <div className="relative w-full lg:max-w-xl lg:mx-auto lg:flex-1">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-slate-400 pointer-events-none" />
             <input ref={searchRef} value={query} aria-label="Buscar jogos"
               onChange={e => { setQuery(e.target.value); if (path !== '/') go('/') }}
-              placeholder="Buscar jogos grátis…"
-              className="w-full rounded-full bg-white/[.06] border border-white/10 pl-11 pr-10 py-2.5 text-[15px] outline-none transition-colors focus:border-violet-400/70 focus:bg-white/[.08] placeholder:text-slate-500" />
+              placeholder="Buscar jogos..."
+              className="search-input w-full h-11 rounded-full bg-white/[.06] border border-white/10 pl-11 pr-10 text-[16px] lg:text-[15px] outline-none transition placeholder:text-slate-500" />
             {query && (
               <button aria-label="Limpar busca" onClick={() => setQuery('')}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white">
@@ -296,24 +327,76 @@ export default function App() {
               </div>
             )}
           </div>
-          <button onClick={surprise} aria-label="Surpreenda-me: abrir um jogo aleatório"
-            className="hidden md:flex shrink-0 items-center gap-2 rounded-full bg-[#7C3AED] hover:brightness-110 px-4 py-2.5 font-extrabold text-sm transition">
-            <Shuffle className="w-4.5 h-4.5" /> Surpreenda-me
-          </button>
-          {installPrompt && (
-            <button onClick={() => { installPrompt.prompt(); setInstallPrompt(null) }} aria-label="Instalar o Joga no Clique como aplicativo"
-              className="hidden md:flex shrink-0 items-center gap-2 rounded-full bg-white/[.06] border border-white/10 hover:border-[#22E6A0]/50 px-4 py-2.5 font-bold text-sm transition-colors">
-              <Download className="w-4.5 h-4.5 text-[#22E6A0]" /> Instalar app
+            </div>
+            <div className="flex-1 lg:hidden" />
+            <Link to="/perfil" ariaLabel="Meu perfil"
+              className="lg:hidden shrink-0 grid place-items-center w-10 h-10 rounded-full bg-white/[.06] border border-white/10 text-slate-200">
+              <UserRound className="w-5 h-5 text-[#22E6A0]" />
+            </Link>
+            <button onClick={surprise} aria-label="Surpreenda-me: abrir um jogo aleatório"
+              className="hidden md:flex shrink-0 items-center gap-2 rounded-full bg-[#7C3AED] hover:brightness-110 px-4 py-2.5 font-extrabold text-sm transition">
+              <Shuffle className="w-4.5 h-4.5" /> Surpreenda-me
             </button>
-          )}
-          <Link to="/historico" ariaLabel="Histórico de jogos"
-            className="hidden md:flex shrink-0 items-center gap-2 rounded-full bg-white/[.06] border border-white/10 hover:border-sky-400/50 px-4 py-2.5 font-bold text-sm transition-colors">
-            <History className="w-4.5 h-4.5 text-sky-300" /> Histórico
-          </Link>
-          <Link to="/favoritos"
-            className="hidden sm:flex shrink-0 items-center gap-2 rounded-full bg-white/[.06] border border-white/10 hover:border-pink-400/50 px-4 py-2.5 font-bold text-sm transition-colors">
-            <Heart className={`w-4.5 h-4.5 ${favs.length ? 'text-pink-400 fill-pink-400' : 'text-slate-300'}`} /> Favoritos
-          </Link>
+            {installPrompt && (
+              <button onClick={() => { installPrompt.prompt(); setInstallPrompt(null) }} aria-label="Instalar o Joga no Clique como aplicativo"
+                className="hidden md:flex shrink-0 items-center gap-2 rounded-full bg-white/[.06] border border-white/10 hover:border-[#22E6A0]/50 px-4 py-2.5 font-bold text-sm transition-colors">
+                <Download className="w-4.5 h-4.5 text-[#22E6A0]" /> Instalar app
+              </button>
+            )}
+            <Link to="/perfil"
+              className="hidden lg:flex shrink-0 items-center gap-2 rounded-full bg-white/[.06] border border-white/10 hover:border-[#22E6A0]/50 px-4 py-2.5 font-bold text-sm transition-colors">
+              <UserRound className="w-4.5 h-4.5 text-[#22E6A0]" /> {profile.name || 'Meu perfil'}
+            </Link>
+            <Link to="/favoritos"
+              className="hidden sm:flex shrink-0 items-center gap-2 rounded-full bg-white/[.06] border border-white/10 hover:border-pink-400/50 px-4 py-2.5 font-bold text-sm transition-colors">
+              <Heart className={`w-4.5 h-4.5 ${favs.length ? 'text-pink-400 fill-pink-400' : 'text-slate-300'}`} /> Favoritos
+            </Link>
+          </div>
+          <div className="lg:hidden pb-3">
+          <div className="relative w-full lg:max-w-xl lg:mx-auto lg:flex-1">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-slate-400 pointer-events-none" />
+            <input ref={searchRefMobile} value={query} aria-label="Buscar jogos"
+              onChange={e => { setQuery(e.target.value); if (path !== '/') go('/') }}
+              placeholder="Buscar jogos..."
+              className="search-input w-full h-11 rounded-full bg-white/[.06] border border-white/10 pl-11 pr-10 text-[16px] lg:text-[15px] outline-none transition placeholder:text-slate-500" />
+            {query && (
+              <button aria-label="Limpar busca" onClick={() => setQuery('')}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white">
+                <X className="w-4.5 h-4.5" />
+              </button>
+            )}
+            {query && (
+              <div className="absolute inset-x-0 top-full mt-2 rounded-2xl bg-[#141B2D] border border-white/10 shadow-2xl shadow-black/60 overflow-hidden z-50 fade-in">
+                {catSuggestions.map(c => {
+                  const Icon = CATEGORY_ICONS[c.slug] || Gamepad2
+                  return (
+                    <button key={c.slug} onClick={() => { setQuery(''); go('/categoria/' + c.slug) }}
+                      className="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-violet-500/15 text-left transition-colors">
+                      <span className="grid place-items-center w-16 h-12 rounded-lg bg-violet-500/15 border border-violet-400/25 shrink-0">
+                        <Icon className="w-6 h-6 text-[#22E6A0]" />
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block font-bold truncate">{c.label}</span>
+                        <span className="block text-xs font-semibold text-slate-400">Categoria</span>
+                      </span>
+                    </button>
+                  )
+                })}
+                {suggestions.map(g => (
+                  <button key={g.slug} onClick={() => { setQuery(''); go('/jogo/' + g.slug) }}
+                    className="w-full flex items-center gap-3 px-3 py-2 hover:bg-violet-500/15 text-left transition-colors">
+                    <img src={g.thumbUrl} alt="" width="64" height="48" loading="lazy" className="rounded-lg object-cover w-16 h-12 shrink-0" />
+                    <span className="min-w-0">
+                      <span className="block font-bold truncate">{g.title}</span>
+                      <span className="block text-xs font-semibold text-[#22E6A0]">{categoryLabel(g.categories[0])}</span>
+                    </span>
+                  </button>
+                ))}
+                {!suggestions.length && !catSuggestions.length && <p className="px-4 py-3.5 text-slate-300 text-sm">Nenhum jogo encontrado para “{query}”.</p>}
+              </div>
+            )}
+          </div>
+          </div>
         </div>
       </header>
 
@@ -381,11 +464,11 @@ export default function App() {
             { label: 'Categorias', icon: LayoutGrid, active: path.startsWith('/categoria'), action: () => setMenu(true) },
             { label: 'Surpreenda', icon: Shuffle, active: false, action: surprise },
             { label: 'Busca', icon: Search, active: false, action: () => { if (path !== '/') go('/'); scrollTo({ top: 0 }); setSearchFocus(f => f + 1) } },
-            { label: 'Favoritos', icon: Heart, active: path === '/favoritos', action: () => go('/favoritos') },
+            { label: 'Perfil', icon: UserRound, active: path === '/perfil' || path === '/favoritos', action: () => go('/perfil') },
           ].map(item => (
             <button key={item.label} onClick={item.action} aria-label={item.label}
               className={`flex flex-col items-center gap-1 py-2.5 text-[11px] font-bold transition-colors ${item.active ? 'text-[#22E6A0]' : 'text-slate-400'}`}>
-              <item.icon className={`w-[22px] h-[22px] ${item.label === 'Favoritos' && favs.length ? 'fill-pink-400 text-pink-400' : ''}`} />
+              <item.icon className={`w-[22px] h-[22px] ${item.label === 'Perfil' && favs.length ? 'text-[#22E6A0]' : ''}`} />
               {item.label}
             </button>
           ))}
@@ -830,6 +913,13 @@ function GamePage({ slug, ...ctx }: Ctx) {
   const frameRef = useRef<HTMLDivElement>(null)
   useEffect(() => { setPlaying(false); setError(false); setFrameLoaded(false) }, [slug])
   useEffect(() => {
+    if (!playing) return
+    let since = Date.now()
+    const flush = () => { const sec = Math.round((Date.now() - since) / 1000); since = Date.now(); if (sec > 0) ctx.addPlaySeconds(slug, sec) }
+    const t = setInterval(flush, 15000)
+    return () => { clearInterval(t); flush() }
+  }, [playing, slug])
+  useEffect(() => {
     if (!playing || frameLoaded) return
     const t = setTimeout(() => setError(true), 25000)
     return () => clearTimeout(t)
@@ -968,6 +1058,182 @@ function GamePage({ slug, ...ctx }: Ctx) {
       <div className="mt-10"><Section title="Jogos semelhantes" icon={Shapes} games={similar} ctx={ctx} /></div>
       <AdSlot position="pagina-jogo" />
     </article>
+  )
+}
+
+
+function ProfilePage(ctx: Ctx) {
+  const p: PlayerProfile = ctx.profile
+  const [name, setName] = useState(p.name)
+  const [saved, setSaved] = useState(false)
+  const [msg, setMsg] = useState('')
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const fileRef = useRef<HTMLInputElement>(null)
+  useEffect(() => setMeta('Meu Perfil — Joga no Clique', 'Seus dados de jogador salvos neste aparelho.', '/perfil', true), [])
+  useEffect(() => setName(p.name), [p.name])
+  const bySlug = (slug: string) => (ctx.visible as GameLight[]).find(g => g.slug === slug)
+  const favGames = p.favorites.map(bySlug).filter(Boolean) as GameLight[]
+  const recentGames = p.recent.map(bySlug).filter(Boolean) as GameLight[]
+  const topGames = Object.entries(p.stats).filter(([, v]) => v.plays > 0)
+    .sort((a, b) => b[1].plays - a[1].plays || b[1].seconds - a[1].seconds).slice(0, 8)
+  const topCats = Object.entries(p.categoryPlays).sort((a, b) => b[1] - a[1]).slice(0, 6)
+  const saveName = () => {
+    ctx.updateProfile((prev: PlayerProfile) => ({ ...prev, name: name.trim().slice(0, 40) }))
+    setSaved(true); setTimeout(() => setSaved(false), 2000)
+  }
+  const exportBackup = () => {
+    const blob = new Blob([JSON.stringify({ app: 'joganoclique', exportedAt: new Date().toISOString(), profile: p }, null, 2)],
+      { type: 'application/json' })
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(blob)
+    a.download = 'joga-no-clique-perfil.json'
+    a.click(); URL.revokeObjectURL(a.href)
+    setMsg('Backup exportado. Guarde o arquivo para restaurar neste ou em outro aparelho.')
+  }
+  const importBackup = async (f: File) => {
+    try {
+      const data = JSON.parse(await f.text())
+      const imported = normalizeProfile(data?.profile ?? data)
+      if (!imported) throw new Error('formato')
+      ctx.updateProfile(() => imported)
+      setMsg('Backup importado com sucesso: favoritos, histórico e estatísticas restaurados.')
+    } catch { setMsg('Não foi possível importar: arquivo inválido. Use um backup exportado pelo Joga no Clique.') }
+  }
+  const deleteAll = () => {
+    ctx.updateProfile((prev: PlayerProfile) => ({
+      ...prev, name: '', favorites: [], recent: [], stats: {}, categoryPlays: {}, searches: [],
+    }))
+    setConfirmDelete(false); setMsg('Dados apagados deste aparelho.')
+  }
+  const stat = (label: string, value: string) => (
+    <div className="rounded-2xl bg-[#141B2D] border border-white/[.08] px-4 py-3.5">
+      <p className="text-2xl font-extrabold tracking-tight">{value}</p>
+      <p className="text-[13px] font-semibold text-slate-400 mt-0.5">{label}</p>
+    </div>
+  )
+  const btn = 'inline-flex items-center gap-2 rounded-full bg-white/[.06] border border-white/10 hover:border-violet-400/50 px-4 py-2.5 font-bold text-sm transition-colors'
+  return (
+    <>
+      <h1 className="flex items-center gap-3 text-3xl font-extrabold tracking-tight mb-2">
+        <span className="grid place-items-center w-11 h-11 rounded-2xl bg-[#22E6A0]/15 border border-[#22E6A0]/30">
+          <UserRound className="w-6 h-6 text-[#22E6A0]" />
+        </span>Meu perfil
+      </h1>
+      <p className="text-slate-400 text-sm mb-5 max-w-2xl">
+        Seus dados ficam <strong className="text-slate-200">salvos neste aparelho</strong> e são gravados
+        automaticamente ao jogar, favoritar e pesquisar — mesmo fechando o navegador.
+        Sincronizar entre aparelhos exige uma conta (ainda não disponível; use o backup abaixo para transferir).
+        O progresso dentro de cada jogo é guardado pelo próprio jogo no navegador, quando ele suporta.
+      </p>
+
+      <section className="rounded-[22px] bg-[#141B2D] border border-white/[.08] p-5 mb-5 max-w-2xl">
+        <label htmlFor="player-name" className="block font-extrabold mb-2">Nome do jogador</label>
+        <div className="flex flex-wrap gap-2">
+          <input id="player-name" value={name} maxLength={40} placeholder="Seu nome ou apelido"
+            onChange={e => setName(e.target.value)}
+            onKeyDown={e => { if (e.key === 'Enter') saveName() }}
+            className="search-input flex-1 min-w-[200px] h-11 rounded-full bg-white/[.06] border border-white/10 px-4 text-[16px] outline-none placeholder:text-slate-500" />
+          <button onClick={saveName}
+            className="rounded-full bg-[#22E6A0] text-black font-extrabold px-5 h-11 hover:brightness-110 transition">
+            {saved ? 'Salvo!' : 'Salvar'}
+          </button>
+        </div>
+        {p.name && <p className="text-sm text-slate-400 mt-2.5">Olá, <strong className="text-[#22E6A0]">{p.name}</strong>! Bom jogo.</p>}
+      </section>
+
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 mb-7 max-w-3xl">
+        {stat('Partidas iniciadas', String(totalPlays(p)))}
+        {stat('Tempo jogando', formatDuration(totalSeconds(p)))}
+        {stat('Favoritos', String(p.favorites.length))}
+        {stat('Jogos no histórico', String(p.recent.length))}
+      </div>
+
+      {recentGames.length > 0 && <Section title="Continue jogando" icon={History} games={recentGames.slice(0, 10)} ctx={ctx} />}
+      {favGames.length > 0
+        ? <Section title="Meus favoritos" icon={Heart} games={favGames.slice(0, 12)} ctx={ctx} link="/favoritos" />
+        : <p className="text-slate-400 text-sm mb-7">Você ainda não favoritou nenhum jogo. Toque no coração de um jogo para ele aparecer aqui.</p>}
+
+      {(topGames.length > 0 || topCats.length > 0) && (
+        <div className="grid md:grid-cols-2 gap-4 mb-7 max-w-4xl">
+          {topGames.length > 0 && (
+            <section className="rounded-[22px] bg-[#141B2D] border border-white/[.08] p-5">
+              <h2 className="font-extrabold text-lg mb-3">Jogos mais jogados por você</h2>
+              <ul className="space-y-2.5">
+                {topGames.map(([slug, v]) => {
+                  const g = bySlug(slug)
+                  return (
+                    <li key={slug} className="flex items-center gap-3">
+                      {g && <img src={g.thumbUrl} alt="" width="64" height="48" loading="lazy" className="w-14 h-10 rounded-lg object-cover shrink-0" />}
+                      <span className="min-w-0 flex-1">
+                        {g
+                          ? <Link to={'/jogo/' + slug} className="block font-bold truncate hover:text-[#22E6A0]">{g.title}</Link>
+                          : <span className="block font-bold truncate">{slug}</span>}
+                        <span className="block text-xs font-semibold text-slate-400">
+                          {v.plays} {v.plays === 1 ? 'partida' : 'partidas'} • {formatDuration(v.seconds)} • última vez {formatWhen(v.lastPlayedAt)}
+                        </span>
+                      </span>
+                    </li>
+                  )
+                })}
+              </ul>
+            </section>
+          )}
+          {topCats.length > 0 && (
+            <section className="rounded-[22px] bg-[#141B2D] border border-white/[.08] p-5">
+              <h2 className="font-extrabold text-lg mb-3">Suas categorias preferidas</h2>
+              <div className="flex flex-wrap gap-2">
+                {topCats.map(([c, n]) => (
+                  <Link key={c} to={'/categoria/' + c}
+                    className="rounded-full bg-violet-500/12 border border-violet-400/25 px-3.5 py-1.5 text-sm font-bold text-violet-200 hover:border-[#22E6A0]/60 transition-colors">
+                    {categoryLabel(c)} • {n}
+                  </Link>
+                ))}
+              </div>
+              {p.searches.length > 0 && (
+                <>
+                  <h3 className="font-extrabold mt-5 mb-2">Pesquisas recentes</h3>
+                  <div className="flex flex-wrap gap-2">
+                    {p.searches.slice(0, 8).map(s => (
+                      <button key={s.term} onClick={() => { ctx.setQuery(s.term); go('/') }}
+                        className="rounded-full bg-white/[.06] border border-white/10 px-3 py-1 text-[13px] font-semibold text-slate-300 hover:border-violet-400/50 transition-colors">
+                        {s.term}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+            </section>
+          )}
+        </div>
+      )}
+
+      <section className="rounded-[22px] bg-[#141B2D] border border-white/[.08] p-5 max-w-2xl">
+        <h2 className="font-extrabold text-lg mb-1.5">Backup dos seus dados</h2>
+        <p className="text-sm text-slate-400 mb-4">
+          Exporte um arquivo com nome, favoritos, histórico e estatísticas para guardar ou
+          levar para outro aparelho. Importar substitui os dados atuais deste aparelho.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <button onClick={exportBackup} className={btn}><Download className="w-4 h-4 text-[#22E6A0]" /> Exportar backup</button>
+          <button onClick={() => fileRef.current?.click()} className={btn}><Upload className="w-4 h-4 text-sky-300" /> Importar backup</button>
+          <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" aria-label="Arquivo de backup"
+            onChange={e => { const f = e.target.files?.[0]; if (f) importBackup(f); e.target.value = '' }} />
+          {!confirmDelete
+            ? <button onClick={() => setConfirmDelete(true)}
+                className="inline-flex items-center gap-2 rounded-full bg-white/[.06] border border-white/10 hover:border-red-400/60 hover:text-red-300 px-4 py-2.5 font-bold text-sm transition-colors">
+                <Trash2 className="w-4 h-4" /> Apagar meus dados
+              </button>
+            : <>
+                <button onClick={deleteAll}
+                  className="inline-flex items-center gap-2 rounded-full bg-red-500 text-white px-4 py-2.5 font-extrabold text-sm hover:brightness-110 transition">
+                  Confirmar apagar tudo
+                </button>
+                <button onClick={() => setConfirmDelete(false)} className={btn}>Cancelar</button>
+              </>}
+        </div>
+        {msg && <p className="text-sm font-semibold text-[#22E6A0] mt-3" aria-live="polite">{msg}</p>}
+      </section>
+    </>
   )
 }
 
