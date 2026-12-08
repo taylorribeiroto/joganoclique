@@ -170,3 +170,24 @@ reenviar o sitemap no Search Console. Só então ativar contas de receita
 - Limitações honestas: admin continua prévia local sem autenticação de
   produção; denúncias e estatísticas locais não substituem backend/GA4;
   Lighthouse não executado neste ambiente.
+
+
+## Perfil do jogador (dados locais)
+
+`/perfil`: nome/apelido, favoritos, histórico/continue jogando, partidas e
+tempo por jogo, categorias preferidas e pesquisas recentes — tudo em
+localStorage versionado (`jnc:player`, v2) com migração automática das
+chaves antigas (`jnc:favorites`/`jnc:recent`/`jnc:plays`, mantidas
+sincronizadas). Autosave ao jogar/favoritar/pesquisar; exportar/importar
+backup JSON; apagar dados com confirmação. Sem conta: os dados vivem só
+neste aparelho (a UI diz isso honestamente).
+
+### Sincronização futura (Supabase, não implementada)
+
+Para sincronizar entre aparelhos sem custo inicial: Supabase Auth (e-mail/
+Google, plano free) + tabela `player_profiles (user_id uuid PK, profile
+jsonb, updated_at timestamptz)` com RLS `auth.uid() = user_id`. O cliente
+faria login opcional, push do perfil local ao alterar (debounce) e merge
+na entrada (união de favoritos, stats somadas/máximas, nome mais recente).
+Só ativar com projeto real e chaves públicas (anon key + RLS); nunca
+service_role no cliente. Até lá, nenhuma conta falsa é oferecida.
