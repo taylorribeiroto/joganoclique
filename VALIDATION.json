@@ -1,9 +1,8 @@
 {
- "validatedAt": "2026-12-08T19:31:38.561Z",
- "total": 500,
- "ok": 500,
- "candidatesChecked": 640,
- "candidatesFailed": 0,
+ "validatedAt": "2026-12-08T20:31:11.740Z",
+ "total": 600,
+ "ok": 600,
+ "themedAdded": 100,
  "games": [
   {
    "id": "38854",
@@ -4501,6 +4500,906 @@
    "title": "Potato Chips Food Factory Game",
    "slug": "potato-chips-food-factory-game",
    "embedUrl": "https://html5.gamemonetize.co/87ktbyxpz953xrwydtrgpfwv7cg4yn7g/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "30532",
+   "title": "ASMR Makeover Beauty Salon",
+   "slug": "asmr-makeover-beauty-salon",
+   "embedUrl": "https://html5.gamemonetize.co/k7v8y4tyzhcfk6rnwlio2f6uvdk4juko/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "34376",
+   "title": "Hair Salon: Beauty Salon",
+   "slug": "hair-salon-beauty-salon",
+   "embedUrl": "https://html5.gamemonetize.co/6nvze9kpcehevivum9ipbrmgfrkxscza/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "34562",
+   "title": "Wednesday Addams Beauty Salon",
+   "slug": "wednesday-addams-beauty-salon",
+   "embedUrl": "https://html5.gamemonetize.co/23awz8prbs7t7jp4so5e3wlx26bvqloy/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "32467",
+   "title": "Princess Makeup Hair Salon",
+   "slug": "princess-makeup-hair-salon",
+   "embedUrl": "https://html5.gamemonetize.co/q30u6v6btpdt5qkbkkn4afaqv1a98z73/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "30940",
+   "title": "LOL Beauty Salon",
+   "slug": "lol-beauty-salon",
+   "embedUrl": "https://html5.gamemonetize.co/2ltv0hmn4hsorut4og7qqzxga81ygl2i/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "30832",
+   "title": "Princess Pet Beauty Salon",
+   "slug": "princess-pet-beauty-salon",
+   "embedUrl": "https://html5.gamemonetize.co/3h0saxfgywoue58gf398lktsb0wopvtt/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "31534",
+   "title": "School Girls Battle Beauty Salon",
+   "slug": "school-girls-battle-beauty-salon",
+   "embedUrl": "https://html5.gamemonetize.co/qib57741ucx6lyd8c8dqav6awsfyvm89/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "31327",
+   "title": "Sweet Princess Beauty Salon",
+   "slug": "sweet-princess-beauty-salon",
+   "embedUrl": "https://html5.gamemonetize.co/hj30jzdwnb1jd2awy0u56lzk06nwpazk/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "31200",
+   "title": "Beauty Salon Girl Hairstyles",
+   "slug": "beauty-salon-girl-hairstyles",
+   "embedUrl": "https://html5.gamemonetize.co/qoa1g7l2tvtv680icb1h5tbrlxflfh7x/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "31950",
+   "title": "Girls Fun Nail Salon",
+   "slug": "girls-fun-nail-salon",
+   "embedUrl": "https://html5.gamemonetize.co/7rsfru1tl2svgitsob1g4r2c5fh04l57/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "28835",
+   "title": "Girls Nail Art Salon",
+   "slug": "girls-nail-art-salon",
+   "embedUrl": "https://html5.gamemonetize.co/pf67zhthzd2lbla4mfj7vb0tjzsglaxb/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "36388",
+   "title": "Superhero Nails Makeover",
+   "slug": "superhero-nails-makeover",
+   "embedUrl": "https://html5.gamemonetize.co/q662za2h4ew3qlt2e3z9prb1gnsdwqln/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "38140",
+   "title": "Skincare Makeover Makeup Game",
+   "slug": "skincare-makeover-makeup-game",
+   "embedUrl": "https://html5.gamemonetize.co/c2yp54lkf1qheojv0880c6tjl4iv68gl/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "34681",
+   "title": "ASMR Makeover &amp;amp; Makeup Studio",
+   "slug": "asmr-makeover-amp-amp-makeup-studio",
+   "embedUrl": "https://html5.gamemonetize.co/oylhmja8edugu708hhwbycfcjtofga6a/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "32821",
+   "title": "MakeOver Salon",
+   "slug": "makeover-salon",
+   "embedUrl": "https://html5.gamemonetize.co/wfevihhelndkklp941rx7uysx2yicqzk/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "31195",
+   "title": "Pedicure Nail Salon",
+   "slug": "pedicure-nail-salon",
+   "embedUrl": "https://html5.gamemonetize.co/b16n14vi72ht9g7ejz45vlsd74tn8j7o/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "30898",
+   "title": "ASMR Makeup Spa Salon",
+   "slug": "asmr-makeup-spa-salon",
+   "embedUrl": "https://html5.gamemonetize.co/bsrthzq485tt9zkco3m8oymyues2fkzu/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "30830",
+   "title": "Nerdy Girl Makeup Salon",
+   "slug": "nerdy-girl-makeup-salon",
+   "embedUrl": "https://html5.gamemonetize.co/uawlb6auc3jgnr8r8zmxscqoitvnjuva/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "30755",
+   "title": "Rock Star Animal Hair Salon",
+   "slug": "rock-star-animal-hair-salon",
+   "embedUrl": "https://html5.gamemonetize.co/lbo9n66w5ir2rq7h0dt3bpaxyaokjs31/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "30744",
+   "title": "Nail Salon Girl Games",
+   "slug": "nail-salon-girl-games",
+   "embedUrl": "https://html5.gamemonetize.co/zcdstsd8i5eqjfnz2d8f2dgid26e1ppa/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "30623",
+   "title": "Valentine Nail Salon",
+   "slug": "valentine-nail-salon",
+   "embedUrl": "https://html5.gamemonetize.co/pxcmdncjykki3rytqqcncs251md8n0oy/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "30461",
+   "title": "Makeup Art Salon",
+   "slug": "makeup-art-salon",
+   "embedUrl": "https://html5.gamemonetize.co/1d4sfr1ck5nxez0ljlw3e7eqvz37n3mp/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "30197",
+   "title": "Spa Salon Makeup Artist",
+   "slug": "spa-salon-makeup-artist",
+   "embedUrl": "https://html5.gamemonetize.co/w7jo7xkse7d0309wu5g8xjvvsugm0plb/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "30097",
+   "title": "Chibi Doll Makeup Salon",
+   "slug": "chibi-doll-makeup-salon",
+   "embedUrl": "https://html5.gamemonetize.co/0wxpqi3a5s1kps5f426iu1kj5iuv0ehj/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "30026",
+   "title": "Hair Salon Dress Up Girl",
+   "slug": "hair-salon-dress-up-girl",
+   "embedUrl": "https://html5.gamemonetize.co/nsm81iskbnl3cr51gwt9lzcqzv7k790o/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "29543",
+   "title": "Babysitter Kids Hair Salon",
+   "slug": "babysitter-kids-hair-salon",
+   "embedUrl": "https://html5.gamemonetize.co/f780395lcx5bjgo9etd3t1qvsvthf8mc/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "29362",
+   "title": "Girls Nail Salon",
+   "slug": "girls-nail-salon",
+   "embedUrl": "https://html5.gamemonetize.co/in6pkz9ymvcnspp1dz5vm4g715nlm1xj/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "29093",
+   "title": "Mermaid Makeup Salon Game",
+   "slug": "mermaid-makeup-salon-game",
+   "embedUrl": "https://html5.gamemonetize.co/9tcz57kzjimjukhnl9s92obdj59yh4n9/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "29088",
+   "title": "Beauty Makeover Games",
+   "slug": "beauty-makeover-games",
+   "embedUrl": "https://html5.gamemonetize.co/9h8xin5r66lrcmel67z6t9t7uuti9yul/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "35104",
+   "title": "Magic Beauty Makeup",
+   "slug": "magic-beauty-makeup",
+   "embedUrl": "https://html5.gamemonetize.co/wvwfdzfjv7jj4ikopq3fkpq1lwi6as3o/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "34863",
+   "title": "All Seasons Nail Salon",
+   "slug": "all-seasons-nail-salon",
+   "embedUrl": "https://html5.gamemonetize.co/zj9pksp805yzk9lx7io2ipvbyz0um711/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "30897",
+   "title": "EyeArt Beauty Makeup Artist",
+   "slug": "eyeart-beauty-makeup-artist",
+   "embedUrl": "https://html5.gamemonetize.co/qkpn42lgz955llltatrwzcsew3s05tzp/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "38172",
+   "title": "Fashion Show Dressup",
+   "slug": "fashion-show-dressup",
+   "embedUrl": "https://html5.gamemonetize.co/ftlxgqduult7urgtrpp8b8d2wu6slu1u/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "33521",
+   "title": "Candy Doll Dress Up",
+   "slug": "candy-doll-dress-up",
+   "embedUrl": "https://html5.gamemonetize.co/qrokuvi1tgygz3a3osy3s89o7uc23d8j/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "32928",
+   "title": "Hair Doll Dress Up World",
+   "slug": "hair-doll-dress-up-world",
+   "embedUrl": "https://html5.gamemonetize.co/4gtgeeq88zm0jaepldicxc42yztncffv/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "30452",
+   "title": "Suitable Outfit Dressup",
+   "slug": "suitable-outfit-dressup",
+   "embedUrl": "https://html5.gamemonetize.co/ko3ky6jlw2cm13qbalh6qulkbhepmi9n/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "30364",
+   "title": "Lovely Doll Dress Up Game",
+   "slug": "lovely-doll-dress-up-game",
+   "embedUrl": "https://html5.gamemonetize.co/1adubvqilky66u838dqr7fnc94j310s8/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "30295",
+   "title": "Cute Doll Dress Up",
+   "slug": "cute-doll-dress-up",
+   "embedUrl": "https://html5.gamemonetize.co/7gzi8m8d15qaxah5huat9qiltzit98dy/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "29842",
+   "title": "Princess Doll Dress Up",
+   "slug": "princess-doll-dress-up",
+   "embedUrl": "https://html5.gamemonetize.co/48oo7fgkz1v5fihcch67ri0tnewmwj64/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "29651",
+   "title": "Hair Doll Dress Up",
+   "slug": "hair-doll-dress-up",
+   "embedUrl": "https://html5.gamemonetize.co/pgzr1gtq7xfed6m3d0n1pzycjbsmu61p/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "29348",
+   "title": "Blonde Chibi Fashion Show",
+   "slug": "blonde-chibi-fashion-show",
+   "embedUrl": "https://html5.gamemonetize.co/lkmc0ijjo9mj17enjkctuv0lwxqnc3eh/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "28907",
+   "title": "Surprise Doll Dress Up",
+   "slug": "surprise-doll-dress-up",
+   "embedUrl": "https://html5.gamemonetize.co/knav2n3g7i6rz021fm343twzw7yd8n8m/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "37302",
+   "title": "Model Dress Up 3D",
+   "slug": "model-dress-up-3d",
+   "embedUrl": "https://html5.gamemonetize.co/wvklttgvbiga7plcg7cjnwk6fca4j17f/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "36227",
+   "title": "Anime Dress Up   Doll Dress Up",
+   "slug": "anime-dress-up-doll-dress-up",
+   "embedUrl": "https://html5.gamemonetize.co/hpst4fg2jqu4eda2js0dqoa585jk4e4i/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "34759",
+   "title": "Paper Princess   Doll Dress Up",
+   "slug": "paper-princess-doll-dress-up",
+   "embedUrl": "https://html5.gamemonetize.co/v8xifgkn3mo6c9c8fd1p5vb0bfzkgt6n/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "34749",
+   "title": "Sweet Paper Doll: Dress Up DIY",
+   "slug": "sweet-paper-doll-dress-up-diy",
+   "embedUrl": "https://html5.gamemonetize.co/8l6gpd8nyrmrb5ttx09rj32btzyx4z2i/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "34354",
+   "title": "Idol Livestream: Doll Dress Up",
+   "slug": "idol-livestream-doll-dress-up",
+   "embedUrl": "https://html5.gamemonetize.co/50em30dyyqudrrhf3c6j9krfw554v32t/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "37213",
+   "title": "Dress Up Outfit Match",
+   "slug": "dress-up-outfit-match",
+   "embedUrl": "https://html5.gamemonetize.co/prqjspd2xtzcccu7sm4cu2ydg56e205o/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "34693",
+   "title": "Little Princess Dress Up",
+   "slug": "little-princess-dress-up",
+   "embedUrl": "https://html5.gamemonetize.co/lrqyk0fb308zlzk2gpt95mtqp1yr40au/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "35143",
+   "title": "Fashion Makeup And Dress Up Game",
+   "slug": "fashion-makeup-and-dress-up-game",
+   "embedUrl": "https://html5.gamemonetize.co/6b40mq9bu1rda8ptf37o615nirp2kocz/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "38747",
+   "title": "Once Upon a Wardrobe",
+   "slug": "once-upon-a-wardrobe",
+   "embedUrl": "https://html5.gamemonetize.co/n4bp9h3kvr5gufnw5wc6zkpn5jjk32da/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "38295",
+   "title": "Barbee Fashion Influencer",
+   "slug": "barbee-fashion-influencer",
+   "embedUrl": "https://html5.gamemonetize.co/7uigy2z76y5uv7njb5m9whfsgzhw2u0n/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "37056",
+   "title": "Jennifer Dress Up Challenge",
+   "slug": "jennifer-dress-up-challenge",
+   "embedUrl": "https://html5.gamemonetize.co/gl9tjq6aeu39t3ccu7tmqkp7pw8b4efx/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "36833",
+   "title": "Spring Magic Enchanted Wardrobe",
+   "slug": "spring-magic-enchanted-wardrobe",
+   "embedUrl": "https://html5.gamemonetize.co/8f7qmli4mp1gtd1serlfc2xupd48b7d8/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "36587",
+   "title": "Fashion Valkyries Saga of Style",
+   "slug": "fashion-valkyries-saga-of-style",
+   "embedUrl": "https://html5.gamemonetize.co/xek3wlnjmbdry5f5hmohevbws406ha99/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "36135",
+   "title": "Frost: Fashion",
+   "slug": "frost-fashion",
+   "embedUrl": "https://html5.gamemonetize.co/4vlpkxlqeby1st3hru6n1ps7smm82dlo/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "35913",
+   "title": "Stardom Alt Girls Fashion Duel",
+   "slug": "stardom-alt-girls-fashion-duel",
+   "embedUrl": "https://html5.gamemonetize.co/qpmfzipxdely2cbmw6hl3p70udmj9ug4/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "35436",
+   "title": "Fashion Battle Queen",
+   "slug": "fashion-battle-queen",
+   "embedUrl": "https://html5.gamemonetize.co/l1maz5r36o17yfhyvl7ffbdvm85k5b4d/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "35434",
+   "title": "Christmas Girls Dress Up",
+   "slug": "christmas-girls-dress-up",
+   "embedUrl": "https://html5.gamemonetize.co/caf2pcmqktbsq5pko8z361puirtynic5/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "35058",
+   "title": "K Pop Hunter Halloween Fashion",
+   "slug": "k-pop-hunter-halloween-fashion",
+   "embedUrl": "https://html5.gamemonetize.co/yb2a55demhhm058ax3vzzx34babw545i/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "35045",
+   "title": "K Pop Halloween Dress Up",
+   "slug": "k-pop-halloween-dress-up",
+   "embedUrl": "https://html5.gamemonetize.co/w24lmd536cbwi6d750r1n9lu0w81alyk/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "34892",
+   "title": "Fashion Heroes Academy",
+   "slug": "fashion-heroes-academy",
+   "embedUrl": "https://html5.gamemonetize.co/8gi5sdgybd82plgp6uwif12tdv41tml8/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "34880",
+   "title": "Celebrity Selen All Around The Fashion",
+   "slug": "celebrity-selen-all-around-the-fashion",
+   "embedUrl": "https://html5.gamemonetize.co/6gm0yj0xl4loiccuoaj7xwf6uljjkrae/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "34747",
+   "title": "K Pop Demon Hunter Fashion",
+   "slug": "k-pop-demon-hunter-fashion",
+   "embedUrl": "https://html5.gamemonetize.co/k2r4qscut9l09grrw6qsat9pcfzcgteb/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "34509",
+   "title": "Anime Fashion World Met Gala Magic",
+   "slug": "anime-fashion-world-met-gala-magic",
+   "embedUrl": "https://html5.gamemonetize.co/v78gts29vn3bsky26p0hjzd6leg33fj1/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "34160",
+   "title": "Fashion Week 2025",
+   "slug": "fashion-week-2025",
+   "embedUrl": "https://html5.gamemonetize.co/i1sdictu7ji0osgsqu4mxen28dogf4yk/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "34021",
+   "title": "Dress up Thumbelina",
+   "slug": "dress-up-thumbelina",
+   "embedUrl": "https://html5.gamemonetize.co/1o0tozm1ufbvyctq4k03vexsbdopxy27/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "33982",
+   "title": "FNF Girlfriend Multiverse Fashion",
+   "slug": "fnf-girlfriend-multiverse-fashion",
+   "embedUrl": "https://html5.gamemonetize.co/fzarev6vwbk273g4l0gvhhfsoyssvzj3/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "33894",
+   "title": "Roblox Couple Dress up",
+   "slug": "roblox-couple-dress-up",
+   "embedUrl": "https://html5.gamemonetize.co/o3d0s6ul608rk9dm4ius3tax6s2w5src/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "33633",
+   "title": "Celebrity Couple Red Carpet Fashion",
+   "slug": "celebrity-couple-red-carpet-fashion",
+   "embedUrl": "https://html5.gamemonetize.co/bgrpcvul7w8nnumo6s1xx3j151rifyv1/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "17018",
+   "title": "Subway Squid Game 3D - Subway Runner",
+   "slug": "subway-squid-game-3d-subway-runner",
+   "embedUrl": "https://html5.gamemonetize.co/a9miwiscpa9fyfw5i5thfsic5evduuln/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "31996",
+   "title": "Noodle Stack Runner",
+   "slug": "noodle-stack-runner",
+   "embedUrl": "https://html5.gamemonetize.co/me10twl3ggmhi220yxqtnxgocpqdjhun/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "31304",
+   "title": "Girly Race Runner",
+   "slug": "girly-race-runner",
+   "embedUrl": "https://html5.gamemonetize.co/eynbnomvym19dj1umgh9ag6f5zxvn7m7/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "30976",
+   "title": "Persona Runner",
+   "slug": "persona-runner",
+   "embedUrl": "https://html5.gamemonetize.co/38d4x0r47vym8lpz30cyvct9ouvb1dqf/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "35823",
+   "title": "Olympic Runner Game",
+   "slug": "olympic-runner-game",
+   "embedUrl": "https://html5.gamemonetize.co/pn1xxpv7bw1720i7nfnxe5mz7uwxlrx6/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "35816",
+   "title": "Penguin Runner Game",
+   "slug": "penguin-runner-game",
+   "embedUrl": "https://html5.gamemonetize.co/78tpxdgf7kga71ju6xxwlo5j4rlj1i6r/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "34369",
+   "title": "Squid Game: Craft Runner",
+   "slug": "squid-game-craft-runner",
+   "embedUrl": "https://html5.gamemonetize.co/uue9ttbprz2ayg3q7qu0xm9ct4gpx93p/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "21003",
+   "title": "City Runner 3D.io",
+   "slug": "city-runner-3d-io",
+   "embedUrl": "https://html5.gamemonetize.co/ty5z6wiuzekwmgh448ie9865wmyu33id/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "38800",
+   "title": "Piloto runner",
+   "slug": "piloto-runner",
+   "embedUrl": "https://html5.gamemonetize.co/gad1jx5ggbxwx75hl4el3kx3p5bzvkpd/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "38629",
+   "title": "Fart Monkeys Obby Parkour",
+   "slug": "fart-monkeys-obby-parkour",
+   "embedUrl": "https://html5.gamemonetize.co/re83ya5mu5270wzjtzd21p4lnpm69152/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "38381",
+   "title": "Rainbow Ball Runner 2048",
+   "slug": "rainbow-ball-runner-2048",
+   "embedUrl": "https://html5.gamemonetize.co/4jwq6zvh0h55rsyrrrauciactlcps0cs/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "38037",
+   "title": "Crazy Bus Escape Runner",
+   "slug": "crazy-bus-escape-runner",
+   "embedUrl": "https://html5.gamemonetize.co/tktierqxsemt0iifx5x9had63otarsz0/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "37751",
+   "title": "Rainbow Color Ball Runner",
+   "slug": "rainbow-color-ball-runner",
+   "embedUrl": "https://html5.gamemonetize.co/7u37tao4fl8qfwzga505n433uujunux2/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "37670",
+   "title": "Bullet Swarm Runner",
+   "slug": "bullet-swarm-runner",
+   "embedUrl": "https://html5.gamemonetize.co/5z45zs4785mendztewydifujdvhdvibw/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "36583",
+   "title": "Long Neck Runner Game",
+   "slug": "long-neck-runner-game",
+   "embedUrl": "https://html5.gamemonetize.co/b6dju9rfjek6erquealyvpwny484eck6/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "36466",
+   "title": "Plane Runner 3D",
+   "slug": "plane-runner-3d",
+   "embedUrl": "https://html5.gamemonetize.co/0rzv5mtnnhcgr62ohdbuh35cdespqssv/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "36423",
+   "title": "Dark Runner",
+   "slug": "dark-runner",
+   "embedUrl": "https://html5.gamemonetize.co/rgeolikmb6ud41wkfj3hotromkio3myu/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "36283",
+   "title": "Skate Duo Runner",
+   "slug": "skate-duo-runner",
+   "embedUrl": "https://html5.gamemonetize.co/ewz1806ie7m90l8d1cx44maysd1w0e5b/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "36001",
+   "title": "Sonic Runner Game",
+   "slug": "sonic-runner-game",
+   "embedUrl": "https://html5.gamemonetize.co/say26x9f5nwav93tjhbsqzsl5qslbeyc/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "35877",
+   "title": "Star Runner: Cosmic Escape",
+   "slug": "star-runner-cosmic-escape",
+   "embedUrl": "https://html5.gamemonetize.co/nc0juh3zxt131xwr578abnq4au7w2nus/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "35708",
+   "title": "Noob: Parkour 2D",
+   "slug": "noob-parkour-2d",
+   "embedUrl": "https://html5.gamemonetize.co/kodqn6kynwbn57dskzi8g6vvexsng2he/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "35663",
+   "title": "Christmas Bridge Runner",
+   "slug": "christmas-bridge-runner",
+   "embedUrl": "https://html5.gamemonetize.co/bjoap0vw6oi1y5xvqfwjjuvte90d4p1i/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "35655",
+   "title": "Jelly runner platform",
+   "slug": "jelly-runner-platform",
+   "embedUrl": "https://html5.gamemonetize.co/u4mf9621e9skpp79vz8n5gzew8re8ur0/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "35654",
+   "title": "Dino Runner Birthday",
+   "slug": "dino-runner-birthday",
+   "embedUrl": "https://html5.gamemonetize.co/ir2clqc9nzxcq064jh0ksy8lmfas45uw/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "35638",
+   "title": "Endless Cube Runner",
+   "slug": "endless-cube-runner",
+   "embedUrl": "https://html5.gamemonetize.co/r0uubquynzvxrw29ro38xdf9cqi8accz/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "35518",
+   "title": "Fall Guy Stick Column Runner",
+   "slug": "fall-guy-stick-column-runner",
+   "embedUrl": "https://html5.gamemonetize.co/h0ns1q2u6umb13nq1y620jnt15tz1dnl/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "34241",
+   "title": "Labubu Skate Parkour",
+   "slug": "labubu-skate-parkour",
+   "embedUrl": "https://html5.gamemonetize.co/uu6p5o8rkua2n9tzy6k631krejvbl27c/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "33737",
+   "title": "2D Obby Rainbow Parkour",
+   "slug": "2d-obby-rainbow-parkour",
+   "embedUrl": "https://html5.gamemonetize.co/8wwrrndwm7bxm55lixawal4bsx50f48d/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "38650",
+   "title": "Mini Parkour Escape",
+   "slug": "mini-parkour-escape",
+   "embedUrl": "https://html5.gamemonetize.co/5hfywpvi1iz2j6fmbc1ywkk4jjtyuwts/",
+   "embedHttpStatus": 200,
+   "thumbHttpStatus": 200,
+   "ok": true
+  },
+  {
+   "id": "37601",
+   "title": "Baby Runner Game",
+   "slug": "baby-runner-game",
+   "embedUrl": "https://html5.gamemonetize.co/0vdn4l2vgna7n9wajszk0koxniu6jj1o/",
    "embedHttpStatus": 200,
    "thumbHttpStatus": 200,
    "ok": true
