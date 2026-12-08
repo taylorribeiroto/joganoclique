@@ -15,7 +15,9 @@ export interface GameLight {
   categories: string[]; featured: boolean; feedOrder: number
   sourceCategory: string; mobile: boolean; light: boolean
 }
+export interface PcControls { labels: string[]; description: string; partial: boolean }
 export interface GameDetail {
+  pcControls?: PcControls
   descriptionPt: string; instructionsPt: string; embedUrl: string
   width: number; height: number; tags: string[]
   embedHttpStatus: number; thumbHttpStatus: number; validatedAt: string
@@ -68,7 +70,7 @@ export function loadCatalogIndex(): Promise<GameLight[]> {
 }
 export function loadCatalogDetails(): Promise<Record<string, GameDetail>> {
   if (!detailsPromise) {
-    detailsPromise = fetch(`${BASE}/data/details.json`)
+    detailsPromise = fetch(`${BASE}/data/details.json?v=pc1`)
       .then(r => { if (!r.ok) throw new Error('details ' + r.status); return r.json() })
       .then(d => d.games as Record<string, GameDetail>)
       .catch(e => { detailsPromise = null; throw e })

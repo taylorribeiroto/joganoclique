@@ -6,7 +6,9 @@
 // catálogo completo NÃO entra no bundle JS inicial.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { getPcControls, pcControlFallback } from './pc-controls.mjs'
 const games = JSON.parse(readFileSync('src/data/games.json', 'utf8'))
+const pcBySlug = Object.fromEntries(games.map(g => [g.slug, getPcControls(g)]))
 const cats = JSON.parse(readFileSync('src/data/categories.json', 'utf8'))
 const SITE = process.env.VITE_SITE_URL || 'https://joganoclique.top'
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;')
@@ -45,10 +47,14 @@ for (const c of cats) {
     list.length === 0, list[0]?.thumbUrl)
 }
 for (const g of games) {
+  const pc = pcBySlug[g.slug]
+  const computerHelp = pc.description || (pc.labels.length
+    ? 'Controles informados: ' + pc.labels.join(' · ') + '. Confira a função de cada comando no tutorial do jogo.'
+    : pcControlFallback)
   const similar = games.filter(x => x.slug !== g.slug && x.categories.some(c => g.categories.includes(c))).slice(0, 8)
   page('/jogo/' + g.slug + '/', `${g.title} — Jogar Online Grátis | Joga no Clique`,
     `Jogue ${g.title} online grátis sem baixar. ${g.descriptionPt}`.slice(0, 300),
-    `<h1>${esc(g.title)}</h1><img src="${g.thumbUrl}" alt="Imagem do jogo ${esc(g.title)}" width="512" height="384"/><p>${esc(g.descriptionPt)}</p><h2>Como jogar</h2><p>${esc(g.instructionsPt)}</p>`
+    `<h1>${esc(g.title)}</h1><img src="${g.thumbUrl}" alt="Imagem do jogo ${esc(g.title)}" width="512" height="384"/><p>${esc(g.descriptionPt)}</p><h2>Como jogar no computador</h2><p>${esc(computerHelp)}</p><h2>Instruções do jogo</h2><p>${esc(g.instructionsPt)}</p>`
     + `<nav>${g.categories.map(c => `<a href="/categoria/${c}/">${esc(cats.find(x => x.slug === c)?.label || c)}</a>`).join(' ')}</nav>`
     + `<h2>Jogos semelhantes</h2>${similar.map(card).join('')}`,
     { '@context': 'https://schema.org', '@type': 'VideoGame', name: g.title, url: SITE + '/jogo/' + g.slug + '/', image: g.thumbUrl, description: g.descriptionPt, genre: g.sourceCategory, gamePlatform: ['Web browser', 'Mobile'] },
@@ -84,7 +90,7 @@ writeFileSync('dist/data/index.json', JSON.stringify({
 }))
 writeFileSync('dist/data/details.json', JSON.stringify({
   games: Object.fromEntries(games.map(g => [g.slug, {
-    descriptionPt: g.descriptionPt, instructionsPt: g.instructionsPt, embedUrl: g.embedUrl,
+    descriptionPt: g.descriptionPt, instructionsPt: g.instructionsPt, embedUrl: g.embedUrl, pcControls: pcBySlug[g.slug],
     width: g.width, height: g.height, tags: g.tags,
     embedHttpStatus: g.embedHttpStatus, thumbHttpStatus: g.thumbHttpStatus, validatedAt: g.validatedAt,
   }])),

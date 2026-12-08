@@ -1099,7 +1099,13 @@ function ListPage({ title, games: gs, empty, icon, path = '/favoritos', ...ctx }
 function GamePage({ slug, ...ctx }: Ctx) {
   const light = (ctx.visible as GameLight[]).find(x => x.slug === slug)
   const customGame = (ctx.custom as Game[]).find(x => x.slug === slug)
-  useEffect(() => { ctx.ensureDetails() }, [])
+  const [detailFailed, setDetailFailed] = useState(false)
+  useEffect(() => {
+    let active = true
+    setDetailFailed(false)
+    ctx.ensureDetails().catch(() => { if (active) setDetailFailed(true) })
+    return () => { active = false }
+  }, [slug])
   const detail: GameDetail | undefined = ctx.details?.[slug] || (customGame ? {
     descriptionPt: customGame.descriptionPt, instructionsPt: customGame.instructionsPt,
     embedUrl: customGame.embedUrl, width: customGame.width, height: customGame.height,
@@ -1338,6 +1344,31 @@ function GamePage({ slug, ...ctx }: Ctx) {
               </>}
         </div>
       )}
+      <section className="mt-5 rounded-[24px] bg-[#141B2D] border border-white/[.08] p-5 sm:p-6" aria-labelledby="controles-pc">
+        <h2 id="controles-pc" className="flex items-center gap-2 text-lg font-extrabold tracking-tight mb-2.5">
+          <Monitor className="w-5 h-5 text-[#22E6A0]" aria-hidden="true" /> Como jogar no computador
+        </h2>
+        {detail?.pcControls?.labels.length ? (
+          <ul aria-label="Comandos informados" className="flex flex-wrap gap-2 mb-3">
+            {detail.pcControls.labels.map(label => (
+              <li key={label}><kbd className="inline-block rounded-lg border border-violet-400/30 bg-[#1B2440] px-2.5 py-1 text-sm font-semibold text-violet-100">{label}</kbd></li>
+            ))}
+          </ul>
+        ) : null}
+        {detail?.pcControls?.description && <p className="text-slate-200 leading-relaxed">{detail.pcControls.description}</p>}
+        {detail?.pcControls?.partial && detail.pcControls.labels.length > 0 && (
+          <p className="text-sm text-slate-400 mt-2">Confira no tutorial do jogo a função dos comandos que não foram detalhados.</p>
+        )}
+        {!detail?.pcControls?.description && !detail?.pcControls?.labels.length && (
+          <p className="text-slate-300 leading-relaxed" aria-live="polite">
+            {!detail && !detailFailed && !ctx.details
+              ? 'Carregando comandos…'
+              : detailFailed
+                ? 'Não foi possível carregar os comandos. Confira o tutorial ou o menu de controles dentro do jogo, se houver.'
+                : 'O fornecedor não detalhou os comandos de PC. Abra o jogo e confira o tutorial ou o menu de controles, se houver.'}
+          </p>
+        )}
+      </section>
       <div className="grid md:grid-cols-2 gap-4 mt-7">
         <section className="rounded-[24px] bg-[#141B2D] border border-white/[.08] p-5 sm:p-6">
           <h2 className="text-lg font-extrabold tracking-tight mb-2.5">Sobre o jogo</h2>
@@ -1352,8 +1383,8 @@ function GamePage({ slug, ...ctx }: Ctx) {
           </div>
         </section>
         <section className="rounded-[24px] bg-[#141B2D] border border-white/[.08] p-5 sm:p-6">
-          <h2 className="text-lg font-extrabold tracking-tight mb-2.5">Como jogar</h2>
-          <p className="text-slate-300 leading-relaxed">{g.instructionsPt || 'Carregando instruções…'}</p>
+          <h2 className="text-lg font-extrabold tracking-tight mb-2.5">Instruções do jogo</h2>
+          <p className="text-slate-300 leading-relaxed">{g.instructionsPt || (detailFailed ? 'Não foi possível carregar as instruções.' : 'Carregando instruções…')}</p>
           <p className="mt-4 flex items-center gap-2 text-sm font-semibold text-slate-400">
             <Gamepad2 className="w-4.5 h-4.5 text-[#22E6A0]" /> Funciona no celular e no computador, sem baixar nada.
           </p>
