@@ -84,3 +84,57 @@ img { max-width: 100%; }
   box-shadow: 0 0 0 3px rgba(124,58,237,.22), 0 0 0 4px rgba(34,230,160,.10);
 }
 .search-input::-webkit-search-cancel-button { display: none; }
+
+/* Tela cheia do jogo.
+   Pseudo-fullscreen: overlay fixed que cobre o ecrã inteiro — caminho
+   principal no iPhone/iOS Safari (sem Fullscreen API para elementos) e
+   rede de segurança em todo o lado. 100dvh acompanha a barra do browser
+   mobile; fallbacks para browsers antigos. */
+.game-pseudo-fullscreen {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  height: -webkit-fill-available !important;
+  max-height: none !important;
+  aspect-ratio: auto !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background: #000 !important;
+  z-index: 9999 !important;
+  box-shadow: none !important;
+}
+@supports (height: 100dvh) {
+  .game-pseudo-fullscreen { height: 100dvh !important; }
+}
+/* Fullscreen nativo (desktop/Android): sem bordas nem cantos. */
+.game-stage:fullscreen, .game-stage:-webkit-full-screen {
+  width: 100% !important;
+  height: 100% !important;
+  max-height: none !important;
+  aspect-ratio: auto !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background: #000 !important;
+}
+.game-stage:fullscreen iframe, .game-stage:-webkit-full-screen iframe { width: 100%; height: 100%; }
+/* Botão fechar e aviso respeitam a safe-area (notch/home indicator). */
+.game-fs-close {
+  top: calc(env(safe-area-inset-top, 0px) + 12px);
+  right: calc(env(safe-area-inset-right, 0px) + 12px);
+}
+.game-rotate-hint {
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 16px);
+  display: none;
+  animation: rotate-hint-fade 5s ease forwards;
+}
+@media (orientation: portrait) {
+  .game-rotate-hint { display: block; }
+}
+@keyframes rotate-hint-fade {
+  0%, 75% { opacity: 1; }
+  100% { opacity: 0; visibility: hidden; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .game-rotate-hint { animation: none; }
+}

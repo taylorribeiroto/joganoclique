@@ -3,7 +3,7 @@ import {
   Baby, Bike, Box, Brain, Brush, Bus, Calculator, CalendarDays, Car, Check, ChevronRight, Clock, Compass, Construction,
   Crosshair, Crown, Download, Flag, Flame, Footprints, Gamepad2, Ghost, Globe, GraduationCap, Hammer, Heart, History,
   Home as HomeIcon, Joystick, Laptop, Layers, LayoutGrid, Lightbulb, Link2, Map, Maximize, Menu, MessageCircle,
-  MonitorCog, MousePointerClick, PanelLeftClose, PanelLeftOpen, Play, Puzzle, Rocket, RotateCcw, Search, Share2, Shapes, Shield, Shirt, Shuffle, Siren, Skull, Smartphone, Spade, Trash2, Upload, UserRound,
+  Minimize, MonitorCog, MousePointerClick, PanelLeftClose, PanelLeftOpen, Play, Puzzle, Rocket, RotateCcw, Search, Share2, Shapes, Shield, Shirt, Shuffle, Siren, Skull, Smartphone, Spade, Trash2, Upload, UserRound,
   Sparkles, SquareParking, Star, Swords, Target, Tent, Tractor, Trophy, Truck, Users, Volleyball, X, Zap, type LucideIcon,
 } from 'lucide-react'
 import { categories, categoryLabel, FAMOUS_SLUGS, gamesIn, isAllowedEmbed, loadCatalogDetails, loadCatalogIndex, SITE_URL, type Game, type GameDetail, type GameLight } from './catalog'
@@ -914,7 +914,62 @@ function GamePage({ slug, ...ctx }: Ctx) {
   const [reportReason, setReportReason] = useState('Não carrega')
   const [reportSent, setReportSent] = useState(false)
   const frameRef = useRef<HTMLDivElement>(null)
-  useEffect(() => { setPlaying(false); setError(false); setFrameLoaded(false) }, [slug])
+  // Tela cheia robusta: pseudo-fullscreen (overlay fixed) sempre ativo como
+  // base — é o caminho principal no iPhone/iOS Safari, que não suporta
+  // Fullscreen API em elementos (só em <video>). Onde a API nativa existe
+  // (desktop/Android), ela é tentada por cima do overlay.
+  const [pseudoFs, setPseudoFs] = useState(false)
+  const [nativeFs, setNativeFs] = useState(false)
+  const nativeActiveRef = useRef(false)
+  const isFs = pseudoFs || nativeFs
+  useEffect(() => { setPlaying(false); setError(false); setFrameLoaded(false); setPseudoFs(false) }, [slug])
+  // Bloqueia o scroll da página enquanto o overlay está aberto.
+  useEffect(() => {
+    if (!pseudoFs) return
+    const html = document.documentElement, body = document.body
+    const prev = { html: html.style.overflow, body: body.style.overflow, overscroll: body.style.overscrollBehavior }
+    html.style.overflow = 'hidden'; body.style.overflow = 'hidden'; body.style.overscrollBehavior = 'none'
+    return () => { html.style.overflow = prev.html; body.style.overflow = prev.body; body.style.overscrollBehavior = prev.overscroll }
+  }, [pseudoFs])
+  // Sincroniza com a API nativa: sair do fullscreen nativo (Esc/gesto do
+  // sistema) também fecha o overlay.
+  useEffect(() => {
+    const onChange = () => {
+      const doc = document as Document & { webkitFullscreenElement?: Element | null }
+      const el = document.fullscreenElement || doc.webkitFullscreenElement || null
+      const active = !!el && el === frameRef.current
+      setNativeFs(active)
+      if (active) nativeActiveRef.current = true
+      else if (nativeActiveRef.current) { nativeActiveRef.current = false; setPseudoFs(false) }
+    }
+    document.addEventListener('fullscreenchange', onChange)
+    document.addEventListener('webkitfullscreenchange', onChange)
+    return () => {
+      document.removeEventListener('fullscreenchange', onChange)
+      document.removeEventListener('webkitfullscreenchange', onChange)
+    }
+  }, [])
+  const unlockOrientation = () => { try { (screen.orientation as any)?.unlock?.() } catch {} }
+  const exitFullscreen = () => {
+    setPseudoFs(false); unlockOrientation()
+    const doc = document as Document & { webkitFullscreenElement?: Element | null; webkitExitFullscreen?: () => void }
+    try {
+      if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {})
+      else if (doc.webkitFullscreenElement) doc.webkitExitFullscreen?.()
+    } catch {}
+  }
+  // Esc fecha o overlay (no nativo, o próprio browser trata e sincroniza acima).
+  useEffect(() => {
+    if (!pseudoFs) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') exitFullscreen() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [pseudoFs])
+  // Ao sair da página do jogo, nunca deixar fullscreen/orientação presos.
+  useEffect(() => () => {
+    unlockOrientation()
+    try { if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {}) } catch {}
+  }, [])
   useEffect(() => {
     if (!playing) return
     let since = Date.now()
@@ -938,7 +993,30 @@ function GamePage({ slug, ...ctx }: Ctx) {
   const shareUrl = SITE_URL + '/jogo/' + g.slug
   const start = () => { if (!g.embedUrl || !isAllowedEmbed(g.embedUrl)) { setError(true); return } ctx.onPlay(g); setError(false); setFrameLoaded(false); setPlaying(true) }
   const restart = () => { setError(false); setFrameLoaded(false); setReloadKey(k => k + 1); if (!playing) start() }
-  const fullscreen = () => { frameRef.current?.requestFullscreen?.().catch(() => {}) }
+  const fullscreen = () => {
+    if (isFs) { exitFullscreen(); return }
+    if (!playing) {
+      if (!g.embedUrl || !isAllowedEmbed(g.embedUrl)) { setError(true); return }
+      start()
+    }
+    // 1) Overlay pseudo-fullscreen já: garante tela cheia em qualquer
+    //    aparelho, incluindo iPhone Safari.
+    setPseudoFs(true)
+    // 2) Tenta a API nativa por cima (desktop/Android); se falhar ou não
+    //    existir, o overlay continua — nunca fica sem tela cheia.
+    const el = frameRef.current as (HTMLDivElement & { webkitRequestFullscreen?: () => void }) | null
+    if (!el) return
+    const lockLandscape = () => {
+      try { (screen.orientation as any)?.lock?.('landscape')?.catch?.(() => {}) } catch {}
+    }
+    try {
+      if (el.requestFullscreen) {
+        el.requestFullscreen().then(lockLandscape).catch(() => { /* overlay já cobre */ })
+      } else if (el.webkitRequestFullscreen) {
+        el.webkitRequestFullscreen(); lockLandscape()
+      }
+    } catch { /* overlay já cobre */ }
+  }
   const fav = ctx.favs.includes(g.slug)
   const actionBtn = 'inline-flex items-center gap-2 rounded-full bg-white/[.06] border border-white/10 hover:border-violet-400/50 px-4 py-2.5 font-bold text-sm transition-colors'
   return (
@@ -951,7 +1029,18 @@ function GamePage({ slug, ...ctx }: Ctx) {
         <span className="text-slate-200 truncate">{g.title}</span>
       </nav>
       <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight mb-4">{g.title}</h1>
-      <div ref={frameRef} className="relative rounded-[24px] overflow-hidden bg-black border border-white/12 aspect-video max-h-[78vh] w-full shadow-2xl shadow-black/60">
+      <div ref={frameRef} className={`game-stage relative rounded-[24px] overflow-hidden bg-black border border-white/12 aspect-video max-h-[78vh] w-full shadow-2xl shadow-black/60${pseudoFs ? ' game-pseudo-fullscreen' : ''}`}>
+        {isFs && (
+          <button onClick={exitFullscreen} aria-label="Sair da tela cheia"
+            className="game-fs-close absolute z-50 grid place-items-center w-11 h-11 rounded-full bg-black/65 border border-white/25 text-white backdrop-blur hover:bg-black/85 transition-colors">
+            <X className="w-5 h-5" />
+          </button>
+        )}
+        {pseudoFs && (
+          <p className="game-rotate-hint absolute z-40 left-1/2 -translate-x-1/2 rounded-full bg-black/65 border border-white/20 px-4 py-2 text-xs font-bold text-white backdrop-blur pointer-events-none whitespace-nowrap">
+            Vire o celular para jogar melhor
+          </p>
+        )}
         {!playing && (
           <>
             <img src={g.thumbUrl} alt={'Imagem do jogo ' + g.title} width="512" height="384"
@@ -970,9 +1059,9 @@ function GamePage({ slug, ...ctx }: Ctx) {
           </>
         )}
         {playing && !error && (
-          <iframe key={reloadKey} src={g.embedUrl} title={g.title} className="absolute inset-0 w-full h-full" allowFullScreen
-            allow="autoplay; fullscreen; gamepad; pointer-lock"
-            sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-pointer-lock allow-modals"
+          <iframe key={reloadKey} src={g.embedUrl} title={g.title} className="absolute inset-0 w-full h-full border-0" allowFullScreen
+            allow="autoplay; fullscreen; gamepad; pointer-lock; accelerometer; gyroscope; encrypted-media; picture-in-picture"
+            sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-pointer-lock allow-modals allow-orientation-lock"
             referrerPolicy="strict-origin-when-cross-origin"
             onLoad={() => setFrameLoaded(true)}
             onError={() => setError(true)} />
@@ -994,7 +1083,10 @@ function GamePage({ slug, ...ctx }: Ctx) {
         )}
       </div>
       <div className="flex flex-wrap gap-2 mt-4">
-        <button onClick={fullscreen} className={actionBtn}><Maximize className="w-4 h-4" /> Tela cheia</button>
+        <button onClick={fullscreen} className={actionBtn} aria-pressed={isFs}>
+          {isFs ? <Minimize className="w-4 h-4" /> : <Maximize className="w-4 h-4" />}
+          {isFs ? 'Sair da tela cheia' : 'Tela cheia'}
+        </button>
         <button onClick={restart} className={actionBtn} aria-label="Reiniciar jogo"><RotateCcw className="w-4 h-4" /> Reiniciar</button>
         <button onClick={() => ctx.toggleFav(g.slug)} className={actionBtn}>
           <Heart className={`w-4 h-4 ${fav ? 'text-pink-400 fill-pink-400' : ''}`} /> {fav ? 'Favoritado' : 'Favoritar'}
