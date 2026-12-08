@@ -1,0 +1,7 @@
+@import "tailwindcss";
+@theme { --color-navy:#070b24; --color-panel:#101736; --color-violet-neon:#8b5cf6; --color-neon:#39ff88; }
+html{scroll-behavior:smooth} body{background:#070b24;color:#eef2ff;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.card{transition:transform .25s ease,box-shadow .25s ease} .card:hover{transform:translateY(-4px) scale(1.015);box-shadow:0 14px 34px rgba(139,92,246,.45)}
+.card img{transition:transform .35s ease} .card:hover img{transform:scale(1.06)}
+@keyframes pop{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}} .pop{animation:pop .45s ease both}
+.no-scrollbar::-webkit-scrollbar{display:none} .no-scrollbar{scrollbar-width:none}
