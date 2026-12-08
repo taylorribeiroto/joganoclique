@@ -1,7 +1,62 @@
+@import "@fontsource-variable/plus-jakarta-sans";
 @import "tailwindcss";
-@theme { --color-navy:#070b24; --color-panel:#101736; --color-violet-neon:#8b5cf6; --color-neon:#39ff88; }
-html{scroll-behavior:smooth} body{background:#070b24;color:#eef2ff;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-.card{transition:transform .25s ease,box-shadow .25s ease} .card:hover{transform:translateY(-4px) scale(1.015);box-shadow:0 14px 34px rgba(139,92,246,.45)}
-.card img{transition:transform .35s ease} .card:hover img{transform:scale(1.06)}
-@keyframes pop{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}} .pop{animation:pop .45s ease both}
-.no-scrollbar::-webkit-scrollbar{display:none} .no-scrollbar{scrollbar-width:none}
+
+@theme {
+  --color-ink: #080a14;
+  --color-abyss: #0b0e1a;
+  --color-panel: #121627;
+  --color-panel-2: #171c31;
+  --color-line: rgba(255,255,255,.08);
+  --color-violet-brand: #7c5cff;
+  --color-neon: #3dff8f;
+  --font-sans: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+html { scroll-behavior: smooth; }
+body {
+  background:
+    radial-gradient(1100px 480px at 85% -120px, rgba(124,92,255,.14), transparent 60%),
+    radial-gradient(800px 420px at -10% 0%, rgba(61,255,143,.05), transparent 55%),
+    #080a14;
+  color: #f2f4ff;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+::selection { background: rgba(124,92,255,.55); }
+
+/* Game cards */
+.card { transition: transform .28s cubic-bezier(.22,1,.36,1), border-color .28s ease, box-shadow .28s ease; }
+.card:hover, .card:focus-within {
+  transform: translateY(-4px);
+  border-color: rgba(124,92,255,.55);
+  box-shadow: 0 18px 38px -18px rgba(0,0,0,.85), 0 0 0 1px rgba(124,92,255,.18);
+}
+.card .card-img { transition: transform .45s cubic-bezier(.22,1,.36,1); }
+.card:hover .card-img { transform: scale(1.07); }
+.card .play-overlay { opacity: 0; transition: opacity .25s ease; }
+.card:hover .play-overlay, .card:focus-within .play-overlay { opacity: 1; }
+.card .play-btn { transform: scale(.82); transition: transform .28s cubic-bezier(.34,1.56,.64,1); }
+.card:hover .play-btn, .card:focus-within .play-btn { transform: scale(1); }
+@media (hover: none) {
+  .card .play-overlay { opacity: 1; background: transparent; }
+  .card .play-btn { transform: scale(.78); opacity: .92; }
+}
+
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+.rise { animation: rise .5s cubic-bezier(.22,1,.36,1) both; }
+@keyframes drawer-in { from { transform: translateX(-100%); } to { transform: none; } }
+.drawer-in { animation: drawer-in .32s cubic-bezier(.22,1,.36,1) both; }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+.fade-in { animation: fade-in .25s ease both; }
+@media (prefers-reduced-motion: reduce) {
+  .rise, .drawer-in, .fade-in { animation: none; }
+  .card, .card .card-img, .card .play-btn { transition: none; }
+}
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+.hero-mask {
+  -webkit-mask-image: linear-gradient(to right, black 55%, transparent 98%);
+  mask-image: linear-gradient(to right, black 55%, transparent 98%);
+}
