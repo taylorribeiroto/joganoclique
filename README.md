@@ -2,7 +2,7 @@
 
 Portal brasileiro de jogos online gratuitos. **Slogan:** Clicou, jogou, se divertiu.
 
-Fase 1 (esta entrega): 20 jogos reais do GameMonetize, validados, em prévia local.
+Fase 2: 500 jogos reais do GameMonetize, validados (os 20 originais primeiro).
 **Nada foi publicado ainda** — publicação só após aprovação da prévia pelo dono.
 
 ## Stack e arquitetura
@@ -19,8 +19,8 @@ Fase 1 (esta entrega): 20 jogos reais do GameMonetize, validados, em prévia loc
   (WebSite/CollectionPage/VideoGame), conteúdo de fallback para crawlers,
   `sitemap.xml` automático e `robots.txt`. Categorias sem jogos, `/admin` e
   `/favoritos` são `noindex` e ficam fora do sitemap (nunca indexar página vazia).
-  Fase 1: **45 URLs públicas indexáveis** (1 home + 19 categorias com jogos +
-  20 jogos + 5 institucionais); 48 arquivos `index.html` no total.
+  Fase 2: **526 URLs públicas indexáveis** (1 home + 20 categorias com jogos +
+  500 jogos + 5 institucionais); 528 arquivos `index.html` no total.
 - Performance: iframe do jogo só carrega após clique em "Jogar agora";
   imagens com `loading="lazy"`/`decoding="async"` e dimensões declaradas;
   `public/_headers` com cache imutável de assets (Cloudflare Pages).
@@ -47,9 +47,9 @@ Fase 1 (esta entrega): 20 jogos reais do GameMonetize, validados, em prévia loc
   próprio com `ads.txt` (subdomínios gratuitos podem não ser suportados para
   receita). Nenhuma conta foi criada nesta fase.
 
-### Validação dos 20 jogos
+### Validação dos 500 jogos
 
-`npm run validate:games` → **20/20 embeds e thumbnails com HTTP 200**
+`node scripts/expand-catalog.mjs --target=500` → **500/500 embeds e thumbnails com HTTP 200** (640 candidatos validados, 0 falhas)
 (ver `VALIDATION.json` / `VALIDATION.md`). Isso confirma que as URLs oficiais
 respondem; a jogabilidade final deve ser confirmada pelo dono na prévia
 (celular + computador) antes da publicação definitiva.

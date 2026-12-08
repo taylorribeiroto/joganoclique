@@ -1,32 +1,39 @@
-# Validação dos 20 jogos — Joga no Clique
+# Validação dos 500 jogos — Joga no Clique
 
-Data: 2026-12-08 · Método: requisição HTTP real a cada URL oficial de embed e thumbnail do feed GameMonetize.
+Data: 2026-12-08 · Método: requisição HTTP real (HEAD; GET leve quando o embed recusa HEAD) a cada URL oficial de embed e thumbnail do feed GameMonetize, via `scripts/expand-catalog.mjs`.
 
-| Jogo | Categorias | Embed | Thumbnail |
-|---|---|---|---|
-| Rally Riot 08 | carros, corrida, dois-jogadores, jogos-3d | HTTP 200 | HTTP 200 |
-| MOTOCROSS 22 SUPER | motos, corrida, esportes | HTTP 200 | HTTP 200 |
-| Car Driving Academy | carros, simuladores, jogos-3d | HTTP 200 | HTTP 200 |
-| Goal Guard | futebol, esportes | HTTP 200 | HTTP 200 |
-| League of Football | futebol, esportes, dois-jogadores | HTTP 200 | HTTP 200 |
-| Rocket Car Football Championship | futebol, carros, esportes, jogos-3d | HTTP 200 | HTTP 200 |
-| Street Brawl 3D: Beat Em Up Fighter | acao, dois-jogadores, jogos-3d | HTTP 200 | HTTP 200 |
-| FLAKSTORM: Naval AA Gunner 3D | acao, tiro, jogos-3d, classicos | HTTP 200 | HTTP 200 |
-| Ironspark RPG | aventura, acao | HTTP 200 | HTTP 200 |
-| Kiwi Run | aventura, infantis | HTTP 200 | HTTP 200 |
-| Route Z | tiro, acao, jogos-3d | HTTP 200 | HTTP 200 |
-| Strike Bullet | quebra-cabeca, raciocinio, tiro | HTTP 200 | HTTP 200 |
-| Sweet Match Puzzle | quebra-cabeca, raciocinio | HTTP 200 | HTTP 200 |
-| Bridge Builder Cargo Transport | construcao, simuladores, jogos-3d, carros | HTTP 200 | HTTP 200 |
-| Block Strategy Puzzles | quebra-cabeca, raciocinio, estrategia | HTTP 200 | HTTP 200 |
-| Table Tennis Rivals | esportes, jogos-3d | HTTP 200 | HTTP 200 |
-| Unmatched Basketball | esportes, multiplayer, jogos-3d | HTTP 200 | HTTP 200 |
-| Duo Water and Fire | dois-jogadores, aventura, acao | HTTP 200 | HTTP 200 |
-| Zarhold | cartas, multiplayer, estrategia, aventura | HTTP 200 | HTTP 200 |
-| Dear Passengers Bus Simulator | simuladores, jogos-3d, carros | HTTP 200 | HTTP 200 |
+**Resultado: 500/500 jogos com embed e imagem respondendo (HTTP 200).**
+Foram validados 640 candidatos novos + os 20 originais; 0 falharam, por isso
+nenhum precisou de substituição. Os 20 jogos originais mantêm-se primeiro,
+com os mesmos destaques. Detalhe jogo a jogo em `VALIDATION.json`.
 
-**Resultado: 20/20 jogos com embed e imagem respondendo (HTTP 200).**
+## Distribuição por categoria (um jogo pode estar em várias)
 
-Observação honesta: HTTP 200 confirma que o embed oficial responde; a jogabilidade
-final (toque, tela cheia, anúncios) deve ser confirmada na prévia em celular real
-antes da publicação definitiva. Nenhum jogo foi substituído — os 20 selecionados passaram.
+| Categoria | Jogos |
+|---|---|
+| carros | 125 |
+| motos | 40 |
+| corrida | 116 |
+| futebol | 85 |
+| esportes | 126 |
+| acao | 178 |
+| aventura | 141 |
+| tiro | 108 |
+| estrategia | 80 |
+| cartas | 34 |
+| memoria | 14 |
+| quebra-cabeca | 124 |
+| raciocinio | 163 |
+| construcao | 57 |
+| simuladores | 98 |
+| jogos-3d | 214 |
+| infantis | 106 |
+| dois-jogadores | 84 |
+| multiplayer | 98 |
+| classicos | 106 |
+
+Observação honesta: HTTP 200 confirma que o embed oficial responde; a
+jogabilidade final (toque, tela cheia, anúncios) deve ser confirmada em
+celular real. Descrições PT-BR dos jogos novos são geradas a partir de
+título/categoria (sem funcionalidades inventadas); os textos originais do
+feed ficam preservados em `descriptionOriginal`/`instructionsOriginal`.
