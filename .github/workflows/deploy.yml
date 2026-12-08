@@ -13,7 +13,12 @@ jobs:
       - run: npm ci
       # GitHub Pages com domínio definitivo joganoclique.top: base /
       - run: npm run build
-        env: { BASE_PATH: /, VITE_SITE_URL: https://joganoclique.top }
+        env:
+          BASE_PATH: /
+          VITE_SITE_URL: https://joganoclique.top
+          # Measurement ID público do GA4 (não é segredo); a tag só carrega
+          # no navegador após consentimento de cookies do visitante.
+          VITE_GA_ID: G-HL0GXZ0J5Y
       - uses: actions/upload-pages-artifact@v3
         with: { path: dist }
   deploy-pages:

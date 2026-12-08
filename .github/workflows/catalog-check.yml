@@ -1,0 +1,26 @@
+name: Verificação semanal do catálogo
+# Atualização periódica gratuita: valida embed+thumb de todos os jogos e
+# confirma que o build continua íntegro. Não publica nada nem altera o
+# catálogo sozinho — se houver jogos quebrados acima do limite, o workflow
+# falha e o dono decide a substituição (scripts/expand-to-2500.mjs).
+on:
+  schedule:
+    - cron: '0 6 * * 1' # segundas 06:00 UTC
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: Validar jogos (embed + thumbnail)
+        run: node scripts/validate-games.mjs
+      - name: Build de verificação
+        run: npm run build
+        env:
+          BASE_PATH: /
+          VITE_SITE_URL: https://joganoclique.top
+          VITE_GA_ID: G-HL0GXZ0J5Y
