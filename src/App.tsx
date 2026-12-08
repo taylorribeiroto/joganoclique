@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  Baby, Bike, Box, Brain, Brush, Car, Check, ChevronRight, Clock, Compass, Construction,
-  Crosshair, Crown, Flag, Flame, Gamepad2, Globe, Hammer, Heart, History,
-  Home as HomeIcon, Joystick, LayoutGrid, Lightbulb, Link2, Maximize, Menu, MessageCircle,
-  MonitorCog, MousePointerClick, PanelLeftClose, PanelLeftOpen, Play, Puzzle, Rocket, RotateCcw, Search, Share2, Shapes, Spade,
-  Shirt, Sparkles, Star, Swords, Target, Trophy, Users, Volleyball, X, Zap, type LucideIcon,
+  Baby, Bike, Box, Brain, Brush, Bus, Calculator, CalendarDays, Car, Check, ChevronRight, Clock, Compass, Construction,
+  Crosshair, Crown, Download, Flag, Flame, Footprints, Gamepad2, Ghost, Globe, GraduationCap, Hammer, Heart, History,
+  Home as HomeIcon, Joystick, Laptop, Layers, LayoutGrid, Lightbulb, Link2, Map, Maximize, Menu, MessageCircle,
+  MonitorCog, MousePointerClick, PanelLeftClose, PanelLeftOpen, Play, Puzzle, Rocket, RotateCcw, Search, Share2, Shapes, Shield, Shirt, Shuffle, Siren, Skull, Smartphone, Spade,
+  Sparkles, SquareParking, Star, Swords, Target, Tent, Tractor, Trophy, Truck, Users, Volleyball, X, Zap, type LucideIcon,
 } from 'lucide-react'
-import { games as catalog, categories, categoryLabel, FAMOUS_SLUGS, gamesIn, isAllowedEmbed, SITE_URL, type Game } from './catalog'
+import { categories, categoryLabel, FAMOUS_SLUGS, gamesIn, isAllowedEmbed, loadCatalogDetails, loadCatalogIndex, SITE_URL, type Game, type GameDetail, type GameLight } from './catalog'
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, '')
 const ls = {
@@ -34,8 +34,8 @@ function track(event: string, params: Record<string, unknown> = {}) {
 }
 const norm = (t: string) => t.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
 // "Novo" honesto: últimos 20 jogos adicionados ao catálogo (maior feedOrder).
-const MAX_FEED_ORDER = Math.max(...catalog.map(g => g.feedOrder))
-const isNewGame = (g: Game) => g.feedOrder > MAX_FEED_ORDER - 20
+let MAX_FEED_ORDER = 0
+const isNewGame = (g: { feedOrder: number }) => MAX_FEED_ORDER > 0 && g.feedOrder > MAX_FEED_ORDER - 20 && g.feedOrder <= MAX_FEED_ORDER
 const Link = ({ to, className, children, onClick, ariaLabel }: {
   to: string; className?: string; children: React.ReactNode; onClick?: () => void; ariaLabel?: string
 }) => (
@@ -71,8 +71,16 @@ const CATEGORY_ICONS: Record<string, LucideIcon> = {
   acao: Swords, aventura: Compass, tiro: Crosshair, estrategia: Target, cartas: Spade,
   memoria: Brain, 'quebra-cabeca': Puzzle, raciocinio: Lightbulb, construcao: Hammer,
   simuladores: MonitorCog, 'jogos-3d': Box, infantis: Baby, maquiagem: Brush, moda: Shirt, 'dois-jogadores': Users,
-  multiplayer: Globe, classicos: Joystick,
+  multiplayer: Globe, classicos: Joystick, terror: Ghost, sobrevivencia: Tent, 'mundo-aberto': Map,
+  caminhoes: Truck, estacionamento: SquareParking, policia: Siren, onibus: Bus, fazenda: Tractor,
+  plataforma: Layers, dinossauros: Footprints, zumbis: Skull, bicicleta: Bike, matematica: Calculator,
+  educativos: GraduationCap, guerra: Shield, perseguicao: Siren, penaltis: Target,
+  'jogos-para-celular': Smartphone, 'jogos-para-pc-fraco': Laptop,
 }
+// Categorias ilustradas em destaque logo abaixo do banner (só as com jogos).
+const POPULAR_CATEGORIES = ['carros', 'motos', 'futebol', 'corrida', 'acao', 'aventura', 'tiro', 'terror',
+  'sobrevivencia', 'mundo-aberto', 'simuladores', 'estrategia', 'jogos-3d', 'infantis', 'dois-jogadores',
+  'caminhoes', 'estacionamento', 'policia', 'raciocinio', 'quebra-cabeca', 'construcao', 'maquiagem', 'moda', 'zumbis']
 const shortLabel = (label: string) => label.replace(/^Jogos (de |para )?/, '').replace(/^Jogos$/, 'Jogos')
 
 function Logo({ compact = false }: { compact?: boolean }) {
@@ -109,10 +117,31 @@ export default function App() {
   const [consent, setConsent] = useLocal<string>('consent', '')
   const [collapsed, setCollapsed] = useLocal<boolean>('sidebar-collapsed', false)
   const [catOverrides, setCatOverrides] = useLocal<Record<string, string>>('admin-categories', {})
-  const all = useMemo(() => [...custom, ...catalog].filter(g => g.status === 'approved')
-    .map(g => catOverrides[g.slug] ? { ...g, categories: [catOverrides[g.slug], ...g.categories.filter(c => c !== catOverrides[g.slug])] } : g),
-  [custom, catOverrides])
+  const [reports, setReports] = useLocal<{ slug: string; title: string; reason: string; at: string }[]>('game-reports', [])
+  const [catalog, setCatalog] = useState<GameLight[]>([])
+  const [catalogState, setCatalogState] = useState<'loading' | 'ready' | 'error'>('loading')
+  const [details, setDetails] = useState<Record<string, GameDetail> | null>(null)
+  const [installPrompt, setInstallPrompt] = useState<any>(null)
+  useEffect(() => {
+    loadCatalogIndex().then(gs => { setCatalog(gs); setCatalogState('ready') }).catch(() => setCatalogState('error'))
+  }, [])
+  useEffect(() => {
+    const f = (e: Event) => { e.preventDefault(); setInstallPrompt(e) }
+    addEventListener('beforeinstallprompt', f); return () => removeEventListener('beforeinstallprompt', f)
+  }, [])
+  const ensureDetails = () => { if (!details) loadCatalogDetails().then(setDetails).catch(() => {}) }
+  const all = useMemo<GameLight[]>(() => [
+    ...custom.map((g): GameLight => ({ id: g.id, slug: g.slug, title: g.title, thumbUrl: g.thumbUrl, categories: g.categories, featured: g.featured, feedOrder: g.feedOrder, sourceCategory: g.sourceCategory, mobile: false, light: false })),
+    ...catalog,
+  ].map(g => catOverrides[g.slug] ? { ...g, categories: [catOverrides[g.slug], ...g.categories.filter(c => c !== catOverrides[g.slug])] } : g),
+  [custom, catalog, catOverrides])
   const visible = useMemo(() => all.filter(g => !disabled.includes(g.slug)), [all, disabled])
+  MAX_FEED_ORDER = catalog.length ? Math.max(...catalog.map(g => g.feedOrder)) : 0
+  const surprise = () => {
+    if (!visible.length) return
+    const g = visible[Math.floor(Math.random() * visible.length)]
+    track('surpreenda_me', { jogo: g.slug }); go('/jogo/' + g.slug)
+  }
   useEffect(() => { const f = () => { setPath(route()); setMenu(false) }; addEventListener('popstate', f); return () => removeEventListener('popstate', f) }, [])
   useEffect(() => { if (searchFocus) searchRef.current?.focus() }, [searchFocus])
   useEffect(() => {
@@ -145,12 +174,12 @@ export default function App() {
     if (adding) track('favorito', { jogo: slug })
     setFavs(f => f.includes(slug) ? f.filter(s => s !== slug) : [slug, ...f])
   }
-  const onPlay = (g: Game) => {
+  const onPlay = (g: GameLight) => {
     track('inicio_jogo', { jogo: g.slug, titulo: g.title, categoria: g.categories[0] })
     setPlays(p => ({ ...p, [g.slug]: (p[g.slug] || 0) + 1 }))
     setRecent(r => [g.slug, ...r.filter(s => s !== g.slug)].slice(0, 12))
   }
-  const ctx = { visible, all, favs, toggleFav, recent, plays, onPlay, query, setQuery, disabled, setDisabled, featuredExtra, setFeaturedExtra, custom, setCustom, catOverrides, setCatOverrides }
+  const ctx = { visible, all, favs, toggleFav, recent, plays, onPlay, query, setQuery, disabled, setDisabled, featuredExtra, setFeaturedExtra, custom, setCustom, catOverrides, setCatOverrides, catalogState, details, ensureDetails, reports, setReports, surprise }
 
   let page: React.ReactNode
   const gameMatch = path.match(/^\/jogo\/([\w-]+)\/?$/)
@@ -158,9 +187,9 @@ export default function App() {
   if (path === '/admin') page = <Admin {...ctx} />
   else if (gameMatch) page = <GamePage slug={gameMatch[1]} {...ctx} />
   else if (catMatch) page = <CategoryPage slug={catMatch[1]} {...ctx} />
-  else if (['/sobre', '/contato', '/privacidade', '/cookies', '/termos'].includes(path)) page = <StaticPage path={path} />
+  else if (['/sobre', '/contato', '/privacidade', '/cookies', '/termos', '/direitos-autorais'].includes(path)) page = <StaticPage path={path} />
   else if (path === '/historico') page = <ListPage title="Histórico" icon="history" path="/historico"
-    games={recent.map(slug => visible.find(g => g.slug === slug)).filter(Boolean) as Game[]}
+    games={recent.map(slug => visible.find(g => g.slug === slug)).filter(Boolean) as GameLight[]}
     empty="Você ainda não jogou nenhum jogo neste aparelho. Os jogos que você abrir aparecem aqui." {...ctx} />
   else if (path === '/favoritos') page = <ListPage title="Meus Favoritos" games={visible.filter(g => favs.includes(g.slug))}
     empty="Você ainda não favoritou nenhum jogo. Toque no coração de um jogo para ele aparecer aqui." {...ctx} />
@@ -173,7 +202,7 @@ export default function App() {
     ? categories.filter(c => norm(c.label).includes(norm(query)) || norm(c.seo).includes(norm(query))).slice(0, 3) : []
 
   const navLink = (active: boolean) =>
-    `flex items-center gap-3 rounded-xl px-3 py-2 text-[14.5px] font-semibold transition-colors ${active
+    `flex items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[14px] font-semibold transition-colors ${active
       ? 'bg-violet-500/15 text-white shadow-[inset_2px_0_0_#22E6A0]'
       : 'text-slate-300 hover:bg-white/[.06] hover:text-white'}`
 
@@ -198,7 +227,7 @@ export default function App() {
       </Link>
       {!mini && <p className="px-3 pt-4 pb-1.5 text-[11px] font-bold uppercase tracking-[.14em] text-slate-500">Categorias</p>}
       {mini && <div className="mx-3 my-3 border-t border-white/10" />}
-      {categories.map(c => {
+      {POPULAR_CATEGORIES.map(slug => categories.find(c => c.slug === slug)).filter(Boolean).map(c0 => { const c = c0!
         const Icon = CATEGORY_ICONS[c.slug] || Gamepad2
         const active = path === '/categoria/' + c.slug
         return (
@@ -218,7 +247,7 @@ export default function App() {
       </a>
       {/* Header */}
       <header className="sticky top-0 z-40 bg-[#090D18]/85 backdrop-blur-xl border-b border-white/[.07]">
-        <div className="max-w-[1440px] mx-auto px-3 sm:px-5 h-16 flex items-center gap-3 sm:gap-5">
+        <div className="max-w-[1600px] mx-auto px-3 sm:px-5 h-16 flex items-center gap-3 sm:gap-5">
           <button aria-label="Abrir categorias" onClick={() => setMenu(true)}
             className="lg:hidden grid place-items-center w-10 h-10 rounded-xl hover:bg-white/[.06] text-slate-200">
             <Menu className="w-6 h-6" />
@@ -267,6 +296,16 @@ export default function App() {
               </div>
             )}
           </div>
+          <button onClick={surprise} aria-label="Surpreenda-me: abrir um jogo aleatório"
+            className="hidden md:flex shrink-0 items-center gap-2 rounded-full bg-[#7C3AED] hover:brightness-110 px-4 py-2.5 font-extrabold text-sm transition">
+            <Shuffle className="w-4.5 h-4.5" /> Surpreenda-me
+          </button>
+          {installPrompt && (
+            <button onClick={() => { installPrompt.prompt(); setInstallPrompt(null) }} aria-label="Instalar o Joga no Clique como aplicativo"
+              className="hidden md:flex shrink-0 items-center gap-2 rounded-full bg-white/[.06] border border-white/10 hover:border-[#22E6A0]/50 px-4 py-2.5 font-bold text-sm transition-colors">
+              <Download className="w-4.5 h-4.5 text-[#22E6A0]" /> Instalar app
+            </button>
+          )}
           <Link to="/historico" ariaLabel="Histórico de jogos"
             className="hidden md:flex shrink-0 items-center gap-2 rounded-full bg-white/[.06] border border-white/10 hover:border-sky-400/50 px-4 py-2.5 font-bold text-sm transition-colors">
             <History className="w-4.5 h-4.5 text-sky-300" /> Histórico
@@ -293,8 +332,8 @@ export default function App() {
         </div>
       )}
 
-      <div className="max-w-[1440px] mx-auto flex gap-6 px-3 sm:px-5">
-        <aside className={`hidden lg:block shrink-0 py-5 transition-[width] duration-300 ${collapsed ? 'w-[68px]' : 'w-[228px]'}`}>
+      <div className="max-w-[1600px] mx-auto flex gap-4 px-3 sm:px-4">
+        <aside className={`hidden lg:block shrink-0 py-5 transition-[width] duration-300 ${collapsed ? 'w-[60px]' : 'w-[196px]'}`}>
           <div className="sticky top-[84px]">
             <button onClick={() => setCollapsed(c => !c)} aria-label={collapsed ? 'Expandir menu' : 'Recolher menu'}
               aria-expanded={!collapsed}
@@ -304,11 +343,11 @@ export default function App() {
             <div className="max-h-[calc(100vh-150px)] overflow-y-auto no-scrollbar pr-1">{sidebar(collapsed)}</div>
           </div>
         </aside>
-        <main id="conteudo" className="flex-1 min-w-0 py-4 sm:py-5 pb-24 lg:pb-8">{page}</main>
+        <main id="conteudo" className="flex-1 min-w-0 py-3 sm:py-4 pb-24 lg:pb-6">{page}</main>
       </div>
 
       <footer className="border-t border-white/[.07] bg-[#070B14] mb-16 lg:mb-0">
-        <div className="max-w-[1440px] mx-auto px-3 sm:px-5 py-8">
+        <div className="max-w-[1600px] mx-auto px-3 sm:px-5 py-8">
           <div className="flex flex-wrap items-start gap-x-10 gap-y-6">
             <div>
               <Logo />
@@ -320,6 +359,7 @@ export default function App() {
               <Link to="/privacidade" className="hover:text-[#22E6A0]">Privacidade</Link>
               <Link to="/cookies" className="hover:text-[#22E6A0]">Cookies</Link>
               <Link to="/termos" className="hover:text-[#22E6A0]">Termos de Uso</Link>
+              <Link to="/direitos-autorais" className="hover:text-[#22E6A0]">Direitos Autorais</Link>
             </nav>
             <nav className="flex flex-col gap-2 text-sm font-semibold text-slate-300" aria-label="Categorias populares">
               {['corrida', 'futebol', 'acao', 'aventura', 'dois-jogadores'].map(s => (
@@ -335,10 +375,11 @@ export default function App() {
       <nav aria-label="Navegação principal"
         className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-[#0D1322]/92 backdrop-blur-xl border-t border-white/10"
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
-        <div className="grid grid-cols-4">
+        <div className="grid grid-cols-5">
           {[
             { label: 'Início', icon: HomeIcon, active: path === '/', action: () => go('/') },
             { label: 'Categorias', icon: LayoutGrid, active: path.startsWith('/categoria'), action: () => setMenu(true) },
+            { label: 'Surpreenda', icon: Shuffle, active: false, action: surprise },
             { label: 'Busca', icon: Search, active: false, action: () => { if (path !== '/') go('/'); scrollTo({ top: 0 }); setSearchFocus(f => f + 1) } },
             { label: 'Favoritos', icon: Heart, active: path === '/favoritos', action: () => go('/favoritos') },
           ].map(item => (
@@ -352,12 +393,14 @@ export default function App() {
       </nav>
 
       {!consent && (
-        <div className="fixed bottom-20 lg:bottom-4 inset-x-3 sm:left-auto sm:right-4 sm:max-w-sm z-50 rounded-2xl bg-[#141B2D] border border-white/12 p-4 shadow-2xl shadow-black/60 rise">
-          <p className="text-sm text-slate-200">Usamos cookies para melhorar sua experiência e, com seu consentimento, medir audiência. Veja a{' '}
-            <Link to="/cookies" className="underline text-[#22E6A0] font-semibold">Política de Cookies</Link>.</p>
-          <div className="flex gap-2 mt-3">
-            <button className="flex-1 rounded-full bg-[#22E6A0] text-black font-bold py-2 hover:brightness-110 transition" onClick={() => setConsent('accepted')}>Aceitar</button>
-            <button className="flex-1 rounded-full bg-white/10 font-bold py-2 hover:bg-white/15 transition" onClick={() => setConsent('declined')}>Recusar</button>
+        <div className="fixed bottom-[76px] lg:bottom-3 inset-x-3 sm:left-auto sm:right-3 sm:max-w-md z-50 rounded-xl bg-[#141B2D]/97 border border-white/12 px-3.5 py-2.5 shadow-2xl shadow-black/60 rise">
+          <div className="flex items-center gap-3">
+            <p className="flex-1 text-[13px] leading-snug text-slate-200">Cookies para melhorar a experiência e, com seu consentimento, medir audiência.{' '}
+              <Link to="/cookies" className="underline text-[#22E6A0] font-semibold">Política de Cookies</Link></p>
+            <div className="flex shrink-0 gap-1.5">
+              <button className="rounded-full bg-[#22E6A0] text-black text-sm font-bold px-4 py-1.5 hover:brightness-110 transition" onClick={() => setConsent('accepted')}>Aceitar</button>
+              <button className="rounded-full bg-white/10 text-sm font-bold px-4 py-1.5 hover:bg-white/15 transition" onClick={() => setConsent('declined')}>Recusar</button>
+            </div>
           </div>
         </div>
       )}
@@ -367,7 +410,7 @@ export default function App() {
 
 type Ctx = any
 
-function Card({ g, favs, toggleFav, wide = false }: { g: Game; favs: string[]; toggleFav: (s: string) => void; wide?: boolean }) {
+function Card({ g, favs, toggleFav, wide = false }: { g: GameLight; favs: string[]; toggleFav: (s: string) => void; wide?: boolean }) {
   const fav = favs.includes(g.slug)
   const [loaded, setLoaded] = useState(false)
   return (
@@ -387,8 +430,8 @@ function Card({ g, favs, toggleFav, wide = false }: { g: Game; favs: string[]; t
             </span>
           </span>
         </span>
-        <span className="block px-3 py-2.5">
-          <span className="block font-bold leading-tight text-[14.5px] truncate">{g.title}</span>
+        <span className="block px-2.5 py-2">
+          <span className="block font-bold leading-tight text-[13.5px] truncate">{g.title}</span>
           <span className="block text-xs font-semibold text-violet-300/90 mt-0.5">{shortLabel(categoryLabel(g.categories[0]))}</span>
         </span>
       </Link>
@@ -400,17 +443,17 @@ function Card({ g, favs, toggleFav, wide = false }: { g: Game; favs: string[]; t
   )
 }
 
-const GRID = 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-3 sm:gap-3.5'
+const GRID = 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-2.5 sm:gap-3'
 
 function Section({ title, icon: Icon, games, ctx, link, id, subtitle, wideFirst = false }: {
-  title: string; icon: LucideIcon; games: Game[]; ctx: Ctx; link?: string; id?: string; subtitle?: string; wideFirst?: boolean
+  title: string; icon: LucideIcon; games: GameLight[]; ctx: Ctx; link?: string; id?: string; subtitle?: string; wideFirst?: boolean
 }) {
   if (!games.length) return null
   return (
-    <section id={id} className="mb-9 scroll-mt-24">
-      <div className="flex items-center justify-between mb-3.5">
+    <section id={id} className="mb-7 scroll-mt-24">
+      <div className="flex items-center justify-between mb-2.5">
         <div>
-          <h2 className="flex items-center gap-2.5 text-xl sm:text-2xl font-extrabold tracking-tight">
+          <h2 className="flex items-center gap-2.5 text-lg sm:text-[22px] font-extrabold tracking-tight">
             <span className="grid place-items-center w-9 h-9 rounded-xl bg-violet-500/15 border border-violet-400/25">
               <Icon className="w-5 h-5 text-[#22E6A0]" />
             </span>{title}
@@ -423,45 +466,49 @@ function Section({ title, icon: Icon, games, ctx, link, id, subtitle, wideFirst 
           </Link>
         )}
       </div>
-      <div className={GRID}>{games.map((g, i) => <Card key={g.slug} g={g} favs={ctx.favs} toggleFav={ctx.toggleFav} wide={wideFirst && i === 0} />)}</div>
+      <div className={GRID}>{games.map((g, i) => <Card key={g.slug} g={g} favs={ctx.favs} toggleFav={ctx.toggleFav} wide={wideFirst && (i === 0 || i === 5)} />)}</div>
     </section>
   )
 }
 
-function Hero({ games, ctx }: { games: Game[]; ctx: Ctx }) {
+function Hero({ games, ctx }: { games: GameLight[]; ctx: Ctx }) {
   const featured = games.filter(g => g.featured || ctx.featuredExtra.includes(g.slug))
   const main = featured[0] || games[0]
   const collage = (featured.length > 4 ? featured.slice(1, 5) : games.slice(1, 5))
   if (!main) return null
   return (
-    <section className="relative overflow-hidden rounded-[28px] border border-white/10 bg-[#0D1322] mb-8 rise">
+    <section className="relative overflow-hidden rounded-[22px] border border-white/10 bg-[#0D1322] mb-5 rise">
       <img src={main.thumbUrl} alt="" width="512" height="384" fetchPriority="high"
         className="hero-mask absolute inset-y-0 right-0 h-full w-full sm:w-[72%] object-cover opacity-70" />
       <div className="absolute inset-0 bg-gradient-to-r from-[#090D18] via-[#090D18]/82 to-transparent" />
       <div className="absolute inset-0 bg-gradient-to-t from-[#090D18]/90 via-transparent to-transparent" />
-      <div className="relative px-5 py-8 sm:px-9 sm:py-12 max-w-2xl">
+      <div className="relative px-5 py-5 sm:px-8 sm:py-7 max-w-2xl">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-white/[.07] border border-white/12 px-3 py-1 text-xs font-bold text-slate-200">
           <Zap className="w-3.5 h-3.5 text-[#22E6A0] fill-[#22E6A0]" /> Grátis • sem baixar • direto no navegador
         </span>
-        <h1 className="text-[34px] leading-[1.05] sm:text-5xl font-extrabold tracking-tight mt-4">
+        <h1 className="text-[28px] leading-[1.05] sm:text-4xl font-extrabold tracking-tight mt-3">
           Sua próxima diversão<br /><span className="text-[#22E6A0]">começa aqui.</span>
         </h1>
-        <p className="text-slate-300 mt-3 text-[15px] sm:text-base max-w-md">
+        <p className="text-slate-300 mt-2 text-[15px] max-w-md">
           Jogue online, sem baixar e sem complicação.
         </p>
-        <div className="flex flex-wrap items-center gap-3 mt-6">
+        <div className="flex flex-wrap items-center gap-2.5 mt-4">
           <Link to={'/jogo/' + main.slug}
-            className="inline-flex items-center gap-2 rounded-full bg-[#22E6A0] text-black font-extrabold px-6 py-3 shadow-[0_14px_36px_-10px_rgba(34,230,160,.8)] hover:brightness-110 hover:-translate-y-0.5 transition">
+            className="inline-flex items-center gap-2 rounded-full bg-[#22E6A0] text-black font-extrabold px-5 py-2.5 shadow-[0_14px_36px_-10px_rgba(34,230,160,.8)] hover:brightness-110 hover:-translate-y-0.5 transition">
             <Play className="w-5 h-5 fill-black" /> Jogar agora
           </Link>
           <button onClick={() => goAnchor('todos-os-jogos')}
-            className="inline-flex items-center gap-2 rounded-full bg-white/[.08] border border-white/15 font-extrabold px-6 py-3 hover:bg-white/[.14] hover:-translate-y-0.5 transition">
+            className="inline-flex items-center gap-2 rounded-full bg-white/[.08] border border-white/15 font-extrabold px-5 py-2.5 hover:bg-white/[.14] hover:-translate-y-0.5 transition">
             <LayoutGrid className="w-5 h-5 text-[#22E6A0]" /> Explorar jogos
           </button>
+          <button onClick={ctx.surprise} aria-label="Surpreenda-me: abrir um jogo aleatório"
+            className="inline-flex items-center gap-2 rounded-full bg-[#7C3AED] font-extrabold px-5 py-2.5 hover:brightness-110 hover:-translate-y-0.5 transition">
+            <Shuffle className="w-5 h-5" /> Surpreenda-me
+          </button>
         </div>
-        <p className="text-sm font-semibold text-slate-400 mt-4">Em destaque: {main.title}</p>
+        <p className="text-[13px] font-semibold text-slate-400 mt-3">Em destaque: {main.title}</p>
       </div>
-      <div className="hidden xl:grid grid-cols-2 gap-3 absolute right-8 top-1/2 -translate-y-1/2 w-[340px]">
+      <div className="hidden xl:grid grid-cols-2 gap-2.5 absolute right-6 top-1/2 -translate-y-1/2 w-[300px]">
         {collage.map((g, i) => (
           <Link key={g.slug} to={'/jogo/' + g.slug} ariaLabel={'Jogar ' + g.title}
             className={`group relative overflow-hidden rounded-2xl border border-white/15 shadow-2xl shadow-black/60 ${i % 2 ? 'translate-y-4' : ''}`}>
@@ -475,17 +522,17 @@ function Hero({ games, ctx }: { games: Game[]; ctx: Ctx }) {
   )
 }
 
-function CategoryShortcuts({ visible }: { visible: Game[] }) {
+function CategoryShortcuts({ visible }: { visible: GameLight[] }) {
   return (
     <div>
-      <div className="flex gap-3 overflow-x-auto no-scrollbar -mx-3 px-3 sm:mx-0 sm:px-0 pb-1">
+      <div className="flex gap-2.5 overflow-x-auto no-scrollbar -mx-3 px-3 sm:mx-0 sm:px-0 pb-1">
         {categories.map(c => {
           const rep = gamesIn(c.slug, visible)[0]
           const Icon = CATEGORY_ICONS[c.slug] || Gamepad2
           if (!rep) return null
           return (
             <Link key={c.slug} to={'/categoria/' + c.slug}
-              className="group relative shrink-0 w-[132px] sm:w-[148px] overflow-hidden rounded-2xl border border-white/[.08] bg-[#141B2D]">
+              className="group relative shrink-0 w-[118px] sm:w-[132px] overflow-hidden rounded-xl border border-white/[.08] bg-[#141B2D]">
               <img src={rep.thumbUrl} alt="" width="512" height="384" loading="lazy"
                 className="w-full aspect-[4/3] object-cover group-hover:scale-105 transition-transform duration-500" />
               <span className="absolute inset-0 bg-gradient-to-t from-black/88 via-black/15 to-transparent" />
@@ -503,47 +550,99 @@ function CategoryShortcuts({ visible }: { visible: Game[] }) {
 
 function Home(ctx: Ctx) {
   const [showAll, setShowAll] = useState(60)
+  const [device, setDevice] = useState<'todos' | 'celular' | 'pc-fraco'>('todos')
   useEffect(() => setMeta('Joga no Clique — Jogos Online Grátis Sem Baixar',
     'Jogue jogos online grátis sem baixar: corrida, futebol, ação, aventura, jogos para celular e computador. Clicou, jogou, se divertiu.', '/'), [])
-  const v: Game[] = ctx.visible
-  const played = [...v].filter(g => (ctx.plays[g.slug] || 0) > 0)
-    .sort((a, b) => (ctx.plays[b.slug] || 0) - (ctx.plays[a.slug] || 0))
-  const recentGames = ctx.recent.map((s: string) => v.find(g => g.slug === s)).filter(Boolean) as Game[]
+  const v: GameLight[] = ctx.visible
   const searched = ctx.query ? v.filter(g => norm(g.title).includes(norm(ctx.query)) || g.categories.some(c => norm(categoryLabel(c)).includes(norm(ctx.query)))) : null
   if (searched) return (
     <>
       <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight mb-4">Resultados para “{ctx.query}”</h1>
       {searched.length
-        ? <div className={GRID}>{searched.map(g => <Card key={g.slug} g={g} favs={ctx.favs} toggleFav={ctx.toggleFav} />)}</div>
+        ? <div className={GRID}>{searched.slice(0, 120).map(g => <Card key={g.slug} g={g} favs={ctx.favs} toggleFav={ctx.toggleFav} />)}</div>
         : <p className="text-slate-300">Nenhum jogo encontrado. Tente outro nome ou navegue pelas categorias.</p>}
     </>
   )
-  const featured = v.filter(g => g.featured || ctx.featuredExtra.includes(g.slug))
-  const famosos = FAMOUS_SLUGS.map(s => v.find(g => g.slug === s)).filter(Boolean) as Game[]
-  const novidades = [...v].slice(20).reverse().slice(0, 10)
-  const recomendados = [...v]
-    .filter(g => !featured.includes(g))
-    .sort((a, b) => (b.categories.length - a.categories.length) || (a.feedOrder - b.feedOrder))
-    .slice(0, 10)
-  const editorial = [...famosos, ...featured].filter((g, i, a) => a.indexOf(g) === i).slice(0, 10)
+  if (ctx.catalogState === 'loading') return (
+    <>
+      <div className="skeleton rounded-[22px] h-44 mb-5" aria-hidden="true" />
+      <p className="text-slate-400 font-semibold" aria-live="polite">Carregando jogos…</p>
+      <div className={GRID + ' mt-4'} aria-hidden="true">
+        {Array.from({ length: 12 }).map((_, i) => <div key={i} className="skeleton rounded-2xl aspect-[4/3]" />)}
+      </div>
+    </>
+  )
+  if (ctx.catalogState === 'error') return (
+    <div className="rounded-[22px] bg-[#141B2D] border border-white/[.08] p-8 text-center">
+      <h1 className="text-2xl font-extrabold">Não foi possível carregar os jogos</h1>
+      <p className="text-slate-400 mt-2">Verifique sua conexão e tente novamente.</p>
+      <button className="mt-4 rounded-full bg-[#22E6A0] text-black font-extrabold px-5 py-2.5" onClick={() => location.reload()}>Tentar de novo</button>
+    </div>
+  )
+  // Dedupe entre secções: cada jogo aparece uma vez nas secções principais.
+  const used = new Set<string>()
+  const take = (list: GameLight[], n: number) => {
+    const out: GameLight[] = []
+    for (const g of list) { if (out.length >= n) break; if (!used.has(g.slug)) { used.add(g.slug); out.push(g) } }
+    return out
+  }
+  const featuredAll = v.filter(g => g.featured || ctx.featuredExtra.includes(g.slug))
+  const destaques = take([...featuredAll, ...v], 12)
+  const played = [...v].filter(g => (ctx.plays[g.slug] || 0) > 0)
+    .sort((a, b) => (ctx.plays[b.slug] || 0) - (ctx.plays[a.slug] || 0))
+  const famososAll = FAMOUS_SLUGS.map(s => v.find(g => g.slug === s)).filter(Boolean) as GameLight[]
+  const editorial = [...famososAll, ...featuredAll, ...v]
+  const maisJogados = take(played.length ? played : editorial, 10)
+  const recentGames = take(ctx.recent.map((s: string) => v.find(g => g.slug === s)).filter(Boolean) as GameLight[], 10)
+  const novidades = take([...v].sort((a, b) => b.feedOrder - a.feedOrder), 10)
+  // Jogo do dia: determinístico pela data local (mesmo jogo o dia todo).
+  const todayKey = new Date().toLocaleDateString('en-CA')
+  const dayHash = [...todayKey].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7)
+  const jogoDoDia = v.length ? v[dayHash % v.length] : null
+  if (jogoDoDia) used.add(jogoDoDia.slug)
+  const carros = take(gamesIn('carros', v), 10)
+  const futebol = take(gamesIn('futebol', v), 10)
+  const acao = take(gamesIn('acao', v), 10)
+  const dois = take(gamesIn('dois-jogadores', v), 10)
+  const famosos = take(famososAll, 10)
+  const maquiagem = take(gamesIn('maquiagem', v), 10)
+  const moda = take(gamesIn('moda', v), 10)
+  // Recomendados: categorias dos jogos recentes/favoritos deste aparelho;
+  // sem histórico, seleção editorial por variedade de categorias.
+  const affinity = new Set<string>()
+  for (const slug of [...ctx.recent, ...ctx.favs]) v.find(g => g.slug === slug)?.categories.forEach(c => affinity.add(c))
+  const recomendados = take([...v]
+    .sort((a, b) => {
+      const sa = a.categories.filter(c => affinity.has(c)).length
+      const sb = b.categories.filter(c => affinity.has(c)).length
+      return (sb - sa) || (a.feedOrder - b.feedOrder)
+    }), 10)
+  const allFiltered = device === 'celular' ? v.filter(g => g.mobile)
+    : device === 'pc-fraco' ? v.filter(g => g.light) : v
+  const chip = (active: boolean) => `rounded-full px-4 py-1.5 text-sm font-extrabold border transition-colors ${active ? 'bg-[#22E6A0] text-black border-[#22E6A0]' : 'bg-white/[.06] border-white/10 hover:border-violet-400/50'}`
   return (
     <>
       <Hero games={v} ctx={ctx} />
-      <Section title="Jogos em destaque" icon={Crown} games={featured.slice(0, 10)} ctx={ctx} wideFirst />
-      <Section title="Jogos famosos" icon={Star} games={famosos} ctx={ctx} />
+      <section className="mb-7" aria-label="Categorias populares">
+        <h2 className="flex items-center gap-2.5 text-lg sm:text-[22px] font-extrabold tracking-tight mb-2.5">
+          <span className="grid place-items-center w-9 h-9 rounded-xl bg-violet-500/15 border border-violet-400/25">
+            <LayoutGrid className="w-5 h-5 text-[#22E6A0]" />
+          </span>Categorias populares
+        </h2>
+        <CategoryShortcuts visible={v} />
+      </section>
+      <Section title="Jogos em destaque" icon={Crown} games={destaques} ctx={ctx} wideFirst />
       {played.length > 0
-        ? <Section id="mais-jogados" title="Mais jogados" icon={Flame} games={played.slice(0, 10)} ctx={ctx}
+        ? <Section id="mais-jogados" title="Mais jogados hoje" icon={Flame} games={maisJogados} ctx={ctx}
             subtitle="Baseado nas partidas iniciadas neste aparelho." />
-        : <Section id="mais-jogados" title="Mais jogados" icon={Flame} games={editorial} ctx={ctx}
+        : <Section id="mais-jogados" title="Mais jogados hoje" icon={Flame} games={maisJogados} ctx={ctx}
             subtitle="Seleção editorial — ainda não há partidas registradas neste aparelho." />}
       <AdSlot position="entre-secoes" />
-      <Section id="novidades" title="Novidades" icon={Sparkles} games={novidades} ctx={ctx}
-        subtitle="Adicionados recentemente ao catálogo." />
       {recentGames.length > 0
         ? <Section title="Continue jogando" icon={History} games={recentGames} ctx={ctx} />
         : (
-          <section className="mb-9">
-            <h2 className="flex items-center gap-2.5 text-xl sm:text-2xl font-extrabold tracking-tight mb-3.5">
+          <section className="mb-7">
+            <h2 className="flex items-center gap-2.5 text-lg sm:text-[22px] font-extrabold tracking-tight mb-2.5">
               <span className="grid place-items-center w-9 h-9 rounded-xl bg-violet-500/15 border border-violet-400/25">
                 <Clock className="w-5 h-5 text-[#22E6A0]" />
               </span>Continue jogando
@@ -551,35 +650,62 @@ function Home(ctx: Ctx) {
             <p className="text-slate-400 text-sm">Você ainda não jogou nenhum jogo neste aparelho. Escolha um acima e comece agora.</p>
           </section>
         )}
-      <section className="mb-9" aria-label="Categorias populares">
-        <h2 className="flex items-center gap-2.5 text-xl sm:text-2xl font-extrabold tracking-tight mb-3.5">
-          <span className="grid place-items-center w-9 h-9 rounded-xl bg-violet-500/15 border border-violet-400/25">
-            <LayoutGrid className="w-5 h-5 text-[#22E6A0]" />
-          </span>Categorias populares
-        </h2>
-        <CategoryShortcuts visible={v} />
-      </section>
-      <Section title="Jogos de carros" icon={Car} games={gamesIn('carros', v).slice(0, 10)} ctx={ctx} link="/categoria/carros" />
-      <Section title="Jogos de futebol" icon={Trophy} games={gamesIn('futebol', v).slice(0, 10)} ctx={ctx} link="/categoria/futebol" />
-      <Section title="Jogos de ação" icon={Swords} games={gamesIn('acao', v).slice(0, 10)} ctx={ctx} link="/categoria/acao" />
-      <Section title="Jogos de aventura" icon={Compass} games={gamesIn('aventura', v).slice(0, 10)} ctx={ctx} link="/categoria/aventura" />
-      <Section title="Jogos para dois jogadores" icon={Users} games={gamesIn('dois-jogadores', v).slice(0, 10)} ctx={ctx} link="/categoria/dois-jogadores" />
-      <Section title="Jogos de maquiagem" icon={Brush} games={gamesIn('maquiagem', v).slice(0, 10)} ctx={ctx} link="/categoria/maquiagem" />
-      <Section title="Jogos de moda" icon={Shirt} games={gamesIn('moda', v).slice(0, 10)} ctx={ctx} link="/categoria/moda" />
-      <Section title="Recomendados para você" icon={Rocket} games={recomendados} ctx={ctx} />
-      <section id="todos-os-jogos" className="mb-9 scroll-mt-24">
-        <h2 className="flex items-center gap-2.5 text-xl sm:text-2xl font-extrabold tracking-tight mb-3.5">
-          <span className="grid place-items-center w-9 h-9 rounded-xl bg-violet-500/15 border border-violet-400/25">
-            <Gamepad2 className="w-5 h-5 text-[#22E6A0]" />
-          </span>Todos os jogos
-        </h2>
-        <div className={GRID}>
-          {v.slice(0, showAll).map(g => <Card key={g.slug} g={g} favs={ctx.favs} toggleFav={ctx.toggleFav} />)}
+      <Section id="novidades" title="Novidades" icon={Sparkles} games={novidades} ctx={ctx}
+        subtitle="Adicionados recentemente ao catálogo." />
+      {jogoDoDia && (
+        <section className="mb-7" aria-label="Jogo do dia">
+          <h2 className="flex items-center gap-2.5 text-lg sm:text-[22px] font-extrabold tracking-tight mb-2.5">
+            <span className="grid place-items-center w-9 h-9 rounded-xl bg-violet-500/15 border border-violet-400/25">
+              <CalendarDays className="w-5 h-5 text-[#22E6A0]" />
+            </span>Jogo do dia
+          </h2>
+          <Link to={'/jogo/' + jogoDoDia.slug} ariaLabel={'Jogar o jogo do dia: ' + jogoDoDia.title}
+            className="group relative flex overflow-hidden rounded-[22px] border border-white/10 bg-[#141B2D]">
+            <img src={jogoDoDia.thumbUrl} alt="" width="512" height="384" loading="lazy"
+              className="w-36 sm:w-64 aspect-[4/3] object-cover group-hover:scale-105 transition-transform duration-500" />
+            <span className="flex flex-col justify-center px-4 sm:px-6 py-3 min-w-0">
+              <span className="text-xs font-extrabold uppercase tracking-wider text-[#22E6A0]">Escolha de hoje • {categoryLabel(jogoDoDia.categories[0])}</span>
+              <span className="text-xl sm:text-2xl font-extrabold tracking-tight truncate mt-1">{jogoDoDia.title}</span>
+              <span className="inline-flex items-center gap-2 mt-2.5 font-extrabold text-sm text-[#22E6A0]">
+                <Play className="w-4 h-4 fill-[#22E6A0]" /> Jogar agora, grátis
+              </span>
+            </span>
+          </Link>
+        </section>
+      )}
+      <Section title="Jogos de carros" icon={Car} games={carros} ctx={ctx} link="/categoria/carros" />
+      <Section title="Jogos de futebol" icon={Trophy} games={futebol} ctx={ctx} link="/categoria/futebol" />
+      <Section title="Jogos de ação" icon={Swords} games={acao} ctx={ctx} link="/categoria/acao" />
+      <Section title="Jogos para dois jogadores" icon={Users} games={dois} ctx={ctx} link="/categoria/dois-jogadores" />
+      <Section title="Jogos famosos" icon={Star} games={famosos} ctx={ctx} />
+      <Section title="Jogos de maquiagem" icon={Brush} games={maquiagem} ctx={ctx} link="/categoria/maquiagem" />
+      <Section title="Jogos de moda" icon={Shirt} games={moda} ctx={ctx} link="/categoria/moda" />
+      <Section title="Recomendados para você" icon={Rocket} games={recomendados} ctx={ctx}
+        subtitle={affinity.size ? 'Baseado no seu histórico neste aparelho.' : 'Seleção editorial do catálogo.'} />
+      <section id="todos-os-jogos" className="mb-7 scroll-mt-24">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-2.5">
+          <h2 className="flex items-center gap-2.5 text-lg sm:text-[22px] font-extrabold tracking-tight">
+            <span className="grid place-items-center w-9 h-9 rounded-xl bg-violet-500/15 border border-violet-400/25">
+              <Gamepad2 className="w-5 h-5 text-[#22E6A0]" />
+            </span>Todos os jogos
+          </h2>
+          <div className="flex gap-1.5" role="group" aria-label="Filtrar por dispositivo">
+            <button className={chip(device === 'todos')} onClick={() => { setDevice('todos'); setShowAll(60) }}>Todos</button>
+            <button className={chip(device === 'celular')} onClick={() => { setDevice('celular'); setShowAll(60) }}>
+              <Smartphone className="inline w-4 h-4 -mt-0.5 mr-1" />Celular
+            </button>
+            <button className={chip(device === 'pc-fraco')} onClick={() => { setDevice('pc-fraco'); setShowAll(60) }}>
+              <Laptop className="inline w-4 h-4 -mt-0.5 mr-1" />PC fraco
+            </button>
+          </div>
         </div>
-        {showAll < v.length && (
-          <div className="text-center mt-6">
+        <div className={GRID}>
+          {allFiltered.slice(0, showAll).map(g => <Card key={g.slug} g={g} favs={ctx.favs} toggleFav={ctx.toggleFav} />)}
+        </div>
+        {showAll < allFiltered.length && (
+          <div className="text-center mt-5">
             <button onClick={() => setShowAll(n => n + 60)}
-              className="rounded-full bg-white/[.07] border border-white/12 hover:border-[#22E6A0]/60 font-extrabold px-7 py-3 transition-colors">
+              className="rounded-full bg-white/[.07] border border-white/12 hover:border-[#22E6A0]/60 font-extrabold px-7 py-2.5 transition-colors">
               Mostrar mais jogos
             </button>
           </div>
@@ -604,35 +730,59 @@ function AdSlot({ position = 'geral' }: { position?: string }) {
 
 function CategoryPage({ slug, ...ctx }: Ctx) {
   const cat = categories.find(c => c.slug === slug)
-  const list = cat ? gamesIn(slug, ctx.visible) : []
+  const [show, setShow] = useState(60)
+  const [device, setDevice] = useState<'todos' | 'celular' | 'pc-fraco'>('todos')
+  useEffect(() => { setShow(60); setDevice('todos') }, [slug])
+  const all = cat ? gamesIn(slug, ctx.visible as GameLight[]) : []
+  const list = device === 'celular' ? all.filter(g => g.mobile)
+    : device === 'pc-fraco' ? all.filter(g => g.light) : all
   useEffect(() => {
     if (cat) setMeta(`${cat.label} Online Grátis — Joga no Clique`,
-      `Jogue ${cat.seo} sem baixar, no celular ou computador. Clicou, jogou, se divertiu.`,
-      '/categoria/' + slug, list.length === 0)
-  }, [slug])
+      `${cat.intro} Clicou, jogou, se divertiu.`.slice(0, 300),
+      '/categoria/' + slug, all.length === 0)
+  }, [slug, all.length])
   if (!cat) return <NotFound />
   const Icon = CATEGORY_ICONS[slug] || Gamepad2
-  const rep = list[0]
+  const repGame = all[0]
+  const chip = (active: boolean) => `rounded-full px-4 py-1.5 text-sm font-extrabold border transition-colors ${active ? 'bg-[#22E6A0] text-black border-[#22E6A0]' : 'bg-white/[.06] border-white/10 hover:border-violet-400/50'}`
   return (
     <>
-      <header className="relative overflow-hidden rounded-[28px] border border-white/10 mb-7 rise">
-        {rep && <img src={rep.thumbUrl} alt="" width="512" height="384" fetchPriority="high"
-          className="hero-mask absolute inset-y-0 right-0 h-full w-full sm:w-[60%] object-cover opacity-60" />}
+      <header className="relative overflow-hidden rounded-[22px] border border-white/10 mb-5 rise">
+        {repGame && <img src={repGame.thumbUrl} alt="" width="512" height="384" fetchPriority="high"
+          className="hero-mask absolute inset-y-0 right-0 h-full w-full sm:w-[55%] object-cover opacity-55" />}
         <div className="absolute inset-0 bg-gradient-to-r from-[#090D18] via-[#090D18]/85 to-transparent" />
-        <div className="relative px-5 py-7 sm:px-8 sm:py-9">
-          <span className="grid place-items-center w-11 h-11 rounded-2xl bg-violet-500/15 border border-violet-400/30 mb-4">
-            <Icon className="w-6 h-6 text-[#22E6A0]" />
+        <div className="relative px-5 py-5 sm:px-7 sm:py-6">
+          <span className="grid place-items-center w-10 h-10 rounded-xl bg-violet-500/15 border border-violet-400/30 mb-3">
+            <Icon className="w-5.5 h-5.5 text-[#22E6A0]" />
           </span>
-          <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight">{cat.label}</h1>
-          <p className="text-slate-300 mt-2 max-w-lg">Jogue {cat.seo} sem baixar, direto no navegador do celular ou do computador.</p>
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">{cat.label}</h1>
+          <p className="text-slate-300 mt-1.5 max-w-xl text-[15px]">{cat.intro}</p>
         </div>
       </header>
+      {ctx.catalogState === 'loading' && <p className="text-slate-400 font-semibold" aria-live="polite">Carregando jogos…</p>}
+      {all.length > 0 && (
+        <div className="flex gap-1.5 mb-3" role="group" aria-label="Filtrar por dispositivo">
+          <button className={chip(device === 'todos')} onClick={() => { setDevice('todos'); setShow(60) }}>Todos</button>
+          <button className={chip(device === 'celular')} onClick={() => { setDevice('celular'); setShow(60) }}>Celular</button>
+          <button className={chip(device === 'pc-fraco')} onClick={() => { setDevice('pc-fraco'); setShow(60) }}>PC fraco</button>
+        </div>
+      )}
       {list.length
-        ? <div className={GRID}>{list.map(g => <Card key={g.slug} g={g} favs={ctx.favs} toggleFav={ctx.toggleFav} />)}</div>
-        : (
-          <div className="rounded-[28px] bg-[#141B2D] border border-white/[.08] p-8 text-center">
-            <p className="text-xl font-extrabold">Novos jogos em breve</p>
-            <p className="text-slate-400 mt-2">Ainda não há jogos validados nesta categoria. Enquanto isso, veja os destaques da página inicial.</p>
+        ? <>
+            <div className={GRID}>{list.slice(0, show).map(g => <Card key={g.slug} g={g} favs={ctx.favs} toggleFav={ctx.toggleFav} />)}</div>
+            {show < list.length && (
+              <div className="text-center mt-5">
+                <button onClick={() => setShow(n => n + 60)}
+                  className="rounded-full bg-white/[.07] border border-white/12 hover:border-[#22E6A0]/60 font-extrabold px-7 py-2.5 transition-colors">
+                  Mostrar mais jogos
+                </button>
+              </div>
+            )}
+          </>
+        : ctx.catalogState !== 'loading' && (
+          <div className="rounded-[22px] bg-[#141B2D] border border-white/[.08] p-8 text-center">
+            <p className="text-xl font-extrabold">{all.length ? 'Nenhum jogo neste filtro' : 'Novos jogos em breve'}</p>
+            <p className="text-slate-400 mt-2">{all.length ? 'Tente o filtro “Todos”.' : 'Ainda não há jogos validados nesta categoria. Enquanto isso, veja os destaques da página inicial.'}</p>
             <Link to="/" className="inline-block mt-4 rounded-full bg-[#22E6A0] text-black font-extrabold px-5 py-2.5">Ver jogos em destaque</Link>
           </div>
         )}
@@ -653,19 +803,30 @@ function ListPage({ title, games: gs, empty, icon, path = '/favoritos', ...ctx }
         </span>{title}
       </h1>
       {gs.length
-        ? <div className={GRID}>{gs.map((g: Game) => <Card key={g.slug} g={g} favs={ctx.favs} toggleFav={ctx.toggleFav} />)}</div>
+        ? <div className={GRID}>{gs.map((g: GameLight) => <Card key={g.slug} g={g} favs={ctx.favs} toggleFav={ctx.toggleFav} />)}</div>
         : <p className="text-slate-300">{empty}</p>}
     </>
   )
 }
 
 function GamePage({ slug, ...ctx }: Ctx) {
-  const g = (ctx.visible as Game[]).find(x => x.slug === slug)
+  const light = (ctx.visible as GameLight[]).find(x => x.slug === slug)
+  const customGame = (ctx.custom as Game[]).find(x => x.slug === slug)
+  useEffect(() => { ctx.ensureDetails() }, [])
+  const detail: GameDetail | undefined = ctx.details?.[slug] || (customGame ? {
+    descriptionPt: customGame.descriptionPt, instructionsPt: customGame.instructionsPt,
+    embedUrl: customGame.embedUrl, width: customGame.width, height: customGame.height,
+    tags: customGame.tags, embedHttpStatus: 0, thumbHttpStatus: 0, validatedAt: '',
+  } : undefined)
+  const g = light ? { ...light, descriptionPt: detail?.descriptionPt || '', instructionsPt: detail?.instructionsPt || '', embedUrl: detail?.embedUrl || '' } : undefined
   const [playing, setPlaying] = useState(false)
   const [error, setError] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
   const [frameLoaded, setFrameLoaded] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [reportOpen, setReportOpen] = useState(false)
+  const [reportReason, setReportReason] = useState('Não carrega')
+  const [reportSent, setReportSent] = useState(false)
   const frameRef = useRef<HTMLDivElement>(null)
   useEffect(() => { setPlaying(false); setError(false); setFrameLoaded(false) }, [slug])
   useEffect(() => {
@@ -677,10 +838,12 @@ function GamePage({ slug, ...ctx }: Ctx) {
     if (g) setMeta(`${g.title} — Jogar Online Grátis | Joga no Clique`,
       `Jogue ${g.title} online grátis sem baixar. ${g.descriptionPt}`.slice(0, 300), '/jogo/' + g.slug)
   }, [slug])
-  if (!g) return <NotFound />
-  const similar = ctx.visible.filter((x: Game) => x.slug !== g.slug && x.categories.some(c => g.categories.includes(c))).slice(0, 10)
+  if (!g) return ctx.catalogState === 'loading'
+    ? <p className="text-slate-400 font-semibold" aria-live="polite">Carregando jogo…</p>
+    : <NotFound />
+  const similar = (ctx.visible as GameLight[]).filter(x => x.slug !== g.slug && x.categories.some(c => g.categories.includes(c))).slice(0, 10)
   const shareUrl = SITE_URL + '/jogo/' + g.slug
-  const start = () => { if (!isAllowedEmbed(g.embedUrl)) { setError(true); return } ctx.onPlay(g); setError(false); setFrameLoaded(false); setPlaying(true) }
+  const start = () => { if (!g.embedUrl || !isAllowedEmbed(g.embedUrl)) { setError(true); return } ctx.onPlay(g); setError(false); setFrameLoaded(false); setPlaying(true) }
   const restart = () => { setError(false); setFrameLoaded(false); setReloadKey(k => k + 1); if (!playing) start() }
   const fullscreen = () => { frameRef.current?.requestFullscreen?.().catch(() => {}) }
   const fav = ctx.favs.includes(g.slug)
@@ -744,22 +907,47 @@ function GamePage({ slug, ...ctx }: Ctx) {
           <Heart className={`w-4 h-4 ${fav ? 'text-pink-400 fill-pink-400' : ''}`} /> {fav ? 'Favoritado' : 'Favoritar'}
         </button>
         <a className="inline-flex items-center gap-2 rounded-full bg-[#25d366] text-black px-4 py-2.5 font-bold text-sm hover:brightness-110 transition"
-          target="_blank" rel="noreferrer"
+          target="_blank" rel="noreferrer" onClick={() => track('compartilhamento', { jogo: g.slug, metodo: 'whatsapp' })}
           href={`https://wa.me/?text=${encodeURIComponent('Joga ' + g.title + ' grátis no Joga no Clique: ' + shareUrl)}`}>
           <MessageCircle className="w-4 h-4" /> WhatsApp
         </a>
-        <button className={actionBtn} onClick={() => { navigator.clipboard?.writeText(shareUrl); setCopied(true) }}>
+        <button className={actionBtn} onClick={() => { navigator.clipboard?.writeText(shareUrl); setCopied(true); track('compartilhamento', { jogo: g.slug, metodo: 'copiar_link' }) }}>
           {copied ? <Check className="w-4 h-4 text-[#22E6A0]" /> : <Link2 className="w-4 h-4" />}
           {copied ? 'Link copiado' : 'Copiar link'}
         </button>
         <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-400 ml-1">
           <Share2 className="w-4 h-4" /> Compartilhe com amigos
         </span>
+        <button onClick={() => setReportOpen(o => !o)} className={actionBtn} aria-expanded={reportOpen}>
+          <Flag className="w-4 h-4" /> Denunciar problema
+        </button>
       </div>
+      {reportOpen && (
+        <div className="mt-3 rounded-2xl bg-[#141B2D] border border-white/[.08] p-4 max-w-xl fade-in">
+          {reportSent
+            ? <p className="font-semibold text-[#22E6A0]">Denúncia registrada neste aparelho. Obrigado por avisar!</p>
+            : <>
+                <label className="block text-sm font-bold mb-2" htmlFor="report-reason">Qual é o problema com este jogo?</label>
+                <div className="flex flex-wrap gap-2">
+                  <select id="report-reason" value={reportReason} onChange={e => setReportReason(e.target.value)}
+                    className="rounded-full bg-[#1B2440] border border-white/10 px-3.5 py-2 text-sm font-bold outline-none">
+                    <option>Não carrega</option><option>Trava ou fecha</option><option>Sem som</option>
+                    <option>Controles não funcionam</option><option>Conteúdo inadequado</option><option>Outro</option>
+                  </select>
+                  <button className="rounded-full bg-[#7C3AED] font-extrabold text-sm px-5 py-2 hover:brightness-110 transition"
+                    onClick={() => {
+                      ctx.setReports((r: any[]) => [{ slug: g.slug, title: g.title, reason: reportReason, at: new Date().toISOString() }, ...r])
+                      track('denuncia_jogo', { jogo: g.slug, motivo: reportReason }); setReportSent(true)
+                    }}>Enviar denúncia</button>
+                </div>
+                <p className="text-xs text-slate-500 mt-2">Sem backend por enquanto: a denúncia fica registrada neste aparelho e visível no painel administrativo local.</p>
+              </>}
+        </div>
+      )}
       <div className="grid md:grid-cols-2 gap-4 mt-7">
         <section className="rounded-[24px] bg-[#141B2D] border border-white/[.08] p-5 sm:p-6">
           <h2 className="text-lg font-extrabold tracking-tight mb-2.5">Sobre o jogo</h2>
-          <p className="text-slate-300 leading-relaxed">{g.descriptionPt}</p>
+          <p className="text-slate-300 leading-relaxed">{g.descriptionPt || 'Carregando descrição…'}</p>
           <div className="flex flex-wrap gap-2 mt-4">
             {g.categories.map((c: string) => (
               <Link key={c} to={'/categoria/' + c}
@@ -771,7 +959,7 @@ function GamePage({ slug, ...ctx }: Ctx) {
         </section>
         <section className="rounded-[24px] bg-[#141B2D] border border-white/[.08] p-5 sm:p-6">
           <h2 className="text-lg font-extrabold tracking-tight mb-2.5">Como jogar</h2>
-          <p className="text-slate-300 leading-relaxed">{g.instructionsPt}</p>
+          <p className="text-slate-300 leading-relaxed">{g.instructionsPt || 'Carregando instruções…'}</p>
           <p className="mt-4 flex items-center gap-2 text-sm font-semibold text-slate-400">
             <Gamepad2 className="w-4.5 h-4.5 text-[#22E6A0]" /> Funciona no celular e no computador, sem baixar nada.
           </p>
@@ -802,9 +990,10 @@ function NotFound() {
 function StaticPage({ path }: { path: string }) {
   const pages: Record<string, [string, string[]]> = {
     '/sobre': ['Sobre o Joga no Clique', ['O Joga no Clique é um portal brasileiro de jogos online gratuitos. Clicou, jogou, se divertiu: sem baixar, sem instalar, direto no navegador do celular ou do computador.', 'Os jogos são fornecidos pela GameMonetize e por seus desenvolvedores, incorporados por embed oficial com anúncios e créditos do fornecedor preservados.']],
-    '/contato': ['Contato', ['Para falar com a equipe do Joga no Clique, use o e-mail de contato que será publicado aqui após a definição do domínio oficial. Não envie senhas ou dados sensíveis.', 'Se você é desenvolvedor ou detentor de direitos e quer tratar de um jogo do catálogo, identifique o jogo e a sua relação com ele na mensagem.']],
+    '/contato': ['Contato', ['Para falar com a equipe do Joga no Clique (joganoclique.top), use os canais oficiais do portal. Não envie senhas ou dados sensíveis.', 'Se você é desenvolvedor ou detentor de direitos e quer tratar de um jogo do catálogo, identifique o jogo e a sua relação com ele na mensagem.']],
     '/privacidade': ['Política de Privacidade', ['Coletamos apenas os dados necessários para operar o portal. Favoritos, histórico e cliques de jogo desta prévia ficam no seu navegador (localStorage).', 'Quando o Google Analytics for conectado, com o seu consentimento, dados de audiência serão tratados conforme a política do Google. Anúncios dentro dos jogos são de responsabilidade do fornecedor do jogo (GameMonetize) e de suas redes.', 'Você pode recusar cookies não essenciais no banner de consentimento e limpar os dados locais nas configurações do navegador.']],
     '/cookies': ['Política de Cookies', ['Usamos armazenamento local para favoritos, jogos recentes e sua escolha de consentimento. Cookies de audiência e publicidade só são ativados após consentimento e quando os serviços correspondentes estiverem conectados.', 'Jogos incorporados de terceiros podem definir os próprios cookies conforme as políticas do fornecedor.']],
+    '/direitos-autorais': ['Direitos Autorais', ['Os jogos exibidos no Joga no Clique pertencem aos seus respectivos desenvolvedores e são incorporados por embed oficial da GameMonetize, com anúncios e créditos do fornecedor preservados. O portal não hospeda nem redistribui os arquivos dos jogos.', 'A marca Joga no Clique, o logotipo e os textos originais do portal pertencem ao seu proprietário. Nomes de jogos e marcas de terceiros citados no catálogo pertencem aos seus detentores e são usados apenas para identificar os jogos.', 'Se você é detentor de direitos e acredita que algum conteúdo viola seus direitos, entre em contato identificando o jogo e a sua relação com ele para análise e remoção, se cabível.']],
     '/termos': ['Termos de Uso', ['Ao usar o Joga no Clique, você concorda em jogar apenas para fins pessoais e não comerciais, sem tentar copiar, redistribuir ou contornar anúncios e proteções dos jogos.', 'Os jogos pertencem aos seus desenvolvedores e são disponibilizados por embed oficial. A disponibilidade de cada jogo pode mudar sem aviso.']],
   }
   const [title, paras] = pages[path]
@@ -819,6 +1008,7 @@ function StaticPage({ path }: { path: string }) {
 
 function Admin(ctx: Ctx) {
   useEffect(() => setMeta('Admin — Joga no Clique', 'Painel administrativo.', '/admin', true), [])
+  useEffect(() => { ctx.ensureDetails() }, [])
   const [q, setQ] = useState('')
   const [form, setForm] = useState({ title: '', embedUrl: '', thumbUrl: '', category: 'acao' })
   const [msg, setMsg] = useState('')
@@ -826,12 +1016,12 @@ function Admin(ctx: Ctx) {
   const [, tick] = useState(0)
   useEffect(() => { const t = setInterval(() => tick(x => x + 1), 1000); return () => clearInterval(t) }, [])
   const totalPlays = Object.values(ctx.plays as Record<string, number>).reduce((a, b) => a + b, 0)
-  const most = [...ctx.all].sort((a: Game, b: Game) => (ctx.plays[b.slug] || 0) - (ctx.plays[a.slug] || 0))
-    .filter((g: Game) => (ctx.plays[g.slug] || 0) > 0).slice(0, 5)
+  const most = [...ctx.all].sort((a: GameLight, b: GameLight) => (ctx.plays[b.slug] || 0) - (ctx.plays[a.slug] || 0))
+    .filter((g: GameLight) => (ctx.plays[g.slug] || 0) > 0).slice(0, 5)
   const catPlays: Record<string, number> = {}
-  ctx.all.forEach((g: Game) => g.categories.forEach(c => catPlays[c] = (catPlays[c] || 0) + (ctx.plays[g.slug] || 0)))
+  ctx.all.forEach((g: GameLight) => g.categories.forEach(c => catPlays[c] = (catPlays[c] || 0) + (ctx.plays[g.slug] || 0)))
   const topCats = Object.entries(catPlays).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).slice(0, 5)
-  const list = ctx.all.filter((g: Game) => g.title.toLowerCase().includes(q.toLowerCase()))
+  const list = ctx.all.filter((g: GameLight) => g.title.toLowerCase().includes(q.toLowerCase()))
   const addGame = () => {
     if (!form.title || !isAllowedEmbed(form.embedUrl)) { setMsg('Informe o título e uma URL de embed oficial GameMonetize (html5.gamemonetize.co).'); return }
     const slug = form.title.toLowerCase().normalize('NFKD').replace(/[^\w\s-]/g, '').trim().replace(/\s+/g, '-')
@@ -864,14 +1054,15 @@ function Admin(ctx: Ctx) {
         {stat('Partidas iniciadas', totalPlays, 'cliques em Jogar neste navegador')}
         {stat('Tempo nesta sessão', Math.floor((Date.now() - sessionStart) / 1000) + 's', 'relógio local da prévia')}
         {stat('Jogos indisponíveis', ctx.disabled.length, 'desativados pelo admin local')}
-        {stat('Novos no catálogo', ctx.all.filter((g: Game) => isNewGame(g)).length, 'últimos adicionados (feedOrder)')}
+        {stat('Denúncias de problemas', ctx.reports.length, 'denúncias registradas neste aparelho')}
+        {stat('Novos no catálogo', ctx.all.filter((g: GameLight) => isNewGame(g)).length, 'últimos adicionados (feedOrder)')}
         {stat('Categorias com jogos', categories.filter(c => gamesIn(c.slug, ctx.visible).length).length + ' / ' + categories.length, 'catálogo local')}
       </div>
       <div className="grid md:grid-cols-2 gap-4 mb-6">
         <section className={panel}>
           <h2 className="font-extrabold text-lg mb-3">Mais acessados (neste navegador)</h2>
           {most.length
-            ? most.map((g: Game) => <p key={g.slug} className="flex justify-between py-1.5 text-slate-200"><span>{g.title}</span><b>{ctx.plays[g.slug]} partidas</b></p>)
+            ? most.map((g: GameLight) => <p key={g.slug} className="flex justify-between py-1.5 text-slate-200"><span>{g.title}</span><b>{ctx.plays[g.slug]} partidas</b></p>)
             : <p className="text-slate-400">Nenhuma partida registrada ainda neste navegador.</p>}
         </section>
         <section className={panel}>
@@ -881,6 +1072,16 @@ function Admin(ctx: Ctx) {
             : <p className="text-slate-400">Sem dados locais ainda. Visitantes e permanência reais virão do GA4/Search Console.</p>}
         </section>
       </div>
+      <section className={`${panel} mb-6`}>
+        <h2 className="font-extrabold text-lg mb-3">Jogos com problemas denunciados</h2>
+        {ctx.reports.length
+          ? ctx.reports.map((r: any, i: number) => (
+              <p key={i} className="flex flex-wrap justify-between gap-2 py-1.5 text-slate-200">
+                <span><b>{r.title}</b> — {r.reason}</span>
+                <span className="text-xs text-slate-500">{new Date(r.at).toLocaleString('pt-BR')}</span>
+              </p>))
+          : <p className="text-slate-400">Nenhuma denúncia registrada neste aparelho. Denúncias dos visitantes exigem backend (ainda não conectado).</p>}
+      </section>
       <section className={`${panel} mb-6`}>
         <h2 className="font-extrabold text-lg mb-4">Adicionar jogo (catálogo local da prévia)</h2>
         <div className="grid sm:grid-cols-2 gap-2.5">
@@ -897,13 +1098,14 @@ function Admin(ctx: Ctx) {
       <section className={panel}>
         <h2 className="font-extrabold text-lg mb-4">Gerenciar catálogo</h2>
         <input className={`${input} w-full mb-3`} placeholder="Buscar no catálogo…" value={q} onChange={e => setQ(e.target.value)} />
+        <p className="text-xs text-slate-500 mb-2">Mostrando {Math.min(60, list.length)} de {list.length} jogos — refine a busca para encontrar um jogo específico.</p>
         <div className="divide-y divide-white/[.07]">
-          {list.map((g: Game) => (
+          {list.slice(0, 60).map((g: GameLight) => (
             <div key={g.slug} className="py-3 flex flex-wrap items-center gap-3">
               <img src={g.thumbUrl} alt="" width="64" height="48" loading="lazy" className="w-16 h-12 rounded-lg object-cover" />
               <span className="flex-1 min-w-40">
                 <b className="block">{g.title}</b>
-                <span className="text-xs text-slate-400">{g.categories.map(categoryLabel).join(' • ')} • embed HTTP {g.embedHttpStatus || 'não validado'}</span>
+                <span className="text-xs text-slate-400">{g.categories.map(categoryLabel).join(' • ')} • embed HTTP {ctx.details?.[g.slug]?.embedHttpStatus || 'não validado'}</span>
               </span>
               <select aria-label={'Categoria principal de ' + g.title} value={g.categories[0]}
                 className="rounded-full bg-[#1B2440] border border-white/10 px-3 py-1.5 text-sm font-bold outline-none"

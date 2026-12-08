@@ -1,4 +1,4 @@
-import rawGames from './data/games.json'
+import rawCategories from './data/categories.json'
 
 export interface Game {
   id: string; slug: string; title: string
@@ -9,33 +9,20 @@ export interface Game {
   width: number; height: number; status: string; featured: boolean
   feedOrder: number; validatedAt: string; embedHttpStatus: number; thumbHttpStatus: number
 }
-export const games = rawGames as Game[]
+// Item leve do índice (listagens/busca): sem descrições nem embed.
+export interface GameLight {
+  id: string; slug: string; title: string; thumbUrl: string
+  categories: string[]; featured: boolean; feedOrder: number
+  sourceCategory: string; mobile: boolean; light: boolean
+}
+export interface GameDetail {
+  descriptionPt: string; instructionsPt: string; embedUrl: string
+  width: number; height: number; tags: string[]
+  embedHttpStatus: number; thumbHttpStatus: number; validatedAt: string
+}
 
-export interface Category { slug: string; label: string; seo: string }
-export const categories: Category[] = [
-  ['carros','Jogos de Carros','jogos de carros online grátis'],
-  ['motos','Jogos de Motos','jogos de moto online grátis'],
-  ['corrida','Jogos de Corrida','jogos de corrida online grátis'],
-  ['futebol','Jogos de Futebol','jogos de futebol online grátis'],
-  ['esportes','Jogos de Esportes','jogos de esportes online grátis'],
-  ['acao','Jogos de Ação','jogos de ação online grátis'],
-  ['aventura','Jogos de Aventura','jogos de aventura online grátis'],
-  ['tiro','Jogos de Tiro','jogos de tiro online grátis'],
-  ['estrategia','Jogos de Estratégia','jogos de estratégia online grátis'],
-  ['cartas','Jogos de Cartas','jogos de cartas online grátis'],
-  ['memoria','Jogos de Memória','jogos de memória online grátis'],
-  ['quebra-cabeca','Jogos de Quebra-Cabeça','jogos de quebra-cabeça online grátis'],
-  ['raciocinio','Jogos de Raciocínio','jogos de raciocínio online grátis'],
-  ['construcao','Jogos de Construção','jogos de construção online grátis'],
-  ['simuladores','Jogos Simuladores','jogos simuladores online grátis'],
-  ['jogos-3d','Jogos 3D','jogos 3D online grátis'],
-  ['infantis','Jogos Infantis','jogos infantis online grátis'],
-  ['maquiagem','Jogos de Maquiagem','jogos de maquiagem online grátis'],
-  ['moda','Jogos de Moda','jogos de moda e vestir online grátis'],
-  ['dois-jogadores','Jogos para Dois Jogadores','jogos para dois jogadores online grátis'],
-  ['multiplayer','Jogos Multiplayer','jogos multiplayer online grátis'],
-  ['classicos','Jogos Clássicos','jogos clássicos online grátis'],
-].map(([slug,label,seo])=>({slug,label,seo}))
+export interface Category { slug: string; label: string; seo: string; intro: string }
+export const categories = rawCategories as Category[]
 
 // Curadoria editorial da secção "Jogos famosos" da página inicial:
 // jogos reais do catálogo com nomes muito conhecidos (versões de fãs/clones
@@ -55,10 +42,36 @@ export const FAMOUS_SLUGS: string[] = [
   'mahjong-tasty-pairs',
 ]
 
-export const categoryLabel = (slug:string)=>categories.find(c=>c.slug===slug)?.label ?? slug
-export const gamesIn = (slug:string, list:Game[]=games)=>list.filter(g=>g.categories.includes(slug))
-export const SITE_URL = (import.meta.env.VITE_SITE_URL as string|undefined) || 'https://joganoclique.top'
-export const isAllowedEmbed = (url:string)=>{
-  try { const h=new URL(url).hostname; return h==='html5.gamemonetize.co'||h.endsWith('.gamemonetize.com')||h==='gamemonetize.com' }
+export const categoryLabel = (slug: string) => categories.find(c => c.slug === slug)?.label ?? slug
+export const gamesIn = <T extends { categories: string[] }>(slug: string, list: T[]): T[] =>
+  list.filter(g => g.categories.includes(slug))
+export const SITE_URL = (import.meta.env.VITE_SITE_URL as string | undefined) || 'https://joganoclique.top'
+export const isAllowedEmbed = (url: string) => {
+  try { const h = new URL(url).hostname; return h === 'html5.gamemonetize.co' || h.endsWith('.gamemonetize.com') || h === 'gamemonetize.com' }
   catch { return false }
+}
+
+// Catálogo preguiçoso: o índice leve e os detalhes são JSON estáticos
+// gerados no build (scripts/prerender.mjs -> dist/data/*.json) e buscados
+// de forma assíncrona, fora do bundle JS inicial. Cache em memória + HTTP.
+const BASE = import.meta.env.BASE_URL.replace(/\/$/, '')
+let indexPromise: Promise<GameLight[]> | null = null
+let detailsPromise: Promise<Record<string, GameDetail>> | null = null
+export function loadCatalogIndex(): Promise<GameLight[]> {
+  if (!indexPromise) {
+    indexPromise = fetch(`${BASE}/data/index.json`)
+      .then(r => { if (!r.ok) throw new Error('index ' + r.status); return r.json() })
+      .then(d => d.games as GameLight[])
+      .catch(e => { indexPromise = null; throw e })
+  }
+  return indexPromise
+}
+export function loadCatalogDetails(): Promise<Record<string, GameDetail>> {
+  if (!detailsPromise) {
+    detailsPromise = fetch(`${BASE}/data/details.json`)
+      .then(r => { if (!r.ok) throw new Error('details ' + r.status); return r.json() })
+      .then(d => d.games as Record<string, GameDetail>)
+      .catch(e => { detailsPromise = null; throw e })
+  }
+  return detailsPromise
 }
