@@ -1,8 +1,12 @@
-// Service worker do Joga no Clique (PWA): cache básico e seguro.
-// - Navegações: network-first (conteúdo sempre fresco), fallback p/ cache.
-// - Assets estáticos e dados do catálogo: stale-while-revalidate.
+// Service worker do Joga no Clique (PWA).
+// - Navegações e dados do catálogo: network-first (nunca servir HTML/JSON
+//   antigos de um deploy anterior — isso partia a SPA no PWA instalado),
+//   fallback p/ cache só offline.
+// - Assets com hash no nome: stale-while-revalidate.
+// - Cache versionada: subir a versão a cada mudança de estratégia; a
+//   ativação apaga caches antigas e assume as páginas abertas.
 // - Nunca intercepta embeds de jogos nem domínios de terceiros.
-const CACHE = 'jnc-v1'
+const CACHE = 'jnc-v2'
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(['/manifest.webmanifest', '/favicon.svg'])).then(() => self.skipWaiting()))
 })
@@ -14,10 +18,21 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url)
   if (e.request.method !== 'GET' || url.origin !== self.location.origin) return
-  if (e.request.mode === 'navigate') {
+  const networkFirst = e.request.mode === 'navigate' || url.pathname.startsWith('/data/')
+  if (networkFirst) {
     e.respondWith(fetch(e.request)
-      .then(res => { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); return res })
-      .catch(() => caches.match(e.request).then(r => r || caches.match('/'))))
+      .then(res => {
+        // Só a shell '/' fica em cache (fallback offline); HTML de rotas
+        // individuais nunca é reutilizado entre deploys.
+        if (res.ok && url.pathname === '/') {
+          const copy = res.clone(); caches.open(CACHE).then(c => c.put('/', copy))
+        }
+        if (res.ok && url.pathname.startsWith('/data/')) {
+          const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy))
+        }
+        return res
+      })
+      .catch(async () => (await caches.match(e.request)) || (await caches.match('/')) || Response.error()))
     return
   }
   e.respondWith(caches.match(e.request).then(cached => {
