@@ -47,3 +47,17 @@ runner/parkour): **+100 jogos novos validados** (32 maquiagem, 38 moda,
 30 corrida infinita), 150 candidatos validados, 0 falhas. Novas categorias
 `maquiagem` (44 jogos no total) e `moda` (67), incluindo 2 jogos existentes
 recategorizados pelo título. Catálogo final: **600 jogos**.
+
+## Expansão para 1000 jogos — meninas, crianças e equilíbrio (2026-12-08)
+
+Via `scripts/expand-to-1000.mjs --target=1000` (feed oficial GameMonetize,
+pool de 8.268 jogos de 18 categorias, Girls reforçado): **+400 jogos novos
+validados** — 130 de menina (maquiagem/moda/vestir/princesas), 90 de
+crianças (infantis) e 180 de equilíbrio pelas restantes categorias.
+580 candidatos validados (embed + thumbnail), 1 falhou e foi substituído
+pela reserva validada. Sem duplicados de id, slug, thumbnail ou título.
+Catálogo final: **1000 jogos**, todos com embed e imagem HTTP 200.
+Categorias em destaque após a expansão: infantis 432, moda 219,
+maquiagem 148. Build com 1028 URLs prerenderizadas indexáveis
+(1 home + 22 categorias + 1000 jogos + 5 institucionais), sitemap com
+1028 locs, JS principal 406 KB gzip.
