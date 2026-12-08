@@ -6,7 +6,7 @@ import {
   Minimize, MonitorCog, MousePointerClick, PanelLeftClose, PanelLeftOpen, Play, Puzzle, Rocket, RotateCcw, Search, Share, Share2, Shapes, Shield, Shirt, Shuffle, Siren, Skull, Smartphone, Spade, SquarePlus, Trash2, Upload, UserRound,
   Sparkles, SquareParking, Star, Swords, Target, Tent, Tractor, Trophy, Truck, Users, Volleyball, X, Zap, type LucideIcon,
 } from 'lucide-react'
-import { categories, categoryLabel, FAMOUS_SLUGS, gamesIn, isAllowedEmbed, loadCatalogDetails, loadCatalogIndex, SITE_URL, type Game, type GameDetail, type GameLight } from './catalog'
+import { categories, categoryLabel, FAMOUS_SLUGS, footballGuide, gamesIn, isAllowedEmbed, loadCatalogDetails, loadCatalogIndex, SITE_URL, type Game, type GameDetail, type GameLight } from './catalog'
 import { formatDuration, formatWhen, normalizeProfile, totalPlays, totalSeconds, type PlayerProfile } from './player'
 
 import { accountsEnabled, usePlayerAccount } from './use-player-account'
@@ -70,7 +70,7 @@ function setMeta(title: string, desc: string, path: string, noindex = false) {
   set('meta[property="og:description"]', 'content', desc)
   let c = document.head.querySelector('link[rel="canonical"]') as HTMLLinkElement | null
   if (!c) { c = document.createElement('link'); c.rel = 'canonical'; document.head.appendChild(c) }
-  c.href = SITE_URL + path
+  c.href = SITE_URL + (path === '/' ? '/' : normalizePath(path) + '/')
 }
 
 const CATEGORY_ICONS: Record<string, LucideIcon> = {
@@ -85,7 +85,7 @@ const CATEGORY_ICONS: Record<string, LucideIcon> = {
   'jogos-para-celular': Smartphone, 'jogos-para-pc-fraco': Laptop,
 }
 // Categorias ilustradas em destaque logo abaixo do banner (só as com jogos).
-const POPULAR_CATEGORIES = ['carros', 'motos', 'futebol', 'corrida', 'acao', 'aventura', 'tiro', 'terror',
+const POPULAR_CATEGORIES = ['carros', 'motos', 'futebol', 'penaltis', 'corrida', 'acao', 'aventura', 'tiro', 'terror',
   'sobrevivencia', 'mundo-aberto', 'simuladores', 'estrategia', 'jogos-3d', 'infantis', 'dois-jogadores',
   'caminhoes', 'estacionamento', 'policia', 'raciocinio', 'quebra-cabeca', 'construcao', 'maquiagem', 'moda', 'zumbis']
 const shortLabel = (label: string) => label.replace(/^Jogos (de |para )?/, '').replace(/^Jogos$/, 'Jogos')
@@ -1019,6 +1019,7 @@ function AdSlot({ position = 'geral' }: { position?: string }) {
 
 function CategoryPage({ slug, ...ctx }: Ctx) {
   const cat = categories.find(c => c.slug === slug)
+  const guide = footballGuide[slug]
   const [show, setShow] = useState(60)
   const [device, setDevice] = useState<'todos' | 'celular' | 'pc-fraco'>('todos')
   useEffect(() => { setShow(60); setDevice('todos') }, [slug])
@@ -1026,10 +1027,10 @@ function CategoryPage({ slug, ...ctx }: Ctx) {
   const list = device === 'celular' ? all.filter(g => g.mobile)
     : device === 'pc-fraco' ? all.filter(g => g.light) : all
   useEffect(() => {
-    if (cat) setMeta(`${cat.label} Online Grátis — Joga no Clique`,
+    if (cat && ctx.catalogState === 'ready') setMeta(`${cat.label} Online Grátis — Joga no Clique`,
       `${cat.intro} Clicou, jogou, se divertiu.`.slice(0, 300),
       '/categoria/' + slug, all.length === 0)
-  }, [slug, all.length])
+  }, [slug, all.length, ctx.catalogState])
   if (!cat) return <NotFound />
   const Icon = CATEGORY_ICONS[slug] || Gamepad2
   const repGame = all[0]
@@ -1048,6 +1049,14 @@ function CategoryPage({ slug, ...ctx }: Ctx) {
           <p className="text-slate-300 mt-1.5 max-w-xl text-[15px]">{cat.intro}</p>
         </div>
       </header>
+      {guide && (
+        <aside className="flex flex-wrap items-center gap-3 mb-4 rounded-xl border border-violet-400/25 bg-[#141B2D] p-4">
+          <p className="flex-1 min-w-[210px] text-sm text-slate-200">{guide.tip}</p>
+          <Link to={'/categoria/' + guide.slug + '/'} className="rounded-full bg-[#22E6A0] px-4 py-2 text-sm font-extrabold text-slate-950 hover:brightness-110">
+            {guide.label}
+          </Link>
+        </aside>
+      )}
       {ctx.catalogState === 'loading' && <p className="text-slate-400 font-semibold" aria-live="polite">Carregando jogos…</p>}
       {all.length > 0 && (
         <div className="flex gap-1.5 mb-3" role="group" aria-label="Filtrar por dispositivo">

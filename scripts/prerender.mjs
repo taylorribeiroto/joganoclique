@@ -7,7 +7,13 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { getPcControls, pcControlFallback } from './pc-controls.mjs'
-const games = JSON.parse(readFileSync('src/data/games.json', 'utf8'))
+const football = JSON.parse(readFileSync('src/data/football.json', 'utf8'))
+const footballExcluded = new Set(football.excludeFromFootball)
+const games = JSON.parse(readFileSync('src/data/games.json', 'utf8')).map(game => {
+  if (!footballExcluded.has(game.slug) || !game.categories.includes('futebol')) return game
+  const remaining = game.categories.filter(category => category !== 'futebol')
+  return { ...game, categories: remaining.length ? remaining : game.categories }
+})
 const pcBySlug = Object.fromEntries(games.map(g => [g.slug, getPcControls(g)]))
 const cats = JSON.parse(readFileSync('src/data/categories.json', 'utf8'))
 const SITE = process.env.VITE_SITE_URL || 'https://joganoclique.top'
@@ -39,10 +45,14 @@ page('/', 'Joga no Clique — Jogos Online Grátis Sem Baixar',
 let catsWithGames = 0
 for (const c of cats) {
   const list = games.filter(g => g.categories.includes(c.slug))
+  const priority = new Map((football.first[c.slug] || []).map((slug, i) => [slug, i]))
+  if (priority.size) list.sort((a, b) => (priority.get(a.slug) ?? Infinity) - (priority.get(b.slug) ?? Infinity))
+  const related = football.related[c.slug]
+  const guide = related ? `<aside><p>${esc(related.tip)}</p><a href="/categoria/${related.slug}/">${esc(related.label)}</a></aside>` : ''
   if (list.length) catsWithGames++
   page('/categoria/' + c.slug + '/', `${c.label} Online Grátis — Joga no Clique`,
     `${c.intro} Clicou, jogou, se divertiu.`.slice(0, 300),
-    `<h1>${esc(c.label)}</h1><p>${esc(c.intro)}</p>${list.length ? list.slice(0, 160).map(card).join('') : '<p>Novos jogos em breve.</p>'}`,
+    `<h1>${esc(c.label)}</h1><p>${esc(c.intro)}</p>${guide}${list.length ? list.slice(0, 160).map(card).join('') : '<p>Novos jogos em breve.</p>'}`,
     { '@context': 'https://schema.org', '@type': 'CollectionPage', name: c.label, url: SITE + '/categoria/' + c.slug + '/', description: c.intro },
     list.length === 0, list[0]?.thumbUrl)
 }

@@ -1,4 +1,5 @@
 import rawCategories from './data/categories.json'
+import football from './data/football.json'
 
 export interface Game {
   id: string; slug: string; title: string
@@ -45,8 +46,15 @@ export const FAMOUS_SLUGS: string[] = [
 ]
 
 export const categoryLabel = (slug: string) => categories.find(c => c.slug === slug)?.label ?? slug
-export const gamesIn = <T extends { categories: string[] }>(slug: string, list: T[]): T[] =>
-  list.filter(g => g.categories.includes(slug))
+export const footballGuide = football.related as Record<string, { slug: string; label: string; tip: string }>
+const footballFirst = football.first as Record<string, string[]>
+export const gamesIn = <T extends { slug: string; categories: string[] }>(slug: string, list: T[]): T[] => {
+  const result = list.filter(g => g.categories.includes(slug))
+  const order = footballFirst[slug]
+  if (!order) return result
+  const ranks = new Map(order.map((value, index) => [value, index]))
+  return result.sort((a, b) => (ranks.get(a.slug) ?? Infinity) - (ranks.get(b.slug) ?? Infinity))
+}
 export const SITE_URL = (import.meta.env.VITE_SITE_URL as string | undefined) || 'https://joganoclique.top'
 export const isAllowedEmbed = (url: string) => {
   try { const h = new URL(url).hostname; return h === 'html5.gamemonetize.co' || h.endsWith('.gamemonetize.com') || h === 'gamemonetize.com' }
@@ -61,7 +69,7 @@ let indexPromise: Promise<GameLight[]> | null = null
 let detailsPromise: Promise<Record<string, GameDetail>> | null = null
 export function loadCatalogIndex(): Promise<GameLight[]> {
   if (!indexPromise) {
-    indexPromise = fetch(`${BASE}/data/index.json`)
+    indexPromise = fetch(`${BASE}/data/index.json?v=football1`)
       .then(r => { if (!r.ok) throw new Error('index ' + r.status); return r.json() })
       .then(d => d.games as GameLight[])
       .catch(e => { indexPromise = null; throw e })

@@ -1,0 +1,25 @@
+{
+  "first": {
+    "futebol": ["league-of-football", "goal-guard", "head-sport-football", "shoot-goal-soccer-game", "soccer-simulator", "soccer-duel", "stick-soccer-3d", "curve-free-kick", "penalty-superstar", "free-kick-world-cup-2022"],
+    "penaltis": ["penalty-superstar", "shoot-penalty", "football-penalty-champions", "penalty-kick-target", "penalty-shootout-euro-football", "curve-free-kick", "free-kick-world-cup-2022"]
+  },
+  "related": {
+    "futebol": { "slug": "penaltis", "label": "Jogar pênaltis e faltas", "tip": "Quer uma partida rápida? Comece pelos jogos de pênaltis. Para enfrentar alguém no mesmo aparelho, procure as opções para dois jogadores no catálogo de futebol." },
+    "penaltis": { "slug": "futebol", "label": "Ver todos os jogos de futebol", "tip": "Comece pelos pênaltis se quiser ir direto ao chute. Nos jogos de falta, procure as opções que deixam você ajustar o ângulo e a força. Abra um jogo para ver os controles dele." }
+  },
+  "excludeFromFootball": [
+    "top-drift-racing", "multiplayer-pong-time", "pirate-octopus-memory-treasures-game-memory-game",
+    "candy-2021-game-2021-gratuit", "skipp-rope", "the-spacecraft-alien-abduction-game", "candy-frenzy-2021",
+    "neon-striker", "soccer-match-3", "geometrie-clash-go", "kick-a-lucky-block-tsunami-football",
+    "ninja-race-multiplayer", "halloween-hidden-object-games-haunted-house", "castel-game", "bear-chase-jump",
+    "shot-them-all", "fall-beans-2023", "candy-burst-popcorn", "race-io", "bikkings-brothers-to-valhalla",
+    "extreme-race", "driving-to-travel", "drift-racing-racing", "leap-the-bottle",
+    "super-basketball-shooting-crazy-street-shot-hoops", "gun-master-pro-du-tir", "european-football-jersey-quiz",
+    "crazy-dodge", "stickman-roof-runner", "steam-trucker", "mental-arithmetic-math-practice", "promatch-3",
+    "ball-chain-blast", "motorcarvolleyball", "world-cup-2026-memory-quest", "stickman-fighter-training-camp-3",
+    "stickman-run-2", "stickman-war-2022", "football-marble-shooter", "sport-sort-puzzle", "world-cup-eye-art",
+    "mini-head-basketball", "stickman-fighter-mega", "football-legends-sliding-puzzle", "fifa-world-cup-jigsaw",
+    "world-cup-2026-coloring", "lol-football-funny-face", "diy-locker", "bubble-shooter-golden-football",
+    "ko-champion", "going-balls-3d-ball-run", "world-cup-2026-puzzle-challenge"
+  ]
+}
