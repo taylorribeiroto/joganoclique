@@ -4,7 +4,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 const games = JSON.parse(readFileSync('src/data/games.json','utf8'))
-const SITE = process.env.VITE_SITE_URL || 'https://joganoclique.pages.dev'
+const SITE = process.env.VITE_SITE_URL || 'https://joganoclique.top'
 const cats = [['carros','Jogos de Carros'],['motos','Jogos de Motos'],['corrida','Jogos de Corrida'],['futebol','Jogos de Futebol'],['esportes','Jogos de Esportes'],['acao','Jogos de Ação'],['aventura','Jogos de Aventura'],['tiro','Jogos de Tiro'],['estrategia','Jogos de Estratégia'],['cartas','Jogos de Cartas'],['memoria','Jogos de Memória'],['quebra-cabeca','Jogos de Quebra-Cabeça'],['raciocinio','Jogos de Raciocínio'],['construcao','Jogos de Construção'],['simuladores','Jogos Simuladores'],['jogos-3d','Jogos 3D'],['infantis','Jogos Infantis'],['dois-jogadores','Jogos para Dois Jogadores'],['multiplayer','Jogos Multiplayer'],['classicos','Jogos Clássicos']]
 const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')
 const template = readFileSync('dist/index.html','utf8')
