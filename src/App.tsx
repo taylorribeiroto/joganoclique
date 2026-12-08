@@ -167,9 +167,8 @@ function InstallModal({ platform, canPrompt, onInstall, onClose }: {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
     addEventListener('keydown', onKey)
-    const prevOverflow = document.body.style.overflow
     document.body.style.overflow = 'hidden'
-    return () => { removeEventListener('keydown', onKey); document.body.style.overflow = prevOverflow }
+    return () => { removeEventListener('keydown', onKey); document.body.style.overflow = '' }
   }, [onClose])
   return (
     <div className="fixed inset-0 z-[70] grid place-items-end sm:place-items-center p-0 sm:p-4" role="dialog" aria-modal="true" aria-labelledby="install-title">
@@ -308,7 +307,7 @@ export default function App() {
   const dismissInstallBanner = () => setInstallDismissedAt(Date.now())
   const showInstallBanner = !standalone
     && Date.now() - installDismissedAt > INSTALL_BANNER_SNOOZE_MS
-  const ensureDetails = () => { if (!details) loadCatalogDetails().then(setDetails).catch(() => {}) }
+  const ensureDetails = () => details ? Promise.resolve(details) : loadCatalogDetails().then(d => { setDetails(d); return d })
   const all = useMemo<GameLight[]>(() => [
     ...custom.map((g): GameLight => ({ id: g.id, slug: g.slug, title: g.title, thumbUrl: g.thumbUrl, categories: g.categories, featured: g.featured, feedOrder: g.feedOrder, sourceCategory: g.sourceCategory, mobile: false, light: false })),
     ...catalog,
@@ -322,6 +321,12 @@ export default function App() {
     track('surpreenda_me', { jogo: g.slug }); go('/jogo/' + g.slug)
   }
   useEffect(() => { const f = () => { setPath(route()); setMenu(false) }; addEventListener('popstate', f); return () => removeEventListener('popstate', f) }, [])
+  // Nunca herdar scroll travado de overlay/fullscreen de uma sessão anterior.
+  useEffect(() => {
+    document.documentElement.style.overflow = ''
+    document.body.style.overflow = ''
+    document.body.style.overscrollBehavior = ''
+  }, [path])
   useEffect(() => { if (searchFocus) (innerWidth >= 1024 ? searchRef : searchRefMobile).current?.focus() }, [searchFocus])
   useEffect(() => {
     if (!GA_ID || consent !== 'accepted' || document.querySelector('script[data-ga4]')) return
@@ -454,7 +459,7 @@ export default function App() {
       </a>
       {/* Header: mobile em duas linhas (logo+ações / busca largura total);
           desktop numa linha com busca integrada. */}
-      <header className="sticky top-0 z-40 bg-[#090D18]/90 backdrop-blur-xl border-b border-white/[.07]">
+      <header className="app-header sticky top-0 z-40 bg-[#090D18]/90 backdrop-blur-xl border-b border-white/[.07]">
         <div className="max-w-[1600px] mx-auto px-3 sm:px-5">
           <div className="flex items-center gap-2 sm:gap-5 h-14 lg:h-16">
             <button aria-label="Abrir categorias" onClick={() => setMenu(true)}
@@ -583,7 +588,7 @@ export default function App() {
       {menu && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <div className="absolute inset-0 bg-black/70 backdrop-blur-sm fade-in" onClick={() => setMenu(false)} />
-          <aside className="drawer-in absolute left-0 top-0 bottom-0 w-[280px] max-w-[85vw] bg-[#0D1322] border-r border-white/10 p-4 overflow-y-auto">
+          <aside className="app-drawer drawer-in absolute left-0 top-0 bottom-0 w-[280px] max-w-[85vw] bg-[#0D1322] border-r border-white/10 p-4 overflow-y-auto">
             <div className="flex items-center justify-between mb-5">
               <Logo />
               <button aria-label="Fechar categorias" onClick={() => setMenu(false)}
@@ -646,7 +651,7 @@ export default function App() {
 
       {/* Mobile bottom nav */}
       <nav aria-label="Navegação principal"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-[#0D1322]/92 backdrop-blur-xl border-t border-white/10"
+        className="app-bottom-nav lg:hidden fixed bottom-0 inset-x-0 z-40 bg-[#0D1322]/92 backdrop-blur-xl border-t border-white/10"
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
         <div className="grid grid-cols-5">
           {[
@@ -671,7 +676,7 @@ export default function App() {
       )}
 
       {!consent && (
-        <div className="fixed bottom-[76px] lg:bottom-3 inset-x-3 sm:left-auto sm:right-3 sm:max-w-md z-50 rounded-xl bg-[#141B2D]/97 border border-white/12 px-3.5 py-2.5 shadow-2xl shadow-black/60 rise">
+        <div style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 76px)' }} className="fixed lg:!bottom-3 inset-x-3 sm:left-auto sm:right-3 sm:max-w-md z-50 rounded-xl bg-[#141B2D]/97 border border-white/12 px-3.5 py-2.5 shadow-2xl shadow-black/60 rise">
           <div className="flex items-center gap-3">
             <p className="flex-1 text-[13px] leading-snug text-slate-200">Cookies para melhorar a experiência e, com seu consentimento, medir audiência.{' '}
               <Link to="/cookies" className="underline text-[#22E6A0] font-semibold">Política de Cookies</Link></p>
@@ -1098,6 +1103,7 @@ function GamePage({ slug, ...ctx }: Ctx) {
   } : undefined)
   const g = light ? { ...light, descriptionPt: detail?.descriptionPt || '', instructionsPt: detail?.instructionsPt || '', embedUrl: detail?.embedUrl || '' } : undefined
   const [playing, setPlaying] = useState(false)
+  const [starting, setStarting] = useState(false)
   const [error, setError] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
   const [frameLoaded, setFrameLoaded] = useState(false)
@@ -1114,14 +1120,13 @@ function GamePage({ slug, ...ctx }: Ctx) {
   const [nativeFs, setNativeFs] = useState(false)
   const nativeActiveRef = useRef(false)
   const isFs = pseudoFs || nativeFs
-  useEffect(() => { setPlaying(false); setError(false); setFrameLoaded(false); setPseudoFs(false) }, [slug])
+  useEffect(() => { setPlaying(false); setStarting(false); setError(false); setFrameLoaded(false); setPseudoFs(false) }, [slug])
   // Bloqueia o scroll da página enquanto o overlay está aberto.
   useEffect(() => {
     if (!pseudoFs) return
     const html = document.documentElement, body = document.body
-    const prev = { html: html.style.overflow, body: body.style.overflow, overscroll: body.style.overscrollBehavior }
     html.style.overflow = 'hidden'; body.style.overflow = 'hidden'; body.style.overscrollBehavior = 'none'
-    return () => { html.style.overflow = prev.html; body.style.overflow = prev.body; body.style.overscrollBehavior = prev.overscroll }
+    return () => { html.style.overflow = ''; body.style.overflow = ''; body.style.overscrollBehavior = '' }
   }, [pseudoFs])
   // Sincroniza com a API nativa: sair do fullscreen nativo (Esc/gesto do
   // sistema) também fecha o overlay.
@@ -1183,14 +1188,22 @@ function GamePage({ slug, ...ctx }: Ctx) {
     : <NotFound />
   const similar = (ctx.visible as GameLight[]).filter(x => x.slug !== g.slug && x.categories.some(c => g.categories.includes(c))).slice(0, 10)
   const shareUrl = SITE_URL + '/jogo/' + g.slug
-  const start = () => { if (!g.embedUrl || !isAllowedEmbed(g.embedUrl)) { setError(true); return } ctx.onPlay(g); setError(false); setFrameLoaded(false); setPlaying(true) }
+  const start = async () => {
+    // details.json (embedUrl) carrega async: tocar antes de chegar NÃO é
+    // jogo indisponível — aguardar e só então decidir.
+    let embedUrl = g.embedUrl
+    if (!embedUrl) {
+      setStarting(true)
+      try { embedUrl = (await ctx.ensureDetails())?.[slug]?.embedUrl || '' } catch { embedUrl = '' }
+      setStarting(false)
+    }
+    if (!embedUrl || !isAllowedEmbed(embedUrl)) { setError(true); return }
+    ctx.onPlay(g); setError(false); setFrameLoaded(false); setPlaying(true)
+  }
   const restart = () => { setError(false); setFrameLoaded(false); setReloadKey(k => k + 1); if (!playing) start() }
   const fullscreen = () => {
     if (isFs) { exitFullscreen(); return }
-    if (!playing) {
-      if (!g.embedUrl || !isAllowedEmbed(g.embedUrl)) { setError(true); return }
-      start()
-    }
+    if (!playing) start()
     // 1) Overlay pseudo-fullscreen já: garante tela cheia em qualquer
     //    aparelho, incluindo iPhone Safari.
     setPseudoFs(true)
@@ -1235,16 +1248,16 @@ function GamePage({ slug, ...ctx }: Ctx) {
         )}
         {!playing && (
           <>
-            <img src={g.thumbUrl} alt={'Imagem do jogo ' + g.title} width="512" height="384"
-              className="absolute inset-0 w-full h-full object-cover opacity-75" />
-            <span className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-transparent" />
-            <button onClick={start} aria-label={'Jogar ' + g.title + ' agora'}
-              className="group absolute inset-0 grid place-items-center">
+            <img src={g.thumbUrl} alt={'Imagem do jogo ' + g.title} width="512" height="384" draggable={false}
+              className="absolute inset-0 w-full h-full object-cover opacity-75 pointer-events-none select-none" />
+            <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-transparent pointer-events-none" />
+            <button type="button" onClick={start} aria-label={'Jogar ' + g.title + ' agora'} aria-busy={starting}
+              className="group absolute inset-0 z-10 grid place-items-center cursor-pointer touch-manipulation">
               <span className="text-center">
                 <span className="mx-auto grid place-items-center w-20 h-20 rounded-full bg-[#22E6A0] shadow-[0_18px_44px_-10px_rgba(34,230,160,.9)] group-hover:scale-110 transition-transform">
                   <Play className="w-9 h-9 text-black fill-black ml-1" />
                 </span>
-                <span className="block mt-4 text-xl font-extrabold tracking-tight">JOGAR AGORA</span>
+                <span className="block mt-4 text-xl font-extrabold tracking-tight">{starting ? 'CARREGANDO…' : 'JOGAR AGORA'}</span>
                 <span className="text-sm font-medium text-slate-300">Grátis • sem baixar</span>
               </span>
             </button>
