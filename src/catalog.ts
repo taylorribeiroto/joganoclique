@@ -30,6 +30,8 @@ export const categories: Category[] = [
   ['simuladores','Jogos Simuladores','jogos simuladores online grátis'],
   ['jogos-3d','Jogos 3D','jogos 3D online grátis'],
   ['infantis','Jogos Infantis','jogos infantis online grátis'],
+  ['maquiagem','Jogos de Maquiagem','jogos de maquiagem online grátis'],
+  ['moda','Jogos de Moda','jogos de moda e vestir online grátis'],
   ['dois-jogadores','Jogos para Dois Jogadores','jogos para dois jogadores online grátis'],
   ['multiplayer','Jogos Multiplayer','jogos multiplayer online grátis'],
   ['classicos','Jogos Clássicos','jogos clássicos online grátis'],

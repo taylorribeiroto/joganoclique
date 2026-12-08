@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
-  Baby, Bike, Box, Brain, Car, Check, ChevronRight, Clock, Compass, Construction,
+  Baby, Bike, Box, Brain, Brush, Car, Check, ChevronRight, Clock, Compass, Construction,
   Crosshair, Crown, Flag, Flame, Gamepad2, Globe, Hammer, Heart, History,
   Home as HomeIcon, Joystick, LayoutGrid, Lightbulb, Link2, Maximize, Menu, MessageCircle,
   MonitorCog, MousePointerClick, PanelLeftClose, PanelLeftOpen, Play, Puzzle, Rocket, RotateCcw, Search, Share2, Shapes, Spade,
-  Sparkles, Star, Swords, Target, Trophy, Users, Volleyball, X, Zap, type LucideIcon,
+  Shirt, Sparkles, Star, Swords, Target, Trophy, Users, Volleyball, X, Zap, type LucideIcon,
 } from 'lucide-react'
 import { games as catalog, categories, categoryLabel, FAMOUS_SLUGS, gamesIn, isAllowedEmbed, SITE_URL, type Game } from './catalog'
 
@@ -34,7 +34,8 @@ function track(event: string, params: Record<string, unknown> = {}) {
 }
 const norm = (t: string) => t.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
 // "Novo" honesto: últimos 20 jogos adicionados ao catálogo (maior feedOrder).
-const isNewGame = (g: Game) => g.feedOrder >= 481
+const MAX_FEED_ORDER = Math.max(...catalog.map(g => g.feedOrder))
+const isNewGame = (g: Game) => g.feedOrder > MAX_FEED_ORDER - 20
 const Link = ({ to, className, children, onClick, ariaLabel }: {
   to: string; className?: string; children: React.ReactNode; onClick?: () => void; ariaLabel?: string
 }) => (
@@ -69,7 +70,7 @@ const CATEGORY_ICONS: Record<string, LucideIcon> = {
   carros: Car, motos: Bike, corrida: Flag, futebol: Trophy, esportes: Volleyball,
   acao: Swords, aventura: Compass, tiro: Crosshair, estrategia: Target, cartas: Spade,
   memoria: Brain, 'quebra-cabeca': Puzzle, raciocinio: Lightbulb, construcao: Hammer,
-  simuladores: MonitorCog, 'jogos-3d': Box, infantis: Baby, 'dois-jogadores': Users,
+  simuladores: MonitorCog, 'jogos-3d': Box, infantis: Baby, maquiagem: Brush, moda: Shirt, 'dois-jogadores': Users,
   multiplayer: Globe, classicos: Joystick,
 }
 const shortLabel = (label: string) => label.replace(/^Jogos (de |para )?/, '').replace(/^Jogos$/, 'Jogos')
@@ -563,6 +564,8 @@ function Home(ctx: Ctx) {
       <Section title="Jogos de ação" icon={Swords} games={gamesIn('acao', v).slice(0, 10)} ctx={ctx} link="/categoria/acao" />
       <Section title="Jogos de aventura" icon={Compass} games={gamesIn('aventura', v).slice(0, 10)} ctx={ctx} link="/categoria/aventura" />
       <Section title="Jogos para dois jogadores" icon={Users} games={gamesIn('dois-jogadores', v).slice(0, 10)} ctx={ctx} link="/categoria/dois-jogadores" />
+      <Section title="Jogos de maquiagem" icon={Brush} games={gamesIn('maquiagem', v).slice(0, 10)} ctx={ctx} link="/categoria/maquiagem" />
+      <Section title="Jogos de moda" icon={Shirt} games={gamesIn('moda', v).slice(0, 10)} ctx={ctx} link="/categoria/moda" />
       <Section title="Recomendados para você" icon={Rocket} games={recomendados} ctx={ctx} />
       <section id="todos-os-jogos" className="mb-9 scroll-mt-24">
         <h2 className="flex items-center gap-2.5 text-xl sm:text-2xl font-extrabold tracking-tight mb-3.5">
