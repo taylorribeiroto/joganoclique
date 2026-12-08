@@ -14,8 +14,11 @@ const ls = {
   get<T>(k: string, d: T): T { try { const v = localStorage.getItem('jnc:' + k); return v ? JSON.parse(v) : d } catch { return d } },
   set(k: string, v: unknown) { try { localStorage.setItem('jnc:' + k, JSON.stringify(v)) } catch {} },
 }
-function route() { return location.pathname.replace(BASE, '') || '/' }
-function go(path: string) { history.pushState({}, '', BASE + path); dispatchEvent(new PopStateEvent('popstate')); scrollTo({ top: 0 }) }
+// Normaliza barra(s) final(is): /perfil/ e /perfil são a mesma rota SPA.
+// A raiz mantém '/'. Canonicals/prerender continuam com barra final.
+const normalizePath = (p: string) => p.replace(/\/+$/, '') || '/'
+function route() { return normalizePath(location.pathname.replace(BASE, '') || '/') }
+function go(path: string) { history.pushState({}, '', BASE + normalizePath(path)); dispatchEvent(new PopStateEvent('popstate')); scrollTo({ top: 0 }) }
 function goAnchor(id: string) {
   if (route() !== '/') { history.pushState({}, '', BASE + '/'); dispatchEvent(new PopStateEvent('popstate')) }
   setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60)
