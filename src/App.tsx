@@ -3,7 +3,7 @@ import {
   Baby, Bike, Box, Brain, Car, Check, ChevronRight, Clock, Compass, Construction,
   Crosshair, Crown, Flag, Flame, Gamepad2, Globe, Hammer, Heart, History,
   Home as HomeIcon, Joystick, LayoutGrid, Lightbulb, Link2, Maximize, Menu, MessageCircle,
-  MonitorCog, MousePointerClick, Play, Puzzle, Rocket, Search, Share2, Shapes, Spade,
+  MonitorCog, MousePointerClick, PanelLeftClose, PanelLeftOpen, Play, Puzzle, Rocket, RotateCcw, Search, Share2, Shapes, Spade,
   Sparkles, Star, Swords, Target, Trophy, Users, Volleyball, X, Zap, type LucideIcon,
 } from 'lucide-react'
 import { games as catalog, categories, categoryLabel, FAMOUS_SLUGS, gamesIn, isAllowedEmbed, SITE_URL, type Game } from './catalog'
@@ -15,6 +15,13 @@ const ls = {
 }
 function route() { return location.pathname.replace(BASE, '') || '/' }
 function go(path: string) { history.pushState({}, '', BASE + path); dispatchEvent(new PopStateEvent('popstate')); scrollTo({ top: 0 }) }
+function goAnchor(id: string) {
+  if (route() !== '/') { history.pushState({}, '', BASE + '/'); dispatchEvent(new PopStateEvent('popstate')) }
+  setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60)
+}
+const norm = (t: string) => t.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+// "Novo" honesto: últimos 20 jogos adicionados ao catálogo (maior feedOrder).
+const isNewGame = (g: Game) => g.feedOrder >= 481
 const Link = ({ to, className, children, onClick, ariaLabel }: {
   to: string; className?: string; children: React.ReactNode; onClick?: () => void; ariaLabel?: string
 }) => (
@@ -57,14 +64,14 @@ const shortLabel = (label: string) => label.replace(/^Jogos (de |para )?/, '').r
 function Logo({ compact = false }: { compact?: boolean }) {
   return (
     <span className="flex items-center gap-2.5 min-w-0">
-      <span className="relative grid place-items-center w-10 h-10 shrink-0 rounded-[13px] bg-[#171233] border border-violet-400/40 shadow-[0_8px_24px_-8px_rgba(124,92,255,.8)]">
-        <Play className="w-5 h-5 text-[#3dff8f] fill-[#3dff8f] -ml-0.5" strokeWidth={2.5} />
-        <MousePointerClick className="absolute -bottom-1 -right-1 w-4 h-4 text-white bg-[#7c5cff] rounded-full p-[2.5px]" strokeWidth={2.5} />
+      <span className="relative grid place-items-center w-10 h-10 shrink-0 rounded-[13px] bg-[#141B2D] border border-violet-400/40 shadow-[0_8px_24px_-8px_rgba(124,58,237,.8)]">
+        <Play className="w-5 h-5 text-[#22E6A0] fill-[#22E6A0] -ml-0.5" strokeWidth={2.5} />
+        <MousePointerClick className="absolute -bottom-1 -right-1 w-4 h-4 text-white bg-[#7C3AED] rounded-full p-[2.5px]" strokeWidth={2.5} />
       </span>
       {!compact && (
         <span className="leading-none min-w-0">
           <span className="block font-extrabold tracking-tight text-[17px] sm:text-lg whitespace-nowrap">
-            JOGA <span className="text-[#3dff8f]">NO</span> CLIQUE
+            JOGA <span className="text-[#22E6A0]">NO</span> CLIQUE
           </span>
           <span className="hidden md:block text-[11px] font-medium text-slate-400 mt-1">Clicou, jogou, se divertiu.</span>
         </span>
@@ -86,7 +93,11 @@ export default function App() {
   const [featuredExtra, setFeaturedExtra] = useLocal<string[]>('admin-featured', [])
   const [custom, setCustom] = useLocal<Game[]>('admin-custom-games', [])
   const [consent, setConsent] = useLocal<string>('consent', '')
-  const all = useMemo(() => [...custom, ...catalog].filter(g => g.status === 'approved'), [custom])
+  const [collapsed, setCollapsed] = useLocal<boolean>('sidebar-collapsed', false)
+  const [catOverrides, setCatOverrides] = useLocal<Record<string, string>>('admin-categories', {})
+  const all = useMemo(() => [...custom, ...catalog].filter(g => g.status === 'approved')
+    .map(g => catOverrides[g.slug] ? { ...g, categories: [catOverrides[g.slug], ...g.categories.filter(c => c !== catOverrides[g.slug])] } : g),
+  [custom, catOverrides])
   const visible = useMemo(() => all.filter(g => !disabled.includes(g.slug)), [all, disabled])
   useEffect(() => { const f = () => { setPath(route()); setMenu(false) }; addEventListener('popstate', f); return () => removeEventListener('popstate', f) }, [])
   useEffect(() => { if (searchFocus) searchRef.current?.focus() }, [searchFocus])
@@ -103,7 +114,7 @@ export default function App() {
     setPlays(p => ({ ...p, [g.slug]: (p[g.slug] || 0) + 1 }))
     setRecent(r => [g.slug, ...r.filter(s => s !== g.slug)].slice(0, 12))
   }
-  const ctx = { visible, all, favs, toggleFav, recent, plays, onPlay, query, setQuery, disabled, setDisabled, featuredExtra, setFeaturedExtra, custom, setCustom }
+  const ctx = { visible, all, favs, toggleFav, recent, plays, onPlay, query, setQuery, disabled, setDisabled, featuredExtra, setFeaturedExtra, custom, setCustom, catOverrides, setCatOverrides }
 
   let page: React.ReactNode
   const gameMatch = path.match(/^\/jogo\/([\w-]+)\/?$/)
@@ -112,34 +123,52 @@ export default function App() {
   else if (gameMatch) page = <GamePage slug={gameMatch[1]} {...ctx} />
   else if (catMatch) page = <CategoryPage slug={catMatch[1]} {...ctx} />
   else if (['/sobre', '/contato', '/privacidade', '/cookies', '/termos'].includes(path)) page = <StaticPage path={path} />
+  else if (path === '/historico') page = <ListPage title="Histórico" icon="history" path="/historico"
+    games={recent.map(slug => visible.find(g => g.slug === slug)).filter(Boolean) as Game[]}
+    empty="Você ainda não jogou nenhum jogo neste aparelho. Os jogos que você abrir aparecem aqui." {...ctx} />
   else if (path === '/favoritos') page = <ListPage title="Meus Favoritos" games={visible.filter(g => favs.includes(g.slug))}
     empty="Você ainda não favoritou nenhum jogo. Toque no coração de um jogo para ele aparecer aqui." {...ctx} />
-  else page = <Home {...ctx} />
+  else if (path === '/') page = <Home {...ctx} />
+  else page = <NotFound />
 
   const suggestions = query
-    ? visible.filter(g => g.title.toLowerCase().includes(query.toLowerCase())).slice(0, 6) : []
+    ? visible.filter(g => norm(g.title).includes(norm(query))).slice(0, 6) : []
+  const catSuggestions = query
+    ? categories.filter(c => norm(c.label).includes(norm(query)) || norm(c.seo).includes(norm(query))).slice(0, 3) : []
 
   const navLink = (active: boolean) =>
     `flex items-center gap-3 rounded-xl px-3 py-2 text-[14.5px] font-semibold transition-colors ${active
-      ? 'bg-violet-500/15 text-white shadow-[inset_2px_0_0_#3dff8f]'
+      ? 'bg-violet-500/15 text-white shadow-[inset_2px_0_0_#22E6A0]'
       : 'text-slate-300 hover:bg-white/[.06] hover:text-white'}`
 
-  const sidebar = (
-    <nav aria-label="Categorias" className="space-y-0.5">
-      <Link to="/" className={navLink(path === '/')}>
-        <HomeIcon className="w-[18px] h-[18px] text-[#3dff8f]" /> Início
+  const sidebar = (mini: boolean) => (
+    <nav aria-label="Navegação e categorias" className="space-y-0.5">
+      <Link to="/" className={navLink(path === '/')} ariaLabel="Início">
+        <HomeIcon className="w-[18px] h-[18px] shrink-0 text-[#22E6A0]" /> {!mini && 'Início'}
       </Link>
-      <Link to="/favoritos" className={navLink(path === '/favoritos')}>
-        <Heart className="w-[18px] h-[18px] text-pink-400" /> Favoritos
+      <button onClick={() => { setMenu(false); goAnchor('mais-jogados') }} aria-label="Mais jogados"
+        className={`${navLink(false)} w-full text-left`}>
+        <Flame className="w-[18px] h-[18px] shrink-0 text-orange-400" /> {!mini && 'Mais jogados'}
+      </button>
+      <button onClick={() => { setMenu(false); goAnchor('novidades') }} aria-label="Novidades"
+        className={`${navLink(false)} w-full text-left`}>
+        <Sparkles className="w-[18px] h-[18px] shrink-0 text-amber-300" /> {!mini && 'Novidades'}
+      </button>
+      <Link to="/favoritos" className={navLink(path === '/favoritos')} ariaLabel="Favoritos">
+        <Heart className="w-[18px] h-[18px] shrink-0 text-pink-400" /> {!mini && 'Favoritos'}
       </Link>
-      <p className="px-3 pt-4 pb-1.5 text-[11px] font-bold uppercase tracking-[.14em] text-slate-500">Categorias</p>
+      <Link to="/historico" className={navLink(path === '/historico')} ariaLabel="Histórico">
+        <History className="w-[18px] h-[18px] shrink-0 text-sky-300" /> {!mini && 'Histórico'}
+      </Link>
+      {!mini && <p className="px-3 pt-4 pb-1.5 text-[11px] font-bold uppercase tracking-[.14em] text-slate-500">Categorias</p>}
+      {mini && <div className="mx-3 my-3 border-t border-white/10" />}
       {categories.map(c => {
         const Icon = CATEGORY_ICONS[c.slug] || Gamepad2
         const active = path === '/categoria/' + c.slug
         return (
-          <Link key={c.slug} to={'/categoria/' + c.slug} className={navLink(active)}>
-            <Icon className={`w-[18px] h-[18px] ${active ? 'text-[#3dff8f]' : 'text-violet-300/80'}`} />
-            {shortLabel(c.label)}
+          <Link key={c.slug} to={'/categoria/' + c.slug} className={navLink(active)} ariaLabel={c.label}>
+            <Icon className={`w-[18px] h-[18px] shrink-0 ${active ? 'text-[#22E6A0]' : 'text-violet-300/80'}`} />
+            {!mini && shortLabel(c.label)}
           </Link>
         )
       })}
@@ -148,8 +177,11 @@ export default function App() {
 
   return (
     <div className="min-h-screen">
+      <a href="#conteudo" className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[60] focus:rounded-full focus:bg-[#22E6A0] focus:text-black focus:font-bold focus:px-4 focus:py-2">
+        Ir para o conteúdo
+      </a>
       {/* Header */}
-      <header className="sticky top-0 z-40 bg-[#080a14]/85 backdrop-blur-xl border-b border-white/[.07]">
+      <header className="sticky top-0 z-40 bg-[#090D18]/85 backdrop-blur-xl border-b border-white/[.07]">
         <div className="max-w-[1440px] mx-auto px-3 sm:px-5 h-16 flex items-center gap-3 sm:gap-5">
           <button aria-label="Abrir categorias" onClick={() => setMenu(true)}
             className="lg:hidden grid place-items-center w-10 h-10 rounded-xl hover:bg-white/[.06] text-slate-200">
@@ -169,21 +201,40 @@ export default function App() {
               </button>
             )}
             {query && (
-              <div className="absolute inset-x-0 top-full mt-2 rounded-2xl bg-[#141a30] border border-white/10 shadow-2xl shadow-black/60 overflow-hidden z-50 fade-in">
+              <div className="absolute inset-x-0 top-full mt-2 rounded-2xl bg-[#141B2D] border border-white/10 shadow-2xl shadow-black/60 overflow-hidden z-50 fade-in">
+                {catSuggestions.map(c => {
+                  const Icon = CATEGORY_ICONS[c.slug] || Gamepad2
+                  return (
+                    <button key={c.slug} onClick={() => { setQuery(''); go('/categoria/' + c.slug) }}
+                      className="w-full flex items-center gap-3 px-3 py-2.5 hover:bg-violet-500/15 text-left transition-colors">
+                      <span className="grid place-items-center w-16 h-12 rounded-lg bg-violet-500/15 border border-violet-400/25 shrink-0">
+                        <Icon className="w-6 h-6 text-[#22E6A0]" />
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block font-bold truncate">{c.label}</span>
+                        <span className="block text-xs font-semibold text-slate-400">Categoria</span>
+                      </span>
+                    </button>
+                  )
+                })}
                 {suggestions.map(g => (
                   <button key={g.slug} onClick={() => { setQuery(''); go('/jogo/' + g.slug) }}
                     className="w-full flex items-center gap-3 px-3 py-2 hover:bg-violet-500/15 text-left transition-colors">
                     <img src={g.thumbUrl} alt="" width="64" height="48" loading="lazy" className="rounded-lg object-cover w-16 h-12 shrink-0" />
                     <span className="min-w-0">
                       <span className="block font-bold truncate">{g.title}</span>
-                      <span className="block text-xs font-semibold text-[#3dff8f]">{categoryLabel(g.categories[0])}</span>
+                      <span className="block text-xs font-semibold text-[#22E6A0]">{categoryLabel(g.categories[0])}</span>
                     </span>
                   </button>
                 ))}
-                {!suggestions.length && <p className="px-4 py-3.5 text-slate-300 text-sm">Nenhum jogo encontrado para “{query}”.</p>}
+                {!suggestions.length && !catSuggestions.length && <p className="px-4 py-3.5 text-slate-300 text-sm">Nenhum jogo encontrado para “{query}”.</p>}
               </div>
             )}
           </div>
+          <Link to="/historico" ariaLabel="Histórico de jogos"
+            className="hidden md:flex shrink-0 items-center gap-2 rounded-full bg-white/[.06] border border-white/10 hover:border-sky-400/50 px-4 py-2.5 font-bold text-sm transition-colors">
+            <History className="w-4.5 h-4.5 text-sky-300" /> Histórico
+          </Link>
           <Link to="/favoritos"
             className="hidden sm:flex shrink-0 items-center gap-2 rounded-full bg-white/[.06] border border-white/10 hover:border-pink-400/50 px-4 py-2.5 font-bold text-sm transition-colors">
             <Heart className={`w-4.5 h-4.5 ${favs.length ? 'text-pink-400 fill-pink-400' : 'text-slate-300'}`} /> Favoritos
@@ -195,25 +246,32 @@ export default function App() {
       {menu && (
         <div className="fixed inset-0 z-50 lg:hidden">
           <div className="absolute inset-0 bg-black/70 backdrop-blur-sm fade-in" onClick={() => setMenu(false)} />
-          <aside className="drawer-in absolute left-0 top-0 bottom-0 w-[280px] max-w-[85vw] bg-[#0b0e1a] border-r border-white/10 p-4 overflow-y-auto">
+          <aside className="drawer-in absolute left-0 top-0 bottom-0 w-[280px] max-w-[85vw] bg-[#0D1322] border-r border-white/10 p-4 overflow-y-auto">
             <div className="flex items-center justify-between mb-5">
               <Logo />
               <button aria-label="Fechar categorias" onClick={() => setMenu(false)}
                 className="grid place-items-center w-9 h-9 rounded-xl hover:bg-white/[.06]"><X className="w-5 h-5" /></button>
             </div>
-            {sidebar}
+            {sidebar(false)}
           </aside>
         </div>
       )}
 
       <div className="max-w-[1440px] mx-auto flex gap-6 px-3 sm:px-5">
-        <aside className="hidden lg:block w-[228px] shrink-0 py-5">
-          <div className="sticky top-[84px] max-h-[calc(100vh-104px)] overflow-y-auto no-scrollbar pr-1">{sidebar}</div>
+        <aside className={`hidden lg:block shrink-0 py-5 transition-[width] duration-300 ${collapsed ? 'w-[68px]' : 'w-[228px]'}`}>
+          <div className="sticky top-[84px]">
+            <button onClick={() => setCollapsed(c => !c)} aria-label={collapsed ? 'Expandir menu' : 'Recolher menu'}
+              aria-expanded={!collapsed}
+              className="mb-3 flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-bold text-slate-400 hover:bg-white/[.06] hover:text-white transition-colors">
+              {collapsed ? <PanelLeftOpen className="w-[18px] h-[18px]" /> : <><PanelLeftClose className="w-[18px] h-[18px]" /> Recolher</>}
+            </button>
+            <div className="max-h-[calc(100vh-150px)] overflow-y-auto no-scrollbar pr-1">{sidebar(collapsed)}</div>
+          </div>
         </aside>
-        <main className="flex-1 min-w-0 py-4 sm:py-5 pb-24 lg:pb-8">{page}</main>
+        <main id="conteudo" className="flex-1 min-w-0 py-4 sm:py-5 pb-24 lg:pb-8">{page}</main>
       </div>
 
-      <footer className="border-t border-white/[.07] bg-[#070912] mb-16 lg:mb-0">
+      <footer className="border-t border-white/[.07] bg-[#070B14] mb-16 lg:mb-0">
         <div className="max-w-[1440px] mx-auto px-3 sm:px-5 py-8">
           <div className="flex flex-wrap items-start gap-x-10 gap-y-6">
             <div>
@@ -221,15 +279,15 @@ export default function App() {
               <p className="text-sm text-slate-400 mt-3 max-w-xs">Jogos online grátis, sem baixar, para celular e computador. Clicou, jogou, se divertiu.</p>
             </div>
             <nav className="flex flex-col gap-2 text-sm font-semibold text-slate-300" aria-label="Institucional">
-              <Link to="/sobre" className="hover:text-[#3dff8f]">Sobre</Link>
-              <Link to="/contato" className="hover:text-[#3dff8f]">Contato</Link>
-              <Link to="/privacidade" className="hover:text-[#3dff8f]">Privacidade</Link>
-              <Link to="/cookies" className="hover:text-[#3dff8f]">Cookies</Link>
-              <Link to="/termos" className="hover:text-[#3dff8f]">Termos de Uso</Link>
+              <Link to="/sobre" className="hover:text-[#22E6A0]">Sobre</Link>
+              <Link to="/contato" className="hover:text-[#22E6A0]">Contato</Link>
+              <Link to="/privacidade" className="hover:text-[#22E6A0]">Privacidade</Link>
+              <Link to="/cookies" className="hover:text-[#22E6A0]">Cookies</Link>
+              <Link to="/termos" className="hover:text-[#22E6A0]">Termos de Uso</Link>
             </nav>
             <nav className="flex flex-col gap-2 text-sm font-semibold text-slate-300" aria-label="Categorias populares">
               {['corrida', 'futebol', 'acao', 'aventura', 'dois-jogadores'].map(s => (
-                <Link key={s} to={'/categoria/' + s} className="hover:text-[#3dff8f]">{categoryLabel(s)}</Link>
+                <Link key={s} to={'/categoria/' + s} className="hover:text-[#22E6A0]">{categoryLabel(s)}</Link>
               ))}
             </nav>
           </div>
@@ -239,7 +297,7 @@ export default function App() {
 
       {/* Mobile bottom nav */}
       <nav aria-label="Navegação principal"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-[#0b0e1a]/92 backdrop-blur-xl border-t border-white/10"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-[#0D1322]/92 backdrop-blur-xl border-t border-white/10"
         style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
         <div className="grid grid-cols-4">
           {[
@@ -249,7 +307,7 @@ export default function App() {
             { label: 'Favoritos', icon: Heart, active: path === '/favoritos', action: () => go('/favoritos') },
           ].map(item => (
             <button key={item.label} onClick={item.action} aria-label={item.label}
-              className={`flex flex-col items-center gap-1 py-2.5 text-[11px] font-bold transition-colors ${item.active ? 'text-[#3dff8f]' : 'text-slate-400'}`}>
+              className={`flex flex-col items-center gap-1 py-2.5 text-[11px] font-bold transition-colors ${item.active ? 'text-[#22E6A0]' : 'text-slate-400'}`}>
               <item.icon className={`w-[22px] h-[22px] ${item.label === 'Favoritos' && favs.length ? 'fill-pink-400 text-pink-400' : ''}`} />
               {item.label}
             </button>
@@ -258,11 +316,11 @@ export default function App() {
       </nav>
 
       {!consent && (
-        <div className="fixed bottom-20 lg:bottom-4 inset-x-3 sm:left-auto sm:right-4 sm:max-w-sm z-50 rounded-2xl bg-[#141a30] border border-white/12 p-4 shadow-2xl shadow-black/60 rise">
+        <div className="fixed bottom-20 lg:bottom-4 inset-x-3 sm:left-auto sm:right-4 sm:max-w-sm z-50 rounded-2xl bg-[#141B2D] border border-white/12 p-4 shadow-2xl shadow-black/60 rise">
           <p className="text-sm text-slate-200">Usamos cookies para melhorar sua experiência e, com seu consentimento, medir audiência. Veja a{' '}
-            <Link to="/cookies" className="underline text-[#3dff8f] font-semibold">Política de Cookies</Link>.</p>
+            <Link to="/cookies" className="underline text-[#22E6A0] font-semibold">Política de Cookies</Link>.</p>
           <div className="flex gap-2 mt-3">
-            <button className="flex-1 rounded-full bg-[#3dff8f] text-black font-bold py-2 hover:brightness-110 transition" onClick={() => setConsent('accepted')}>Aceitar</button>
+            <button className="flex-1 rounded-full bg-[#22E6A0] text-black font-bold py-2 hover:brightness-110 transition" onClick={() => setConsent('accepted')}>Aceitar</button>
             <button className="flex-1 rounded-full bg-white/10 font-bold py-2 hover:bg-white/15 transition" onClick={() => setConsent('declined')}>Recusar</button>
           </div>
         </div>
@@ -273,16 +331,22 @@ export default function App() {
 
 type Ctx = any
 
-function Card({ g, favs, toggleFav }: { g: Game; favs: string[]; toggleFav: (s: string) => void }) {
+function Card({ g, favs, toggleFav, wide = false }: { g: Game; favs: string[]; toggleFav: (s: string) => void; wide?: boolean }) {
   const fav = favs.includes(g.slug)
+  const [loaded, setLoaded] = useState(false)
   return (
-    <article className="card relative rounded-2xl overflow-hidden bg-[#121627] border border-white/[.08]">
+    <article className={`card relative rounded-2xl overflow-hidden bg-[#141B2D] border border-white/[.08] ${wide ? 'col-span-2' : ''}`}>
       <Link to={'/jogo/' + g.slug} className="block" ariaLabel={'Jogar ' + g.title + ' online grátis'}>
         <span className="relative block overflow-hidden">
+          {!loaded && <span aria-hidden="true" className="skeleton absolute inset-0 aspect-[4/3]" />}
           <img src={g.thumbUrl} alt={'Jogar ' + g.title + ' online grátis'} width="512" height="384"
-            loading="lazy" decoding="async" className="card-img w-full aspect-[4/3] object-cover" />
+            loading="lazy" decoding="async" onLoad={() => setLoaded(true)}
+            className={`card-img relative w-full aspect-[4/3] object-cover transition-opacity duration-500 ${loaded ? 'opacity-100' : 'opacity-0'}`} />
+          {isNewGame(g) && (
+            <span className="absolute top-2 left-2 rounded-full bg-[#22E6A0] text-black text-[11px] font-extrabold px-2.5 py-1 shadow-lg">NOVO</span>
+          )}
           <span className="play-overlay absolute inset-0 grid place-items-center bg-black/45">
-            <span className="play-btn flex items-center gap-2 rounded-full bg-[#3dff8f] text-black font-extrabold text-sm pl-4 pr-5 py-2.5 shadow-[0_10px_30px_-8px_rgba(61,255,143,.9)]">
+            <span className="play-btn flex items-center gap-2 rounded-full bg-[#22E6A0] text-black font-extrabold text-sm pl-4 pr-5 py-2.5 shadow-[0_10px_30px_-8px_rgba(34,230,160,.9)]">
               <Play className="w-4 h-4 fill-black" /> Jogar
             </span>
           </span>
@@ -302,25 +366,28 @@ function Card({ g, favs, toggleFav }: { g: Game; favs: string[]; toggleFav: (s: 
 
 const GRID = 'grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 2xl:grid-cols-5 gap-3 sm:gap-3.5'
 
-function Section({ title, icon: Icon, games, ctx, link }: {
-  title: string; icon: LucideIcon; games: Game[]; ctx: Ctx; link?: string
+function Section({ title, icon: Icon, games, ctx, link, id, subtitle, wideFirst = false }: {
+  title: string; icon: LucideIcon; games: Game[]; ctx: Ctx; link?: string; id?: string; subtitle?: string; wideFirst?: boolean
 }) {
   if (!games.length) return null
   return (
-    <section className="mb-9">
+    <section id={id} className="mb-9 scroll-mt-24">
       <div className="flex items-center justify-between mb-3.5">
-        <h2 className="flex items-center gap-2.5 text-xl sm:text-2xl font-extrabold tracking-tight">
-          <span className="grid place-items-center w-9 h-9 rounded-xl bg-violet-500/15 border border-violet-400/25">
-            <Icon className="w-5 h-5 text-[#3dff8f]" />
-          </span>{title}
-        </h2>
+        <div>
+          <h2 className="flex items-center gap-2.5 text-xl sm:text-2xl font-extrabold tracking-tight">
+            <span className="grid place-items-center w-9 h-9 rounded-xl bg-violet-500/15 border border-violet-400/25">
+              <Icon className="w-5 h-5 text-[#22E6A0]" />
+            </span>{title}
+          </h2>
+          {subtitle && <p className="text-sm text-slate-400 mt-1.5 ml-[46px]">{subtitle}</p>}
+        </div>
         {link && (
-          <Link to={link} className="flex items-center gap-0.5 text-sm font-bold text-[#3dff8f] hover:gap-1.5 transition-all">
+          <Link to={link} className="flex items-center gap-0.5 text-sm font-bold text-[#22E6A0] hover:gap-1.5 transition-all">
             Ver todos <ChevronRight className="w-4 h-4" />
           </Link>
         )}
       </div>
-      <div className={GRID}>{games.map(g => <Card key={g.slug} g={g} favs={ctx.favs} toggleFav={ctx.toggleFav} />)}</div>
+      <div className={GRID}>{games.map((g, i) => <Card key={g.slug} g={g} favs={ctx.favs} toggleFav={ctx.toggleFav} wide={wideFirst && i === 0} />)}</div>
     </section>
   )
 }
@@ -331,28 +398,32 @@ function Hero({ games, ctx }: { games: Game[]; ctx: Ctx }) {
   const collage = (featured.length > 4 ? featured.slice(1, 5) : games.slice(1, 5))
   if (!main) return null
   return (
-    <section className="relative overflow-hidden rounded-[28px] border border-white/10 bg-[#0b0e1a] mb-8 rise">
+    <section className="relative overflow-hidden rounded-[28px] border border-white/10 bg-[#0D1322] mb-8 rise">
       <img src={main.thumbUrl} alt="" width="512" height="384" fetchPriority="high"
         className="hero-mask absolute inset-y-0 right-0 h-full w-full sm:w-[72%] object-cover opacity-70" />
-      <div className="absolute inset-0 bg-gradient-to-r from-[#080a14] via-[#080a14]/82 to-transparent" />
-      <div className="absolute inset-0 bg-gradient-to-t from-[#080a14]/90 via-transparent to-transparent" />
+      <div className="absolute inset-0 bg-gradient-to-r from-[#090D18] via-[#090D18]/82 to-transparent" />
+      <div className="absolute inset-0 bg-gradient-to-t from-[#090D18]/90 via-transparent to-transparent" />
       <div className="relative px-5 py-8 sm:px-9 sm:py-12 max-w-2xl">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-white/[.07] border border-white/12 px-3 py-1 text-xs font-bold text-slate-200">
-          <Zap className="w-3.5 h-3.5 text-[#3dff8f] fill-[#3dff8f]" /> Grátis • sem baixar • direto no navegador
+          <Zap className="w-3.5 h-3.5 text-[#22E6A0] fill-[#22E6A0]" /> Grátis • sem baixar • direto no navegador
         </span>
         <h1 className="text-[34px] leading-[1.05] sm:text-5xl font-extrabold tracking-tight mt-4">
-          Jogos online grátis,<br /><span className="text-[#3dff8f]">sem baixar</span>
+          Sua próxima diversão<br /><span className="text-[#22E6A0]">começa aqui.</span>
         </h1>
         <p className="text-slate-300 mt-3 text-[15px] sm:text-base max-w-md">
-          Corrida, futebol, ação, aventura e muito mais para celular e computador. Clicou, jogou, se divertiu.
+          Jogue online, sem baixar e sem complicação.
         </p>
         <div className="flex flex-wrap items-center gap-3 mt-6">
           <Link to={'/jogo/' + main.slug}
-            className="inline-flex items-center gap-2 rounded-full bg-[#3dff8f] text-black font-extrabold px-6 py-3 shadow-[0_14px_36px_-10px_rgba(61,255,143,.8)] hover:brightness-110 hover:-translate-y-0.5 transition">
+            className="inline-flex items-center gap-2 rounded-full bg-[#22E6A0] text-black font-extrabold px-6 py-3 shadow-[0_14px_36px_-10px_rgba(34,230,160,.8)] hover:brightness-110 hover:-translate-y-0.5 transition">
             <Play className="w-5 h-5 fill-black" /> Jogar agora
           </Link>
-          <span className="text-sm font-semibold text-slate-300">{main.title}</span>
+          <button onClick={() => goAnchor('todos-os-jogos')}
+            className="inline-flex items-center gap-2 rounded-full bg-white/[.08] border border-white/15 font-extrabold px-6 py-3 hover:bg-white/[.14] hover:-translate-y-0.5 transition">
+            <LayoutGrid className="w-5 h-5 text-[#22E6A0]" /> Explorar jogos
+          </button>
         </div>
+        <p className="text-sm font-semibold text-slate-400 mt-4">Em destaque: {main.title}</p>
       </div>
       <div className="hidden xl:grid grid-cols-2 gap-3 absolute right-8 top-1/2 -translate-y-1/2 w-[340px]">
         {collage.map((g, i) => (
@@ -370,7 +441,7 @@ function Hero({ games, ctx }: { games: Game[]; ctx: Ctx }) {
 
 function CategoryShortcuts({ visible }: { visible: Game[] }) {
   return (
-    <section className="mb-9" aria-label="Categorias em destaque">
+    <div>
       <div className="flex gap-3 overflow-x-auto no-scrollbar -mx-3 px-3 sm:mx-0 sm:px-0 pb-1">
         {categories.map(c => {
           const rep = gamesIn(c.slug, visible)[0]
@@ -378,30 +449,31 @@ function CategoryShortcuts({ visible }: { visible: Game[] }) {
           if (!rep) return null
           return (
             <Link key={c.slug} to={'/categoria/' + c.slug}
-              className="group relative shrink-0 w-[132px] sm:w-[148px] overflow-hidden rounded-2xl border border-white/[.08] bg-[#121627]">
+              className="group relative shrink-0 w-[132px] sm:w-[148px] overflow-hidden rounded-2xl border border-white/[.08] bg-[#141B2D]">
               <img src={rep.thumbUrl} alt="" width="512" height="384" loading="lazy"
                 className="w-full aspect-[4/3] object-cover group-hover:scale-105 transition-transform duration-500" />
               <span className="absolute inset-0 bg-gradient-to-t from-black/88 via-black/15 to-transparent" />
               <span className="absolute bottom-0 inset-x-0 p-2.5 flex items-center gap-1.5">
-                <Icon className="w-4 h-4 text-[#3dff8f] shrink-0" />
+                <Icon className="w-4 h-4 text-[#22E6A0] shrink-0" />
                 <span className="text-[13px] font-extrabold leading-tight">{shortLabel(c.label)}</span>
               </span>
             </Link>
           )
         })}
       </div>
-    </section>
+    </div>
   )
 }
 
 function Home(ctx: Ctx) {
+  const [showAll, setShowAll] = useState(60)
   useEffect(() => setMeta('Joga no Clique — Jogos Online Grátis Sem Baixar',
     'Jogue jogos online grátis sem baixar: corrida, futebol, ação, aventura, jogos para celular e computador. Clicou, jogou, se divertiu.', '/'), [])
   const v: Game[] = ctx.visible
   const played = [...v].filter(g => (ctx.plays[g.slug] || 0) > 0)
     .sort((a, b) => (ctx.plays[b.slug] || 0) - (ctx.plays[a.slug] || 0))
   const recentGames = ctx.recent.map((s: string) => v.find(g => g.slug === s)).filter(Boolean) as Game[]
-  const searched = ctx.query ? v.filter(g => g.title.toLowerCase().includes(ctx.query.toLowerCase())) : null
+  const searched = ctx.query ? v.filter(g => norm(g.title).includes(norm(ctx.query)) || g.categories.some(c => norm(categoryLabel(c)).includes(norm(ctx.query)))) : null
   if (searched) return (
     <>
       <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight mb-4">Resultados para “{ctx.query}”</h1>
@@ -417,53 +489,79 @@ function Home(ctx: Ctx) {
     .filter(g => !featured.includes(g))
     .sort((a, b) => (b.categories.length - a.categories.length) || (a.feedOrder - b.feedOrder))
     .slice(0, 10)
+  const editorial = [...famosos, ...featured].filter((g, i, a) => a.indexOf(g) === i).slice(0, 10)
   return (
     <>
       <Hero games={v} ctx={ctx} />
-      <CategoryShortcuts visible={v} />
-      <Section title="Destaques" icon={Crown} games={featured.slice(0, 10)} ctx={ctx} />
+      <Section title="Jogos em destaque" icon={Crown} games={featured.slice(0, 10)} ctx={ctx} wideFirst />
       <Section title="Jogos famosos" icon={Star} games={famosos} ctx={ctx} />
       {played.length > 0
-        ? <Section title="Mais jogados neste aparelho" icon={Flame} games={played.slice(0, 10)} ctx={ctx} />
-        : (
-          <section className="mb-9">
-            <h2 className="flex items-center gap-2.5 text-xl sm:text-2xl font-extrabold tracking-tight mb-3.5">
-              <span className="grid place-items-center w-9 h-9 rounded-xl bg-violet-500/15 border border-violet-400/25">
-                <Flame className="w-5 h-5 text-[#3dff8f]" />
-              </span>Mais jogados
-            </h2>
-            <div className="rounded-2xl border border-dashed border-white/12 bg-white/[.03] px-5 py-4 text-slate-400 text-sm">
-              Seus jogos mais jogados neste aparelho aparecem aqui assim que você começar a jogar.
-            </div>
-          </section>
-        )}
-      <Section title="Novidades" icon={Sparkles} games={novidades} ctx={ctx} />
-      <Section title="Recomendados" icon={Rocket} games={recomendados} ctx={ctx} />
-      <Section title="Jogos de Corrida" icon={Flag} games={gamesIn('corrida', v).slice(0, 10)} ctx={ctx} link="/categoria/corrida" />
-      <Section title="Jogos de Futebol" icon={Trophy} games={gamesIn('futebol', v).slice(0, 10)} ctx={ctx} link="/categoria/futebol" />
-      <Section title="Para Dois Jogadores" icon={Users} games={gamesIn('dois-jogadores', v).slice(0, 10)} ctx={ctx} link="/categoria/dois-jogadores" />
-      <Section title="Jogos de Ação" icon={Swords} games={gamesIn('acao', v).slice(0, 10)} ctx={ctx} link="/categoria/acao" />
-      <Section title="Jogos de Aventura" icon={Compass} games={gamesIn('aventura', v).slice(0, 10)} ctx={ctx} link="/categoria/aventura" />
+        ? <Section id="mais-jogados" title="Mais jogados" icon={Flame} games={played.slice(0, 10)} ctx={ctx}
+            subtitle="Baseado nas partidas iniciadas neste aparelho." />
+        : <Section id="mais-jogados" title="Mais jogados" icon={Flame} games={editorial} ctx={ctx}
+            subtitle="Seleção editorial — ainda não há partidas registradas neste aparelho." />}
+      <AdSlot position="entre-secoes" />
+      <Section id="novidades" title="Novidades" icon={Sparkles} games={novidades} ctx={ctx}
+        subtitle="Adicionados recentemente ao catálogo." />
       {recentGames.length > 0
-        ? <Section title="Jogados recentemente" icon={History} games={recentGames} ctx={ctx} />
+        ? <Section title="Continue jogando" icon={History} games={recentGames} ctx={ctx} />
         : (
           <section className="mb-9">
             <h2 className="flex items-center gap-2.5 text-xl sm:text-2xl font-extrabold tracking-tight mb-3.5">
               <span className="grid place-items-center w-9 h-9 rounded-xl bg-violet-500/15 border border-violet-400/25">
-                <Clock className="w-5 h-5 text-[#3dff8f]" />
-              </span>Jogados recentemente
+                <Clock className="w-5 h-5 text-[#22E6A0]" />
+              </span>Continue jogando
             </h2>
             <p className="text-slate-400 text-sm">Você ainda não jogou nenhum jogo neste aparelho. Escolha um acima e comece agora.</p>
           </section>
         )}
-      <AdSlot />
+      <section className="mb-9" aria-label="Categorias populares">
+        <h2 className="flex items-center gap-2.5 text-xl sm:text-2xl font-extrabold tracking-tight mb-3.5">
+          <span className="grid place-items-center w-9 h-9 rounded-xl bg-violet-500/15 border border-violet-400/25">
+            <LayoutGrid className="w-5 h-5 text-[#22E6A0]" />
+          </span>Categorias populares
+        </h2>
+        <CategoryShortcuts visible={v} />
+      </section>
+      <Section title="Jogos de carros" icon={Car} games={gamesIn('carros', v).slice(0, 10)} ctx={ctx} link="/categoria/carros" />
+      <Section title="Jogos de futebol" icon={Trophy} games={gamesIn('futebol', v).slice(0, 10)} ctx={ctx} link="/categoria/futebol" />
+      <Section title="Jogos de ação" icon={Swords} games={gamesIn('acao', v).slice(0, 10)} ctx={ctx} link="/categoria/acao" />
+      <Section title="Jogos de aventura" icon={Compass} games={gamesIn('aventura', v).slice(0, 10)} ctx={ctx} link="/categoria/aventura" />
+      <Section title="Jogos para dois jogadores" icon={Users} games={gamesIn('dois-jogadores', v).slice(0, 10)} ctx={ctx} link="/categoria/dois-jogadores" />
+      <Section title="Recomendados para você" icon={Rocket} games={recomendados} ctx={ctx} />
+      <section id="todos-os-jogos" className="mb-9 scroll-mt-24">
+        <h2 className="flex items-center gap-2.5 text-xl sm:text-2xl font-extrabold tracking-tight mb-3.5">
+          <span className="grid place-items-center w-9 h-9 rounded-xl bg-violet-500/15 border border-violet-400/25">
+            <Gamepad2 className="w-5 h-5 text-[#22E6A0]" />
+          </span>Todos os jogos
+        </h2>
+        <div className={GRID}>
+          {v.slice(0, showAll).map(g => <Card key={g.slug} g={g} favs={ctx.favs} toggleFav={ctx.toggleFav} />)}
+        </div>
+        {showAll < v.length && (
+          <div className="text-center mt-6">
+            <button onClick={() => setShowAll(n => n + 60)}
+              className="rounded-full bg-white/[.07] border border-white/12 hover:border-[#22E6A0]/60 font-extrabold px-7 py-3 transition-colors">
+              Mostrar mais jogos
+            </button>
+          </div>
+        )}
+      </section>
+      <AdSlot position="rodape-home" />
     </>
   )
 }
 
-function AdSlot() {
+// Espaços de anúncio preparados e DESLIGADOS: só renderizam com
+// VITE_ADSENSE_ENABLED=true (após aprovação AdSense). Sem placeholder visível.
+function AdSlot({ position = 'geral' }: { position?: string }) {
   if (import.meta.env.VITE_ADSENSE_ENABLED !== 'true') return null
-  return <div className="rounded-2xl border border-dashed border-white/20 p-6 text-center text-slate-400 mb-6">Espaço publicitário</div>
+  return (
+    <div data-ad-slot={position} aria-label="Publicidade"
+      className="rounded-2xl border border-dashed border-white/20 p-6 text-center text-slate-400 mb-9 min-h-[120px] grid place-items-center">
+      Espaço publicitário
+    </div>
+  )
 }
 
 function CategoryPage({ slug, ...ctx }: Ctx) {
@@ -482,10 +580,10 @@ function CategoryPage({ slug, ...ctx }: Ctx) {
       <header className="relative overflow-hidden rounded-[28px] border border-white/10 mb-7 rise">
         {rep && <img src={rep.thumbUrl} alt="" width="512" height="384" fetchPriority="high"
           className="hero-mask absolute inset-y-0 right-0 h-full w-full sm:w-[60%] object-cover opacity-60" />}
-        <div className="absolute inset-0 bg-gradient-to-r from-[#080a14] via-[#080a14]/85 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#090D18] via-[#090D18]/85 to-transparent" />
         <div className="relative px-5 py-7 sm:px-8 sm:py-9">
           <span className="grid place-items-center w-11 h-11 rounded-2xl bg-violet-500/15 border border-violet-400/30 mb-4">
-            <Icon className="w-6 h-6 text-[#3dff8f]" />
+            <Icon className="w-6 h-6 text-[#22E6A0]" />
           </span>
           <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight">{cat.label}</h1>
           <p className="text-slate-300 mt-2 max-w-lg">Jogue {cat.seo} sem baixar, direto no navegador do celular ou do computador.</p>
@@ -494,23 +592,26 @@ function CategoryPage({ slug, ...ctx }: Ctx) {
       {list.length
         ? <div className={GRID}>{list.map(g => <Card key={g.slug} g={g} favs={ctx.favs} toggleFav={ctx.toggleFav} />)}</div>
         : (
-          <div className="rounded-[28px] bg-[#121627] border border-white/[.08] p-8 text-center">
+          <div className="rounded-[28px] bg-[#141B2D] border border-white/[.08] p-8 text-center">
             <p className="text-xl font-extrabold">Novos jogos em breve</p>
             <p className="text-slate-400 mt-2">Ainda não há jogos validados nesta categoria. Enquanto isso, veja os destaques da página inicial.</p>
-            <Link to="/" className="inline-block mt-4 rounded-full bg-[#3dff8f] text-black font-extrabold px-5 py-2.5">Ver jogos em destaque</Link>
+            <Link to="/" className="inline-block mt-4 rounded-full bg-[#22E6A0] text-black font-extrabold px-5 py-2.5">Ver jogos em destaque</Link>
           </div>
         )}
     </>
   )
 }
 
-function ListPage({ title, games: gs, empty, ...ctx }: Ctx) {
-  useEffect(() => setMeta(title + ' — Joga no Clique', title + ' no Joga no Clique.', '/favoritos', true), [])
+function ListPage({ title, games: gs, empty, icon, path = '/favoritos', ...ctx }: Ctx) {
+  useEffect(() => setMeta(title + ' — Joga no Clique', title + ' no Joga no Clique.', path, true), [])
+  const isHistory = icon === 'history'
   return (
     <>
       <h1 className="flex items-center gap-3 text-3xl font-extrabold tracking-tight mb-5">
-        <span className="grid place-items-center w-11 h-11 rounded-2xl bg-pink-500/15 border border-pink-400/30">
-          <Heart className="w-6 h-6 text-pink-400 fill-pink-400" />
+        <span className={`grid place-items-center w-11 h-11 rounded-2xl border ${isHistory ? 'bg-sky-500/15 border-sky-400/30' : 'bg-pink-500/15 border-pink-400/30'}`}>
+          {isHistory
+            ? <History className="w-6 h-6 text-sky-300" />
+            : <Heart className="w-6 h-6 text-pink-400 fill-pink-400" />}
         </span>{title}
       </h1>
       {gs.length
@@ -524,9 +625,16 @@ function GamePage({ slug, ...ctx }: Ctx) {
   const g = (ctx.visible as Game[]).find(x => x.slug === slug)
   const [playing, setPlaying] = useState(false)
   const [error, setError] = useState(false)
+  const [reloadKey, setReloadKey] = useState(0)
+  const [frameLoaded, setFrameLoaded] = useState(false)
   const [copied, setCopied] = useState(false)
   const frameRef = useRef<HTMLDivElement>(null)
-  useEffect(() => { setPlaying(false); setError(false) }, [slug])
+  useEffect(() => { setPlaying(false); setError(false); setFrameLoaded(false) }, [slug])
+  useEffect(() => {
+    if (!playing || frameLoaded) return
+    const t = setTimeout(() => setError(true), 25000)
+    return () => clearTimeout(t)
+  }, [playing, frameLoaded, reloadKey])
   useEffect(() => {
     if (g) setMeta(`${g.title} — Jogar Online Grátis | Joga no Clique`,
       `Jogue ${g.title} online grátis sem baixar. ${g.descriptionPt}`.slice(0, 300), '/jogo/' + g.slug)
@@ -534,16 +642,17 @@ function GamePage({ slug, ...ctx }: Ctx) {
   if (!g) return <NotFound />
   const similar = ctx.visible.filter((x: Game) => x.slug !== g.slug && x.categories.some(c => g.categories.includes(c))).slice(0, 10)
   const shareUrl = SITE_URL + '/jogo/' + g.slug
-  const start = () => { if (!isAllowedEmbed(g.embedUrl)) { setError(true); return } ctx.onPlay(g); setPlaying(true) }
+  const start = () => { if (!isAllowedEmbed(g.embedUrl)) { setError(true); return } ctx.onPlay(g); setError(false); setFrameLoaded(false); setPlaying(true) }
+  const restart = () => { setError(false); setFrameLoaded(false); setReloadKey(k => k + 1); if (!playing) start() }
   const fullscreen = () => { frameRef.current?.requestFullscreen?.().catch(() => {}) }
   const fav = ctx.favs.includes(g.slug)
   const actionBtn = 'inline-flex items-center gap-2 rounded-full bg-white/[.06] border border-white/10 hover:border-violet-400/50 px-4 py-2.5 font-bold text-sm transition-colors'
   return (
     <article>
       <nav className="flex items-center gap-1.5 text-sm font-semibold text-slate-400 mb-3" aria-label="Trilha">
-        <Link to="/" className="hover:text-[#3dff8f]">Início</Link>
+        <Link to="/" className="hover:text-[#22E6A0]">Início</Link>
         <ChevronRight className="w-4 h-4 text-slate-600" />
-        <Link to={'/categoria/' + g.categories[0]} className="hover:text-[#3dff8f]">{categoryLabel(g.categories[0])}</Link>
+        <Link to={'/categoria/' + g.categories[0]} className="hover:text-[#22E6A0]">{categoryLabel(g.categories[0])}</Link>
         <ChevronRight className="w-4 h-4 text-slate-600" />
         <span className="text-slate-200 truncate">{g.title}</span>
       </nav>
@@ -557,7 +666,7 @@ function GamePage({ slug, ...ctx }: Ctx) {
             <button onClick={start} aria-label={'Jogar ' + g.title + ' agora'}
               className="group absolute inset-0 grid place-items-center">
               <span className="text-center">
-                <span className="mx-auto grid place-items-center w-20 h-20 rounded-full bg-[#3dff8f] shadow-[0_18px_44px_-10px_rgba(61,255,143,.9)] group-hover:scale-110 transition-transform">
+                <span className="mx-auto grid place-items-center w-20 h-20 rounded-full bg-[#22E6A0] shadow-[0_18px_44px_-10px_rgba(34,230,160,.9)] group-hover:scale-110 transition-transform">
                   <Play className="w-9 h-9 text-black fill-black ml-1" />
                 </span>
                 <span className="block mt-4 text-xl font-extrabold tracking-tight">JOGAR AGORA</span>
@@ -567,24 +676,32 @@ function GamePage({ slug, ...ctx }: Ctx) {
           </>
         )}
         {playing && !error && (
-          <iframe src={g.embedUrl} title={g.title} className="absolute inset-0 w-full h-full" allowFullScreen
+          <iframe key={reloadKey} src={g.embedUrl} title={g.title} className="absolute inset-0 w-full h-full" allowFullScreen
             allow="autoplay; fullscreen; gamepad; pointer-lock"
             sandbox="allow-scripts allow-same-origin allow-popups allow-forms allow-pointer-lock allow-modals"
+            referrerPolicy="strict-origin-when-cross-origin"
+            onLoad={() => setFrameLoaded(true)}
             onError={() => setError(true)} />
         )}
+        {playing && !frameLoaded && !error && (
+          <div className="absolute inset-0 grid place-items-center bg-black/60 pointer-events-none" aria-live="polite">
+            <p className="font-bold text-slate-200 animate-pulse">Carregando jogo…</p>
+          </div>
+        )}
         {error && (
-          <div className="absolute inset-0 grid place-items-center p-6 text-center">
+          <div className="absolute inset-0 grid place-items-center p-6 text-center bg-[#090D18]">
             <div>
               <p className="text-xl font-extrabold">Este jogo está indisponível no momento</p>
               <p className="text-slate-400 mt-2">Tente novamente ou escolha um jogo semelhante abaixo.</p>
-              <button className="mt-4 rounded-full bg-[#7c5cff] px-5 py-2.5 font-bold hover:brightness-110 transition"
-                onClick={() => { setError(false); setPlaying(false) }}>Tentar de novo</button>
+              <button className="mt-4 rounded-full bg-[#7C3AED] px-5 py-2.5 font-bold hover:brightness-110 transition"
+                onClick={restart}>Tentar de novo</button>
             </div>
           </div>
         )}
       </div>
       <div className="flex flex-wrap gap-2 mt-4">
         <button onClick={fullscreen} className={actionBtn}><Maximize className="w-4 h-4" /> Tela cheia</button>
+        <button onClick={restart} className={actionBtn} aria-label="Reiniciar jogo"><RotateCcw className="w-4 h-4" /> Reiniciar</button>
         <button onClick={() => ctx.toggleFav(g.slug)} className={actionBtn}>
           <Heart className={`w-4 h-4 ${fav ? 'text-pink-400 fill-pink-400' : ''}`} /> {fav ? 'Favoritado' : 'Favoritar'}
         </button>
@@ -594,7 +711,7 @@ function GamePage({ slug, ...ctx }: Ctx) {
           <MessageCircle className="w-4 h-4" /> WhatsApp
         </a>
         <button className={actionBtn} onClick={() => { navigator.clipboard?.writeText(shareUrl); setCopied(true) }}>
-          {copied ? <Check className="w-4 h-4 text-[#3dff8f]" /> : <Link2 className="w-4 h-4" />}
+          {copied ? <Check className="w-4 h-4 text-[#22E6A0]" /> : <Link2 className="w-4 h-4" />}
           {copied ? 'Link copiado' : 'Copiar link'}
         </button>
         <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-400 ml-1">
@@ -602,28 +719,28 @@ function GamePage({ slug, ...ctx }: Ctx) {
         </span>
       </div>
       <div className="grid md:grid-cols-2 gap-4 mt-7">
-        <section className="rounded-[24px] bg-[#121627] border border-white/[.08] p-5 sm:p-6">
+        <section className="rounded-[24px] bg-[#141B2D] border border-white/[.08] p-5 sm:p-6">
           <h2 className="text-lg font-extrabold tracking-tight mb-2.5">Sobre o jogo</h2>
           <p className="text-slate-300 leading-relaxed">{g.descriptionPt}</p>
           <div className="flex flex-wrap gap-2 mt-4">
             {g.categories.map((c: string) => (
               <Link key={c} to={'/categoria/' + c}
-                className="rounded-full bg-violet-500/12 border border-violet-400/25 px-3 py-1 text-xs font-bold text-violet-200 hover:border-[#3dff8f]/60 transition-colors">
+                className="rounded-full bg-violet-500/12 border border-violet-400/25 px-3 py-1 text-xs font-bold text-violet-200 hover:border-[#22E6A0]/60 transition-colors">
                 {categoryLabel(c)}
               </Link>
             ))}
           </div>
         </section>
-        <section className="rounded-[24px] bg-[#121627] border border-white/[.08] p-5 sm:p-6">
+        <section className="rounded-[24px] bg-[#141B2D] border border-white/[.08] p-5 sm:p-6">
           <h2 className="text-lg font-extrabold tracking-tight mb-2.5">Como jogar</h2>
           <p className="text-slate-300 leading-relaxed">{g.instructionsPt}</p>
           <p className="mt-4 flex items-center gap-2 text-sm font-semibold text-slate-400">
-            <Gamepad2 className="w-4.5 h-4.5 text-[#3dff8f]" /> Funciona no celular e no computador, sem baixar nada.
+            <Gamepad2 className="w-4.5 h-4.5 text-[#22E6A0]" /> Funciona no celular e no computador, sem baixar nada.
           </p>
         </section>
       </div>
       <div className="mt-10"><Section title="Jogos semelhantes" icon={Shapes} games={similar} ctx={ctx} /></div>
-      <AdSlot />
+      <AdSlot position="pagina-jogo" />
     </article>
   )
 }
@@ -631,10 +748,15 @@ function GamePage({ slug, ...ctx }: Ctx) {
 function NotFound() {
   useEffect(() => setMeta('Página não encontrada — Joga no Clique', 'Página não encontrada.', '/', true), [])
   return (
-    <div className="text-center py-16">
-      <Gamepad2 className="w-14 h-14 mx-auto text-violet-300" />
+    <div className="text-center py-16 px-4">
+      <p className="text-7xl font-extrabold tracking-tight text-[#7C3AED]" aria-hidden="true">404</p>
+      <Gamepad2 className="w-12 h-12 mx-auto text-violet-300 mt-3" />
       <h1 className="text-3xl font-extrabold tracking-tight mt-4">Página não encontrada</h1>
-      <Link to="/" className="inline-block mt-5 rounded-full bg-[#3dff8f] text-black font-extrabold px-5 py-2.5">Voltar aos jogos</Link>
+      <p className="text-slate-400 mt-2 max-w-md mx-auto">O jogo ou a página que você procura não existe ou foi removido. Volte para a página inicial e continue jogando.</p>
+      <div className="flex flex-wrap justify-center gap-3 mt-6">
+        <Link to="/" className="rounded-full bg-[#22E6A0] text-black font-extrabold px-6 py-3">Voltar aos jogos</Link>
+        <Link to="/categoria/corrida" className="rounded-full bg-white/[.07] border border-white/12 font-extrabold px-6 py-3">Jogos de corrida</Link>
+      </div>
     </div>
   )
 }
@@ -686,13 +808,13 @@ function Admin(ctx: Ctx) {
     setForm({ title: '', embedUrl: '', thumbUrl: '', category: 'acao' })
   }
   const stat = (label: string, value: React.ReactNode, source: string) => (
-    <div className="rounded-2xl bg-[#121627] border border-white/[.08] p-4">
+    <div className="rounded-2xl bg-[#141B2D] border border-white/[.08] p-4">
       <p className="text-sm font-semibold text-slate-400">{label}</p>
       <p className="text-2xl font-extrabold mt-1">{value}</p>
       <p className="text-xs text-slate-500 mt-1">Fonte: {source}</p>
     </div>
   )
-  const panel = 'rounded-[24px] bg-[#121627] border border-white/[.08] p-5 sm:p-6'
+  const panel = 'rounded-[24px] bg-[#141B2D] border border-white/[.08] p-5 sm:p-6'
   const input = 'rounded-xl bg-white/[.06] border border-white/10 px-3.5 py-2.5 outline-none focus:border-violet-400/70 placeholder:text-slate-500'
   return (
     <div>
@@ -704,6 +826,7 @@ function Admin(ctx: Ctx) {
         {stat('Partidas iniciadas', totalPlays, 'cliques em Jogar neste navegador')}
         {stat('Tempo nesta sessão', Math.floor((Date.now() - sessionStart) / 1000) + 's', 'relógio local da prévia')}
         {stat('Jogos indisponíveis', ctx.disabled.length, 'desativados pelo admin local')}
+        {stat('Novos no catálogo', ctx.all.filter((g: Game) => isNewGame(g)).length, 'últimos adicionados (feedOrder)')}
         {stat('Categorias com jogos', categories.filter(c => gamesIn(c.slug, ctx.visible).length).length + ' / ' + categories.length, 'catálogo local')}
       </div>
       <div className="grid md:grid-cols-2 gap-4 mb-6">
@@ -726,11 +849,11 @@ function Admin(ctx: Ctx) {
           <input className={input} placeholder="Título" value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} />
           <input className={input} placeholder="URL oficial do embed GameMonetize" value={form.embedUrl} onChange={e => setForm({ ...form, embedUrl: e.target.value })} />
           <input className={input} placeholder="URL da imagem" value={form.thumbUrl} onChange={e => setForm({ ...form, thumbUrl: e.target.value })} />
-          <select className={`${input} bg-[#171c31]`} value={form.category} onChange={e => setForm({ ...form, category: e.target.value })}>
+          <select className={`${input} bg-[#1B2440]`} value={form.category} onChange={e => setForm({ ...form, category: e.target.value })}>
             {categories.map(c => <option key={c.slug} value={c.slug}>{c.label}</option>)}
           </select>
         </div>
-        <button className="mt-4 rounded-full bg-[#3dff8f] text-black font-extrabold px-5 py-2.5 hover:brightness-110 transition" onClick={addGame}>Adicionar jogo</button>
+        <button className="mt-4 rounded-full bg-[#22E6A0] text-black font-extrabold px-5 py-2.5 hover:brightness-110 transition" onClick={addGame}>Adicionar jogo</button>
         {msg && <p className="mt-3 text-sm font-semibold text-violet-200">{msg}</p>}
       </section>
       <section className={panel}>
@@ -744,6 +867,11 @@ function Admin(ctx: Ctx) {
                 <b className="block">{g.title}</b>
                 <span className="text-xs text-slate-400">{g.categories.map(categoryLabel).join(' • ')} • embed HTTP {g.embedHttpStatus || 'não validado'}</span>
               </span>
+              <select aria-label={'Categoria principal de ' + g.title} value={g.categories[0]}
+                className="rounded-full bg-[#1B2440] border border-white/10 px-3 py-1.5 text-sm font-bold outline-none"
+                onChange={e => ctx.setCatOverrides((o: Record<string, string>) => ({ ...o, [g.slug]: e.target.value }))}>
+                {categories.map(c => <option key={c.slug} value={c.slug}>{shortLabel(c.label)}</option>)}
+              </select>
               <button className="rounded-full bg-white/[.07] border border-white/10 px-3.5 py-1.5 text-sm font-bold hover:border-violet-400/50 transition-colors"
                 onClick={() => ctx.setFeaturedExtra((f: string[]) => f.includes(g.slug) ? f.filter(s => s !== g.slug) : [...f, g.slug])}>
                 {g.featured || ctx.featuredExtra.includes(g.slug) ? 'Em destaque' : 'Destacar'}

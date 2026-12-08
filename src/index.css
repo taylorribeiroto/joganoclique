@@ -2,35 +2,35 @@
 @import "tailwindcss";
 
 @theme {
-  --color-ink: #080a14;
-  --color-abyss: #0b0e1a;
-  --color-panel: #121627;
-  --color-panel-2: #171c31;
+  --color-ink: #090D18;
+  --color-abyss: #0D1322;
+  --color-panel: #141B2D;
+  --color-panel-2: #1B2440;
   --color-line: rgba(255,255,255,.08);
-  --color-violet-brand: #7c5cff;
-  --color-neon: #3dff8f;
+  --color-violet-brand: #7C3AED;
+  --color-neon: #22E6A0;
   --font-sans: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
 html { scroll-behavior: smooth; }
 body {
   background:
-    radial-gradient(1100px 480px at 85% -120px, rgba(124,92,255,.14), transparent 60%),
-    radial-gradient(800px 420px at -10% 0%, rgba(61,255,143,.05), transparent 55%),
-    #080a14;
-  color: #f2f4ff;
+    radial-gradient(1100px 480px at 85% -120px, rgba(124,58,237,.10), transparent 60%),
+    radial-gradient(800px 420px at -10% 0%, rgba(34,230,160,.05), transparent 55%),
+    #090D18;
+  color: #F4F6FC;
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
-::selection { background: rgba(124,92,255,.55); }
+::selection { background: rgba(124,58,237,.55); }
 
 /* Game cards */
 .card { transition: transform .28s cubic-bezier(.22,1,.36,1), border-color .28s ease, box-shadow .28s ease; }
 .card:hover, .card:focus-within {
   transform: translateY(-4px);
-  border-color: rgba(124,92,255,.55);
-  box-shadow: 0 18px 38px -18px rgba(0,0,0,.85), 0 0 0 1px rgba(124,92,255,.18);
+  border-color: rgba(124,58,237,.55);
+  box-shadow: 0 18px 38px -18px rgba(0,0,0,.85), 0 0 0 1px rgba(124,58,237,.18);
 }
 .card .card-img { transition: transform .45s cubic-bezier(.22,1,.36,1); }
 .card:hover .card-img { transform: scale(1.07); }
@@ -60,3 +60,18 @@ body {
   -webkit-mask-image: linear-gradient(to right, black 55%, transparent 98%);
   mask-image: linear-gradient(to right, black 55%, transparent 98%);
 }
+
+/* Acessibilidade: foco visível e sem itálicos decorativos */
+:focus-visible { outline: 2px solid #22E6A0; outline-offset: 2px; border-radius: 6px; }
+em, i { font-style: normal; }
+body { overflow-x: hidden; }
+img { max-width: 100%; }
+
+/* Skeleton das imagens dos cards (evita CLS: espaço 4:3 já reservado) */
+.skeleton {
+  background: linear-gradient(100deg, #141B2D 40%, #1E2947 50%, #141B2D 60%);
+  background-size: 200% 100%;
+  animation: skeleton-wave 1.4s ease-in-out infinite;
+}
+@keyframes skeleton-wave { from { background-position: 120% 0; } to { background-position: -80% 0; } }
+@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
