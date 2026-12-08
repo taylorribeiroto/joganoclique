@@ -135,3 +135,38 @@ reenviar o sitemap no Search Console. Só então ativar contas de receita
 4. Admin de produção: autenticação do dono (Supabase/Cloudflare Access) antes de expor.
 5. Categoria "Memória" sem jogos na fase 1 (página existe, `noindex`, fora do sitemap).
 6. Expansão para 500 jogos: só após validação da prévia.
+
+## Estado atual — Grande Portal (2026-12-08)
+
+- Domínio oficial **https://joganoclique.top** (GitHub Pages, HTTPS forçado);
+  Search Console verificado com sitemap processado; GameMonetize com
+  `ads.txt` VERIFIED aguardando aprovação do site.
+- Catálogo expandido para **2.500 jogos reais** validados (embed+thumb
+  HTTP 200) via `scripts/expand-to-2500.mjs`; 41 categorias/coleções em
+  `src/data/categories.json` (fonte única p/ app e prerender), incluindo
+  terror, sobrevivência, mundo aberto, caminhões, estacionamento, polícia,
+  ônibus, fazenda, plataforma, dinossauros, zumbis, bicicleta, matemática,
+  educativos, guerra, perseguição, pênaltis, jogos para celular (tag real
+  Mobile/Android do feed) e jogos para PC fraco (critério editorial: 2D/
+  hipercasual/clicker/casual sem tags 3D/WebGL/Unity).
+- **Catálogo preguiçoso**: `scripts/prerender.mjs` gera `dist/data/index.json`
+  (índice leve p/ listagens/busca) e `dist/data/details.json` (descrição,
+  instruções, embed), buscados de forma assíncrona — o catálogo não entra
+  no bundle JS inicial.
+- Funcionalidades: Surpreenda-me, Jogo do dia (determinístico por data),
+  denunciar problema (registro local + admin; sem backend), filtros por
+  dispositivo (celular/PC fraco), PWA instalável (`manifest.webmanifest` +
+  `sw.js`, cache básico, sem interceptar embeds de terceiros).
+- GA4: Measurement ID público definido no workflow de deploy
+  (`VITE_GA_ID`); a tag só carrega após consentimento. Eventos: page_view
+  manual, inicio_jogo, favorito, pesquisa, categoria, compartilhamento,
+  surpreenda_me, denuncia_jogo.
+- Atualização periódica: `.github/workflows/catalog-check.yml` valida
+  semanalmente embed+thumb de todos os jogos e o build; falha se os
+  quebrados passarem de 2% (não altera nem publica nada sozinho).
+- Auditoria SEO local: `node scripts/audit-seo.mjs` após o build (títulos/
+  descrições únicos, canonicals, links internos, sitemap). Sitemap único
+  até 5.000 URLs; acima disso o prerender gera índice + partes.
+- Limitações honestas: admin continua prévia local sem autenticação de
+  produção; denúncias e estatísticas locais não substituem backend/GA4;
+  Lighthouse não executado neste ambiente.

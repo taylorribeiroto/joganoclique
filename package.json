@@ -8,7 +8,9 @@
     "build": "tsc -b && vite build && node scripts/prerender.mjs",
     "preview": "vite preview",
     "import:games": "node scripts/import-gamemonetize.mjs",
-    "validate:games": "node scripts/validate-games.mjs"
+    "validate:games": "node scripts/validate-games.mjs",
+    "expand:2500": "node scripts/expand-to-2500.mjs --target=2500",
+    "audit:seo": "node scripts/audit-seo.mjs"
   },
   "dependencies": {
     "@fontsource-variable/plus-jakarta-sans": "^5.3.1",

@@ -61,3 +61,27 @@ Categorias em destaque após a expansão: infantis 432, moda 219,
 maquiagem 148. Build com 1028 URLs prerenderizadas indexáveis
 (1 home + 22 categorias + 1000 jogos + 5 institucionais), sitemap com
 1028 locs, JS principal 406 KB gzip.
+
+## Expansão para 2500 jogos — Grande Portal (2026-12-08)
+
+Via `scripts/expand-to-2500.mjs --target=2500` (feed oficial GameMonetize,
+pool de 14.304 jogos de 18 categorias, 13.376 candidatos novos):
+**+1.500 jogos novos validados**; 1.800 candidatos validados
+(embed + thumbnail), 1.597 válidos, 203 falharam e foram substituídos pela
+reserva validada. Sem duplicados de id, slug, thumbnail ou título.
+498 jogos existentes recategorizados nas novas categorias estratégicas.
+Catálogo final: **2.500 jogos**, todos com embed e imagem HTTP 200/206.
+
+Novas categorias/coleções (todas ≥12 jogos): terror 132, sobrevivência 216,
+mundo aberto 30, caminhões 186, estacionamento 166, polícia 76, ônibus 51,
+fazenda 107, plataforma 133, dinossauros 72, zumbis 222, bicicleta 43,
+matemática 101, educativos 228, guerra 242, perseguição 13, pênaltis 29,
+jogos para celular 500 (tag real Mobile/Android), jogos para PC fraco 638
+(critério editorial 2D/hipercasual/clicker/casual sem 3D/WebGL/Unity).
+Total: 41 categorias com jogos.
+
+Build: 2.548 URLs prerenderizadas indexáveis (1 home + 41 categorias +
+2.500 jogos + 6 institucionais), sitemap com 2.548 locs, auditoria SEO
+(`scripts/audit-seo.mjs`) com títulos/descrições únicos, canonicals no
+domínio oficial e 0 links internos quebrados em 37.127 verificados.
+JS inicial ~99 KB gzip (catálogo preguiçoso em `dist/data/*.json`).
