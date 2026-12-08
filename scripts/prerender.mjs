@@ -46,6 +46,15 @@ for (const [path,title] of [['/sobre/','Sobre'],['/contato/','Contato'],['/priva
   page(path, `${title} — Joga no Clique`, `${title} do portal Joga no Clique.`, `<h1>${title}</h1>`, null)
 page('/admin/','Admin — Joga no Clique','Painel administrativo.','<h1>Painel Administrativo</h1>',null,true)
 page('/favoritos/','Meus Favoritos — Joga no Clique','Seus jogos favoritos.','<h1>Meus Favoritos</h1>',null,true)
+page('/historico/','Histórico — Joga no Clique','Jogos que você jogou neste aparelho.','<h1>Histórico</h1>',null,true)
+// 404 profissional (GitHub Pages serve /404.html em rotas desconhecidas)
+{
+  const html = template
+    .replace(/<title>.*?<\/title>/, '<title>Página não encontrada — Joga no Clique</title>')
+    .replace('</head>', '<meta name="robots" content="noindex,nofollow"/></head>')
+    .replace('<div id="root"></div>', '<div id="root"><h1>Página não encontrada</h1><p>O jogo ou a página que você procura não existe ou foi removido.</p><p><a href="/">Voltar aos jogos</a></p></div>')
+  writeFileSync('dist/404.html', html)
+}
 writeFileSync('dist/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map(u=>`<url><loc>${u}</loc></url>`).join('\n')}\n</urlset>\n`)
 writeFileSync('dist/robots.txt', `User-agent: *\nAllow: /\nDisallow: /admin\nSitemap: ${SITE}/sitemap.xml\n`)
 console.log(`Prerender: ${urls.length} URLs públicas indexáveis (1 home + ${cats.filter(([s])=>games.some(g=>g.categories.includes(s))).length} categorias com jogos + ${games.length} jogos + 5 institucionais)`)
