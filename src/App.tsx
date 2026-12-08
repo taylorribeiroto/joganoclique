@@ -383,6 +383,11 @@ export default function App() {
   }
   const ctx = { visible, all, favs, toggleFav, recent, plays, onPlay, profile, updateProfile, addPlaySeconds, query, setQuery, disabled, setDisabled, featuredExtra, setFeaturedExtra, custom, setCustom, catOverrides, setCatOverrides, catalogState, details, ensureDetails, reports, setReports, surprise, openInstallGuide, standalone }
 
+  const installBanner = showInstallBanner ? (
+    <InstallBanner platform={installPlatform} canPrompt={!!installPrompt}
+      onInstall={runInstallPrompt} onOpenGuide={openInstallGuide} onDismiss={dismissInstallBanner} />
+  ) : null
+
   let page: React.ReactNode
   const gameMatch = path.match(/^\/jogo\/([\w-]+)\/?$/)
   const catMatch = path.match(/^\/categoria\/([\w-]+)\/?$/)
@@ -396,7 +401,7 @@ export default function App() {
   else if (path === '/favoritos') page = <ListPage title="Meus Favoritos" games={visible.filter(g => favs.includes(g.slug))}
     empty="Você ainda não favoritou nenhum jogo. Toque no coração de um jogo para ele aparecer aqui." {...ctx} />
   else if (path === '/perfil') page = <ProfilePage {...ctx} />
-  else if (path === '/') page = <Home {...ctx} />
+  else if (path === '/') page = <Home {...ctx} installBanner={installBanner} />
   else page = <NotFound />
 
   const suggestions = query
@@ -414,9 +419,9 @@ export default function App() {
       <Link to="/" className={navLink(path === '/')} ariaLabel="Início">
         <HomeIcon className="w-[18px] h-[18px] shrink-0 text-[#22E6A0]" /> {!mini && 'Início'}
       </Link>
-      <button onClick={() => { setMenu(false); goAnchor('mais-jogados') }} aria-label="Mais jogados"
+      <button onClick={() => { setMenu(false); goAnchor('mais-jogados') }} aria-label="Descobrir jogos"
         className={`${navLink(false)} w-full text-left`}>
-        <Flame className="w-[18px] h-[18px] shrink-0 text-orange-400" /> {!mini && 'Mais jogados'}
+        <Flame className="w-[18px] h-[18px] shrink-0 text-orange-400" /> {!mini && 'Descobrir jogos'}
       </button>
       <button onClick={() => { setMenu(false); goAnchor('novidades') }} aria-label="Novidades"
         className={`${navLink(false)} w-full text-left`}>
@@ -611,10 +616,7 @@ export default function App() {
           </div>
         </aside>
         <main id="conteudo" className="flex-1 min-w-0 py-3 sm:py-4 pb-24 lg:pb-6">
-          {showInstallBanner && (path === '/' || gameMatch) && (
-            <InstallBanner platform={installPlatform} canPrompt={!!installPrompt}
-              onInstall={runInstallPrompt} onOpenGuide={openInstallGuide} onDismiss={dismissInstallBanner} />
-          )}
+          {gameMatch && installBanner}
           {page}
         </main>
       </div>
@@ -831,7 +833,7 @@ function CategoryShortcuts({ visible }: { visible: GameLight[] }) {
   )
 }
 
-function Home(ctx: Ctx) {
+function Home({ installBanner, ...ctx }: Ctx & { installBanner: React.ReactNode }) {
   const [showAll, setShowAll] = useState(60)
   const [device, setDevice] = useState<'todos' | 'celular' | 'pc-fraco'>('todos')
   useEffect(() => setMeta('Joga no Clique — Jogos Online Grátis Sem Baixar',
@@ -869,20 +871,21 @@ function Home(ctx: Ctx) {
     for (const g of list) { if (out.length >= n) break; if (!used.has(g.slug)) { used.add(g.slug); out.push(g) } }
     return out
   }
-  const featuredAll = v.filter(g => g.featured || ctx.featuredExtra.includes(g.slug))
-  const destaques = take([...featuredAll, ...v], 12)
-  const played = [...v].filter(g => (ctx.plays[g.slug] || 0) > 0)
-    .sort((a, b) => (ctx.plays[b.slug] || 0) - (ctx.plays[a.slug] || 0))
-  const famososAll = FAMOUS_SLUGS.map(s => v.find(g => g.slug === s)).filter(Boolean) as GameLight[]
-  const editorial = [...famososAll, ...featuredAll, ...v]
-  const maisJogados = take(played.length ? played : editorial, 10)
-  const recentGames = take(ctx.recent.map((s: string) => v.find(g => g.slug === s)).filter(Boolean) as GameLight[], 10)
-  const novidades = take([...v].sort((a, b) => b.feedOrder - a.feedOrder), 10)
   // Jogo do dia: determinístico pela data local (mesmo jogo o dia todo).
   const todayKey = new Date().toLocaleDateString('en-CA')
   const dayHash = [...todayKey].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7)
   const jogoDoDia = v.length ? v[dayHash % v.length] : null
   if (jogoDoDia) used.add(jogoDoDia.slug)
+  const featuredAll = v.filter(g => g.featured || ctx.featuredExtra.includes(g.slug))
+  const played = [...v].filter(g => (ctx.plays[g.slug] || 0) > 0)
+    .sort((a, b) => (ctx.plays[b.slug] || 0) - (ctx.plays[a.slug] || 0))
+  const famososAll = FAMOUS_SLUGS.map(s => v.find(g => g.slug === s)).filter(Boolean) as GameLight[]
+  const editorial = [...famososAll, ...featuredAll, ...v]
+  const localRanking = take(played, 10)
+  const destaques = take([...featuredAll, ...v], 12)
+  const maisJogados = localRanking.length ? localRanking : take(editorial, 10)
+  const recentGames = take(ctx.recent.map((s: string) => v.find(g => g.slug === s)).filter(Boolean) as GameLight[], 10)
+  const novidades = take([...v].sort((a, b) => b.feedOrder - a.feedOrder), 10)
   const carros = take(gamesIn('carros', v), 10)
   const futebol = take(gamesIn('futebol', v), 10)
   const acao = take(gamesIn('acao', v), 10)
@@ -906,6 +909,28 @@ function Home(ctx: Ctx) {
   return (
     <>
       <Hero games={v} ctx={ctx} />
+      {jogoDoDia && (
+        <section className="mb-7" aria-label="Jogo do dia">
+          <h2 className="flex items-center gap-2.5 text-lg sm:text-[22px] font-extrabold tracking-tight mb-2.5">
+            <span className="grid place-items-center w-9 h-9 rounded-xl bg-violet-500/15 border border-violet-400/25">
+              <CalendarDays className="w-5 h-5 text-[#22E6A0]" />
+            </span>Jogo do dia
+          </h2>
+          <Link to={'/jogo/' + jogoDoDia.slug} ariaLabel={'Jogar o jogo do dia: ' + jogoDoDia.title}
+            className="group relative flex overflow-hidden rounded-[22px] border border-white/10 bg-[#141B2D]">
+            <img src={jogoDoDia.thumbUrl} alt="" width="512" height="384"
+              className="w-36 sm:w-64 aspect-[4/3] object-cover group-hover:scale-105 transition-transform duration-500" />
+            <span className="flex flex-col justify-center px-4 sm:px-6 py-3 min-w-0">
+              <span className="text-xs font-extrabold uppercase tracking-wider text-[#22E6A0]">Escolha de hoje • {categoryLabel(jogoDoDia.categories[0])}</span>
+              <span className="text-xl sm:text-2xl font-extrabold tracking-tight truncate mt-1">{jogoDoDia.title}</span>
+              <span className="inline-flex items-center gap-2 mt-2.5 font-extrabold text-sm text-[#22E6A0]">
+                <Play className="w-4 h-4 fill-[#22E6A0]" /> Jogar agora, grátis
+              </span>
+            </span>
+          </Link>
+        </section>
+      )}
+      {installBanner}
       <section className="mb-7" aria-label="Categorias populares">
         <h2 className="flex items-center gap-2.5 text-lg sm:text-[22px] font-extrabold tracking-tight mb-2.5">
           <span className="grid place-items-center w-9 h-9 rounded-xl bg-violet-500/15 border border-violet-400/25">
@@ -915,11 +940,11 @@ function Home(ctx: Ctx) {
         <CategoryShortcuts visible={v} />
       </section>
       <Section title="Jogos em destaque" icon={Crown} games={destaques} ctx={ctx} wideFirst />
-      {played.length > 0
-        ? <Section id="mais-jogados" title="Mais jogados hoje" icon={Flame} games={maisJogados} ctx={ctx}
-            subtitle="Baseado nas partidas iniciadas neste aparelho." />
-        : <Section id="mais-jogados" title="Mais jogados hoje" icon={Flame} games={maisJogados} ctx={ctx}
-            subtitle="Seleção editorial — ainda não há partidas registradas neste aparelho." />}
+      {localRanking.length > 0
+        ? <Section id="mais-jogados" title="Mais jogados neste aparelho" icon={Flame} games={maisJogados} ctx={ctx}
+            subtitle="Baseado no seu histórico de partidas." />
+        : <Section id="mais-jogados" title="Seleção de jogos" icon={Flame} games={maisJogados} ctx={ctx}
+            subtitle="Jogos escolhidos pela equipe do Joga no Clique." />}
       <AdSlot position="entre-secoes" />
       {recentGames.length > 0
         ? <Section title="Continue jogando" icon={History} games={recentGames} ctx={ctx} />
@@ -935,27 +960,6 @@ function Home(ctx: Ctx) {
         )}
       <Section id="novidades" title="Novidades" icon={Sparkles} games={novidades} ctx={ctx}
         subtitle="Adicionados recentemente ao catálogo." />
-      {jogoDoDia && (
-        <section className="mb-7" aria-label="Jogo do dia">
-          <h2 className="flex items-center gap-2.5 text-lg sm:text-[22px] font-extrabold tracking-tight mb-2.5">
-            <span className="grid place-items-center w-9 h-9 rounded-xl bg-violet-500/15 border border-violet-400/25">
-              <CalendarDays className="w-5 h-5 text-[#22E6A0]" />
-            </span>Jogo do dia
-          </h2>
-          <Link to={'/jogo/' + jogoDoDia.slug} ariaLabel={'Jogar o jogo do dia: ' + jogoDoDia.title}
-            className="group relative flex overflow-hidden rounded-[22px] border border-white/10 bg-[#141B2D]">
-            <img src={jogoDoDia.thumbUrl} alt="" width="512" height="384" loading="lazy"
-              className="w-36 sm:w-64 aspect-[4/3] object-cover group-hover:scale-105 transition-transform duration-500" />
-            <span className="flex flex-col justify-center px-4 sm:px-6 py-3 min-w-0">
-              <span className="text-xs font-extrabold uppercase tracking-wider text-[#22E6A0]">Escolha de hoje • {categoryLabel(jogoDoDia.categories[0])}</span>
-              <span className="text-xl sm:text-2xl font-extrabold tracking-tight truncate mt-1">{jogoDoDia.title}</span>
-              <span className="inline-flex items-center gap-2 mt-2.5 font-extrabold text-sm text-[#22E6A0]">
-                <Play className="w-4 h-4 fill-[#22E6A0]" /> Jogar agora, grátis
-              </span>
-            </span>
-          </Link>
-        </section>
-      )}
       <Section title="Jogos de carros" icon={Car} games={carros} ctx={ctx} link="/categoria/carros" />
       <Section title="Jogos de futebol" icon={Trophy} games={futebol} ctx={ctx} link="/categoria/futebol" />
       <Section title="Jogos de ação" icon={Swords} games={acao} ctx={ctx} link="/categoria/acao" />
