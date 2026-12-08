@@ -1,0 +1,248 @@
+[
+ {
+  "slug": "carros",
+  "label": "Jogos de Carros",
+  "seo": "jogos de carros online grátis",
+  "intro": "Dirija, faça drift e vença corridas em jogos de carros online grátis, sem baixar, no celular ou computador."
+ },
+ {
+  "slug": "motos",
+  "label": "Jogos de Motos",
+  "seo": "jogos de moto online grátis",
+  "intro": "Acelere em jogos de motos e motocross online grátis: pistas, manobras e corridas direto no navegador."
+ },
+ {
+  "slug": "corrida",
+  "label": "Jogos de Corrida",
+  "seo": "jogos de corrida online grátis",
+  "intro": "Jogos de corrida online grátis para quem gosta de velocidade: carros, motos, karts e corrida infinita sem baixar."
+ },
+ {
+  "slug": "futebol",
+  "label": "Jogos de Futebol",
+  "seo": "jogos de futebol online grátis",
+  "intro": "Marque gols em jogos de futebol online grátis: pênaltis, faltas, campeonatos e partidas rápidas sem baixar."
+ },
+ {
+  "slug": "esportes",
+  "label": "Jogos de Esportes",
+  "seo": "jogos de esportes online grátis",
+  "intro": "Basquete, tênis, golfe, boxe e muito mais em jogos de esportes online grátis, direto no navegador."
+ },
+ {
+  "slug": "acao",
+  "label": "Jogos de Ação",
+  "seo": "jogos de ação online grátis",
+  "intro": "Lutas, batalhas e reflexos rápidos em jogos de ação online grátis, sem baixar e sem cadastro."
+ },
+ {
+  "slug": "aventura",
+  "label": "Jogos de Aventura",
+  "seo": "jogos de aventura online grátis",
+  "intro": "Explore mundos, resolva mistérios e viva histórias em jogos de aventura online grátis."
+ },
+ {
+  "slug": "tiro",
+  "label": "Jogos de Tiro",
+  "seo": "jogos de tiro online grátis",
+  "intro": "Mire e atire em jogos de tiro online grátis: snipers, FPS e batalhas direto no navegador."
+ },
+ {
+  "slug": "estrategia",
+  "label": "Jogos de Estratégia",
+  "seo": "jogos de estratégia online grátis",
+  "intro": "Planeje, comande e vença em jogos de estratégia online grátis, do xadrez à defesa de torres."
+ },
+ {
+  "slug": "cartas",
+  "label": "Jogos de Cartas",
+  "seo": "jogos de cartas online grátis",
+  "intro": "Paciência, pôquer, mahjong e clássicos de baralho em jogos de cartas online grátis."
+ },
+ {
+  "slug": "memoria",
+  "label": "Jogos de Memória",
+  "seo": "jogos de memória online grátis",
+  "intro": "Treine a mente com jogos de memória online grátis: encontre os pares e desafie sua concentração."
+ },
+ {
+  "slug": "quebra-cabeca",
+  "label": "Jogos de Quebra-Cabeça",
+  "seo": "jogos de quebra-cabeça online grátis",
+  "intro": "Combine peças, monte e resolva em jogos de quebra-cabeça online grátis para todas as idades."
+ },
+ {
+  "slug": "raciocinio",
+  "label": "Jogos de Raciocínio",
+  "seo": "jogos de raciocínio online grátis",
+  "intro": "Lógica, números e palavras em jogos de raciocínio online grátis que desafiam o cérebro."
+ },
+ {
+  "slug": "construcao",
+  "label": "Jogos de Construção",
+  "seo": "jogos de construção online grátis",
+  "intro": "Construa pontes, cidades e mundos em jogos de construção online grátis, sem baixar."
+ },
+ {
+  "slug": "simuladores",
+  "label": "Jogos Simuladores",
+  "seo": "jogos simuladores online grátis",
+  "intro": "Dirija ônibus, pilote e trabalhe em jogos simuladores online grátis, realistas e direto no navegador."
+ },
+ {
+  "slug": "jogos-3d",
+  "label": "Jogos 3D",
+  "seo": "jogos 3D online grátis",
+  "intro": "Gráficos tridimensionais e imersão em jogos 3D online grátis para celular e computador."
+ },
+ {
+  "slug": "infantis",
+  "label": "Jogos Infantis",
+  "seo": "jogos infantis online grátis",
+  "intro": "Jogos infantis online grátis, coloridos e seguros para crianças jogarem no celular ou computador."
+ },
+ {
+  "slug": "maquiagem",
+  "label": "Jogos de Maquiagem",
+  "seo": "jogos de maquiagem online grátis",
+  "intro": "Salões de beleza, maquiagem e penteados em jogos de maquiagem online grátis para meninas."
+ },
+ {
+  "slug": "moda",
+  "label": "Jogos de Moda",
+  "seo": "jogos de moda e vestir online grátis",
+  "intro": "Vista, combine looks e desfile em jogos de moda online grátis, sem baixar nada."
+ },
+ {
+  "slug": "dois-jogadores",
+  "label": "Jogos para Dois Jogadores",
+  "seo": "jogos para dois jogadores online grátis",
+  "intro": "Jogue com um amigo no mesmo aparelho: jogos para dois jogadores online grátis e sem baixar."
+ },
+ {
+  "slug": "multiplayer",
+  "label": "Jogos Multiplayer",
+  "seo": "jogos multiplayer online grátis",
+  "intro": "Enfrente jogadores do mundo todo em jogos multiplayer online grátis, direto no navegador."
+ },
+ {
+  "slug": "classicos",
+  "label": "Jogos Clássicos",
+  "seo": "jogos clássicos online grátis",
+  "intro": "Os clássicos que todo mundo conhece: jogos clássicos online grátis, do arcade ao retrô."
+ },
+ {
+  "slug": "terror",
+  "label": "Jogos de Terror",
+  "seo": "jogos de terror online grátis",
+  "intro": "Casas assombradas, fantasmas e sustos em jogos de terror online grátis. Jogue se tiver coragem, sem baixar."
+ },
+ {
+  "slug": "sobrevivencia",
+  "label": "Jogos de Sobrevivência",
+  "seo": "jogos de sobrevivência online grátis",
+  "intro": "Sobreviva a apocalipses, ilhas e hordas em jogos de sobrevivência online grátis no navegador."
+ },
+ {
+  "slug": "mundo-aberto",
+  "label": "Jogos de Mundo Aberto",
+  "seo": "jogos de mundo aberto online grátis",
+  "intro": "Explore cidades, mundos livres e sandbox em jogos de mundo aberto online grátis, sem baixar e sem cadastro."
+ },
+ {
+  "slug": "caminhoes",
+  "label": "Jogos de Caminhão",
+  "seo": "jogos de caminhão online grátis",
+  "intro": "Dirija caminhões, transporte cargas e faça manobras em jogos de caminhão online grátis."
+ },
+ {
+  "slug": "estacionamento",
+  "label": "Jogos de Estacionamento",
+  "seo": "jogos de estacionamento online grátis",
+  "intro": "Estacione sem bater: jogos de estacionamento online grátis com carros, caminhões e desafios de precisão."
+ },
+ {
+  "slug": "policia",
+  "label": "Jogos de Polícia",
+  "seo": "jogos de polícia online grátis",
+  "intro": "Perseguições e missões em jogos de polícia online grátis: dirija viaturas e capture fugitivos."
+ },
+ {
+  "slug": "onibus",
+  "label": "Jogos de Ônibus",
+  "seo": "jogos de ônibus online grátis",
+  "intro": "Transporte passageiros pela cidade em jogos de ônibus online grátis, simuladores e desafios de direção."
+ },
+ {
+  "slug": "fazenda",
+  "label": "Jogos de Fazenda",
+  "seo": "jogos de fazenda online grátis",
+  "intro": "Plante, colha e cuide dos animais em jogos de fazenda online grátis, relaxantes e sem baixar."
+ },
+ {
+  "slug": "plataforma",
+  "label": "Jogos de Plataforma",
+  "seo": "jogos de plataforma online grátis",
+  "intro": "Pule, corra e vença obstáculos em jogos de plataforma online grátis, incluindo parkour e obby."
+ },
+ {
+  "slug": "dinossauros",
+  "label": "Jogos de Dinossauros",
+  "seo": "jogos de dinossauros online grátis",
+  "intro": "Tiranossauros, raptores e mundos jurássicos em jogos de dinossauros online grátis para todas as idades."
+ },
+ {
+  "slug": "zumbis",
+  "label": "Jogos de Zumbis",
+  "seo": "jogos de zumbis online grátis",
+  "intro": "Defenda-se das hordas em jogos de zumbis online grátis: tiro, sobrevivência e ação sem baixar."
+ },
+ {
+  "slug": "bicicleta",
+  "label": "Jogos de Bicicleta",
+  "seo": "jogos de bicicleta online grátis",
+  "intro": "BMX, trilhas e manobras em jogos de bicicleta online grátis, direto no navegador."
+ },
+ {
+  "slug": "matematica",
+  "label": "Jogos de Matemática",
+  "seo": "jogos de matemática online grátis",
+  "intro": "Aprenda contas brincando: jogos de matemática online grátis para crianças e para treinar o cérebro."
+ },
+ {
+  "slug": "educativos",
+  "label": "Jogos Educativos",
+  "seo": "jogos educativos online grátis",
+  "intro": "Aprender jogando: jogos educativos online grátis de letras, números, escola e conhecimento."
+ },
+ {
+  "slug": "guerra",
+  "label": "Jogos de Guerra",
+  "seo": "jogos de guerra online grátis",
+  "intro": "Batalhas, tanques e soldados em jogos de guerra online grátis, de estratégia e ação."
+ },
+ {
+  "slug": "perseguicao",
+  "label": "Jogos de Perseguição",
+  "seo": "jogos de perseguição online grátis",
+  "intro": "Fugas e perseguições policiais em alta velocidade: jogos de perseguição online grátis sem baixar."
+ },
+ {
+  "slug": "penaltis",
+  "label": "Jogos de Pênaltis",
+  "seo": "jogos de pênaltis online grátis",
+  "intro": "Bata pênaltis e faltas como um craque em jogos de pênaltis online grátis, no celular ou computador."
+ },
+ {
+  "slug": "jogos-para-celular",
+  "label": "Jogos para Celular",
+  "seo": "jogos para celular online grátis",
+  "intro": "Seleção de jogos marcados pelo fornecedor como compatíveis com celular: jogue grátis, sem baixar aplicativo."
+ },
+ {
+  "slug": "jogos-para-pc-fraco",
+  "label": "Jogos para PC Fraco",
+  "seo": "jogos para PC fraco online grátis",
+  "intro": "Jogos leves em 2D e hipercasuais, selecionados por serem tendencialmente leves no navegador: ideais para PC fraco e notebook antigo."
+ }
+]
