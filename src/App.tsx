@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Baby, Bike, Box, Brain, Brush, Bus, Calculator, CalendarDays, Car, Check, ChevronRight, Clock, Compass, Construction, EllipsisVertical,
   Crosshair, Crown, Download, Flag, Flame, Footprints, Gamepad2, Ghost, Globe, GraduationCap, Hammer, Heart, History,
@@ -7,7 +7,10 @@ import {
   Sparkles, SquareParking, Star, Swords, Target, Tent, Tractor, Trophy, Truck, Users, Volleyball, X, Zap, type LucideIcon,
 } from 'lucide-react'
 import { categories, categoryLabel, FAMOUS_SLUGS, gamesIn, isAllowedEmbed, loadCatalogDetails, loadCatalogIndex, SITE_URL, type Game, type GameDetail, type GameLight } from './catalog'
-import { formatDuration, formatWhen, loadProfile, normalizeProfile, saveProfile, totalPlays, totalSeconds, type PlayerProfile } from './player'
+import { formatDuration, formatWhen, normalizeProfile, totalPlays, totalSeconds, type PlayerProfile } from './player'
+
+import { accountsEnabled, usePlayerAccount } from './use-player-account'
+const AccountPanel = lazy(() => import('./AccountPanel'))
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, '')
 const ls = {
@@ -261,9 +264,8 @@ export default function App() {
   const [searchFocus, setSearchFocus] = useState(0)
   const searchRef = useRef<HTMLInputElement>(null)
   const searchRefMobile = useRef<HTMLInputElement>(null)
-  const [profile, setProfileState] = useState<PlayerProfile>(() => loadProfile())
-  const updateProfile = (fn: (p: PlayerProfile) => PlayerProfile) =>
-    setProfileState(prev => { const next = fn(prev); saveProfile(next); return next })
+  const account = usePlayerAccount()
+  const { profile, update: updateProfile } = account
   const favs = profile.favorites
   const recent = profile.recent
   const plays = useMemo(() => Object.fromEntries(
@@ -381,7 +383,7 @@ export default function App() {
       return { ...p, stats: { ...p.stats, [slug]: { ...st, seconds: st.seconds + seconds } } }
     })
   }
-  const ctx = { visible, all, favs, toggleFav, recent, plays, onPlay, profile, updateProfile, addPlaySeconds, query, setQuery, disabled, setDisabled, featuredExtra, setFeaturedExtra, custom, setCustom, catOverrides, setCatOverrides, catalogState, details, ensureDetails, reports, setReports, surprise, openInstallGuide, standalone }
+  const ctx = { visible, all, favs, toggleFav, recent, plays, onPlay, profile, updateProfile, account, addPlaySeconds, query, setQuery, disabled, setDisabled, featuredExtra, setFeaturedExtra, custom, setCustom, catOverrides, setCatOverrides, catalogState, details, ensureDetails, reports, setReports, surprise, openInstallGuide, standalone }
 
   const installBanner = showInstallBanner ? (
     <InstallBanner platform={installPlatform} canPrompt={!!installPrompt}
@@ -1181,7 +1183,7 @@ function GamePage({ slug, ...ctx }: Ctx) {
     if (!playing) return
     let since = Date.now()
     const flush = () => { const sec = Math.round((Date.now() - since) / 1000); since = Date.now(); if (sec > 0) ctx.addPlaySeconds(slug, sec) }
-    const t = setInterval(flush, 15000)
+    const t = setInterval(flush, ctx.account.usingCloud ? 60000 : 15000)
     return () => { clearInterval(t); flush() }
   }, [playing, slug])
   useEffect(() => {
@@ -1455,11 +1457,13 @@ function ProfilePage(ctx: Ctx) {
         </span>Meu perfil
       </h1>
       <p className="text-slate-400 text-sm mb-5 max-w-2xl">
-        Seus dados ficam <strong className="text-slate-200">salvos neste aparelho</strong> e são gravados
-        automaticamente ao jogar, favoritar e pesquisar — mesmo fechando o navegador.
-        Sincronizar entre aparelhos exige uma conta (ainda não disponível; use o backup abaixo para transferir).
-        O progresso dentro de cada jogo é guardado pelo próprio jogo no navegador, quando ele suporta.
+        {ctx.account.usingCloud
+          ? 'Você está usando o perfil da sua conta. Os dados sincronizados podem ser acessados em outro aparelho.'
+          : 'Sem entrar, seus dados ficam neste aparelho. Você pode jogar sem criar conta.'}
+        {' '}Fases, partidas salvas e progresso dentro de jogos de terceiros não são sincronizados pelo portal.
       </p>
+
+      {accountsEnabled && <Suspense fallback={null}><AccountPanel account={ctx.account} /></Suspense>}
 
       <section className="rounded-[22px] bg-[#141B2D] border border-violet-400/25 p-5 mb-5 max-w-2xl">
         <div className="flex flex-wrap items-center gap-4">
@@ -1564,6 +1568,7 @@ function ProfilePage(ctx: Ctx) {
         </div>
       )}
 
+      {!ctx.account.user?.emailVerified && (
       <section className="rounded-[22px] bg-[#141B2D] border border-white/[.08] p-5 max-w-2xl">
         <h2 className="font-extrabold text-lg mb-1.5">Backup dos seus dados</h2>
         <p className="text-sm text-slate-400 mb-4">
@@ -1590,6 +1595,7 @@ function ProfilePage(ctx: Ctx) {
         </div>
         {msg && <p className="text-sm font-semibold text-[#22E6A0] mt-3" aria-live="polite">{msg}</p>}
       </section>
+      )}
     </>
   )
 }
@@ -1614,7 +1620,7 @@ function StaticPage({ path }: { path: string }) {
   const pages: Record<string, [string, string[]]> = {
     '/sobre': ['Sobre o Joga no Clique', ['O Joga no Clique é um portal brasileiro de jogos online gratuitos. Clicou, jogou, se divertiu: sem baixar, sem instalar, direto no navegador do celular ou do computador.', 'Os jogos são fornecidos pela GameMonetize e por seus desenvolvedores, incorporados por embed oficial com anúncios e créditos do fornecedor preservados.']],
     '/contato': ['Contato', ['Para falar com a equipe do Joga no Clique (joganoclique.top), use os canais oficiais do portal. Não envie senhas ou dados sensíveis.', 'Se você é desenvolvedor ou detentor de direitos e quer tratar de um jogo do catálogo, identifique o jogo e a sua relação com ele na mensagem.']],
-    '/privacidade': ['Política de Privacidade', ['Coletamos apenas os dados necessários para operar o portal. Favoritos, histórico e cliques de jogo desta prévia ficam no seu navegador (localStorage).', 'Quando o Google Analytics for conectado, com o seu consentimento, dados de audiência serão tratados conforme a política do Google. Anúncios dentro dos jogos são de responsabilidade do fornecedor do jogo (GameMonetize) e de suas redes.', 'Você pode recusar cookies não essenciais no banner de consentimento e limpar os dados locais nas configurações do navegador.']],
+    '/privacidade': ['Política de Privacidade', ['Coletamos apenas os dados necessários para operar o portal. Sem entrar, favoritos, histórico e estatísticas ficam no seu navegador.', 'Quando o Google Analytics for conectado, com o seu consentimento, dados de audiência serão tratados conforme a política do Google. Anúncios dentro dos jogos são de responsabilidade do fornecedor do jogo (GameMonetize) e de suas redes.', 'Você pode recusar cookies não essenciais no banner de consentimento e limpar os dados locais nas configurações do navegador.', ...(accountsEnabled ? ['Ao criar uma conta opcional, o Firebase processa seu e-mail e sua autenticação. Seu apelido, favoritos, jogos recentes e estatísticas do portal são armazenados para sincronização. As pesquisas e o progresso interno dos jogos não fazem parte da sincronização.', 'Você pode excluir a conta e seus dados sincronizados em Meu perfil.'] : [])]],
     '/cookies': ['Política de Cookies', ['Usamos armazenamento local para favoritos, jogos recentes e sua escolha de consentimento. Cookies de audiência e publicidade só são ativados após consentimento e quando os serviços correspondentes estiverem conectados.', 'Jogos incorporados de terceiros podem definir os próprios cookies conforme as políticas do fornecedor.']],
     '/direitos-autorais': ['Direitos Autorais', ['Os jogos exibidos no Joga no Clique pertencem aos seus respectivos desenvolvedores e são incorporados por embed oficial da GameMonetize, com anúncios e créditos do fornecedor preservados. O portal não hospeda nem redistribui os arquivos dos jogos.', 'A marca Joga no Clique, o logotipo e os textos originais do portal pertencem ao seu proprietário. Nomes de jogos e marcas de terceiros citados no catálogo pertencem aos seus detentores e são usados apenas para identificar os jogos.', 'Se você é detentor de direitos e acredita que algum conteúdo viola seus direitos, entre em contato identificando o jogo e a sua relação com ele para análise e remoção, se cabível.']],
     '/termos': ['Termos de Uso', ['Ao usar o Joga no Clique, você concorda em jogar apenas para fins pessoais e não comerciais, sem tentar copiar, redistribuir ou contornar anúncios e proteções dos jogos.', 'Os jogos pertencem aos seus desenvolvedores e são disponibilizados por embed oficial. A disponibilidade de cada jogo pode mudar sem aviso.']],

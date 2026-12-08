@@ -16,7 +16,7 @@ export interface PlayerProfile {
 }
 const KEY = 'jnc:player'
 const now = () => new Date().toISOString()
-const empty = (): PlayerProfile => ({
+export const newProfile = (): PlayerProfile => ({
   version: 2, name: '', createdAt: now(), updatedAt: now(),
   favorites: [], recent: [], stats: {}, categoryPlays: {}, searches: [],
 })
@@ -30,14 +30,14 @@ const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v > 
 // Valida/normaliza um objeto qualquer (migração, importação de backup).
 export function normalizeProfile(raw: any): PlayerProfile | null {
   if (!raw || typeof raw !== 'object') return null
-  const p = empty()
+  const p = newProfile()
   p.name = typeof raw.name === 'string' ? raw.name.slice(0, 40) : ''
   p.createdAt = typeof raw.createdAt === 'string' ? raw.createdAt : p.createdAt
   p.favorites = strArr(raw.favorites)
   p.recent = strArr(raw.recent).slice(0, 50)
   if (raw.stats && typeof raw.stats === 'object') {
     for (const [slug, s] of Object.entries<any>(raw.stats)) {
-      if (!s || typeof s !== 'object') continue
+      if (!/^[a-z0-9-]{1,130}$/.test(slug) || !s || typeof s !== 'object') continue
       p.stats[slug] = {
         plays: num(s.plays), seconds: num(s.seconds),
         lastPlayedAt: typeof s.lastPlayedAt === 'string' ? s.lastPlayedAt : null,
@@ -45,7 +45,7 @@ export function normalizeProfile(raw: any): PlayerProfile | null {
     }
   }
   if (raw.categoryPlays && typeof raw.categoryPlays === 'object') {
-    for (const [c, n] of Object.entries(raw.categoryPlays)) if (num(n)) p.categoryPlays[c] = num(n)
+    for (const [c, n] of Object.entries(raw.categoryPlays)) if (/^[a-z0-9-]{1,130}$/.test(c) && num(n)) p.categoryPlays[c] = num(n)
   }
   if (Array.isArray(raw.searches)) {
     p.searches = raw.searches
@@ -60,7 +60,7 @@ export function loadProfile(): PlayerProfile {
   const saved = normalizeProfile(read<any>(KEY, null))
   if (saved) return saved
   // Migração v1 → v2 a partir das chaves antigas.
-  const p = empty()
+  const p = newProfile()
   p.favorites = strArr(read('jnc:favorites', []))
   p.recent = strArr(read('jnc:recent', [])).slice(0, 50)
   const plays = read<Record<string, number>>('jnc:plays', {})

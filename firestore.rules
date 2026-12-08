@@ -1,0 +1,25 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function owner(uid) {
+      return request.auth != null && request.auth.uid == uid
+        && request.auth.token.email_verified == true;
+    }
+    function validProfile() {
+      let p = request.resource.data.profile;
+      return request.resource.data.keys().hasOnly(['profile', 'updatedAt'])
+        && request.resource.data.updatedAt == request.time
+        && p is map && p.keys().hasOnly(['name', 'createdAt', 'favorites', 'recent', 'stats', 'categoryPlays'])
+        && p.name is string && p.name.size() <= 40
+        && p.createdAt is string && p.createdAt.size() <= 24
+        && p.favorites is list && p.favorites.size() <= 500
+        && p.recent is list && p.recent.size() <= 50
+        && p.stats is map && p.stats.size() <= 3500
+        && p.categoryPlays is map && p.categoryPlays.size() <= 150;
+    }
+    match /playerProfiles/{uid} {
+      allow get, delete: if owner(uid);
+      allow create, update: if owner(uid) && validProfile();
+    }
+  }
+}
