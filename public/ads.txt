@@ -1,0 +1,4 @@
+# ads.txt — Joga no Clique (preparado, NÃO ativado)
+# Adicione aqui SOMENTE linhas oficiais após aprovação das contas.
+# Exemplo de formato (não publicar sem ID real):
+# google.com, pub-XXXXXXXXXXXXXXXX, DIRECT, f08c47fec0942fa0
