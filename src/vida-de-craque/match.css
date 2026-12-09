@@ -1,0 +1,38 @@
+/* Estilos isolados no Vida de Craque; não alteram layout do Joga no Clique. */
+.vida-craque-shell{background:radial-gradient(ellipse at 65% 0%,rgba(37,200,143,.13),transparent 46%),radial-gradient(ellipse at 0% 54%,rgba(62,104,206,.16),transparent 42%),linear-gradient(145deg,#061725,#081d23 55%,#100f2a);border:1px solid rgba(78,239,163,.12);border-radius:28px;padding:clamp(12px,2vw,25px);box-shadow:inset 0 0 75px rgba(11,132,118,.08)}
+.craque-match{background:linear-gradient(145deg,rgba(5,42,47,.92),rgba(12,18,46,.92));border:1px solid rgba(64,250,164,.32);border-radius:22px;padding:clamp(16px,3vw,26px);box-shadow:0 16px 50px rgba(0,0,0,.25)}
+.craque-match-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.craque-kicker{font-size:11px;font-weight:900;letter-spacing:.08em;color:#75ffbd}
+.craque-match-head>strong{background:#0a573f;border-radius:7px;padding:6px 11px;color:#d5ffe9}
+.craque-scoreboard{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:9px;margin:22px 0 16px;align-items:center;text-align:center}
+.craque-team{display:flex;min-width:0;flex-direction:column;align-items:center;gap:8px;font-size:clamp(12px,1.5vw,16px);overflow-wrap:anywhere}
+.craque-crest{display:flex;width:42px;height:42px;align-items:center;justify-content:center;border-radius:12px 12px 18px 18px;border:2px solid #66ffc5;background:#105d57;font-size:20px;color:white}
+.craque-crest-away{border-color:#d5a6ff;background:#513177}
+.craque-score>div{font-size:clamp(32px,6vw,55px);line-height:1;font-weight:1000;white-space:nowrap;color:white}
+.craque-score small{font-size:10px;font-weight:900;letter-spacing:.2em;color:#b2d2d4}
+.craque-tabs{display:flex;gap:8px;margin:15px 0}
+.craque-tabs button{border:1px solid rgba(255,255,255,.13);background:#0b2330;padding:10px 13px;border-radius:11px;font-size:12px;font-weight:900;min-height:42px}
+.craque-tabs button[aria-pressed=true]{background:#0b654d;border-color:#48edb4;color:white}
+.craque-match-field{position:relative;height:220px;border:5px solid #a2e8c0;border-radius:15px;overflow:hidden;background:repeating-linear-gradient(90deg,#136b49 0 52px,#157852 52px 104px);box-shadow:inset 0 0 50px #033325}
+.craque-field-markings{position:absolute;inset:7px;border:2px solid rgba(242,255,245,.85)}
+.craque-midline{position:absolute;left:50%;top:0;bottom:0;border-left:2px solid rgba(242,255,245,.85)}
+.craque-center-circle{position:absolute;width:90px;height:90px;border:2px solid rgba(242,255,245,.85);border-radius:50%;top:50%;left:50%;transform:translate(-50%,-50%)}
+.craque-box{position:absolute;top:22%;bottom:22%;width:16%;border:2px solid rgba(242,255,245,.85)}
+.craque-box.left{left:0;border-left:0}.craque-box.right{right:0;border-right:0}
+.craque-ball-marker{position:absolute;font-size:30px;filter:drop-shadow(0 4px 5px #032d21);transition:left .3s,top .3s}
+.craque-field-label{position:absolute;bottom:10px;left:12px;background:#083526c9;padding:5px;border-radius:7px;font-size:10px;font-weight:900}
+.craque-field-label:last-child{left:auto;right:12px}
+.craque-table-wrap{background:#0b2331;border-radius:12px;border:1px solid rgba(255,255,255,.12);max-height:290px;overflow:auto}
+.craque-table-wrap th,.craque-table-wrap td{padding:10px 8px;text-align:center}
+.craque-table-wrap th:nth-child(2),.craque-table-wrap td:nth-child(2){text-align:left}
+.craque-table-wrap th{position:sticky;top:0;background:#10483e;color:#bdfae0}
+.craque-table-wrap tbody tr{border-top:1px solid rgba(255,255,255,.07)}
+.craque-table-current{background:rgba(59,231,156,.17)}
+.craque-timeline{background:#081e2b;border-left:3px solid #34e7a5;border-radius:9px;padding:14px;margin:15px 0;max-height:185px;overflow:auto}
+.craque-timeline ol{list-style:none}
+.craque-moment{background:linear-gradient(110deg,rgba(7,91,65,.56),rgba(41,30,88,.7));border:1px solid rgba(86,250,168,.22);padding:20px;border-radius:17px;margin-top:18px}
+.craque-tactic{display:flex;flex-direction:column;gap:6px;text-align:left;min-height:105px;background:#071c2d;border:1px solid rgba(255,255,255,.18);padding:14px;border-radius:13px;transition:background .2s,transform .2s,border-color .2s}
+.craque-tactic strong{font-size:14px;font-weight:900;color:#93ffd1}
+.craque-tactic small{font-size:12px;color:#bdcbd4}
+.craque-tactic:hover,.craque-tactic:focus-visible{transform:translateY(-2px);border-color:#56efaa;background:#104b48}
+@media(prefers-reduced-motion:reduce){.craque-tactic,.craque-ball-marker{transition:none}}

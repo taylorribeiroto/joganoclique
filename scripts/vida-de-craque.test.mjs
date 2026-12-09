@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createCareer, currentEvent, decide, MODES, validCareer, outcome, FEET, POSITIONS, positionInfo, shirtLabel, resolveMarket, generateMarket } from '../src/vida-de-craque/engine.ts'
+import { createCareer, currentEvent, decide, MODES, validCareer, outcome, FEET, POSITIONS, positionInfo, shirtLabel, resolveFixture, resolveMarket, generateMarket } from '../src/vida-de-craque/engine.ts'
 test('três modos possuem durações crescentes',()=>{
  assert.deepEqual(MODES.map(m=>m.steps),[30,60,90])
 })
@@ -9,6 +9,7 @@ test('toda modalidade chega à aposentadoria com escolhas válidas',()=>{
   let c=createCareer('Jogador Teste','Meia',mode.id,123456)
   let turns=0
   while(!c.completed){
+   while(c.pendingFixture)c=resolveFixture(c,['atacar','equilibrar','segurar'][c.pendingFixture.moment])
    if(c.pendingMarket) c=resolveMarket(c,c.pendingMarket.offers[turns%4].id)
    const ev=currentEvent(c)
    assert.ok(ev.choices.length>=3)
@@ -20,7 +21,8 @@ test('toda modalidade chega à aposentadoria com escolhas válidas',()=>{
   }
   assert.equal(turns,mode.steps)
   assert.equal(c.age,33)
-  assert.equal(c.history.length,turns+16)
+  assert.equal(c.history.length,Math.min(120,turns+32))
+  assert.equal(c.matchHistory.length,16)
   assert.equal(c.seasonHistory.length,17)
   assert.ok(c.legacy)
   assert.equal(c.legacy,outcome(c))
@@ -31,6 +33,7 @@ test('mesma semente e decisões garantem carreira reproduzível',()=>{
  let a=createCareer('Ana','Atacante','rapido',42)
  let b=createCareer('Ana','Atacante','rapido',42)
  for(let i=0;i<30;i++){
+   while(a.pendingFixture){const tactic=['atacar','equilibrar','segurar'][a.pendingFixture.moment];a=resolveFixture(a,tactic);b=resolveFixture(b,tactic)}
    if(a.pendingMarket){const offer=a.pendingMarket.offers[i%4].id;a=resolveMarket(a,offer);b=resolveMarket(b,offer)}
    assert.equal(currentEvent(a).id,currentEvent(b).id)
    a=decide(a,i%3)
@@ -83,6 +86,8 @@ test('posição modifica produção de gols sem destruir compatibilidade',()=>{
   let goal=createCareer('G','Goleiro','rapido',999)
   let center=createCareer('A','Centroavante','rapido',999)
   for(let i=0;i<30;i++){
+    while(goal.pendingFixture)goal=resolveFixture(goal,'equilibrar')
+    while(center.pendingFixture)center=resolveFixture(center,'equilibrar')
     if(goal.pendingMarket)goal=resolveMarket(goal,'stay')
     if(center.pendingMarket)center=resolveMarket(center,'stay')
     goal=decide(goal,i%3);center=decide(center,i%3)
@@ -101,6 +106,16 @@ test('a cada temporada existe janela com ficar ou trocar de clube',()=>{
     let c=createCareer('Lateral','Lateral esquerdo',mode.id,192837)
     let seasons=0,offers=0,transfers=0
     while(!c.completed){
+      if(c.pendingFixture){
+        const previous=c.pendingFixture
+        assert.equal(previous.moment,0)
+        assert.equal(decide(c,0),c,'não avançar durante partida')
+        for(let moment=0;moment<3;moment++){
+          c=resolveFixture(c,['atacar','equilibrar','segurar'][moment])
+        }
+        assert.equal(c.pendingFixture,undefined)
+        assert.equal(c.matchHistory.length,seasons)
+      }
       if(c.pendingMarket){
         const market=c.pendingMarket
         assert.equal(market.season,seasons)
@@ -131,7 +146,10 @@ test('a cada temporada existe janela com ficar ou trocar de clube',()=>{
 })
 test('renovação mantém clube, aumenta salário e evita nomes repetidos',()=>{
   let c=createCareer('Teste','Volante','rapido',101)
-  while(!c.pendingMarket)c=decide(c,0)
+  while(!c.pendingMarket){
+    if(c.pendingFixture)c=resolveFixture(c,'equilibrar')
+    else c=decide(c,0)
+  }
   const club=c.club
   const originalSalary=c.monthlySalary
   const offers=c.pendingMarket.offers
@@ -145,6 +163,7 @@ test('mercado preserva escolhas reproduzíveis e saves anteriores',()=>{
   let a=createCareer('A','Meia central','carreira',44)
   let b=createCareer('A','Meia central','carreira',44)
   for(let i=0;i<60;i++){
+    while(a.pendingFixture){const tactic=['atacar','equilibrar','segurar'][a.pendingFixture.moment];a=resolveFixture(a,tactic);b=resolveFixture(b,tactic)}
     if(a.pendingMarket){
       assert.deepEqual(a.pendingMarket,b.pendingMarket)
       a=resolveMarket(a,a.pendingMarket.offers[2].id)
@@ -155,4 +174,25 @@ test('mercado preserva escolhas reproduzíveis e saves anteriores',()=>{
   assert.deepEqual(a,b)
   const legacy={...a,pendingMarket:undefined,clubId:undefined,monthlySalary:undefined,seasonHistory:undefined}
   assert.equal(validCareer(legacy),true)
+})
+
+test('táticas de partida alteram placar e classificação sem sair do jogo',()=>{
+  const base=createCareer('Teste','Volante','rapido',9876)
+  let c=base
+  while(!c.pendingFixture)c=decide(c,0)
+  const initial=JSON.parse(JSON.stringify(c))
+  const run=(tactic)=>{
+    let x=initial
+    for(let i=0;i<3;i++)x=resolveFixture(x,tactic)
+    return x
+  }
+  const aggressive=run('atacar'), defensive=run('segurar')
+  assert.equal(aggressive.pendingFixture,undefined)
+  assert.ok(aggressive.pendingMarket)
+  assert.equal(aggressive.matchHistory.length,1)
+  assert.equal(aggressive.matchHistory[0].standings.length,7)
+  assert.ok(aggressive.matchHistory[0].standings.some(r=>r.club===aggressive.club&&r.played>0))
+  assert.notDeepEqual(aggressive.matchHistory[0].line,defensive.matchHistory[0].line)
+  assert.ok(validCareer(aggressive))
+  assert.throws(()=>resolveFixture(aggressive,'atacar'),/Não há partida/)
 })

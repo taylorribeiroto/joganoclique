@@ -1,3 +1,4 @@
+import { createFixture, matchResult, matchPoints, playMoment, type Fixture, type Result, type MatchChoice } from './matches.ts'
 import { CLUBS, STARTER_CLUB_IDS, clubById } from './clubs.ts'
 export type Mode = 'rapido' | 'carreira' | 'lenda'
 export type Foot = 'Direita' | 'Esquerda' | 'Ambidestro'
@@ -35,7 +36,7 @@ export type SeasonSummary = { season: number; age: number; club: string; matches
 export type Market = { season: number; summary: SeasonSummary; offers: Offer[] }
 export type Career = {
   version: 1; name: string; position: string; shirtName?: string; dominantFoot?: Foot; shirtNumber?: number; mode: Mode; seed: number; age: number;
-  year: number; phase: number; club: string; level: number; clubId?: string; monthlySalary?: number; pendingMarket?: Market; seasonHistory?: SeasonSummary[]; stats: Record<Stat, number>;
+  year: number; phase: number; club: string; level: number; pendingFixture?: Fixture; matchHistory?: Result[]; leaguePoints?: number; clubId?: string; monthlySalary?: number; pendingMarket?: Market; seasonHistory?: SeasonSummary[]; stats: Record<Stat, number>;
   money: number; goals: number; assists: number; trophies: number; injuries: number;
   fame: number; completed: boolean; legacy: string; history: Log[]
 }
@@ -136,7 +137,7 @@ export function createCareer(name: string, position: string, mode: Mode, seed = 
     clubId: STARTER_CLUB_IDS[(seed >>> 0) % STARTER_CLUB_IDS.length],
     level: clubById(STARTER_CLUB_IDS[(seed >>> 0) % STARTER_CLUB_IDS.length])!.tier,
     monthlySalary: clubById(STARTER_CLUB_IDS[(seed >>> 0) % STARTER_CLUB_IDS.length])!.salary,
-    seasonHistory: [],
+    seasonHistory: [], matchHistory: [], leaguePoints: 0,
     stats: { talento: 48 + info.talent + footBonus, fisico: 50 + info.physical,
       mental: 45 + info.mental, reputacao: 20, familia: 65, disciplina: 50 + info.discipline },
     money: 0, goals: 0, assists: 0, trophies: 0, injuries: 0,
@@ -215,8 +216,28 @@ export function resolveMarket(c:Career,offerId:string):Career {
     }].slice(-120)}
 }
 
+export function resolveFixture(c:Career,choice:MatchChoice):Career {
+  if(!c.pendingFixture || c.completed)throw Error('Não há partida em andamento')
+  const f=playMoment(c.pendingFixture,choice,c.stats.talento,c.stats.mental,c.stats.fisico)
+  if(!f.finished)return {...c,pendingFixture:f}
+  const result=matchResult(f)
+  const latest=c.seasonHistory?.at(-1)
+  const changedHistory=latest&&latest.season===f.season
+    ? [...(c.seasonHistory||[]).slice(0,-1),{...latest,goals:latest.goals+result.playerGoals,assists:latest.assists+result.playerAssists}]
+    : c.seasonHistory
+  const log:Log={age:c.age,title:'Rodada '+f.round+' · '+f.club+' x '+f.opponent,
+    choice:'Placar '+f.scoreUs+' x '+f.scoreThem,
+    outcome:matchPoints(f)+' ponto(s) · '+(f.scoreUs>f.scoreThem?'Vitória':f.scoreUs===f.scoreThem?'Empate':'Derrota')}
+  const next:Career={...c,pendingFixture:undefined,matchHistory:[...(c.matchHistory||[]),result].slice(-17),
+    leaguePoints:(c.leaguePoints||0)+matchPoints(f),goals:c.goals+result.playerGoals,
+    assists:c.assists+result.playerAssists,seasonHistory:changedHistory,
+    history:[...c.history,log].slice(-120)}
+  const summary=next.seasonHistory?.at(-1)
+  if(summary && !next.completed)next.pendingMarket=generateMarket(next,summary)
+  return next
+}
 export function decide(c: Career, index: number): Career {
-  if(c.completed || c.pendingMarket) return c
+  if(c.completed || c.pendingMarket || c.pendingFixture) return c
   const e=currentEvent(c), choice=e.choices[index]
   if(!choice) throw new Error('Escolha inválida')
   const r=random(c.seed ^ Math.imul(c.phase+1,597399067))
@@ -246,7 +267,7 @@ export function decide(c: Career, index: number): Career {
   const history=[...c.history,{age:c.age,title:e.title,choice:choice.label,outcome:injury?'A aposta trouxe uma lesão.':won?'Sua temporada terminou com um título!':crossed?`Temporada: ${goals} gols e ${assists} assistências.`:'A decisão influencia o futuro da carreira.'}].slice(-120)
   const next:Career={...c,phase:endStep,year:newYear,age:15+newYear,stats:ns,money,goals:c.goals+goals,assists:c.assists+assists,trophies:trophyCount,injuries:c.injuries+(injury?1:0),level,club,fame:c.fame+(won?10:0)+goals,history,completed:endStep>=steps,legacy:'',
     seasonHistory:summary?[...(c.seasonHistory||[]),summary]:c.seasonHistory}
-  if(summary&&!next.completed)next.pendingMarket=generateMarket(next,summary)
+  if(summary&&!next.completed)next.pendingFixture=createFixture(next.seed,summary.season,next.club,next.level,next.clubId)
   if(next.completed){next.age=33;next.legacy=outcome(next)}
   return next
 }
@@ -258,6 +279,9 @@ export function validCareer(v: unknown): v is Career {
     (c.mode==='rapido'||c.mode==='carreira'||c.mode==='lenda')&&typeof c.phase==='number'&&Number.isInteger(c.phase)&&c.phase>=0&&c.phase<=totalSteps(c as Career)&&
     typeof c.age==='number'&&typeof c.money==='number'&&Number.isFinite(c.money)&&!!c.stats&&stats.every(k=>Number.isFinite(c.stats?.[k])&&c.stats![k]>=0&&c.stats![k]<=100)&&Array.isArray(c.history)&&c.history.length<=120&&
     (c.pendingMarket===undefined||validMarket(c.pendingMarket))&&
+    (c.pendingFixture===undefined||validFixture(c.pendingFixture))&&
+    (c.matchHistory===undefined||(Array.isArray(c.matchHistory)&&c.matchHistory.length<=17))&&
+    (c.leaguePoints===undefined||(Number.isInteger(c.leaguePoints)&&c.leaguePoints>=0&&c.leaguePoints<=51))&&
     (c.seasonHistory===undefined||(Array.isArray(c.seasonHistory)&&c.seasonHistory.length<=17))&&
     (c.clubId===undefined||(typeof c.clubId==='string'&&c.clubId.length<=40))&&
     (c.monthlySalary===undefined||(Number.isFinite(c.monthlySalary)&&c.monthlySalary>=0&&c.monthlySalary<=10000000))&&
@@ -275,4 +299,17 @@ function validMarket(m:unknown):m is Market {
       typeof o.id==='string'&&o.id.length<=40&&typeof o.club==='string'&&o.club.length<=80&&
       typeof o.isStay==='boolean'&&Number.isFinite(o.salary)&&o.salary>=0&&o.salary<=10000000&&
       Number.isFinite(o.bonus)&&o.bonus>=0&&o.bonus<=10000000)
+}
+
+function validFixture(f:unknown): f is Fixture {
+  if(!f || typeof f !== 'object')return false
+  const x=f as Partial<Fixture>
+  return Number.isInteger(x.season)&&x.season!>=1&&x.season!<=17&&
+    Number.isInteger(x.moment)&&x.moment!>=0&&x.moment!<=3&&
+    Number.isInteger(x.scoreUs)&&x.scoreUs!>=0&&x.scoreUs!<=9&&
+    Number.isInteger(x.scoreThem)&&x.scoreThem!>=0&&x.scoreThem!<=9&&
+    typeof x.club==='string'&&x.club.length<=80&&
+    typeof x.opponent==='string'&&x.opponent.length<=80&&
+    Array.isArray(x.line)&&x.line.length<=12&&
+    Array.isArray(x.standings)&&x.standings.length<=10
 }
