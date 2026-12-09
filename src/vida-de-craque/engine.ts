@@ -44,9 +44,9 @@ export type Career = {
   fame: number; completed: boolean; legacy: string; history: Log[]; decisionLimit?: number; sponsor?: string; nightlife?: 'equilibrada'|'farra'|'disciplinada'; injurySeasons?: number
 }
 export const MODES: { id: Mode; name: string; detail: string; steps: number }[] = [
-  { id: 'rapido', name: 'Rápido', detail: 'Carreira objetiva, 18 decisões importantes', steps: 18 },
-  { id: 'carreira', name: 'Carreira', detail: 'Mais histórias e decisões pessoais', steps: 22 },
-  { id: 'lenda', name: 'Lenda', detail: 'Uma saga completa em menos de 30 decisões', steps: 26 },
+  { id: 'rapido', name: 'Rápido', detail: 'Carreira objetiva, 17 decisões importantes', steps: 17 },
+  { id: 'carreira', name: 'Carreira', detail: 'Mais histórias e decisões pessoais', steps: 19 },
+  { id: 'lenda', name: 'Lenda', detail: 'Uma saga completa em menos de 30 decisões', steps: 22 },
 ]
 const stats: Stat[] = ['talento', 'fisico', 'mental', 'reputacao', 'familia', 'disciplina']
 const clamp = (n: number, min = 0, max = 100) => Math.min(max, Math.max(min, Math.round(n)))
@@ -315,7 +315,7 @@ export function resolveMarket(c:Career,offerId:string):Career {
   const trust=stay?clamp((c.coachTrust??45)+5):clamp(Math.max(20,(c.coachTrust??45)*.62))
   return {...c,club:offer.club,clubId:stay?c.clubId:offer.id,level:offer.level,
     monthlySalary:offer.salary,money:c.money+offer.bonus,stats,pendingMarket:undefined,
-    squadRole:roleFromTrust(trust),coachTrust:trust,pendingRoleDecision:true,
+    squadRole:roleFromTrust(trust),coachTrust:trust,pendingRoleDecision:c.decisionLimit===undefined,
     history:[...c.history,{
       age:c.age,title:'Mercado de transferências • temporada '+market.season,
       choice:stay?'Permanecer em '+c.club:'Assinar com '+offer.club,
@@ -345,7 +345,8 @@ export function resolveFixture(c:Career,choice:MatchChoice):Career {
     assists:c.assists+result.playerAssists,seasonHistory:changedHistory,
     history:[...c.history,log].slice(-120)}
   const summary=next.seasonHistory?.at(-1)
-  if(summary && !next.completed)next.pendingMarket=generateMarket(next,summary)
+  // Novas carreiras abrem apenas quatro janelas de escolha de clube; antigas mantêm a regra anual.
+  if(summary && !next.completed && (c.decisionLimit===undefined || [3,7,11,15].includes(summary.season)))next.pendingMarket=generateMarket(next,summary)
   return next
 }
 /**
@@ -461,7 +462,7 @@ export function validCareer(v: unknown): v is Career {
     typeof c.age==='number'&&typeof c.money==='number'&&Number.isFinite(c.money)&&!!c.stats&&stats.every(k=>Number.isFinite(c.stats?.[k])&&c.stats![k]>=0&&c.stats![k]<=100)&&Array.isArray(c.history)&&c.history.length<=120&&
     (c.pendingMarket===undefined||validMarket(c.pendingMarket))&&
     (c.startAge===undefined||c.startAge===16||c.startAge===17)&&
-    (c.decisionLimit===undefined||([18,22,26] as number[]).includes(c.decisionLimit))&&
+    (c.decisionLimit===undefined||([17,19,22] as number[]).includes(c.decisionLimit))&&
     (c.sponsor===undefined||(typeof c.sponsor==='string'&&c.sponsor.length<=40))&&
     (c.nightlife===undefined||(['farra','equilibrada','disciplinada'] as string[]).includes(c.nightlife))&&
     (c.injurySeasons===undefined||(Number.isInteger(c.injurySeasons)&&c.injurySeasons>=0&&c.injurySeasons<=2))&&
