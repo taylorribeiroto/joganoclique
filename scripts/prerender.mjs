@@ -7,6 +7,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { getPcControls, pcControlFallback } from './pc-controls.mjs'
+import { computeRelatedGames } from './related-games.mjs'
 const racing = JSON.parse(readFileSync('src/data/racing-picks.json', 'utf8'))
 const shortcuts = JSON.parse(readFileSync('src/data/home-shortcuts.json', 'utf8'))
 const mobile = JSON.parse(readFileSync('src/data/mobile-picks.json', 'utf8'))
@@ -20,6 +21,8 @@ const games = JSON.parse(readFileSync('src/data/games.json', 'utf8')).map(game =
   const remaining = game.categories.filter(category => category !== 'futebol')
   return { ...game, categories: remaining.length ? remaining : game.categories }
 })
+const gameBySlug = new Map(games.map(game => [game.slug, game]))
+const relatedBySlug = computeRelatedGames(games, racing.groups.map(group => group.games.map(game => game.slug)))
 const pcBySlug = Object.fromEntries(games.map(g => [g.slug, getPcControls(g)]))
 const cats = JSON.parse(readFileSync('src/data/categories.json', 'utf8'))
 const SITE = process.env.VITE_SITE_URL || 'https://joganoclique.top'
@@ -95,12 +98,12 @@ for (const g of games) {
   const computerHelp = pc.description || (pc.labels.length
     ? 'Controles informados: ' + pc.labels.join(' · ') + '. Confira a função de cada comando no tutorial do jogo.'
     : pcControlFallback)
-  const similar = games.filter(x => x.slug !== g.slug && x.categories.some(c => g.categories.includes(c))).slice(0, 8)
+  const similar = relatedBySlug.get(g.slug).map(slug => gameBySlug.get(slug))
   page('/jogo/' + g.slug + '/', `${g.title} — Jogar Online Grátis | Joga no Clique`,
     `Jogue ${g.title} online grátis sem baixar. ${g.descriptionPt}`.slice(0, 300),
     `<h1>${esc(g.title)}</h1><img src="${g.thumbUrl}" alt="Imagem do jogo ${esc(g.title)}" width="512" height="384"/><p>${esc(g.descriptionPt)}</p><h2>Como jogar no computador</h2><p>${esc(computerHelp)}</p><h2>Instruções do jogo</h2><p>${esc(g.instructionsPt)}</p>${samePcHelp}${phoneHelp}`
     + `<nav>${g.categories.map(c => `<a href="/categoria/${c}/">${esc(cats.find(x => x.slug === c)?.label || c)}</a>`).join(' ')}</nav>`
-    + `<h2>Jogos semelhantes</h2>${similar.map(card).join('')}`,
+    + `<section id="jogos-semelhantes"><h2>Jogos semelhantes</h2>${similar.map(card).join('')}</section>`,
     { '@context': 'https://schema.org', '@type': 'VideoGame', name: g.title, url: SITE + '/jogo/' + g.slug + '/', image: g.thumbUrl, description: g.descriptionPt, genre: g.sourceCategory, gamePlatform: ['Web browser', 'Mobile'] },
     false, g.thumbUrl)
 }
@@ -134,7 +137,7 @@ writeFileSync('dist/data/index.json', JSON.stringify({
 }))
 mkdirSync('dist/data/game', { recursive: true })
 const details = Object.fromEntries(games.map(g => [g.slug, {
-    descriptionPt: g.descriptionPt, instructionsPt: g.instructionsPt, embedUrl: g.embedUrl, pcControls: pcBySlug[g.slug],
+    descriptionPt: g.descriptionPt, instructionsPt: g.instructionsPt, embedUrl: g.embedUrl, pcControls: pcBySlug[g.slug], relatedSlugs: relatedBySlug.get(g.slug),
     width: g.width, height: g.height, tags: g.tags,
     embedHttpStatus: g.embedHttpStatus, thumbHttpStatus: g.thumbHttpStatus, validatedAt: g.validatedAt,
   }]))

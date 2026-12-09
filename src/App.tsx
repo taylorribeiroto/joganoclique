@@ -697,12 +697,12 @@ export default function App() {
 
 type Ctx = any
 
-function Card({ g, favs, toggleFav, wide = false }: { g: GameLight; favs: string[]; toggleFav: (s: string) => void; wide?: boolean }) {
+function Card({ g, favs, toggleFav, wide = false, onOpen }: { g: GameLight; favs: string[]; toggleFav: (s: string) => void; wide?: boolean; onOpen?: () => void }) {
   const fav = favs.includes(g.slug)
   const [loaded, setLoaded] = useState(false)
   return (
     <article className={`card relative rounded-2xl overflow-hidden bg-[#141B2D] border border-white/[.08] ${wide ? 'col-span-2' : ''}`}>
-      <Link to={'/jogo/' + g.slug} className="block" ariaLabel={'Jogar ' + g.title + ' online grátis'}>
+      <Link to={'/jogo/' + g.slug + '/'} className="block" onClick={onOpen} ariaLabel={'Jogar ' + g.title + ' online grátis'}>
         <span className="relative block overflow-hidden">
           {!loaded && <span aria-hidden="true" className="skeleton absolute inset-0 aspect-[4/3]" />}
           <img src={g.thumbUrl} alt={'Jogar ' + g.title + ' online grátis'} width="512" height="384"
@@ -732,7 +732,8 @@ function Card({ g, favs, toggleFav, wide = false }: { g: GameLight; favs: string
 
 const GRID = 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-2.5 sm:gap-3'
 
-function Section({ title, icon: Icon, games, ctx, link, id, subtitle, wideFirst = false }: {
+function Section({ title, icon: Icon, games, ctx, link, id, subtitle, wideFirst = false, onGameOpen }: {
+  onGameOpen?: (game: GameLight) => void
   title: string; icon: LucideIcon; games: GameLight[]; ctx: Ctx; link?: string; id?: string; subtitle?: string; wideFirst?: boolean
 }) {
   if (!games.length) return null
@@ -753,7 +754,7 @@ function Section({ title, icon: Icon, games, ctx, link, id, subtitle, wideFirst 
           </Link>
         )}
       </div>
-      <div className={GRID}>{games.map((g, i) => <Card key={g.slug} g={g} favs={ctx.favs} toggleFav={ctx.toggleFav} wide={wideFirst && (i === 0 || i === 5)} />)}</div>
+      <div className={GRID}>{games.map((g, i) => <Card key={g.slug} g={g} favs={ctx.favs} toggleFav={ctx.toggleFav} wide={wideFirst && (i === 0 || i === 5)} onOpen={onGameOpen ? () => onGameOpen(g) : undefined} />)}</div>
     </section>
   )
 }
@@ -1323,7 +1324,11 @@ function GamePage({ slug, ...ctx }: Ctx) {
   if (!g) return ctx.catalogState === 'loading'
     ? <p className="text-slate-400 font-semibold" aria-live="polite">Carregando jogo…</p>
     : <NotFound />
-  const similar = (ctx.visible as GameLight[]).filter(x => x.slug !== g.slug && x.categories.some(c => g.categories.includes(c))).slice(0, 10)
+  const visible = ctx.visible as GameLight[]
+  const similar = detail?.relatedSlugs ? detail.relatedSlugs.flatMap(slug => {
+    const match = visible.find(item => item.slug === slug)
+    return match ? [match] : []
+  }) : customGame ? visible.filter(x => x.slug !== g.slug && x.categories.some(c => g.categories.includes(c))).slice(0, 8) : []
   const shareUrl = SITE_URL + '/jogo/' + g.slug
   const start = async () => {
     // Aguarde apenas os dados do jogo escolhido antes de abrir o iframe.
@@ -1534,7 +1539,8 @@ function GamePage({ slug, ...ctx }: Ctx) {
           </p>
         </section>
       </div>
-      <div className="mt-10"><Section title="Jogos semelhantes" icon={Shapes} games={similar} ctx={ctx} /></div>
+      <div className="mt-10"><Section id="jogos-semelhantes" title="Jogos semelhantes" icon={Shapes} games={similar} ctx={ctx}
+        onGameOpen={game => track('proximo_jogo', { jogo_origem: g.slug, jogo_destino: game.slug })} /></div>
       <AdSlot position="pagina-jogo" />
     </article>
   )

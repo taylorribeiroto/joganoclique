@@ -23,6 +23,7 @@ export interface GameLight {
 export interface PcControls { labels: string[]; description: string; partial: boolean }
 export interface GameDetail {
   pcControls?: PcControls
+  relatedSlugs?: string[]
   descriptionPt: string; instructionsPt: string; embedUrl: string
   width: number; height: number; tags: string[]
   embedHttpStatus: number; thumbHttpStatus: number; validatedAt: string
