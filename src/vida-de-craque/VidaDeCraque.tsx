@@ -4,7 +4,7 @@ import { createCareer, currentEvent, decide, acknowledgeNews, finishAutomaticMat
 import { CareerIdentity } from './StadiumScene'
 import CareerSetup from './CareerSetup'
 import CareerDashboard from './CareerDashboard'
-import { CareerTimeline, MarketBoard } from './CareerHub'
+import { CareerTimeline, CraqueCrest, MarketBoard } from './CareerHub'
 import DecisionCards from './DecisionCards'
 import QuickDecision from './QuickDecision'
 import ConsequenceNews from './ConsequenceNews'
@@ -115,7 +115,11 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
       </section>
       <div className="vc-compact-game-grid">
         <section className="vc-panel vc-main-panel vc-compact-main">
-          <div className="flex justify-between gap-3 items-center mb-3 text-sm text-slate-300"><span className="font-extrabold">{career.name} · {career.position} · {roleName(career.squadRole)}</span><span>{career.phase}/{steps} escolhas</span></div>
+          <div className="vc-game-scoreboard">
+           <CraqueCrest name={career.club} size={37}/>
+           <div><strong>{career.name}</strong><small>{career.position} · {roleName(career.squadRole)}</small></div>
+           <span>{career.phase}/{steps}<small>decisões</small></span>
+          </div>
           <div className="vc-progress mb-4" role="progressbar" aria-label="Progresso da carreira" aria-valuenow={career.phase} aria-valuemin={0} aria-valuemax={steps}><div className="h-full bg-[#22E6A0] rounded-full" style={{width:(100*career.phase/steps)+'%'}}/></div>
           {(career.injurySeasons||0)>0&&!career.completed&&<div className="vc-status-strip vc-injury-strip"><ShieldCheck size={15}/> Recuperando-se de lesão · menos jogos até melhorar o físico</div>}
           {career.agent&&<div className="vc-status-strip"><ShieldCheck size={15}/> Representante: {career.agent==='pai'?'Meu pai':career.agent==='mae'?'Minha mãe':career.agent==='renomado'?'Empresário renomado':'Empresário independente'}</div>}

@@ -7,6 +7,7 @@ function sceneForNews(news:NewsOutcome):Scene{
  if(news.injury||news.eventId==='lesao')return 'health'
  if(['convite-cinema','convite-modelo','convite-amigos','evento-premiacao','noitada'].includes(news.eventId))
   return /Aceitar|farra|festa/i.test(news.choice)?'night':'rest'
+ if(news.eventId.startsWith('polemica-'))return 'social'
  if(news.eventId==='patrocinio')return 'social'
  if(/fam[ií]lia|saudade|base/.test(news.eventId))return 'home'
  if(/treino|peneira|titular/.test(news.eventId))return 'training'

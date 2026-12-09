@@ -41,6 +41,9 @@ export const CLUBS: Club[] = [
   { id:'brasil-b3',name:'Coritiba',country:'Brasil',league:'Série B',tier:2,salary:2400 },
   { id:'brasil-b4',name:'Athletico Paranaense',country:'Brasil',league:'Série B',tier:3,salary:3400 },
   { id:'brasil-b5',name:'Goiás',country:'Brasil',league:'Série B',tier:2,salary:2200 },
+  { id:'botafogo-sp',name:'Botafogo-SP',country:'Brasil',league:'Série B',tier:1,salary:1600 },
+  { id:'amazonas',name:'Amazonas',country:'Brasil',league:'Série B',tier:1,salary:1700 },
+  { id:'chapecoense',name:'Chapecoense',country:'Brasil',league:'Série B',tier:1,salary:1800 },
   { id:'arg-racing',name:'Racing Club',country:'Argentina',league:'Liga Argentina',tier:3,salary:6800 },
   { id:'arg-independiente',name:'Independiente',country:'Argentina',league:'Liga Argentina',tier:3,salary:6200 },
   { id:'arg-san-lorenzo',name:'San Lorenzo',country:'Argentina',league:'Liga Argentina',tier:2,salary:5400 },
@@ -85,10 +88,14 @@ export const starterClubs=(country:string,league:string,page=0,seed=0)=>{
   // No sorteio misto do Brasil entram obrigatoriamente times de Série B e Série A.
   // As divisões são internas ao simulador e não representam filiações oficiais atuais.
   if(country==='Brasil'&&league===MIXED_BRAZIL_LEAGUE){
-    const a=shuffled.filter(c=>c.league==='Brasileirão')
-    const b=shuffled.filter(c=>c.league==='Série B')
-    const take=(arr:Club[],count:number,offset:number)=>Array.from({length:count},(_,i)=>arr[(offset+i)%arr.length])
-    const picks=[...take(b,2,round*2),...take(a,2,round*2)]
+    const pick=(division:string,low:number,high:number)=>{
+      const group=shuffled.filter(c=>c.league===division&&c.tier>=low&&c.tier<=high)
+      return group[round%group.length]
+    }
+    const picks=[
+      pick('Série B',1,1),pick('Série B',2,3),
+      pick('Brasileirão',1,2),pick('Brasileirão',3,6),
+    ]
     let mix=(state^Math.imul(round+1,0x9e3779b1))>>>0
     for(let i=picks.length-1;i>0;i--){mix=(Math.imul(mix^mix>>>16,2246822507)+3266489909)>>>0
       const j=mix%(i+1);[picks[i],picks[j]]=[picks[j],picks[i]]}
@@ -99,8 +106,9 @@ export const starterClubs=(country:string,league:string,page=0,seed=0)=>{
   return Array.from({length:count},(_,i)=>shuffled[(start+i)%shuffled.length])
 }
 export const clubDifficulty=(club:Club)=>{
-  const difficulty=club.tier<=2?'Fácil':club.tier<=4?'Intermediário':'Difícil'
-  const description=club.tier<=2?'Mais chances de jogar cedo':club.tier<=4?'Boa estrutura e disputa equilibrada':'Mais prestígio, mas forte concorrência'
+  const difficulty=club.tier<=2?'Fácil':club.tier===3?'Intermediário':'Difícil'
+  const description=club.tier===1?'Estrutura modesta e caminho mais curto até o time titular':
+    club.tier===2?'Mais chances de jogar cedo':club.tier===3?'Boa estrutura e disputa por minutos':'Vitrine grande e concorrência forte'
   return {difficulty,description,initialTrust:Math.max(18,48-club.tier*5)}
 }
 export const STARTER_CLUB_IDS=CLUBS.map(club=>club.id)

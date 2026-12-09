@@ -7,6 +7,7 @@ const labels:Record<Stat,string>={talento:'Técnica',fisico:'Físico',mental:'Me
 export type Scene='training'|'rest'|'night'|'health'|'career'|'social'|'home'|'trophy'
 function sceneFor(event:Event,choice:Choice,index:number):Scene{
  const s=(event.id+' '+event.title+' '+choice.label).toLowerCase()
+ if(event.id.startsWith('polemica-'))return 'social'
  if(/les[aã]o|recuper|joelho|médic|f[ií]sic|sa[uú]de/.test(s))return 'health'
  if(/farra|festa|noitada|balada|noite/.test(s))return index===0?'night':index===1?'rest':'home'
  if(/patroc[ií]n|marca|entrevista|m[ií]dia|torcida/.test(s))return 'social'

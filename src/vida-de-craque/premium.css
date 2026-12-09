@@ -90,16 +90,55 @@
 .vida-craque-shell .vc-hero-playing .vc-hero-football{font-size:120px;right:4%;top:0}
 @media(max-width:640px){.vida-craque-shell .vc-hero-playing{min-height:unset;padding:18px}.vida-craque-shell .vc-hero-playing .vc-hero-title{font-size:30px}}
 
-.vida-craque-shell .vc-hero {
-  background: radial-gradient(ellipse at 82% 17%,#3548b988,transparent 60%),
-    repeating-linear-gradient(112deg,transparent 0 55px,#91aaff0d 56px 57px,transparent 58px 115px),
-    linear-gradient(108deg,#163d51,#212550 62%,#372159);
-  border-color:#899cff70;
-}
 .vida-craque-shell .vc-progress > div {
   background:linear-gradient(90deg,#4d82ff,#44d0ee 55%,#a3ffac);
 }
 .vida-craque-shell .vc-compact-stats { grid-template-columns:repeat(4,minmax(0,1fr)) }
 @media(max-width:600px) {
   .vida-craque-shell .vc-compact-stats { grid-template-columns:repeat(2,minmax(0,1fr)) }
+}
+
+.vida-craque-shell.vc-compact-shell {
+  max-width: 1110px!important;
+  background: radial-gradient(ellipse at 50% 0,#124b38 0,transparent 55%),linear-gradient(160deg,#102c2a,#0e1727 56%,#101e29);
+}
+.vida-craque-shell .vc-hero {
+  background: repeating-linear-gradient(90deg,#e0ffdc0a 0 10%,transparent 10% 20%),
+    linear-gradient(105deg,#092d2a,#156247 67%,#123d39);
+  border-color: #8ce8a887;
+  border-bottom: 4px solid #8afaa3;
+}
+.vida-craque-shell .vc-hero:before {
+  inset: 13% -2% 13% 62%;
+  height: auto;
+  border: 1px solid #c2ffdc57;
+  border-radius: 2px;
+  box-shadow: none;
+}
+.vida-craque-shell .vc-hero:after {
+  inset: 0 auto 0 74%;
+  width: min(19vw,190px);
+  height: auto;
+  aspect-ratio: 1;
+  margin: auto;
+  border: 1px solid #c2ffdc71;
+  box-shadow: none;
+}
+.vida-craque-shell .vc-hero-football { opacity:.24;filter:none }
+.vida-craque-shell .vc-compact-game-grid { grid-template-columns:minmax(0,1.55fr) minmax(0,1fr) }
+.vida-craque-shell .vc-game-scoreboard {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 6px 9px;
+  margin-bottom: 10px;
+  border-left: 3px solid #acfc93;
+  border-radius: 6px;
+  background: linear-gradient(90deg,#1b4941,#15313a);
+}
+.vida-craque-shell .vc-game-scoreboard strong { display:block;color:#f3fff4;font-size:14px;font-weight:900;overflow-wrap:anywhere }
+.vida-craque-shell .vc-game-scoreboard small { display:block;color:#c1e5cf;font-size:10px }
+.vida-craque-shell .vc-game-scoreboard>span { margin-left:auto;text-align:center;font-size:14px;font-weight:950;color:#c0ffa8 }
+@media(max-width:850px) {
+  .vida-craque-shell .vc-compact-game-grid { grid-template-columns:minmax(0,1fr) }
 }

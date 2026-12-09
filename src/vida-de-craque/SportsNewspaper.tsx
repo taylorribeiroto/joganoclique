@@ -1,14 +1,15 @@
 import { useState } from 'react'
-import { ArrowUpRight, ChevronDown, Newspaper } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
 import { QUICK_EVENTS, type Career, type NewsOutcome } from './engine'
 import { CraqueCrest } from './CareerHub'
 import './sports-newspaper.css'
 
-const categories=['Vida pessoal','Patrocínios','Mercado','Temporada','Bastidores'] as const
+const categories=['Vida pessoal','Polêmicas','Patrocínios','Mercado','Temporada','Bastidores'] as const
 type Category=typeof categories[number]
 const personalEvents=new Set(['noitada','familia','saudade','estudos','investimento','educacao-financeira','midia','instituto',...QUICK_EVENTS.map(event=>event.id)])
 
 function newsCategory(eventId:string):Category {
+ if(eventId.startsWith('polemica-'))return 'Polêmicas'
  if(personalEvents.has(eventId))return 'Vida pessoal'
  if(eventId==='patrocinio'||eventId==='agente-publicidade')return 'Patrocínios'
  if(eventId==='transferencia')return 'Mercado'
@@ -52,8 +53,9 @@ export default function SportsNewspaper({career}:{career:Career}){
  const news=more?visible:visible.slice(0,4)
  return <section className="vc-newspaper" aria-label="Jornal esportivo da carreira">
   <header className="vc-newspaper-header">
-   <Newspaper size={24} aria-hidden="true"/>
-   <div><h2>Jornal do Craque</h2><p>A carreira de {career.name}</p></div>
+   <p>Diário esportivo · {career.year ? 'Temporada '+career.year : 'Categorias de base'}</p>
+   <h2>Jornal do Craque</h2>
+   <div className="vc-newspaper-byline"><span>{career.name}</span><span>{career.club}</span></div>
   </header>
   <div className="vc-newspaper-filters" aria-label="Filtrar notícias">
    {(['Todas',...categories] as const).map(f=>
@@ -62,12 +64,16 @@ export default function SportsNewspaper({career}:{career:Career}){
   {news.length===0?<p className="vc-newspaper-empty">{filter==='Todas'?'As manchetes vão aparecer conforme sua carreira avançar.':'Ainda não há manchetes nesta seção.'}</p>:
   <ol className="vc-newspaper-feed">
    {news.map((story,i)=><li key={story.id} className={'vc-newspaper-story '+(i===0?'lead ':'')+story.tone}>
-    <button type="button" className="vc-newspaper-story-button" onClick={()=>setExpanded(x=>x===story.id?null:story.id)} aria-expanded={expanded===story.id}>
-     <span className="vc-newspaper-story-crest"><CraqueCrest name={story.club} size={30}/></span>
-     <span className="vc-newspaper-story-copy"><small>{story.category} · {story.age} anos</small><strong>{story.headline}</strong></span>
-     <ArrowUpRight size={15}/>
-    </button>
-    {expanded===story.id&&<p className="vc-newspaper-story-summary">{story.summary}</p>}
+    <article>
+     <h3><button type="button" className="vc-newspaper-story-button" onClick={()=>setExpanded(x=>x===story.id?null:story.id)} aria-expanded={expanded===story.id}>
+      <span className="vc-newspaper-story-copy"><small>{story.category} · {story.age} anos</small><strong>{story.headline}</strong></span>
+      <ChevronDown size={15} aria-hidden="true"/>
+     </button></h3>
+     {(i===0||expanded===story.id)&&<div className="vc-newspaper-article">
+      {i===0&&<CraqueCrest name={story.club} size={41}/>}
+      <p className="vc-newspaper-story-summary">{expanded===story.id?story.summary:story.summary.split(/(?<=[.!?])\s+/)[0]}</p>
+     </div>}
+    </article>
    </li>)}
   </ol>}
   {visible.length>4&&<button type="button" className="vc-newspaper-more" onClick={()=>setMore(v=>!v)}>{more?'Mostrar menos':'Ver mais manchetes'}<ChevronDown size={15}/></button>}

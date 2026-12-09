@@ -5,8 +5,6 @@
 .vida-craque-shell .vc-market-heading{display:flex;flex-direction:column;gap:6px}
 .vida-craque-shell .vc-market-heading h2{font-size:clamp(21px,2.6vw,27px);line-height:1.18;font-weight:950;letter-spacing:-.045em}
 .vida-craque-shell .vc-market-summary{display:flex;align-items:center;gap:10px;background:#203a36;border:1px solid #76e1af55;border-radius:13px;padding:9px 11px;min-width:0}
-.vida-craque-shell .vc-market-overall{background:linear-gradient(135deg,#efbd70,#9e5c24);border-radius:9px;min-width:48px;height:50px;display:flex;align-items:center;justify-content:center;flex-direction:column;flex-shrink:0;color:#fff}
-.vida-craque-shell .vc-market-overall small{font-size:9px;font-weight:900}.vida-craque-shell .vc-market-overall strong{font-size:25px;line-height:1;font-weight:950}
 .vida-craque-shell .vc-market-identity{min-width:0;display:flex;flex-direction:column;gap:3px}
 .vida-craque-shell .vc-market-identity strong{font-size:16px;line-height:1.16;font-weight:950}
 .vida-craque-shell .vc-market-identity span{color:#bdd7d0;font-size:12px;line-height:1.4}
@@ -23,25 +21,16 @@
 .vida-craque-shell .vc-market-offer{width:100%;display:flex;align-items:center;text-align:left;gap:10px;min-height:67px;padding:8px 9px;border-radius:11px;border:1px solid #7da99c44;background:#1a2a35;color:#e7f8f1;transition:background .15s,border-color .15s}
 .vida-craque-shell .vc-market-offer:hover,.vida-craque-shell .vc-market-offer:focus-visible{background:#25423d;border-color:#7bf3be}
 .vida-craque-shell .vc-market-offer.is-picked{background:#214b40;border-color:#a6ffcf;box-shadow:inset 3px 0 #6af4b2}
-.vida-craque-shell .vc-market-offer.is-stay:not(.is-picked){background:#1b392f;border-color:#74daa050}
+.vida-craque-shell .vc-market-offer-line.is-stay:not(.is-picked) .vc-market-offer{background:#1b392f;border-color:#74daa050}
 .vida-craque-shell .vc-market-offer-info{display:flex;flex:1;flex-direction:column;gap:2px;min-width:0}
 .vida-craque-shell .vc-market-offer-info strong{font-size:13px;font-weight:900;line-height:1.3;overflow-wrap:anywhere}
 .vida-craque-shell .vc-market-offer-info small{font-size:11px;color:#b9cbc9;line-height:1.35}
 .vida-craque-shell .vc-market-opportunity{font-size:11px;font-weight:850;color:#a7f3ca;text-align:right;max-width:100px;line-height:1.2}
 .vida-craque-shell .vc-market-check{color:#a6ffd3;flex-shrink:0}.vida-craque-shell .vc-market-arrow{color:#80b4a9;flex-shrink:0}
 .vida-craque-shell .vc-market-picked{background:#15372e;border:1px solid #84e4b764;border-radius:11px;padding:12px}
-.vida-craque-shell .vc-market-picked-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.vida-craque-shell .vc-market-picked-heading strong{font-size:14px;font-weight:900}
-.vida-craque-shell .vc-market-picked-heading span{font-size:10px;background:#346d55;color:#dbffec;border-radius:99px;padding:5px 8px}
 .vida-craque-shell .vc-market-picked>p{color:#c8dfd6;font-size:12px;margin-top:8px;line-height:1.5}
-.vida-craque-shell .vc-market-finances{margin-top:8px;border-top:1px solid #ffffff19;padding-top:8px;font-size:11px;color:#c8ddd6}
-.vida-craque-shell .vc-market-finances summary{display:flex;gap:6px;align-items:center;cursor:pointer;font-weight:800;list-style:none}
-.vida-craque-shell .vc-market-finances summary::-webkit-details-marker{display:none}
-.vida-craque-shell .vc-market-finances p{padding-top:6px}
 .vida-craque-shell .vc-market-confirm{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:45px;padding:9px 12px;font-size:13px;font-weight:950;border-radius:9px;background:#91f5bd;color:#09281e;margin-top:10px}
 .vida-craque-shell .vc-market-confirm:hover{background:#c5ffe1}
-.vida-craque-shell .vc-market-hint{border:1px dashed #76ccac5e;padding:10px;border-radius:10px;font-size:12px;color:#b8d1c7}
-.vida-craque-shell .vc-market-disclaimer{font-size:10px;color:#acbfbc;line-height:1.5}
 .vida-craque-shell .vc-timeline{border-radius:14px;background:#171c26;border:1px solid #ffffff24;overflow:hidden;padding:11px;color:#e5f5ef}
 .vida-craque-shell .vc-timeline-head{display:flex;align-items:end;justify-content:space-between;gap:8px;padding:3px 4px 11px}
 .vida-craque-shell .vc-timeline-head h2{font-size:19px;line-height:1.2;font-weight:950;margin-top:3px}
@@ -96,22 +85,11 @@
 @media(max-width:850px){.vida-craque-shell .vc-compact-game-grid{grid-template-columns:1fr}.vida-craque-shell .vc-timeline-years{max-height:340px}}
 @media(max-width:600px){.vida-craque-shell.vc-compact-shell{padding:10px!important;padding-bottom:44px!important}.vida-craque-shell .vc-compact-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.vida-craque-shell .vc-compact-main{padding:12px!important}}
 
-/* Contrato sempre ao lado do clube, sem botões escondidos após a lista. */
-.vida-craque-shell .vc-market-offer-line{display:flex;align-items:stretch;gap:6px;min-width:0;border-radius:11px}
-.vida-craque-shell .vc-market-offer-line .vc-market-offer{flex:1;min-width:0}
+.vida-craque-shell .vc-market-offer-line{display:grid;gap:6px;min-width:0;border-radius:11px}
+.vida-craque-shell .vc-market-offer-line .vc-market-offer{min-width:0}
 .vida-craque-shell .vc-market-offer-line.is-picked .vc-market-offer{background:#214b40;border-color:#8af5c1}
-.vida-craque-shell .vc-market-inline-sign{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;flex:0 0 62px;border-radius:10px;background:#25694c;color:#e2fff0;border:1px solid #83ecc0;font-size:11px;font-weight:950}
-.vida-craque-shell .vc-market-inline-sign:hover,.vida-craque-shell .vc-market-inline-sign:focus-visible{background:#a2f5c7;color:#08281a}
-.vida-craque-shell .vc-market-side-hint{font-size:11px;color:#ade8cc}
-@media(max-width:430px){.vida-craque-shell .vc-market-inline-sign{flex-basis:52px}.vida-craque-shell .vc-market-opportunity{display:none}}
 
 /* Status esportivo, valor de mercado e aposentadoria. */
-.vida-craque-shell .vc-season-status{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 11px;border-radius:10px;background:#223949;border:1px solid #94c0d455;font-size:12px;color:#d9f1e9}
-.vida-craque-shell .vc-season-status strong{font-weight:950}.vida-craque-shell .vc-season-status span{color:#b8cacf;font-size:10px}
-.vida-craque-shell .vc-market-valuation{display:flex;gap:7px;align-items:center;flex-wrap:wrap;padding:9px 12px;border-radius:10px;background:#202a35;border:1px solid #ffffff2c;font-size:11px;color:#cbd8d6}
-.vida-craque-shell .vc-market-valuation strong{font-size:17px;font-weight:950;color:#fff;margin-left:auto}
-.vida-craque-shell .vc-market-valuation small{flex-basis:100%;font-size:11px}
-.vida-craque-shell .vc-value-up{color:#88efbb}.vida-craque-shell .vc-value-down{color:#ffb1ab}
 .vida-craque-shell .vc-retire-option{width:100%;min-height:42px;padding:10px;border-radius:10px;border:1px solid #e9b37e88;background:#623d2847;color:#fbe3c5;font-size:12px;font-weight:850}
 .vida-craque-shell .vc-retire-option:hover{background:#7a4d3359}
 .vida-craque-shell .vc-veteran-panel{background:#202e39;border:1px solid #9dd7bc5d;border-radius:13px;padding:18px}
@@ -120,3 +98,11 @@
 .vida-craque-shell .vc-veteran-actions{display:flex;flex-wrap:wrap;gap:10px}
 .vida-craque-shell .vc-veteran-actions button{flex:1;min-width:150px;padding:12px;border-radius:10px;font-size:13px;font-weight:950;background:#93f4c6;color:#093426}
 .vida-craque-shell .vc-veteran-actions button:last-child{background:#553d37;color:#ffdcc7;border:1px solid #d29e7a}
+
+.vida-craque-shell .vc-market-offer[aria-expanded="true"]>svg:last-child{transform:rotate(90deg)}
+.vida-craque-shell .vc-market-route{display:flex;flex-wrap:wrap;align-items:center;gap:6px;color:#e6f8ee;font-size:11px;font-weight:850}
+.vida-craque-shell .vc-market-route>svg{flex-shrink:0}
+.vida-craque-shell .vc-market-terms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:9px}
+.vida-craque-shell .vc-market-terms>div{min-width:0;background:#0c281f;border:1px solid #8bd5af30;padding:6px 8px;border-radius:6px}
+.vida-craque-shell .vc-market-terms dt{font-size:10px;color:#b0d8c4}
+.vida-craque-shell .vc-market-terms dd{font-size:12px;color:#f0fcf7;font-weight:850;overflow-wrap:anywhere}

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { ArrowRight, Check, ChevronDown, Clock3, Coins, Medal, Sparkles, Trophy } from 'lucide-react'
-import { MAX_RETIREMENT_AGE, type Career, type Offer } from './engine'
+import { ArrowRight, Check, ChevronDown, ChevronRight, Clock3, Medal, Trophy } from 'lucide-react'
+import { MAX_RETIREMENT_AGE, offerDuration, roleName, type Career, type Offer } from './engine'
 import './career-hub.css'
 
 const money=(n:number)=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0}).format(n)
@@ -18,54 +18,58 @@ export function CraqueCrest({name,size=42}:{name:string;size?:number}){
   <text x="26" y="34" textAnchor="middle" fontFamily="Arial, sans-serif" fontSize="17" fill="#f2fff9" fontWeight="800">{initials(name)}</text>
  </svg>
 }
-const opportunity=(level:number)=>level>=5?'Disputa alta':level>=3?'Disputa média':'Mais minutos'
+const offerType=(offer:Offer)=>offer.isStay?'Renovação':offer.kind==='loan'?'Empréstimo':'Transferência'
 export function MarketBoard({career,onAccept,onRetire}:{career:Career;onAccept:(id:string)=>void;onRetire?:()=>void}){
  const market=career.pendingMarket!
  const [chosen,setChosen]=useState<string|null>(null)
  useEffect(()=>setChosen(null),[market.season])
- const selected=market.offers.find(o=>o.id===chosen)
  const report=career.seasonReports?.at(-1)
- const overall=Math.round(career.stats.talento*.36+career.stats.fisico*.20+career.stats.mental*.18+career.stats.disciplina*.14+career.stats.reputacao*.12)
  const ordered=[...market.offers.filter(x=>!x.isStay),...market.offers.filter(x=>x.isStay)]
- const latest=career.valueHistory?.at(-1),previous=career.valueHistory?.at(-2)
- const movement=latest&&previous?latest.value-previous.value:0
  return <div className="vc-market" aria-label="Janela de transferências">
-  <header className="vc-market-heading"><span className="vc-hub-kicker"><Sparkles size={14}/> TEMPORADA {market.season} CONCLUÍDA</span>
-   <h2>Escolha seu próximo clube</h2></header>
-  <div className="vc-market-summary" aria-label="Resumo da temporada">
-   <span className="vc-market-overall"><small>GERAL</small><strong>{overall}</strong></span>
-   <CraqueCrest name={career.club} size={46}/>
-   <div className="vc-market-identity"><strong>{career.club}</strong><span>{career.age} anos · {career.position} · {career.squadRole==='titular'?'Titular':career.squadRole==='reserva'?'Reserva':'Disputando vaga'}</span></div>
+  <header className="vc-market-heading">
+   <span className="vc-hub-kicker"><Clock3 size={14}/> Fim da temporada {market.season}</span>
+   <h2>Janela de transferências</h2>
+  </header>
+  <div className="vc-market-summary" aria-label="Clube atual">
+   <CraqueCrest name={career.club} size={45}/>
+   <div className="vc-market-identity"><strong>{career.club}</strong><span>{career.age} anos · {career.position} · {roleName(career.squadRole)}</span>
+    {career.contractUntilSeason!==undefined&&<span>{career.contractUntilSeason>market.season?'Contrato até a temporada '+career.contractUntilSeason:'Contrato encerrado'}</span>}
+   </div>
   </div>
   <div className="vc-market-season" aria-label="Estatísticas da última temporada">
    <span><strong>{market.summary.matches}</strong> jogos</span><span><strong>{market.summary.goals}</strong> gols</span>
    <span><strong>{market.summary.assists}</strong> assistências</span><span><strong>{report?report.averageRating.toFixed(1):'—'}</strong> nota</span>
   </div>
   {report&&<p className="vc-market-news"><Trophy size={15}/>{report.headline}</p>}
-  {report&&<div className="vc-season-status"><strong>Resultado na liga: {report.leagueStatus||'Permaneceu'}</strong><span>Temporada {report.season}</span></div>}
-  <div className="vc-market-valuation"><span>Valor de mercado</span><strong>{money(career.marketValue||0)}</strong><small className={movement>=0?'vc-value-up':'vc-value-down'}>{previous?(movement>=0?'▲ Valorizou':'▼ Desvalorizou'):'Primeira avaliação'}</small></div>
-  {career.agent&&<div className="vc-market-agency"><span>🤝 Representante: <strong>{career.agent==='pai'?'Meu pai':career.agent==='mae'?'Minha mãe':career.agent==='renomado'?'Empresário renomado':'Empresário independente'}</strong></span><small>Seu representante afeta contatos, contratos e comissões.</small></div>}
   <div className="vc-market-offers-head"><h3>Propostas de clubes</h3><span>{ordered.length} opções</span></div>
   <div className="vc-market-offers" role="group" aria-label="Propostas de clubes">
-   {ordered.map((offer:Offer)=><div key={offer.id} className={'vc-market-offer-line '+(chosen===offer.id?'is-picked ':'')+(offer.isStay?'is-stay':'')}>
-    <button type="button" aria-pressed={chosen===offer.id} onClick={()=>setChosen(offer.id)} className="vc-market-offer">
+   {ordered.map(offer=><div key={offer.id} className={'vc-market-offer-line '+(chosen===offer.id?'is-picked ':'')+(offer.isStay?'is-stay':'')}>
+    <button type="button" aria-expanded={chosen===offer.id} onClick={()=>setChosen(chosen===offer.id?null:offer.id)} className="vc-market-offer">
      <CraqueCrest name={offer.club} size={39}/>
      <span className="vc-market-offer-info"><strong>{offer.club}</strong><small>{offer.league} · {offer.country}</small></span>
-     <span className="vc-market-opportunity">{offer.isStay?'Permanecer':offer.kind==='loan'?'Empréstimo':opportunity(offer.level)}</span>
+     <span className="vc-market-opportunity">{offerType(offer)}</span>
+     <ChevronRight size={15} aria-hidden="true"/>
     </button>
-    <button type="button" className="vc-market-inline-sign" onClick={()=>onAccept(offer.id)} aria-label={(offer.isStay?'Permanecer em ':offer.kind==='loan'?'Aceitar empréstimo para ':'Assinar com ')+offer.club}>
-     <Check size={14}/><span>{offer.isStay?'Ficar':offer.kind==='loan'?'Emprestar':'Assinar'}</span>
-    </button>
+    {chosen===offer.id&&<section className="vc-market-picked" aria-label={'Termos de '+offer.club}>
+     {!offer.isStay&&<div className="vc-market-route" aria-label={career.club+' para '+offer.club}>
+      <CraqueCrest name={career.club} size={28}/><span>{career.club}</span><ArrowRight size={16}/><CraqueCrest name={offer.club} size={28}/><span>{offer.club}</span>
+     </div>}
+     <p>{offer.interest??(offer.isStay?'Você mantém o vínculo com o clube.':offer.kind==='loan'?'Você retorna ao clube de origem depois de uma temporada.':'Você passa a defender o novo clube.')}</p>
+     <dl className="vc-market-terms">
+      <div><dt>Duração</dt><dd>{offerDuration(offer)===1?'1 temporada':offerDuration(offer)+' temporadas'}</dd></div>
+      <div><dt>Papel previsto</dt><dd>{offer.projectedRole??(offer.isStay?roleName(career.squadRole):'Disputa por vaga')}</dd></div>
+      <div><dt>Salário mensal</dt><dd>{money(offer.salary)}</dd></div>
+      <div><dt>Luvas</dt><dd>{offer.bonus?money(offer.bonus):'Sem bônus'}</dd></div>
+      {offer.kind==='transfer'&&offer.fee!==undefined&&<div><dt>Taxa entre clubes</dt><dd>{offer.fee?money(offer.fee):'Sem taxa'}</dd></div>}
+      {offer.kind==='loan'&&<div><dt>Fim do empréstimo</dt><dd>Retorno ao {career.club}</dd></div>}
+     </dl>
+     <button type="button" className="vc-market-confirm" onClick={()=>onAccept(offer.id)}>
+      <Check size={16}/>{offer.isStay?'Confirmar renovação':offer.kind==='loan'?'Confirmar empréstimo':'Assinar com '+offer.club}
+     </button>
+    </section>}
    </div>)}
   </div>
-  {selected?<section className="vc-market-picked" aria-live="polite">
-   <div className="vc-market-picked-heading"><strong>Seu próximo passo: {selected.club}</strong><span>{selected.isStay?'Renovação':selected.kind==='loan'?'Empréstimo (1 temporada)':'Transferência'}</span></div>
-   <p>{selected.isStay?'Você mantém a relação com o treinador.':selected.kind==='loan'?'Empréstimo temporário: você volta ao clube de origem após uma temporada.':'Mudança definitiva: você disputará espaço no novo elenco.'} {opportunity(selected.level)}.</p>
-   <details className="vc-market-finances"><summary><Coins size={14}/> Ver valores do contrato</summary><p>Salário mensal: {money(selected.salary)} · Luvas: {money(selected.bonus)}</p></details>
-   <p className="vc-market-side-hint">Para fechar o contrato, use <strong>{selected.isStay?'Ficar':'Assinar'}</strong> ao lado do clube.</p>
-  </section>:<p className="vc-market-hint">Selecione um clube para comparar a oportunidade e confirmar.</p>}
   {onRetire&&career.age>=30&&<button type="button" className="vc-retire-option" onClick={onRetire}>Encerrar a carreira agora · {career.age} anos</button>}
-  <p className="vc-market-disclaimer">Clubes reais como referência. Escudos ilustrativos próprios; nenhuma parceria oficial.</p>
  </div>
 }
 export function CareerTimeline({career}:{career:Career}){

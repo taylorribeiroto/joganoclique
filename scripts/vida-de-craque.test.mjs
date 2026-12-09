@@ -635,6 +635,44 @@ test('mercado apresenta sempre tres ou quatro clubes e oferece emprestimo',()=>{
  }
  assert.ok(loans>0)
 })
+test('termos refletem vínculo ativo e taxa entre clubes não entra no caixa do atleta',()=>{
+ const career={...engineCreateCareer('Teste','Meia central','rapido',432,'','Direita',10,'santos'),age:20,year:4,marketValue:400000,contractUntilSeason:6}
+ const summary={season:4,age:19,club:career.club,matches:24,goals:8,assists:6,champion:false,salary:20000}
+ const market=generateMarket(career,summary)
+ const offer=market.offers.find(x=>x.kind==='transfer')
+ assert.ok(offer.fee>0&&offer.seasons>=2&&offer.projectedRole)
+ const signed=resolveMarket({...career,pendingMarket:market},offer.id)
+ assert.equal(signed.contractUntilSeason,market.season+offer.seasons)
+ assert.ok(signed.money-career.money<=offer.bonus)
+ assert.match(signed.pendingNews.summary,/Taxa entre clubes/)
+ const expired=generateMarket({...career,contractUntilSeason:4},summary)
+ assert.ok(expired.offers.filter(x=>x.kind==='transfer').every(x=>x.fee===0))
+ assert.ok(validCareer(JSON.parse(JSON.stringify(signed))))
+})
+test('polêmicas publicam a reação escolhida e afetam apoio e imagem de formas distintas',()=>{
+ const base=resolveRoleDecision(engineCreateCareer('Atleta','Volante','rapido',1,'','Direita',10,'santos'),'disputar')
+ const history=[{age:18,title:'Contrato de patrocínio',choice:'Recusar as propostas',outcome:'Sem novo contrato'}]
+ const scenarios=[
+  {id:'polemica-drogas',age:20,phase:4,title:'Um amigo é flagrado com drogas'},
+  {id:'polemica-apostas',age:24,phase:8,title:'Um amigo é flagrado apostando'},
+ ]
+ for(const scene of scenarios){
+  let career
+  for(let seed=1;seed<=20;seed++){
+   const candidate={...base,seed,phase:scene.phase,year:scene.phase,age:scene.age,history:[...history],pendingNews:undefined}
+   if(currentEvent(candidate).id===scene.id){career=candidate;break}
+  }
+  assert.ok(career)
+  const defend=decide(career,0)
+  const avoid=decide(career,1)
+  assert.ok(defend.stats.reputacao<career.stats.reputacao)
+  assert.ok(defend.stats.familia>career.stats.familia)
+  assert.ok(avoid.stats.familia<career.stats.familia)
+  assert.notEqual(defend.pendingNews.headline,avoid.pendingNews.headline)
+  assert.equal(avoid.newsArchive.at(-1).choice,'Não se envolver')
+  history.push({age:scene.age,title:scene.title,choice:'Não se envolver',outcome:'Sem entrevista'})
+ }
+})
 test('valor de mercado sobe e cai com desempenho e rebaixamento',()=>{
  const c=engineCreateCareer('Atleta','Centroavante','rapido',38)
  const good=updateMarketValue(c,{season:1,age:18,club:c.club,matches:28,goals:20,assists:8,champion:true,salary:30000},'Campeão')
@@ -675,12 +713,13 @@ test('jogador decide se aposentar depois dos 30 e veterano continua ate os 40',(
  assert.ok(c.seasonHistory.length>17)
 })
 test('emprestimo e temporario e jogador volta ao clube de origem',()=>{
- let c=resolveRoleDecision(engineCreateCareer('Emprestado','Meia central','rapido',2727),'disputar')
+ let c=resolveRoleDecision(engineCreateCareer('Emprestado','Meia central','rapido',2727,'','Direita',10,'santos'),'disputar')
  while(!c.pendingMarket){c=acknowledgeNews(c);c=decide(c,0)}
  const market=c.pendingMarket
  const loan=market.offers.find(x=>x.kind==='loan')
  assert.ok(loan)
  const oldClub=c.club
+ const parentSalary=c.monthlySalary
  c=resolveMarket(c,loan.id)
  assert.equal(c.loanParentClub,oldClub)
  assert.equal(c.club,loan.club)
@@ -690,6 +729,8 @@ test('emprestimo e temporario e jogador volta ao clube de origem',()=>{
  }
  assert.equal(c.loanParentClub,undefined)
  assert.equal(c.club,oldClub)
+ assert.equal(c.monthlySalary,parentSalary)
+ assert.ok(c.newsArchive.some(x=>x.headline.includes('após empréstimo')))
  assert.ok(c.history.some(x=>x.title==='Fim do empréstimo'))
 })
 
@@ -763,6 +804,11 @@ test('sorteio misto de base inclui dois clubes de Serie B e dois de Serie A',()=
  assert.ok(next.some(club=>!serieB.some(previous=>previous.id===club.id)))
  assert.ok(leaguesForCountry('Brasil').includes('Série B'))
  assert.ok(leaguesForCountry('Brasil').includes(MIXED_BRAZIL_LEAGUE))
+ for(const seed of [1,13,267,38509]){
+  const draw=starterClubs('Brasil',MIXED_BRAZIL_LEAGUE,0,seed)
+  assert.ok(draw.some(club=>club.league==='Série B'&&club.tier===1))
+  assert.ok(draw.some(club=>club.league==='Brasileirão'&&club.tier>=3))
+ }
 })
 test('noticias de escolhas e mercado ficam arquivadas mesmo apos continuar',()=>{
  let c=resolveRoleDecision(engineCreateCareer('Jornal','Volante','rapido',3231),'disputar')
