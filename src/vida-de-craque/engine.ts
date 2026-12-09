@@ -1,4 +1,4 @@
-import { CLUBS, STARTER_CLUB_IDS, clubById } from './clubs'
+import { CLUBS, STARTER_CLUB_IDS, clubById } from './clubs.ts'
 export type Mode = 'rapido' | 'carreira' | 'lenda'
 export type Foot = 'Direita' | 'Esquerda' | 'Ambidestro'
 export const FEET: Foot[] = ['Direita', 'Esquerda', 'Ambidestro']
