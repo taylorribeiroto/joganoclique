@@ -1,0 +1,101 @@
+/* Somente a criação do Vida de Craque. Nenhum estilo global do portal. */
+.vida-craque-shell .vc-create{background:#15161e;border:1px solid #30333a;border-radius:24px;overflow:hidden;box-shadow:0 28px 70px #0005;color:#fafafa}
+.vida-craque-shell .vc-create-heading{padding:28px 30px 24px;display:flex;justify-content:space-between;gap:16px;border-bottom:1px solid #30333a;align-items:center}
+.vida-craque-shell .vc-create-kicker{color:#6de8be;font-size:11px;font-weight:900;letter-spacing:.14em;display:inline-flex;align-items:center;gap:8px}
+.vida-craque-shell .vc-create-heading h2{font-size:clamp(25px,3.2vw,38px);font-weight:950;letter-spacing:-.055em;margin-top:7px;line-height:1.15}
+.vida-craque-shell .vc-create-heading p:not(.vc-create-kicker){color:#9da6ae;font-size:13px;margin-top:7px}
+.vida-craque-shell .vc-create-current{font-size:11px;color:#98a5aa;letter-spacing:.1em;white-space:nowrap}
+.vida-craque-shell .vc-create-current strong{color:#7cface;font-size:22px}
+.vida-craque-shell .vc-create-steps{display:flex;align-items:center;gap:8px;padding:14px 28px;border-bottom:1px solid #2d3138;background:#11131a}
+.vida-craque-shell .vc-create-steps button{display:flex;align-items:center;gap:9px;flex:1;color:#7d8791;font-size:12px;font-weight:800;min-height:39px;text-align:left;border-radius:9px;padding:7px 10px}
+.vida-craque-shell .vc-create-steps button.is-active{color:#dafdea;background:#174a3e}
+.vida-craque-shell .vc-create-steps button.is-done{color:#82d8bb}
+.vida-craque-shell .vc-create-steps button:disabled{cursor:default}
+.vida-craque-shell .vc-step-number{display:flex;align-items:center;justify-content:center;flex:0 0 26px;height:26px;border:1px solid currentColor;border-radius:50%;font-weight:900}
+.vida-craque-shell .vc-create-columns{display:grid;grid-template-columns: minmax(0,.95fr) minmax(0,1.07fr) minmax(0,.96fr);gap:1px;background:#33363c}
+.vida-craque-shell .vc-create-card{background:#18191f;min-width:0;padding:24px 20px 24px;display:flex;flex-direction:column}
+.vida-craque-shell .vc-create-card-heading{display:flex;align-items:center;gap:10px;margin-bottom:18px}
+.vida-craque-shell .vc-create-card-heading>span{width:27px;height:27px;display:grid;place-items:center;border:1px solid #408d74;color:#7aebbd;font-size:11px;border-radius:7px;font-weight:900}
+.vida-craque-shell .vc-create-card-heading h3{font-weight:900;font-size:18px;letter-spacing:-.03em}
+.vida-craque-shell .vc-shirt-stage{position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:325px;border-radius:14px;overflow:hidden;background:radial-gradient(ellipse 80% 75% at 50% 40%,#273d3f,#181e28 65%,#151820)}
+.vida-craque-shell .vc-shirt-aura{position:absolute;width:240px;height:240px;background:radial-gradient(circle,#5edfc537,transparent 68%);filter:blur(18px)}
+.vida-craque-shell .vc-setup-shirt{position:relative;width:min(89%,255px);height:auto;max-height:305px;filter:drop-shadow(0 22px 22px #0005)}
+.vida-craque-shell .vc-shirt-caption{position:relative;text-align:center;font-size:9px;color:#a9c7c5;font-weight:800;letter-spacing:.12em;margin-top:2px;padding-bottom:9px}
+.vida-craque-shell .vc-create-fields{display:flex;flex-direction:column;gap:10px;margin-top:19px}
+.vida-craque-shell .vc-create-fields label,.vida-craque-shell .vc-league-controls label{font-size:11px;letter-spacing:.045em;font-weight:900;color:#c9d5d8}
+.vida-craque-shell .vc-create-fields input,.vida-craque-shell .vc-country-search input,.vida-craque-shell .vc-league-controls select{width:100%;min-width:0;min-height:44px;padding:10px 12px;background:#22232b;border:1px solid #373a43;border-radius:10px;outline:none;color:white;font-size:13px}
+.vida-craque-shell .vc-create-fields input:focus,.vida-craque-shell .vc-country-search:focus-within,.vida-craque-shell .vc-league-controls select:focus{border-color:#6af1bd;box-shadow:0 0 0 3px #6af1bd18}
+.vida-craque-shell .vc-fields-row{display:grid;grid-template-columns:minmax(0,1fr) 86px;gap:9px}
+.vida-craque-shell .vc-fields-row>div{min-width:0;display:flex;flex-direction:column;gap:8px}
+.vida-craque-shell .vc-foot-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:#20212a;border-radius:10px;padding:4px}
+.vida-craque-shell .vc-foot-options button{font-size:11px;font-weight:900;color:#b6bec8;min-height:38px;border-radius:8px}
+.vida-craque-shell .vc-foot-options button.chosen{background:#e7faf1;color:#153b32}
+.vida-craque-shell .vc-country-search{display:flex;align-items:center;gap:10px;padding:0 12px;background:#22232b;border:1px solid #373a43;border-radius:10px;color:#a7b2b6}
+.vida-craque-shell .vc-country-search input{border:0;background:transparent;padding:0;outline:0;box-shadow:none!important}
+.vida-craque-shell .vc-country-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:14px;max-height:490px;overflow-y:auto;align-content:start;padding-right:4px}
+.vida-craque-shell .vc-country-list button{position:relative;display:flex;align-items:center;gap:9px;padding:12px 9px;color:#d2d8dc;font-size:12px;font-weight:750;text-align:left;border:1px solid transparent;border-radius:9px;min-height:47px;background:#1f2128}
+.vida-craque-shell .vc-country-list button:hover{background:#27332f}
+.vida-craque-shell .vc-country-list button.chosen{border-color:#4d987d;background:#183c33;color:#e3fff0}
+.vida-craque-shell .vc-country-list button svg{margin-left:auto;flex-shrink:0;color:#70f8bd}
+.vida-craque-shell .vc-country-flag{font-size:24px;line-height:1}
+.vida-craque-shell .vc-country-empty{grid-column:1/-1;color:#98a7ac;font-size:13px;padding:15px}
+.vida-craque-shell .vc-create-help{font-size:11px;color:#8d9aa2;line-height:1.65;margin-top:auto;padding-top:22px}
+.vida-craque-shell .vc-create-caption{font-size:12px;color:#a9b4bb;margin-bottom:16px}
+.vida-craque-shell .vc-tactical-pitch{position:relative;width:100%;aspect-ratio: .67;min-height:330px;max-height:490px;border:2px solid #91e3c1;border-radius:9px;background:repeating-linear-gradient(0deg,#073c31 0 46px,#0b4839 46px 92px);overflow:hidden;box-shadow:inset 0 0 45px #041e1b}
+.vida-craque-shell .vc-tactical-pitch:before{content:"";position:absolute;inset:8px;border:1px solid #c3f4dc80;pointer-events:none}
+.vida-craque-shell .vc-pitch-midline{position:absolute;top:50%;left:8px;right:8px;height:1px;background:#c3f4dc9b}
+.vida-craque-shell .vc-pitch-center{position:absolute;top:50%;left:50%;width:31%;aspect-ratio:1;border:1px solid #c3f4dc9b;border-radius:50%;transform:translate(-50%,-50%)}
+.vida-craque-shell .vc-pitch-box{position:absolute;left:28%;right:28%;height:17%;border:1px solid #c3f4dc9b}
+.vida-craque-shell .vc-pitch-box.top{top:8px;border-top:0}
+.vida-craque-shell .vc-pitch-box.bottom{bottom:8px;border-bottom:0}
+.vida-craque-shell .vc-pitch-point{position:absolute;transform:translate(-50%,-50%);display:grid;place-items:center;padding:4px;border-radius:50px;background:#083c33ed;border:1px solid #24745f;min-width:47px;min-height:37px;color:#ebfff3;font-size:11px;font-weight:950;z-index:1;transition:transform .16s,background .16s,box-shadow .16s}
+.vida-craque-shell .vc-pitch-point:hover{transform:translate(-50%,-50%) scale(1.1);background:#176d56}
+.vida-craque-shell .vc-pitch-point.chosen{background:#bafbe0;color:#0b3628;border-color:#e3fff1;box-shadow:0 0 0 4px #6cffb132,0 0 23px #4cecaa88;z-index:2}
+.vida-craque-shell .vc-position-summary{margin-top:13px;padding:13px;background:#23272e;border-radius:11px;border:1px solid #3a4445}
+.vida-craque-shell .vc-position-summary span{display:block;font-size:10px;letter-spacing:.1em;color:#7bdcb7;font-weight:900}
+.vida-craque-shell .vc-position-summary strong{font-size:16px;display:block;margin-top:3px}
+.vida-craque-shell .vc-create-footer{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px 28px;border-top:1px solid #30343a}
+.vida-craque-shell .vc-create-footer p{display:flex;align-items:center;gap:8px;color:#a0aab1;font-size:11px;max-width:390px;line-height:1.5}
+.vida-craque-shell .vc-create-footer p svg{flex-shrink:0;color:#77e8bd}
+.vida-craque-shell .vc-create-actions{display:flex;gap:10px;flex-shrink:0}
+.vida-craque-shell .vc-create-next,.vida-craque-shell .vc-create-back{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:48px;padding:0 22px;border-radius:11px;font-weight:900;font-size:14px}
+.vida-craque-shell .vc-create-next{background:#7bf3bd;color:#103528;box-shadow:0 12px 24px #50dba620}
+.vida-craque-shell .vc-create-next:hover{background:#bbffdc}
+.vida-craque-shell .vc-create-next:disabled{opacity:.4;cursor:not-allowed}
+.vida-craque-shell .vc-create-back{border:1px solid #485259;color:#d8e9e4}
+.vida-craque-shell .vc-next-stage{padding:30px}
+.vida-craque-shell .vc-next-stage-intro{max-width:650px;margin-bottom:26px}
+.vida-craque-shell .vc-next-stage-intro h3{font-size:clamp(23px,3vw,35px);font-weight:950;margin-top:6px;letter-spacing:-.05em}
+.vida-craque-shell .vc-next-stage-intro p{color:#a8b3ba;font-size:13px;margin-top:8px}
+.vida-craque-shell .vc-league-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:650px}
+.vida-craque-shell .vc-league-controls>div{display:flex;flex-direction:column;gap:8px}
+.vida-craque-shell .vc-clubs-heading{display:flex;align-items:center;justify-content:space-between;gap:15px;margin:26px 0 14px}
+.vida-craque-shell .vc-clubs-heading h4{font-size:18px;font-weight:900}
+.vida-craque-shell .vc-clubs-heading button{display:inline-flex;align-items:center;gap:7px;color:#75edb8;font-size:12px;padding:10px;border:1px solid #39735e;border-radius:10px}
+.vida-craque-shell .vc-club-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.vida-craque-shell .vc-club-grid button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:155px;padding:15px 9px;border-radius:14px;border:1px solid #343c41;background:#20232a;transition:transform .16s,border-color .16s}
+.vida-craque-shell .vc-club-grid button:hover{transform:translateY(-3px);border-color:#6ad9ad}
+.vida-craque-shell .vc-club-grid button.chosen{background:#173a31;border-color:#82f1bf;box-shadow:0 0 0 1px #79ffac38}
+.vida-craque-shell .vc-club-number{position:absolute;top:10px;left:10px;font-size:10px;color:#8b9fa6}
+.vida-craque-shell .vc-club-monogram{width:51px;height:53px;display:grid;place-items:center;border-radius:12px 12px 17px 17px;border:2px solid #629c85;color:#d2f7de;font-weight:950;letter-spacing:.06em;background:#154438}
+.vida-craque-shell .vc-club-grid strong{text-align:center;font-size:14px}
+.vida-craque-shell .vc-club-grid small{text-align:center;color:#99aaa8;font-size:10px}
+.vida-craque-shell .vc-club-check{position:absolute;top:9px;right:9px;color:#98f2c5}
+.vida-craque-shell .vc-base-info{display:flex;align-items:flex-start;gap:10px;background:#1a342d;border:1px solid #2e6653;color:#c7dfd2;margin-top:22px;padding:15px;border-radius:12px;font-size:13px;line-height:1.65}
+.vida-craque-shell .vc-base-info svg{flex-shrink:0;color:#76e5b2;margin-top:2px}
+.vida-craque-shell .vc-last-stage{display:grid;grid-template-columns:minmax(0,.65fr) minmax(0,1.35fr);background:radial-gradient(ellipse at 5% 50%,#1b4a3b,#15161e 55%)}
+.vida-craque-shell .vc-last-shirt{display:grid;place-items:center;padding:25px}
+.vida-craque-shell .vc-last-shirt svg{width:min(90%,280px)}
+.vida-craque-shell .vc-last-content{padding:40px 35px}
+.vida-craque-shell .vc-last-content h3{font-size:clamp(30px,4vw,49px);letter-spacing:-.05em;font-weight:950;margin:9px 0}
+.vida-craque-shell .vc-last-content p{color:#becdc9;font-size:14px;margin:10px 0}
+.vida-craque-shell .vc-last-content h4{font-size:17px;font-weight:900;margin:25px 0 13px}
+.vida-craque-shell .vc-mode-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.vida-craque-shell .vc-mode-choices button{text-align:left;border:1px solid #3f4f4a;background:#1c2828;border-radius:12px;padding:13px}
+.vida-craque-shell .vc-mode-choices button.chosen{border-color:#8af0bf;background:#1b503c}
+.vida-craque-shell .vc-mode-choices button strong,.vida-craque-shell .vc-mode-choices button span{display:block}
+.vida-craque-shell .vc-mode-choices button span{font-size:11px;color:#adbbb7;margin-top:5px}
+.vida-craque-shell .vc-visually-hidden{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important}
+@media(max-width:1050px){.vida-craque-shell .vc-create-columns{grid-template-columns:repeat(2,minmax(0,1fr))}.vida-craque-shell .vc-create-position{grid-column:1/-1}.vida-craque-shell .vc-tactical-pitch{max-width:360px;margin:auto;aspect-ratio:.8}.vida-craque-shell .vc-position-summary{max-width:360px;width:100%;margin:14px auto 0}}
+@media(max-width:690px){.vida-craque-shell .vc-create-heading{padding:20px;align-items:flex-start}.vida-craque-shell .vc-create-steps{padding:10px;gap:2px}.vida-craque-shell .vc-create-steps button{font-size:10px;padding:7px 4px;gap:5px}.vida-craque-shell .vc-step-number{flex-basis:22px;height:22px}.vida-craque-shell .vc-create-columns{grid-template-columns:minmax(0,1fr)}.vida-craque-shell .vc-create-position{grid-column:auto}.vida-craque-shell .vc-shirt-stage{min-height:295px}.vida-craque-shell .vc-create-card{padding:20px}.vida-craque-shell .vc-country-list{max-height:300px}.vida-craque-shell .vc-tactical-pitch{width:100%;max-width:360px;min-height:375px}.vida-craque-shell .vc-create-footer{padding:17px 20px;flex-direction:column;align-items:stretch}.vida-craque-shell .vc-create-actions{justify-content:flex-end}.vida-craque-shell .vc-create-current{display:none}.vida-craque-shell .vc-next-stage{padding:20px}.vida-craque-shell .vc-club-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.vida-craque-shell .vc-last-stage{grid-template-columns:1fr}.vida-craque-shell .vc-last-shirt{max-height:260px;overflow:hidden}.vida-craque-shell .vc-last-shirt svg{width:195px}.vida-craque-shell .vc-last-content{padding:20px}.vida-craque-shell .vc-mode-choices{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(prefers-reduced-motion:reduce){.vida-craque-shell .vc-pitch-point,.vida-craque-shell .vc-club-grid button{transition:none}}
