@@ -1,0 +1,41 @@
+// Nomes geográficos e de clubes usados como referências factuais.
+// O jogo é independente, fictício e NÃO utiliza escudos ou uniformes oficiais.
+export type Club = { id: string; name: string; country: string; league: string; tier: number; salary: number }
+export const CLUBS: Club[] = [
+  { id:'santos',name:'Santos',country:'Brasil',league:'Brasileirão',tier:1,salary:2500 },
+  { id:'bahia',name:'Bahia',country:'Brasil',league:'Brasileirão',tier:1,salary:2800 },
+  { id:'fortaleza',name:'Fortaleza',country:'Brasil',league:'Brasileirão',tier:1,salary:2700 },
+  { id:'vasco',name:'Vasco da Gama',country:'Brasil',league:'Brasileirão',tier:2,salary:4300 },
+  { id:'gremio',name:'Grêmio',country:'Brasil',league:'Brasileirão',tier:2,salary:4400 },
+  { id:'internacional',name:'Internacional',country:'Brasil',league:'Brasileirão',tier:2,salary:4600 },
+  { id:'cruzeiro',name:'Cruzeiro',country:'Brasil',league:'Brasileirão',tier:2,salary:5200 },
+  { id:'botafogo',name:'Botafogo',country:'Brasil',league:'Brasileirão',tier:3,salary:6300 },
+  { id:'fluminense',name:'Fluminense',country:'Brasil',league:'Brasileirão',tier:3,salary:6400 },
+  { id:'atletico-mg',name:'Atlético Mineiro',country:'Brasil',league:'Brasileirão',tier:3,salary:6500 },
+  { id:'sao-paulo',name:'São Paulo',country:'Brasil',league:'Brasileirão',tier:3,salary:6900 },
+  { id:'corinthians',name:'Corinthians',country:'Brasil',league:'Brasileirão',tier:3,salary:7400 },
+  { id:'palmeiras',name:'Palmeiras',country:'Brasil',league:'Brasileirão',tier:4,salary:9500 },
+  { id:'flamengo',name:'Flamengo',country:'Brasil',league:'Brasileirão',tier:4,salary:10000 },
+  { id:'river',name:'River Plate',country:'Argentina',league:'Liga Argentina',tier:3,salary:7700 },
+  { id:'boca',name:'Boca Juniors',country:'Argentina',league:'Liga Argentina',tier:3,salary:7600 },
+  { id:'benfica',name:'Benfica',country:'Portugal',league:'Liga Portugal',tier:4,salary:11000 },
+  { id:'porto',name:'Porto',country:'Portugal',league:'Liga Portugal',tier:4,salary:11500 },
+  { id:'sporting',name:'Sporting CP',country:'Portugal',league:'Liga Portugal',tier:4,salary:11600 },
+  { id:'ajax',name:'Ajax',country:'Países Baixos',league:'Eredivisie',tier:4,salary:13000 },
+  { id:'psv',name:'PSV Eindhoven',country:'Países Baixos',league:'Eredivisie',tier:4,salary:13500 },
+  { id:'marseille',name:'Olympique de Marseille',country:'França',league:'Ligue 1',tier:4,salary:14500 },
+  { id:'roma',name:'Roma',country:'Itália',league:'Serie A',tier:4,salary:15500 },
+  { id:'napoli',name:'Napoli',country:'Itália',league:'Serie A',tier:5,salary:19500 },
+  { id:'milan',name:'Milan',country:'Itália',league:'Serie A',tier:5,salary:22000 },
+  { id:'inter',name:'Inter de Milão',country:'Itália',league:'Serie A',tier:5,salary:24000 },
+  { id:'atletico',name:'Atlético de Madrid',country:'Espanha',league:'La Liga',tier:5,salary:25500 },
+  { id:'arsenal',name:'Arsenal',country:'Inglaterra',league:'Premier League',tier:5,salary:27000 },
+  { id:'liverpool',name:'Liverpool',country:'Inglaterra',league:'Premier League',tier:5,salary:28000 },
+  { id:'man-city',name:'Manchester City',country:'Inglaterra',league:'Premier League',tier:6,salary:39000 },
+  { id:'psg',name:'Paris Saint-Germain',country:'França',league:'Ligue 1',tier:6,salary:39000 },
+  { id:'bayern',name:'Bayern de Munique',country:'Alemanha',league:'Bundesliga',tier:6,salary:41000 },
+  { id:'barcelona',name:'Barcelona',country:'Espanha',league:'La Liga',tier:6,salary:44000 },
+  { id:'real-madrid',name:'Real Madrid',country:'Espanha',league:'La Liga',tier:6,salary:45000 },
+]
+export const STARTER_CLUB_IDS=['santos','bahia','fortaleza','vasco','gremio','internacional'] as const
+export const clubById=(id:string)=>CLUBS.find(c=>c.id===id)
