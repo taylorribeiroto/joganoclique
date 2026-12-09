@@ -8,6 +8,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 const games = JSON.parse(readFileSync('src/data/games.json', 'utf8'))
 const cats = JSON.parse(readFileSync('src/data/categories.json', 'utf8'))
+const guides = JSON.parse(readFileSync('src/data/guides.json', 'utf8'))
 const SITE = process.env.VITE_SITE_URL || 'https://joganoclique.top'
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;')
 const template = readFileSync('dist/index.html', 'utf8')
@@ -58,9 +59,19 @@ const card = g => `<article><a href="/jogo/${g.slug}/"><img src="${g.thumbUrl}" 
 const catLinks = cats.filter(c => games.some(g => g.categories.includes(c.slug)))
   .map(c => `<a href="/categoria/${c.slug}/">${esc(anchor(c))}</a>`).join(' ')
 const curated = [...games].filter(g => g.editorRank).sort((a, b) => a.editorRank - b.editorRank)
+const isMobileTag = g => g.tags.some(t => ['mobile', 'android'].includes(t.toLowerCase()))
+const isLightTag = g => (g.tags.some(t => ['2d', 'hypercasual', 'clicker', 'casual'].includes(t.toLowerCase())) || ['Hypercasual', 'Clicker'].includes(g.sourceCategory)) && !g.tags.some(t => ['3d', '3d games', 'webgl', 'unity3d', 'unity'].includes(t.toLowerCase()))
+const byRank = (a, b) => (a.editorRank ?? 9999) - (b.editorRank ?? 9999) || a.feedOrder - b.feedOrder
+const guideGames = (guide, n = 24) => {
+  const pool = games.filter(g => g.categories.some(c => guide.categories.includes(c)))
+  const preferred = guide.prefer === 'mobile' ? pool.filter(isMobileTag) : guide.prefer === 'light' ? pool.filter(isLightTag) : []
+  const seen = new Set()
+  return [...preferred.sort(byRank), ...pool.sort(byRank)].filter(g => !seen.has(g.slug) && seen.add(g.slug)).slice(0, n)
+}
+const guideLinks = guides.map(g => `<a href="/guias/${g.slug}/">${esc(g.title)}</a>`).join(' ')
 page('/', 'Joga no Clique — Jogos Online Grátis Sem Baixar',
   'Jogue jogos online grátis sem baixar no Joga no Clique: corrida, futebol, ação, aventura, maquiagem e a Seleção da casa com as Escolhas do editor. Clicou, jogou, se divertiu.',
-  `<h1>Jogos online grátis, sem baixar</h1><p><strong>Joga no Clique</strong> — portal brasileiro de jogos online gratuitos. Clicou, jogou, se divertiu: sem baixar, sem instalar e sem cadastro, no celular ou no computador.</p><h2>Melhores jogos — Seleção da casa</h2><p>Escolhas do editor: curadoria de qualidade, não ranking de audiência.</p><h2>Jogos online grátis por categoria</h2><nav>${exploreLinks(PRIORITY)}</nav><nav>${catLinks}</nav>${curated.slice(0, 120).map(card).join('')}`,
+  `<h1>Jogos online grátis, sem baixar</h1><p><strong>Joga no Clique</strong> — portal brasileiro de jogos online gratuitos. Clicou, jogou, se divertiu: sem baixar, sem instalar e sem cadastro, no celular ou no computador.</p><h2>Melhores jogos — Seleção da casa</h2><p>Escolhas do editor: curadoria de qualidade, não ranking de audiência.</p><h2>Guias de jogos</h2><nav><a href="/guias/">Todos os guias</a> ${guideLinks}</nav><h2>Jogos online grátis por categoria</h2><nav>${exploreLinks(PRIORITY)}</nav><nav>${catLinks}</nav>${curated.slice(0, 120).map(card).join('')}`,
   { '@context': 'https://schema.org', '@graph': [
     { '@type': 'WebSite', name: 'Joga no Clique', url: SITE + '/', slogan: 'Clicou, jogou, se divertiu.', inLanguage: 'pt-BR' },
     { '@type': 'Organization', name: 'Joga no Clique', url: SITE + '/', slogan: 'Clicou, jogou, se divertiu.', logo: SITE + '/icon-512.png' },
@@ -103,6 +114,36 @@ for (const g of games) {
           breadcrumb([['Início', '/'], [catBySlug[g.categories[0]]?.label || g.categories[0], '/categoria/' + g.categories[0] + '/'], [g.title, '/jogo/' + g.slug + '/']]),
         ] },
     false, g.thumbUrl)
+}
+page('/guias/', 'Guias de Jogos Online Grátis — Joga no Clique',
+  'Guias do Joga no Clique: melhores jogos de carros para celular, dois jogadores no mesmo teclado, PC fraco, maquiagem, terror e mais. Clicou, jogou, se divertiu.',
+  `<nav aria-label="Trilha"><a href="/">Início</a> &gt; <span>Guias de jogos</span></nav><h1>Guias de jogos online grátis</h1><p>Não sabe o que jogar? Os guias do <strong>Joga no Clique</strong> juntam texto direto ao ponto com listas reais de jogos de cada tema — todos grátis, sem baixar. Clicou, jogou, se divertiu.</p>`
+  + guides.map(g => `<article><h2><a href="/guias/${g.slug}/">${esc(g.title)}</a></h2><p>${esc(g.intro)}</p></article>`).join(''),
+  { '@context': 'https://schema.org', '@graph': [
+    { '@type': 'CollectionPage', name: 'Guias de jogos online grátis', url: SITE + '/guias/', inLanguage: 'pt-BR' },
+    { '@type': 'ItemList', itemListElement: guides.map((g, i) => ({ '@type': 'ListItem', position: i + 1, name: g.title, url: SITE + '/guias/' + g.slug + '/' })) },
+    breadcrumb([['Início', '/'], ['Guias de jogos', '/guias/']]),
+  ] }, false, guideGames(guides[0], 1)[0]?.thumbUrl)
+for (const guide of guides) {
+  const list = guideGames(guide)
+  page('/guias/' + guide.slug + '/', guide.metaTitle, guide.description,
+    `<nav aria-label="Trilha"><a href="/">Início</a> &gt; <a href="/guias/">Guias</a> &gt; <span>${esc(guide.title)}</span></nav>`
+    + `<h1>${esc(guide.title)}</h1><p>${esc(guide.intro)}</p>`
+    + `<h2>Jogos recomendados</h2><p>Seleção real do catálogo do Joga no Clique, Escolhas do editor primeiro. Todos grátis e sem baixar.</p>${list.map(card).join('')}`
+    + guide.sections.map(sec => `<h2>${esc(sec.h)}</h2><p>${esc(sec.p)}</p>`).join('')
+    + `<h2>Dicas rápidas</h2><ul>${guide.tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`
+    + `<h2>Perguntas frequentes</h2>${guide.faq.map(f => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join('')}`
+    + `<h2>Explore também</h2><nav>${exploreLinks([...guide.categories, ...guide.related])}</nav>`
+    + `<h2>Outros guias</h2><nav>${guides.filter(g => g.slug !== guide.slug).map(g => `<a href="/guias/${g.slug}/">${esc(g.title)}</a>`).join(' ')}</nav>`,
+    { '@context': 'https://schema.org', '@graph': [
+      { '@type': 'Article', headline: guide.title, description: guide.description, inLanguage: 'pt-BR',
+        url: SITE + '/guias/' + guide.slug + '/', dateModified: TODAY,
+        author: { '@type': 'Organization', name: 'Joga no Clique', url: SITE + '/' },
+        publisher: { '@type': 'Organization', name: 'Joga no Clique', url: SITE + '/', logo: SITE + '/icon-512.png' } },
+      { '@type': 'ItemList', name: guide.title, itemListElement: list.map((g, i) => ({ '@type': 'ListItem', position: i + 1, name: g.title, url: SITE + '/jogo/' + g.slug + '/' })) },
+      { '@type': 'FAQPage', mainEntity: guide.faq.map(f => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) },
+      breadcrumb([['Início', '/'], ['Guias', '/guias/'], [guide.title, '/guias/' + guide.slug + '/']]),
+    ] }, false, list[0]?.thumbUrl)
 }
 const institutional = [['/sobre/', 'Sobre'], ['/compartilhar/', 'Compartilhe o Joga no Clique'], ['/contato/', 'Contato'], ['/privacidade/', 'Política de Privacidade'], ['/cookies/', 'Política de Cookies'], ['/termos/', 'Termos de Uso'], ['/direitos-autorais/', 'Direitos Autorais']]
 const institutionalBody = {
@@ -171,4 +212,4 @@ if (urls.length <= 5000) {
   writeFileSync('dist/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${parts.map(n => `<sitemap><loc>${SITE}/${n}</loc><lastmod>${TODAY}</lastmod></sitemap>`).join('\n')}\n</sitemapindex>\n`)
 }
 writeFileSync('dist/robots.txt', `User-agent: *\nAllow: /\nDisallow: /admin\nSitemap: ${SITE}/sitemap.xml\n`)
-console.log(`Prerender: ${urls.length} URLs públicas indexáveis (1 home + ${catsWithGames} categorias com jogos + ${games.length} jogos + ${institutional.length} institucionais)`)
+console.log(`Prerender: ${urls.length} URLs públicas indexáveis (1 home + ${catsWithGames} categorias com jogos + ${games.length} jogos + ${guides.length + 1} guias + ${institutional.length} institucionais)`)

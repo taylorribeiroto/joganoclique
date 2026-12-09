@@ -217,3 +217,30 @@ categoria/controles do feed, sem mecânicas inventadas) com JSON-LD FAQPage.
 Retenção local no perfil: conquistas, sequência diária, Jogo do Dia
 registado, desafio semanal e ranking pessoal — tudo de dados reais do
 aparelho (`playDays`/`dailyGameDays` no perfil, poda de 90 dias).
+
+## Guias editoriais (/guias/)
+
+Índice `/guias/` + guias indexáveis por busca específica (carros para
+celular, dois jogadores no mesmo teclado, PC fraco, maquiagem,
+estacionamento, terror, futebol, crianças, corrida, melhores jogos).
+Fonte única: `src/data/guides.json` (texto PT original, dicas, FAQ,
+categorias do tema). A lista de jogos é real, gerada do catálogo com
+Escolhas do editor primeiro (preferência mobile/leve quando o guia pede).
+Schema Article + ItemList + FAQPage + BreadcrumbList no prerender;
+eventos GA4 `guia_visto`, `guia_clique`, `guia_clique_jogo`,
+`guia_clique_categoria` (só com consentimento).
+
+## Checklist semanal de constância
+
+- [ ] Search Console: páginas indexadas, impressões/cliques, termos novos;
+      pedir indexação das páginas prioritárias respeitando a quota diária.
+- [ ] GA4: visitantes, partidas iniciadas (`inicio_jogo`), guias vistos e
+      cliques a partir dos guias, favoritos, pesquisas sem resultado.
+- [ ] Catálogo: `node scripts/audit-catalog.mjs` e validação de embeds;
+      substituir jogos quebrados, nunca inventar substitutos.
+- [ ] Curadoria: rever Top 200 (`npm run curate:top`) após expansões.
+- [ ] SEO técnico: build + `node scripts/audit-seo.mjs` (0 links
+      quebrados, canonicals no domínio oficial, sitemap coerente).
+- [ ] GameMonetize: estado de aprovação/pagamento no painel oficial.
+- [ ] Publicar só com deploy verde e verificação da URL ao vivo
+      (home, uma categoria, um guia, um jogo) em tamanho de telemóvel.
