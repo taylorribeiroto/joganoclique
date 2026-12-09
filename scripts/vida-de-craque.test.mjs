@@ -1,7 +1,7 @@
 import * as legacyFixtureModule from '../src/vida-de-craque/matches.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createCareer as rawCareer, currentEvent, decide, MODES, validCareer, outcome, FEET, POSITIONS, positionInfo, shirtLabel, finishAutomaticMatch, resolveFixture, resolveMarket, resolveRoleDecision, roleName, generateMarket } from '../src/vida-de-craque/engine.ts'
+import { createCareer as rawCareer, currentEvent, decide, EVENTS, MODES, validCareer, outcome, FEET, POSITIONS, positionInfo, shirtLabel, finishAutomaticMatch, resolveFixture, resolveMarket, resolveRoleDecision, roleName, generateMarket } from '../src/vida-de-craque/engine.ts'
 import { CLUBS, STARTER_CLUB_IDS, COUNTRIES, leaguesForCountry, clubsForLeague, starterFive, clubById } from '../src/vida-de-craque/clubs.ts'
 const createCareer=(...args)=>resolveRoleDecision(rawCareer(...args),'disputar')
 const ready=(c)=>c.pendingRoleDecision?resolveRoleDecision(c,'disputar'):c
@@ -363,4 +363,14 @@ test('nacionalidade não é necessariamente o país do clube',()=>{
  assert.equal(c.nationality,'Argentina')
  assert.equal(c.club,'Porto')
  assert.ok(validCareer(c))
+})
+
+test('eventos de vida são variados, válidos e específicos da fase da carreira',()=>{
+ assert.ok(EVENTS.length>=30)
+ assert.equal(new Set(EVENTS.map(e=>e.id)).size,EVENTS.length)
+ for(const event of EVENTS){
+   assert.ok(event.title.length>5)
+   assert.ok(event.choices.length>=3)
+   assert.ok(event.choices.every(x=>x.label&&x.description&&x.effects))
+ }
 })
