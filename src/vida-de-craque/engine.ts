@@ -269,6 +269,8 @@ function tradeoff(choice:Choice):Choice{
 }
 export function choiceHeadline(e:Event,choice:Choice,injury:boolean):string{
  if(injury)return 'Preocupação no clube: atleta sofre lesão após decisão'
+ if(e.id==='agente-publicidade')return choice===e.choices[0]?'Publicidade coloca o jogador nos holofotes':choice===e.choices[1]?'Atleta negocia com cautela e ganha respeito':'Jogador prefere ouvir comissão técnica antes de assinar'
+ if(e.id==='agente-conflito')return choice===e.choices[0]?'Atleta renova confiança em seu representante':choice===e.choices[1]?'Empresário recebe ultimato por propostas melhores':'Jogador troca de empresário e abre novo capítulo'
  if(e.id==='patrocinio')return choice.label.includes('polêmica')?'Patrocínio divide a torcida e aumenta cobrança':choice.label.includes('Adiar')?'Jogador deixa publicidade em segundo plano':'Atleta firma parceria e ganha força fora de campo'
  if(e.quick)return choice===e.choices[0]?'Flagra com celebridades movimenta as redes antes do jogo':'Jogador evita festa e prioriza concentração para o jogo'
  if(e.id==='noitada')return choice.label.includes('farra')?'Noites agitadas preocupam comissão técnica':'Rotina mais equilibrada ganha elogios da comissão'
@@ -435,9 +437,9 @@ export function resolveMarket(c:Career,offerId:string):Career {
   const trust=stay?clamp((c.coachTrust??45)+5):clamp(Math.max(18,(c.coachTrust??45)*.62+(c.level-offer.level)*5))
   const rate=c.agent==='renomado'?.15:c.agent==='pai'||c.agent==='mae'?.02:.07
   const commission=Math.round(offer.bonus*rate)
-  const marketNews:NewsOutcome={id:c.seed+'-market-'+market.season,age:c.age,eventId:'transferencia',choice:stay?'Ficar em '+c.club:'Assinar com '+offer.club,
+  const marketNews:NewsOutcome={id:c.seed+'-market-'+market.season,age:c.age,eventId:'transferencia',choice:stay?'Ficar em '+c.club:loan?'Ir por empréstimo ao '+offer.club:'Assinar com '+offer.club,
     headline:stay?'Jogador renova e aposta na continuidade':loan?'Empréstimo confirmado: '+offer.club+' recebe o atleta':'Transferência confirmada: '+offer.club+' é o novo destino',
-    summary:stay?'A torcida conhece a escolha. A continuidade fortalece a relação com o elenco.':loan?'O atleta jogará por uma temporada por empréstimo e depois retornará ao clube de origem.':'A mudança de clube abre oportunidades, mas exige adaptação a um novo treinador.',
+    summary:(stay?'A torcida conhece a escolha. A continuidade fortalece a relação com o elenco.':loan?'O atleta jogará por uma temporada por empréstimo e depois retornará ao clube de origem.':'A mudança de clube abre oportunidades, mas exige adaptação a um novo treinador.')+' A negociação foi conduzida por '+(AGENT_OPTIONS.find(x=>x.id===c.agent)?.name||'seu representante')+'.',
     tone:'mista',
     impacts:(Object.keys(stats) as Stat[]).filter(k=>stats[k]!==c.stats[k]).map(stat=>({stat,direction:(stats[stat]>c.stats[stat]?'up':'down') as 'up'|'down'})),
     future:stay?'O entrosamento ajuda, mas ficar também significa abrir mão de novas experiências.':
