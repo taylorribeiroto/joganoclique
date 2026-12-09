@@ -19,7 +19,7 @@ export default function ConsequenceNews({news,onContinue}:{news:NewsOutcome;onCo
  return <section className={'vc-breaking-news vc-news-'+news.tone} aria-label="Notícia: consequência da sua escolha" aria-live="polite">
   <header className="vc-news-top"><span><Newspaper size={17}/> ÚLTIMAS DO FUTEBOL</span><span>{news.age} anos · REAÇÃO IMEDIATA</span></header>
   <h2>{news.headline}</h2>
-  <div className="vc-news-photo"><DecisionPhoto scene={sceneForNews(news)} index={0}/></div>
+  <div className="vc-news-photo"><DecisionPhoto scene={news.injury?'health':news.visual??sceneForNews(news)}/></div>
   <p className="vc-news-summary">{withoutContractAmounts(news.summary)}</p>
   <div className="vc-news-impact">
    <strong>O que mudou depois da decisão</strong>

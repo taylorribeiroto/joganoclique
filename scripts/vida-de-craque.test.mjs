@@ -499,7 +499,7 @@ test('save antigo continua com mercado anual e diálogo de vestiário',()=>{
 })
 
 test('momentos relampago sao aleatorios, curtos e nao adicionam decisoes',()=>{
- assert.equal(QUICK_EVENTS.length,4)
+ assert.equal(QUICK_EVENTS.length,5)
  for(const seed of [42,512,2026,8073]){
   let c=createCareer('A','Centroavante','rapido',seed)
   let quick=0
@@ -509,7 +509,7 @@ test('momentos relampago sao aleatorios, curtos e nao adicionam decisoes',()=>{
    const e=currentEvent(c)
    if(e.quick){
     quick++
-    assert.equal(e.choices.length,2)
+    assert.ok([2,3].includes(e.choices.length))
     assert.equal(quickMoment(c)?.id,e.id)
     assert.ok(e.choices[1].effects.disciplina>0)
    }
@@ -569,6 +569,7 @@ test('consequencias carregam impulso persistente para temporada seguinte',()=>{
 
 test('notícias relâmpago identificam o convite aceito ou recusado',()=>{
  const expected={
+  'convite-formula1':[/aparece em festa de piloto/,/recusa convite de piloto/],
   'convite-cinema':[/Flagra/,/evita festa/],
   'convite-modelo':[/aceita convite para encontro/,/recusa encontro/],
   'convite-amigos':[/vai à festa dos amigos/,/fica em casa/],
@@ -578,6 +579,54 @@ test('notícias relâmpago identificam o convite aceito ou recusado',()=>{
   assert.match(choiceHeadline(scene,scene.choices[0],false),expected[scene.id][0])
   assert.match(choiceHeadline(scene,scene.choices[1],false),expected[scene.id][1])
  }
+})
+test('o convite de Fórmula 1 troca preparação por fama e permite remarcar',()=>{
+ const initial=createCareer('Atleta','Volante','lenda',801)
+ let first
+ for(let seed=0;seed<30&&!first;seed++){
+  for(let phase=8;phase<=10;phase++){
+   const year=Math.floor(phase*17/22)
+   const nextYear=Math.floor((phase+1)*17/22)
+   const candidate={...initial,agent:undefined,seed,age:16+year,year,phase}
+   if(nextYear===year&&currentEvent(candidate).id==='convite-formula1'){first=candidate;break}
+  }
+ }
+ assert.ok(first)
+ const party=decide(first,0),rest=decide(first,1),later=decide(first,2)
+ assert.equal(party.fame-first.fame,12)
+ assert.equal(party.nextMatchReadiness,-12)
+ assert.equal(rest.nextMatchReadiness,6)
+ assert.equal(later.fame-first.fame,4)
+ assert.match(party.pendingNews.headline,/festa de piloto/)
+ const played=decide(acknowledgeNews(party),0)
+ assert.equal(played.seasonHistory.at(-1).readiness,-12)
+ assert.equal(played.nextMatchReadiness,undefined)
+ assert.ok(validCareer(played))
+})
+test('casamento exige relacionamento e só é registrado quando o atleta aceita',()=>{
+ const initial=createCareer('Atleta','Volante','rapido',88)
+ const earlier=['A peneira decisiva','Disputa por uma vaga','Contrato de patrocínio','A festa antes do jogo',
+   'Um amigo é flagrado com drogas','Uma dor no joelho','Um encontro fora dos holofotes']
+ const history=earlier.map(title=>({age:18,title,choice:'decisão anterior',outcome:''}))
+ let career
+ for(let seed=1;seed<60;seed++){
+  const candidate={...initial,seed,phase:7,year:7,age:23,relationship:'namorando',history}
+  if(currentEvent(candidate).id==='vida-casamento'){career=candidate;break}
+ }
+ assert.ok(career)
+ assert.notEqual(currentEvent({...career,relationship:'solteiro'}).id,'vida-casamento')
+ const married=decide(career,0), postponed=decide(career,2), ended=decide(career,3)
+ assert.equal(married.relationship,'casado')
+ assert.equal(postponed.relationship,'namorando')
+ assert.equal(ended.relationship,'solteiro')
+ assert.ok(married.stats.familia>postponed.stats.familia)
+ assert.match(married.pendingNews.headline,/casamento reservado/)
+ assert.ok(validCareer(JSON.parse(JSON.stringify(married))))
+})
+test('a segunda decisão da base varia entre carreiras novas',()=>{
+ const base=createCareer('Atleta','Volante','rapido',10)
+ const options=new Set(Array.from({length:20},(_,seed)=>currentEvent({...base,seed,phase:1,year:1,age:17}).id))
+ assert.ok(options.has('base-posicao')&&options.has('base-torneio'))
 })
 test('patrocínios fictícios pagam bônus e podem melhorar ou prejudicar a imagem',()=>{
  const initial=resolveRoleDecision(engineCreateCareer('Atleta','Volante','rapido',554),'disputar')

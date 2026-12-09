@@ -12,7 +12,8 @@ import ConsequenceNews from './ConsequenceNews'
 import CareerRecap from './CareerRecap'
 import SponsorshipDesk from './SponsorshipDesk'
 import SportsNewspaper from './SportsNewspaper'
-import PlayerRatings from './PlayerRatings'
+import PlayerProfile from './PlayerProfile'
+import { careerStage } from './progression'
 import { POST_CAREERS, choosePostCareer } from './progression'
 import { MatchHistory } from './MatchPanel'
 import { leaguesForCountry, starterClubs, MIXED_BRAZIL_LEAGUE } from './clubs'
@@ -85,13 +86,13 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  const recovery=career?activeRecovery(career):undefined
  return <main className="vida-craque-shell vc-compact-shell w-full max-w-6xl mx-auto pb-20 text-slate-100" aria-label="Vida de Craque">
    <button type="button" onClick={goHome} className="flex items-center gap-2 text-sm text-slate-300 hover:text-white mb-5 min-h-11"><ArrowLeft size={18}/> Voltar ao Joga no Clique</button>
-   <header className={career?"vc-hero vc-hero-playing mb-6":"vc-hero mb-6"}>
+   {career?<PlayerProfile career={career}/>:<header className="vc-hero mb-6">
      <div className="relative z-10"><span className="vc-hero-kicker"><Trophy size={14}/> SIMULADOR DE VIDA NO FUTEBOL</span>
      <h1 className="vc-hero-title">VIDA DE <span className="text-[#22E6A0]">CRAQUE</span></h1>
      <p className="text-lg sm:text-xl text-slate-200 mt-2">Cada escolha escreve sua história.</p>
      <p className="max-w-xl mt-4 text-sm text-slate-300 leading-relaxed">Da base à aposentadoria: os jogos são simulados automaticamente. Você decide os rumos da carreira, os contratos e o legado.</p><div className="flex flex-wrap gap-2 mt-5"><span className="vc-step">⚽ PARTIDAS AUTOMÁTICAS</span><span className="vc-step">🏆 TÍTULOS E LEGADO</span><span className="vc-step">✦ SEM CADASTRO</span></div></div>
      <div aria-hidden="true" className="vc-hero-football">⚽</div>
-   </header>
+   </header>}
    {!career ? <CareerSetup
      name={name} setName={setName}
      shirtName={shirtName} setShirtName={setShirtName}
@@ -106,7 +107,6 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
      agent={agent} setAgent={setAgent}
      mode={mode} setMode={setMode} onStart={start}
    /> : <>
-      <PlayerRatings career={career}/>
       <section className="vc-compact-stats grid grid-cols-2 gap-3 mb-5" aria-label="Dados da carreira">
         {[
           {label:'Temporada',value:`${career.age} anos`,icon:<BookOpen size={18}/>},
@@ -164,8 +164,8 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
           :career.pendingFixture ? <p className="text-slate-300">Finalizando a simulação automática da temporada...</p>
           :career.pendingMarket ? <MarketBoard career={career} onAccept={id=>setCareer(prev=>prev?resolveMarket(prev,id):prev)} onRetire={()=>setCareer(prev=>prev?retireCareer(prev):prev)}/>
           :career.veteranExtension&&career.phase>=steps ? <div className="vc-veteran-panel"><span className="vc-hub-kicker">CARREIRA VETERANA</span><h2>O próximo capítulo é seu</h2><p>Você está com {career.age} anos no {career.club}. Seu valor de mercado é {money(career.marketValue||0)}. Pode continuar jogando ou se aposentar. Aos 40 anos a carreira se encerra automaticamente.</p><div className="vc-veteran-actions"><button type="button" onClick={()=>setCareer(prev=>prev?continueVeteran(prev):prev)}>Simular próxima temporada</button><button type="button" onClick={()=>setCareer(prev=>prev?retireCareer(prev):prev)}>Encerrar carreira agora</button></div></div>
-          :event&&<><div className="inline-flex gap-2 text-emerald-300 items-center text-xs font-black uppercase tracking-wide mb-3"><Zap size={16}/> {career.age} anos · Escolha {career.phase+1}/{steps}</div><h2 className="vc-story-heading">{event.title}</h2><p className="vc-story-narrative">{event.story}</p>
-            {event.quick?<QuickDecision key={career.seed+'-'+career.phase} event={event} onSelect={i=>setCareer(prev=>prev?decide(prev,i):prev)}/>:<DecisionCards event={event} onSelect={i=>setCareer(prev=>prev?decide(prev,i):prev)}/>}
+                    :event&&<><div className="inline-flex gap-2 text-emerald-300 items-center text-xs font-black uppercase tracking-wide mb-3"><Zap size={16}/> Temporada {career.year+1} · {careerStage(career.age)} · Decisão {career.phase+1}/{steps}</div>
+            {event.quick?<QuickDecision key={career.seed+'-'+career.phase} event={event} onSelect={i=>setCareer(prev=>prev?decide(prev,i):prev)}/>:<><h2 className="vc-story-heading">{event.title}</h2><p className="vc-story-narrative">{event.story}</p><DecisionCards event={event} onSelect={i=>setCareer(prev=>prev?decide(prev,i):prev)}/></>}
             <p className="text-xs text-slate-500 mt-5">Os efeitos mostrados são tendências; imprevistos ainda podem acontecer. Progresso salvo automaticamente.</p>
             {career.age>=30&&<button type="button" className="vc-retire-option mt-3" onClick={()=>setCareer(prev=>prev?retireCareer(prev):prev)}>Encerrar carreira aos {career.age} anos</button>}
           </>}

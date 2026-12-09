@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { Clock3, Zap, Check, X } from 'lucide-react'
+import { Clock3, Zap, ArrowUpRight } from 'lucide-react'
 import type { Event } from './engine'
 import './quick-decision.css'
+import { EffectTags } from './DecisionCards'
+import CareerPhoto from './CareerPhoto'
 
 const LIMIT=12
 export default function QuickDecision({event,onSelect}:{event:Event;onSelect:(index:number)=>void}){
@@ -23,11 +25,14 @@ export default function QuickDecision({event,onSelect}:{event:Event;onSelect:(in
  return <section className="vc-quick-event" aria-label="Decisão rápida com tempo limitado">
   <div className="vc-quick-top"><span><Zap size={15}/> MOMENTO RELÂMPAGO</span><span className="vc-quick-clock"><Clock3 size={15}/> {seconds}s</span></div>
   <div className="vc-quick-timer" role="progressbar" aria-label="Tempo restante para escolher" aria-valuemin={0} aria-valuemax={LIMIT} aria-valuenow={seconds}><div style={{width:(seconds/LIMIT*100)+'%'}}/></div>
+  <div className="vc-quick-visual"><CareerPhoto scene={event.visual??'night'}/></div>
   <h2>{event.title}</h2><p>{event.story}</p>
   <div className="vc-quick-actions">
-   <button type="button" onClick={()=>choose(0)}><Check size={17}/>{event.choices[0].label}</button>
-   <button type="button" onClick={()=>choose(1)}><X size={17}/>{event.choices[1].label}</button>
+   {event.choices.map((choice,i)=><button type="button" key={choice.label} onClick={()=>choose(i)}>
+    <span><strong>{choice.label}</strong><small>{choice.description}</small></span><ArrowUpRight size={16}/>
+    <EffectTags choice={choice}/>
+   </button>)}
   </div>
-  <small>Se o tempo acabar, o jogador escolhe descansar e preservar o foco. A consequência entra na carreira normalmente.</small>
+  <small>Se o tempo acabar, você recusa o convite e prioriza o jogo.</small>
  </section>
 }

@@ -6,7 +6,7 @@ export type TableRow={ club:string; played:number; win:number; draw:number; loss
 export type Fixture={
   season:number; round:number; home:string; away:string; club:string; opponent:string; opponentTier:number;
   scoreUs:number; scoreThem:number; moment:number; finished:boolean;
-  line:MatchLine[]; standings:TableRow[]; seed:number
+  line:MatchLine[]; standings:TableRow[]; seed:number; readiness?:number
 }
 export type Result={season:number;opponent:string;scoreUs:number;scoreThem:number;points:number; playerGoals:number;playerAssists:number;line:MatchLine[];standings:TableRow[]}
 

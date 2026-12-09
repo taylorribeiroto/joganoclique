@@ -1,0 +1,82 @@
+import type { Event } from './engine.ts'
+
+export const CAREER_EVENTS: Event[] = [
+  {id:'base-posicao',category:'campo',visual:'training',minAge:16,maxAge:19,title:'O treinador pede uma nova função',
+   story:'Faltam jogadores na sua faixa do campo. O treinador quer testar sua versatilidade antes da próxima escalação.',
+   choices:[
+    {label:'Aceitar o teste',description:'Entender outra função melhora sua leitura de jogo, mas você perde tempo de treino na posição principal.',effects:{mental:6,talento:-2},visual:'training'},
+    {label:'Manter sua posição',description:'Treinar os fundamentos da sua função ajuda a técnica, mas o treinador perde uma alternativa.',effects:{talento:5,reputacao:-2},visual:'training'},
+    {label:'Pedir duas semanas de adaptação',description:'Ganha ritmo e tempo para aprender, mas a vaga imediata pode ficar com outro atleta.',effects:{fisico:4,mental:2,reputacao:-2},visual:'rest'},
+   ]},
+  {id:'base-torneio',category:'campo',visual:'trophy',minAge:16,maxAge:19,title:'Olheiros na final da base',
+   story:'Clubes mandaram observadores para a final. Você pode buscar protagonismo ou seguir o plano que trouxe o time até aqui.',
+   choices:[
+    {label:'Pedir a bola nos lances decisivos',description:'Você ganha exposição, mas fica mais vulnerável ao desgaste.',fame:4,readiness:-3,effects:{talento:5,fisico:-3},visual:'trophy'},
+    {label:'Jogar pelo coletivo',description:'Preserva a organização e melhora o foco para a final.',readiness:4,effects:{mental:4,disciplina:3,reputacao:-2},visual:'training'},
+    {label:'Ajudar a orientar os mais jovens',description:'Ganha respeito no grupo e divide a atenção que iria ao seu próprio jogo.',effects:{reputacao:4,mental:2,talento:-2},visual:'home'},
+   ]},
+  {id:'profissional-carga',category:'campo',visual:'training',minAge:18,maxAge:27,title:'Três jogos em oito dias',
+   story:'O calendário apertou. A comissão quer saber como você vai administrar o desgaste nesta sequência.',
+   choices:[
+    {label:'Pedir rotação',description:'Chega com mais energia ao próximo confronto, mas perde espaço na disputa por minutos.',readiness:5,effects:{fisico:3,reputacao:-3},visual:'rest'},
+    {label:'Pedir para jogar todos',description:'Ganha visibilidade, mas a sequência pesa nas pernas.',fame:4,readiness:-8,effects:{reputacao:4,fisico:-5},risk:.12,visual:'trophy'},
+    {label:'Reduzir a carga nos treinos',description:'Mantém o ritmo de jogo enquanto abre mão de sessões de técnica.',readiness:3,effects:{disciplina:4,talento:-2},visual:'training'},
+   ]},
+  {id:'profissional-derrota',category:'imagem',visual:'social',minAge:19,title:'A primeira entrevista após uma derrota',
+   story:'Você errou no lance decisivo. Os repórteres querem ouvir sua versão antes que o ônibus deixe o estádio.',
+   choices:[
+    {label:'Assumir a responsabilidade',description:'A torcida respeita sua postura, mas a entrevista aumenta a pressão.',effects:{reputacao:6,mental:-2},visual:'social'},
+    {label:'Proteger o elenco e sair em silêncio',description:'Poupa energia mental e gera críticas por evitar a entrevista.',effects:{mental:4,reputacao:-4},visual:'rest'},
+    {label:'Pedir mais apoio da diretoria',description:'Você aparece nas manchetes, mas arrisca criar ruído dentro do clube.',fame:5,effects:{reputacao:-5,disciplina:-2,talento:2},visual:'career'},
+   ]},
+  {id:'vida-modelo',category:'pessoal',visual:'fashion',minAge:20,title:'Um encontro fora dos holofotes',
+   story:'Uma modelo que você conheceu num evento quer conversar sobre começar um relacionamento. Ela prefere manter a vida pessoal longe das câmeras.',
+   choices:[
+    {label:'Começar a namorar',description:'Você constrói um vínculo e precisa abrir espaço na rotina.',relationship:'namorando',effects:{familia:8,mental:3,disciplina:-3},visual:'fashion',headline:'Atleta começa relacionamento e pede privacidade'},
+    {label:'Continuar só como amigos',description:'Preserva a amizade e mantém a agenda de treino.',relationship:'solteiro',effects:{disciplina:4,familia:-2},visual:'home',headline:'Atleta prefere manter amizade e rotina de treinos'},
+    {label:'Manter a vida pessoal em segundo plano',description:'Você ganha foco para a temporada, mas perde a chance de construir um vínculo.',relationship:'solteiro',effects:{mental:5,familia:-5},visual:'rest',headline:'Atleta prioriza a carreira e mantém a vida pessoal reservada'},
+   ]},
+  {id:'vida-casamento',category:'pessoal',visual:'wedding',minAge:23,title:'Uma proposta de casamento',
+   story:'Sua parceira quer conversar sobre casamento. A pré-temporada já tem data e vocês precisam decidir juntos.',
+   choices:[
+    {label:'Casar e fazer uma cerimônia reservada',description:'O vínculo fica mais forte. Os preparativos ocupam parte da sua agenda de treino.',relationship:'casado',effects:{familia:9,mental:3,disciplina:-3},visual:'wedding',headline:'Atleta e parceira escolhem casamento reservado'},
+    {label:'Aceitar e celebrar com a torcida',description:'A celebração vira notícia, mas a exposição traz pressão.',relationship:'casado',fame:10,effects:{familia:7,reputacao:4,mental:-5},visual:'social',headline:'Casamento do atleta repercute entre os torcedores'},
+    {label:'Adiar e continuar namorando',description:'Preserva a agenda nesta fase, mas deixa uma conversa importante pendente.',relationship:'namorando',effects:{disciplina:4,familia:-4},visual:'home',headline:'Atleta e parceira adiam o casamento'},
+    {label:'Não casar e encerrar o relacionamento',description:'Você encerra o vínculo e precisa lidar com a repercussão emocional.',relationship:'solteiro',effects:{familia:-8,mental:-3,disciplina:3},visual:'rest',headline:'Atleta encerra relacionamento e pede privacidade'},
+   ]},
+  {id:'imagem-campanha',category:'imagem',visual:'fashion',minAge:22,title:'Uma capa de revista na semana da decisão',
+   story:'Uma produção de moda quer você na capa. A equipe pode fotografar hoje à noite ou esperar o fim do campeonato.',
+   choices:[
+    {label:'Fazer o ensaio nesta noite',description:'A capa amplia sua fama, mas reduz o descanso antes da decisão.',fame:9,readiness:-7,effects:{reputacao:5,fisico:-3},visual:'fashion'},
+    {label:'Remarcar para depois do jogo',description:'Protege a preparação e ainda pode render uma campanha menor.',fame:3,readiness:3,effects:{disciplina:4,reputacao:-1},visual:'training'},
+    {label:'Recusar a capa',description:'Sobra tempo para descansar, mas você abre mão da exposição.',readiness:4,effects:{fisico:3,reputacao:-3},visual:'rest'},
+   ]},
+  {id:'auge-capitania',category:'campo',visual:'trophy',minAge:25,maxAge:32,title:'A braçadeira em uma final',
+   story:'O capitão está suspenso. O treinador quer que você lidere o grupo, mas parte do elenco prefere um veterano.',
+   choices:[
+    {label:'Assumir a braçadeira',description:'A liderança ganha visibilidade e aumenta a cobrança.',fame:5,effects:{reputacao:7,mental:-3},visual:'trophy'},
+    {label:'Dividir a liderança com o veterano',description:'A decisão fortalece o vestiário sem ampliar seu protagonismo.',readiness:3,effects:{mental:5,disciplina:2,reputacao:-2},visual:'training'},
+    {label:'Recusar para focar no próprio jogo',description:'Preserva o foco, mas alguns colegas esperavam que você assumisse.',effects:{talento:4,reputacao:-5},visual:'rest'},
+   ]},
+  {id:'auge-comunidade',category:'pessoal',visual:'home',minAge:25,title:'Um campo para o bairro onde você cresceu',
+   story:'O projeto que formou você precisa de apoio para manter o campo aberto. A estreia da reforma coincide com a concentração do clube.',
+   choices:[
+    {label:'Ir à inauguração',description:'Fortalece o vínculo com a comunidade e reduz o tempo de preparação.',fame:5,readiness:-5,effects:{familia:6,reputacao:3,disciplina:-2},visual:'home'},
+    {label:'Apoiar o projeto e seguir na concentração',description:'Ajuda a comunidade sem participar do evento, com menos repercussão.',readiness:3,effects:{familia:4,disciplina:4,reputacao:-2},visual:'training'},
+    {label:'Adiar seu apoio',description:'Prioriza o jogo, mas o projeto precisa encontrar outra ajuda.',effects:{mental:4,familia:-4},visual:'rest'},
+   ]},
+  {id:'veterano-jovens',category:'campo',visual:'training',minAge:30,title:'Um jovem disputa sua vaga',
+   story:'Um atleta da base teve uma boa sequência. O técnico considera dividir os minutos entre vocês.',
+   choices:[
+    {label:'Ajudar a preparar o jovem',description:'Você ganha respeito e reduz a pressão por minutos.',effects:{reputacao:6,mental:3,talento:-2},visual:'training'},
+    {label:'Treinar para manter a vaga',description:'Segue competitivo, mas aumenta a fadiga antes do jogo.',readiness:-6,risk:.12,effects:{talento:5,disciplina:3,fisico:-5},visual:'health'},
+    {label:'Negociar um papel de liderança',description:'Preserva o físico e assume mais obrigações no vestiário.',effects:{fisico:4,reputacao:3,mental:-2},visual:'career'},
+   ]},
+  {id:'veterano-despedida',category:'pessoal',visual:'trophy',minAge:31,title:'A torcida prepara uma homenagem',
+   story:'Seu antigo clube quer homenagear você numa data entre partidas. O atual treinador prefere que você fique em recuperação.',
+   choices:[
+    {label:'Ir à homenagem',description:'Ganha visibilidade e reaproxima a torcida, mas perde descanso.',fame:8,readiness:-6,effects:{reputacao:5,fisico:-4},visual:'trophy'},
+    {label:'Gravar uma mensagem de agradecimento',description:'Mantém o vínculo e preserva a recuperação, com menor repercussão.',fame:2,readiness:3,effects:{familia:3,disciplina:3,reputacao:-2},visual:'social'},
+    {label:'Pedir uma data após a temporada',description:'Ganha tempo para se recuperar, mas a homenagem pode ficar para outra ocasião.',effects:{fisico:5,reputacao:-3},visual:'rest'},
+   ]},
+]

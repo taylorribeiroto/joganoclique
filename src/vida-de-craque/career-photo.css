@@ -1,0 +1,37 @@
+.vida-craque-shell .vc-career-photo {
+  position:relative;
+  display:block;
+  min-width:0;
+  min-height:0;
+  height:100%;
+  overflow:hidden;
+  isolation:isolate;
+  background:#132c35;
+  border-radius:8px;
+}
+.vida-craque-shell .vc-career-photo > span {
+  position:absolute;
+  inset:50% auto auto 50%;
+  width:100%;
+  min-width:100%;
+  aspect-ratio:1;
+  transform:translate(-50%,-50%);
+  background-size:200% 200%;
+  background-repeat:no-repeat;
+  background-image:url('/vida-de-craque-media/cenas-carreira.webp');
+}
+.vida-craque-shell .vc-career-photo > [data-photo="race"] {background-position:left top}
+.vida-craque-shell .vc-career-photo > [data-photo="fashion"] {background-position:right top}
+.vida-craque-shell .vc-career-photo > [data-photo="wedding"] {background-position:left bottom}
+.vida-craque-shell .vc-career-photo > [data-photo="pitch"] {background-position:right bottom}
+.vida-craque-shell .vc-career-photo > :is([data-photo="locker"],[data-photo="physio"],[data-photo="trophy"],[data-photo="family"]) {
+  background-image:url('/vida-de-craque-media/cenas-estadio.webp');
+}
+.vida-craque-shell .vc-career-photo > [data-photo="locker"] {background-position:left top}
+.vida-craque-shell .vc-career-photo > [data-photo="physio"] {background-position:right top}
+.vida-craque-shell .vc-career-photo > [data-photo="trophy"] {background-position:left bottom}
+.vida-craque-shell .vc-career-photo > [data-photo="family"] {background-position:right bottom}
+.vida-craque-shell .vc-career-photo > [data-photo="office"] {
+  background-image:url('/vida-de-craque-media/representantes.webp');
+  background-position:left bottom;
+}

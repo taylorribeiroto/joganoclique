@@ -72,3 +72,12 @@
 .vida-craque-shell .vc-newspaper-story-summary { color:#353c31;font:14px/1.45 Georgia,serif;overflow-wrap:anywhere }
 .vida-craque-shell .vc-newspaper-more { display:flex;gap:5px;align-items:center;margin:10px 15px 0;font-size:11px;font-weight:850;color:#314c3a }
 .vida-craque-shell .vc-newspaper-disclaimer,.vida-craque-shell .vc-newspaper-empty { padding:10px 15px;color:#555347;font-size:11px }
+.vida-craque-shell #jornal-do-craque {scroll-margin-top:75px}
+.vida-craque-shell .vc-newspaper-search {
+ display:flex;align-items:center;gap:7px;margin:7px 15px 9px;padding:5px 8px;
+ border:1px solid #b4ac96;border-radius:3px;color:#344739;background:#fff9e9
+}
+.vida-craque-shell .vc-newspaper-search input {width:100%;min-width:0;font-size:11px;color:#2a352b;background:transparent;outline:none}
+.vida-craque-shell .vc-newspaper-search:focus-within {border-color:#425d45}
+.vida-craque-shell .vc-newspaper-cover{height:clamp(90px,13vw,155px);border-radius:5px;overflow:hidden}
+.vida-craque-shell .vc-newspaper-cover .vc-career-photo{border-radius:0}

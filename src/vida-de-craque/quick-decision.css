@@ -13,3 +13,9 @@
 .vida-craque-shell .vc-quick-event>small{display:block;margin-top:12px;color:#c1ccd0;font-size:11px;line-height:1.5}
 @media(max-width:450px){.vida-craque-shell .vc-quick-actions{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.vida-craque-shell .vc-quick-timer div{transition:none}}
+.vida-craque-shell .vc-quick-visual{height:clamp(125px,18vw,193px);margin-top:10px}
+.vida-craque-shell .vc-quick-actions{grid-template-columns:1fr}
+.vida-craque-shell .vc-quick-actions button{display:grid;grid-template-columns:minmax(0,1fr) auto;text-align:left;gap:8px;align-items:start}
+.vida-craque-shell .vc-quick-actions button strong,.vida-craque-shell .vc-quick-actions button small{display:block}
+.vida-craque-shell .vc-quick-actions button small{margin-top:4px;color:#d4e6e3;font-size:11px}
+.vida-craque-shell .vc-quick-actions .vc-impact-list{grid-column:1/-1;display:flex;flex-direction:row;flex-wrap:wrap}

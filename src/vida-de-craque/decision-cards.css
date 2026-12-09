@@ -9,8 +9,6 @@
 .vida-craque-shell .vc-story-choice-top svg{color:#a1f0c9;flex-shrink:0}
 .vida-craque-shell .vc-story-choice-layout{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:11px;min-height:112px}
 .vida-craque-shell .vc-choice-media{position:relative;overflow:hidden;isolation:isolate;border:1px solid #ffffff1f;background:radial-gradient(circle at center,#295b4d,#172633);border-radius:9px;min-height:111px}
-.vida-craque-shell .vc-choice-photo,.vida-craque-shell .vc-story-art{display:block;width:100%;height:100%;min-height:111px;max-height:145px;object-fit:cover;aspect-ratio:1.65}
-.vida-craque-shell .vc-choice-photo-credit{position:absolute;left:0;right:0;bottom:0;pointer-events:none;background:linear-gradient(transparent,#06141bba);color:#e4f1e7;padding:16px 5px 3px;font-size:7px;line-height:1.2;text-align:right}
 .vida-craque-shell .vc-story-choice-info{display:flex;flex-direction:column;gap:6px;min-width:0}
 .vida-craque-shell .vc-story-choice-info>p{font-size:12px;line-height:1.45;color:#d8e5e0}
 .vida-craque-shell .vc-impact-list{display:flex;flex-direction:column;align-items:stretch;gap:4px;margin-top:auto}
@@ -24,7 +22,6 @@
 .vida-craque-shell .vc-story-narrative{margin:8px 0 13px!important;font-size:13px!important;line-height:1.5!important;color:#e0ebe6!important}
 .vida-craque-shell .vc-compact-main .vc-story-heading{font-size:clamp(21px,2.6vw,28px)}
 @media(min-width:1150px){.vida-craque-shell .vc-story-choices:not(.vc-sponsor-choices){grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:460px){.vida-craque-shell .vc-story-choice-layout{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:7px}.vida-craque-shell .vc-story-choice{padding:9px}.vida-craque-shell .vc-story-choice-top strong{font-size:12px}.vida-craque-shell .vc-impact{font-size:10px;padding:4px 5px}.vida-craque-shell .vc-choice-photo-credit{font-size:6px}}
 @media(max-width:340px){.vida-craque-shell .vc-story-choice-layout{grid-template-columns:1fr}.vida-craque-shell .vc-choice-media{height:110px}.vida-craque-shell .vc-impact-list{flex-direction:row;flex-wrap:wrap}}
 @media(prefers-reduced-motion:reduce){.vida-craque-shell .vc-story-choice{transition:none}}
 
@@ -38,3 +35,4 @@
 .vida-craque-shell .vc-sponsor-brand svg{flex-shrink:0}
 .vida-craque-shell .vc-sponsor-brand small{color:#e3e7f4;font-size:10px}
 .vida-craque-shell .vc-sponsor-option .vc-story-choice-action{color:var(--offer-accent)}
+.vida-craque-shell .vc-choice-media .vc-career-photo{height:100%;min-height:111px}
