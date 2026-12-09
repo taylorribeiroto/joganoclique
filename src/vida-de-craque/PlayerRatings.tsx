@@ -1,5 +1,5 @@
 import { Coins, Gauge, Megaphone, Minus, TrendingDown, TrendingUp } from 'lucide-react'
-import { careerMarketValue, playerOverall, type Career } from './engine'
+import { activeRecovery, careerMarketValue, playerOverall, recoveryOverallLoss, type Career } from './engine'
 import './player-ratings.css'
 
 const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })
@@ -20,6 +20,8 @@ function Trend({ current, previous, market = false }: { current: number; previou
 
 export default function PlayerRatings({ career }: { career: Career }) {
   const overall = playerOverall(career)
+  const recovery = activeRecovery(career)
+  const injuryLoss = recoveryOverallLoss(career)
   const value = careerMarketValue(career)
   const history = career.valueHistory
   const last = history?.at(-1)
@@ -28,7 +30,10 @@ export default function PlayerRatings({ career }: { career: Career }) {
     <div className="vc-rating-card vc-rating-overall">
       <span><Gauge size={17} aria-hidden="true"/> Overall</span>
       <strong>{overall}<small>/ 99</small></strong>
-      <Trend current={overall} previous={career.previousOverall}/>
+      {recovery?<span className="vc-rating-trend down" aria-label="Queda no overall pela lesão">
+        <TrendingDown size={15} aria-hidden="true"/>
+        −{injuryLoss} {injuryLoss===1?'ponto':'pontos'} pela lesão · {overall+injuryLoss} sem lesão
+      </span>:<Trend current={overall} previous={career.previousOverall}/>}
     </div>
     <div className="vc-rating-card vc-rating-market">
       <span><Coins size={17} aria-hidden="true"/> Valor de mercado</span>

@@ -70,3 +70,6 @@
 }
 .vida-craque-shell .vc-rating-overall>strong{font-size:clamp(30px,5vw,50px);line-height:1}
 .vida-craque-shell .vc-injury-strip{display:flex;align-items:center;gap:8px;padding:8px 10px;margin-bottom:8px;border:1px solid #ef7994a0;border-radius:7px;background:#5b2639;color:#ffccd7;font-weight:850;font-size:12px}
+.vida-craque-shell .vc-injury-strip svg{flex-shrink:0}
+.vida-craque-shell .vc-injury-strip strong,.vida-craque-shell .vc-injury-strip small{display:block}
+.vida-craque-shell .vc-injury-strip small{font-size:11px;color:#ffe5ed}

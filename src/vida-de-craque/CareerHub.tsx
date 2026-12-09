@@ -95,6 +95,7 @@ export function CareerTimeline({career}:{career:Career}){
   <ol className="vc-timeline-years">
    {ages.map(age=>{
     const report=career.seasonReports?.find(r=>r.age===age)
+    const gamesMissed=report&&career.seasonHistory?.find(summary=>summary.season===report.season)?.gamesMissed
     const events=career.history.filter(h=>h.age===age)
     const milestones=career.milestones?.filter(m=>m.age===age)||[]
     const now=age===career.age
@@ -112,7 +113,7 @@ export function CareerTimeline({career}:{career:Career}){
        <ChevronDown size={14} className={'vc-timeline-toggle '+(open?'is-open':'')}/>
       </button>
       {open&&<div className="vc-timeline-detail">
-       {report?<><strong>{report.headline}</strong><p>{report.leagueStatus||'Permaneceu'} na liga · {report.minutes} minutos · {report.competitions.filter(x=>x.champion).length} títulos {report.calledUp?'· Convocado para a seleção':''}</p>{report.marketValue!==undefined&&<p>Valor de mercado: {money(report.marketValue)}</p>}</>:
+       {report?<><strong>{report.headline}</strong><p>{report.leagueStatus||'Permaneceu'} na liga · {report.minutes} minutos · {report.competitions.filter(x=>x.champion).length} títulos {report.calledUp?'· Convocado para a seleção':''}</p>{(gamesMissed??0)>0&&<p>Jogos perdidos por lesão: {gamesMissed}</p>}{report.marketValue!==undefined&&<p>Valor de mercado: {money(report.marketValue)}</p>}</>:
         <p>{now?'As decisões de agora definem seu futuro.':'Continue sua carreira para preencher esta temporada.'}</p>}
        {milestones.map((m,i)=><p key={i} className="vc-timeline-milestone"><Medal size={13}/>{m.title}: {m.detail}</p>)}
        {events.length>0&&<details><summary>{events.length} decisões registradas</summary><ul>{events.slice(-5).map((e,i)=><li key={i}><strong>{e.title}:</strong> {e.choice}</li>)}</ul></details>}

@@ -1,7 +1,7 @@
 import { withoutContractAmounts } from './career-copy'
 import { useEffect, useState } from 'react'
 import { ArrowLeft, Award, BookOpen, ChevronRight, Heart, HeartPulse, RotateCcw, ShieldCheck, Sparkles, Trophy, Zap } from 'lucide-react'
-import { createCareer, currentEvent, decide, acknowledgeNews, finishAutomaticMatch, continueVeteran, retireCareer, resolveMarket, resolveRoleDecision, roleName, ROLE_CHOICES, SAVE_KEY, totalSteps, validCareer, type Career, type Foot, type Mode, type AgentType, type Stat } from './engine'
+import { activeRecovery, injuryLabel, createCareer, currentEvent, decide, acknowledgeNews, finishAutomaticMatch, continueVeteran, retireCareer, resolveMarket, resolveRoleDecision, roleName, ROLE_CHOICES, SAVE_KEY, totalSteps, validCareer, type Career, type Foot, type Mode, type AgentType, type Stat } from './engine'
 import { CareerIdentity } from './StadiumScene'
 import CareerSetup from './CareerSetup'
 import CareerDashboard from './CareerDashboard'
@@ -82,6 +82,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  const steps=career?totalSteps(career):0
  const event=career&&!career.completed&&!career.pendingNews&&!career.pendingMarket&&!career.pendingFixture&&!career.pendingRoleDecision&&career.phase<totalSteps(career)?currentEvent(career):null
  const stats=career?.stats
+ const recovery=career?activeRecovery(career):undefined
  return <main className="vida-craque-shell vc-compact-shell w-full max-w-6xl mx-auto pb-20 text-slate-100" aria-label="Vida de Craque">
    <button type="button" onClick={goHome} className="flex items-center gap-2 text-sm text-slate-300 hover:text-white mb-5 min-h-11"><ArrowLeft size={18}/> Voltar ao Joga no Clique</button>
    <header className={career?"vc-hero vc-hero-playing mb-6":"vc-hero mb-6"}>
@@ -110,7 +111,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
         {[
           {label:'Temporada',value:`${career.age} anos`,icon:<BookOpen size={18}/>},
           {label:'Clube',value:career.club,icon:<ShieldCheck size={18}/>},
-          {label:'Condição',value:career.injurySeasons?'Em recuperação':'Apto para jogar',icon:<HeartPulse size={18}/>},
+          {label:'Condição',value:recovery?'Em recuperação':'Apto para jogar',icon:<HeartPulse size={18}/>},
           {label:'Elenco',value:roleName(career.squadRole),icon:<Award size={18}/>}
         ].map(x=><div key={x.label} className="vc-panel vc-metric"><div className="vc-metric-icon">{x.icon}</div><div className="vc-metric-label">{x.label}</div><div className="vc-metric-value">{x.value}</div></div>)}
       </section>
@@ -122,7 +123,10 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
            <span>{career.phase}/{steps}<small>decisões</small></span>
           </div>
           <div className="vc-progress mb-4" role="progressbar" aria-label="Progresso da carreira" aria-valuenow={career.phase} aria-valuemin={0} aria-valuemax={steps}><div className="h-full bg-[#22E6A0] rounded-full" style={{width:(100*career.phase/steps)+'%'}}/></div>
-          {(career.injurySeasons||0)>0&&!career.completed&&<div className="vc-status-strip vc-injury-strip"><HeartPulse size={16}/> Lesionado · {career.injurySeasons===1?'1 temporada':career.injurySeasons+' temporadas'} com minutos reduzidos</div>}
+          {recovery&&!career.completed&&<div className="vc-status-strip vc-injury-strip" aria-label="Recuperação do atleta">
+           <HeartPulse size={16} aria-hidden="true"/>
+           <div><strong>{injuryLabel(recovery.kind)}</strong><small>{recovery.gamesRemaining} {recovery.gamesRemaining===1?'jogo restante':'jogos restantes'} de afastamento</small></div>
+          </div>}
           {career.agent&&<div className="vc-status-strip"><ShieldCheck size={15}/> Representante: {career.agent==='pai'?'Meu pai':career.agent==='mae'?'Minha mãe':career.agent==='renomado'?'Empresário renomado':'Empresário independente'}</div>}
           {career.sponsor&&!career.completed&&<div className="vc-status-strip"><Award size={15}/> Patrocínio: {career.sponsor}</div>}
           {career.pendingNews ? <ConsequenceNews news={career.pendingNews} onContinue={()=>setCareer(prev=>prev?acknowledgeNews(prev):prev)}/>

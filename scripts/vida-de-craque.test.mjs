@@ -1,7 +1,7 @@
 import * as legacyFixtureModule from '../src/vida-de-craque/matches.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createCareer as engineCreateCareer, continueVeteran, retireCareer, updateMarketValue, playerOverall, currentEvent, quickMoment, QUICK_EVENTS, decide, acknowledgeNews, totalSteps, EVENTS, MODES, validCareer, outcome, FEET, POSITIONS, positionInfo, shirtLabel, finishAutomaticMatch, resolveFixture, resolveMarket, resolveRoleDecision, roleName, generateMarket, choiceHeadline, AGENT_OPTIONS, agentEvent } from '../src/vida-de-craque/engine.ts'
+import { createCareer as engineCreateCareer, continueVeteran, retireCareer, updateMarketValue, playerOverall, activeRecovery, recoveryOverallLoss, currentEvent, quickMoment, QUICK_EVENTS, decide, acknowledgeNews, totalSteps, EVENTS, MODES, validCareer, outcome, FEET, POSITIONS, positionInfo, shirtLabel, finishAutomaticMatch, resolveFixture, resolveMarket, resolveRoleDecision, roleName, generateMarket, choiceHeadline, AGENT_OPTIONS, agentEvent } from '../src/vida-de-craque/engine.ts'
 import { CREST_IDS } from '../src/vida-de-craque/crest-atlas.ts'
 import { CLUBS, STARTER_CLUB_IDS, COUNTRIES, leaguesForCountry, clubsForLeague, starterClubs, clubDifficulty, clubById, MIXED_BRAZIL_LEAGUE } from '../src/vida-de-craque/clubs.ts'
 const rawCareer=(...args)=>({...engineCreateCareer(...args),veteranExtension:false})
@@ -680,23 +680,49 @@ test('todos os clubes têm um escudo sem repetir posição no atlas',()=>{
  assert.equal(new Set(CREST_IDS).size,CREST_IDS.length)
  assert.deepEqual([...CREST_IDS].sort(),CLUBS.map(club=>club.id).sort())
 })
-test('lesão no joelho gera notícia e o retorno antecipado agrava a recuperação',()=>{
- let career=resolveRoleDecision(engineCreateCareer('Craque','Volante','rapido',781,'','Direita',10,'santos'),'disputar')
- while(currentEvent(career).id!=='lesao'){
-  if(career.pendingMarket)career=resolveMarket(career,'stay')
-  career=acknowledgeNews(career)
-  career=decide(career,0)
-  assert.ok(career.phase<totalSteps(career))
+test('os três tipos de lesão têm previsões distintas e forçar o retorno piora ambas',()=>{
+ const initial=resolveRoleDecision(engineCreateCareer('Craque','Volante','rapido',781,'','Direita',10,'santos'),'disputar')
+ const history=['Contrato de patrocínio','Um amigo é flagrado com drogas'].map(title=>({title,age:18,choice:'',outcome:''}))
+ const cases={muscular:[4,3],ankle:[7,5],knee:[12,7]}
+ const seen=new Set()
+ for(let seed=1;seed<=80&&seen.size<3;seed++){
+  const career={...initial,seed,age:21,year:5,phase:5,history,pendingNews:undefined}
+  const event=currentEvent(career)
+  const kind=event.injuryKind
+  if(event.id!=='lesao'||seen.has(kind))continue
+  const [games,loss]=cases[kind]
+  const therapy=decide(career,0),early=decide(career,1)
+  assert.equal(therapy.injuries,career.injuries+1)
+  assert.equal(early.injuries,career.injuries+1)
+  assert.equal(activeRecovery(therapy).gamesRemaining,games)
+  assert.equal(recoveryOverallLoss(therapy),loss)
+  assert.equal(activeRecovery(early).gamesRemaining,games+4)
+  assert.equal(recoveryOverallLoss(early),loss+2)
+  assert.match(therapy.pendingNews.future,new RegExp(games+' jogos fora'))
+  assert.equal(therapy.newsArchive.at(-1).injury,true)
+  assert.ok(validCareer(JSON.parse(JSON.stringify(therapy))))
+  seen.add(kind)
  }
- const ready={...career,injurySeasons:0,pendingMarket:undefined,pendingNews:undefined}
- const therapy=decide(ready,0), early=decide(ready,1)
- assert.equal(therapy.injuries,ready.injuries+1)
- assert.equal(early.injuries,ready.injuries+1)
- assert.equal(therapy.injurySeasons,1)
- assert.equal(early.injurySeasons,2)
- assert.ok(playerOverall(early)<playerOverall(therapy))
- assert.ok(therapy.pendingNews.injury&&early.newsArchive.at(-1).injury)
- assert.ok(validCareer(JSON.parse(JSON.stringify(therapy))))
+ assert.equal(seen.size,3)
+})
+test('a simulação desconta os jogos previstos e retira o efeito no overall ao fim da recuperação',()=>{
+ const initial=resolveRoleDecision(engineCreateCareer('Craque','Volante','rapido',553,'','Direita',10,'santos'),'disputar')
+ const ready={...initial,pendingNews:undefined,recovery:{kind:'knee',gamesRemaining:12,overallPenalty:7}}
+ const after=decide(ready,1)
+ const played=after.seasonHistory.at(-1)
+ assert.ok(played.gamesMissed>0)
+ assert.equal(activeRecovery(after)?.gamesRemaining??0,12-played.gamesMissed)
+ assert.equal(recoveryOverallLoss(after),activeRecovery(after)?7:0)
+
+ const veteran={...ready,phase:totalSteps(ready),age:35,year:18,recovery:{kind:'muscular',gamesRemaining:2,overallPenalty:3}}
+ const healed=continueVeteran(veteran)
+ assert.equal(healed.seasonHistory.at(-1).gamesMissed,2)
+ assert.equal(activeRecovery(healed),undefined)
+ assert.equal(recoveryOverallLoss(healed),0)
+
+ const old={...initial,injurySeasons:1}
+ assert.ok(validCareer(old))
+ assert.equal(activeRecovery(old).gamesRemaining,4)
 })
 test('valor de mercado sobe e cai com desempenho e rebaixamento',()=>{
  const c=engineCreateCareer('Atleta','Centroavante','rapido',38)
