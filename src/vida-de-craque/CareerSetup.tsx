@@ -1,6 +1,6 @@
 import { useMemo, useState, type Dispatch, type SetStateAction } from 'react'
 import { ArrowLeft, ArrowRight, Check, ChevronRight, RefreshCw, Search, ShieldCheck, Sparkles, Trophy } from 'lucide-react'
-import { COUNTRIES, leaguesForCountry, starterFive, clubsForLeague, clubById, clubDifficulty } from './clubs'
+import { COUNTRIES, leaguesForCountry, starterFive, clubsForLeague, clubById, clubDifficulty, MIXED_BRAZIL_LEAGUE } from './clubs'
 import { FEET, MODES, POSITIONS, AGENT_OPTIONS, shirtLabel, type Foot, type Mode, type AgentType } from './engine'
 import './career-setup.css'
 
@@ -123,7 +123,7 @@ export default function CareerSetup(props:Props){
    </div>
   </div>}
   {step===1&&<div className="vc-next-stage">
-    <div className="vc-next-stage-intro"><span className="vc-create-kicker">A PRIMEIRA OPORTUNIDADE</span><h3>Escolha onde sua carreira começa</h3><p>Primeiro o país, depois a liga e por último um dos cinco clubes apresentados. Seu primeiro contrato começa na base.</p></div>
+    <div className="vc-next-stage-intro"><span className="vc-create-kicker">A PRIMEIRA OPORTUNIDADE</span><h3>Escolha onde sua carreira começa</h3><p>Escolha o país e a divisão ou sorteie clubes das Séries A e B do Brasil. Você começa na base.</p></div>
     <div className="vc-league-controls">
       <div><label htmlFor="vc-start-country">País do clube</label><select id="vc-start-country" value={props.country} onChange={e=>props.selectCountry(e.target.value)}>{COUNTRIES.map(c=><option key={c}>{c}</option>)}</select></div>
       <div><label htmlFor="vc-start-league">Liga</label><select id="vc-start-league" value={props.league} onChange={e=>props.selectLeague(e.target.value)}>{leaguesForCountry(props.country).map(l=><option key={l}>{l}</option>)}</select></div>
@@ -134,11 +134,11 @@ export default function CareerSetup(props:Props){
         {([16,17] as const).map(age=><button key={age} type="button" role="radio" aria-checked={props.startAge===age} className={props.startAge===age?'chosen':''} onClick={()=>props.setStartAge(age)}>{age} anos</button>)}
       </div>
     </div>
-    <div className="vc-clubs-heading"><div><h4>5 clubes sorteados para começar</h4><p>Clubes menores dão mais oportunidades. Clubes grandes exigem mais para virar titular.</p></div>{clubsForLeague(props.country,props.league).length>5&&<button type="button" onClick={props.rotateFive}><RefreshCw size={16}/> Sortear outros 5</button>}</div>
+    <div className="vc-clubs-heading"><div><h4>5 clubes sorteados para começar</h4><p>No sorteio misto, aparecem 2 clubes da Série B e 3 da Série A. Clubes menores facilitam conquistar minutos.</p></div>{clubsForLeague(props.country,props.league).length>5&&<button type="button" onClick={props.rotateFive}><RefreshCw size={16}/> Sortear outros 5</button>}</div>
     <div className="vc-club-grid" role="radiogroup" aria-label="Clube de base">
       {currentClubs.map((club,i)=><button type="button" role="radio" aria-checked={props.starterClubId===club.id} className={props.starterClubId===club.id?'chosen':''} key={club.id} onClick={()=>props.setStarterClubId(club.id)}>
         <span className="vc-club-number">0{i+1}</span><span className="vc-club-monogram">{club.name.slice(0,2).toLocaleUpperCase('pt-BR')}</span>
-        <strong>{club.name}</strong><small>{clubDifficulty(club).difficulty} · {clubDifficulty(club).description}</small>{props.starterClubId===club.id&&<Check className="vc-club-check" size={19}/>}
+        <strong>{club.name}</strong><small>{props.league===MIXED_BRAZIL_LEAGUE?club.league+' · ':''}{clubDifficulty(club).difficulty} · {clubDifficulty(club).description}</small>{props.starterClubId===club.id&&<Check className="vc-club-check" size={19}/>}
       </button>)}
     </div>
     <div className="vc-base-info"><ShieldCheck size={18}/><span>Você começará aos <strong>{props.startAge} anos</strong> como reserva no <strong>{selectedClub?.name||'clube escolhido'}</strong>. {selectedClub?clubDifficulty(selectedClub).description+'. ':''}Os times mais fortes exigem mais confiança do treinador para conquistar espaço.</span></div>
