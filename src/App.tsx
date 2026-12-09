@@ -6,7 +6,7 @@ import {
   Minimize, MonitorCog, MousePointerClick, PanelLeftClose, PanelLeftOpen, Play, Puzzle, Rocket, RotateCcw, Search, Share, Share2, Shapes, Shield, Shirt, Shuffle, Siren, Skull, Smartphone, Spade, SquarePlus, Trash2, Upload, UserRound,
   Sparkles, SquareParking, Star, Swords, Target, Tent, Tractor, Trophy, Truck, Users, Volleyball, X, Zap, Award, CalendarCheck, ChefHat, CircleDot, Feather, Keyboard, Layers3, Paintbrush, type LucideIcon,
 } from 'lucide-react'
-import { byEditorRank, categories, categoryLabel, curatedFirst, FAMOUS_SLUGS, gamesIn, isAllowedEmbed, loadCatalogDetails, loadCatalogIndex, SITE_URL, type Game, type GameDetail, type GameLight } from './catalog'
+import { byEditorRank, categories, categoryAnchor, categoryLabel, curatedFirst, FAMOUS_SLUGS, gamesIn, isAllowedEmbed, loadCatalogDetails, loadCatalogIndex, PRIORITY_CATEGORIES, relatedCategories, SITE_URL, type Game, type GameDetail, type GameLight } from './catalog'
 import { achievements, bestStreak, currentStreak, dayKey, formatDuration, formatWhen, loadProfile, normalizeProfile, recordPlayDay, saveProfile, totalPlays, totalSeconds, weeklyChallenge, type PlayerProfile } from './player'
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, '')
@@ -521,7 +521,7 @@ export default function App() {
                 {suggestions.map(g => (
                   <button key={g.slug} onClick={() => { setQuery(''); go('/jogo/' + g.slug) }}
                     className="w-full flex items-center gap-3 px-3 py-2 hover:bg-violet-500/15 text-left transition-colors">
-                    <img src={g.thumbUrl} alt="" width="64" height="48" loading="lazy" className="rounded-lg object-cover w-16 h-12 shrink-0" />
+                    <img src={g.thumbUrl} alt="" width="64" height="48" loading="lazy" decoding="async" className="rounded-lg object-cover w-16 h-12 shrink-0" />
                     <span className="min-w-0">
                       <span className="block font-bold truncate">{g.title}</span>
                       <span className="block text-xs font-semibold text-[#22E6A0]">{categoryLabel(g.categories[0])}</span>
@@ -590,7 +590,7 @@ export default function App() {
                 {suggestions.map(g => (
                   <button key={g.slug} onClick={() => { setQuery(''); go('/jogo/' + g.slug) }}
                     className="w-full flex items-center gap-3 px-3 py-2 hover:bg-violet-500/15 text-left transition-colors">
-                    <img src={g.thumbUrl} alt="" width="64" height="48" loading="lazy" className="rounded-lg object-cover w-16 h-12 shrink-0" />
+                    <img src={g.thumbUrl} alt="" width="64" height="48" loading="lazy" decoding="async" className="rounded-lg object-cover w-16 h-12 shrink-0" />
                     <span className="min-w-0">
                       <span className="block font-bold truncate">{g.title}</span>
                       <span className="block text-xs font-semibold text-[#22E6A0]">{categoryLabel(g.categories[0])}</span>
@@ -661,10 +661,13 @@ export default function App() {
                 </button>
               )}
             </nav>
-            <nav className="flex flex-col gap-2 text-sm font-semibold text-slate-300" aria-label="Categorias populares">
-              {['melhores-jogos', 'corrida', 'futebol', 'acao', 'jogos-de-sinuca', 'jogos-de-vestir', 'jogos-leves'].map(s => (
-                <Link key={s} to={'/categoria/' + s} className="hover:text-[#22E6A0]">{categoryLabel(s)}</Link>
-              ))}
+            <nav className="text-sm font-semibold text-slate-300" aria-label="Categorias populares">
+              <p className="text-[11px] font-bold uppercase tracking-[.14em] text-slate-500 mb-2">Jogos online grátis</p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-2">
+                {['melhores-jogos', ...PRIORITY_CATEGORIES, 'jogos-leves'].map(s => (
+                  <Link key={s} to={'/categoria/' + s} className="hover:text-[#22E6A0]">{categoryAnchor(s)}</Link>
+                ))}
+              </div>
             </nav>
           </div>
           <p className="text-xs text-slate-500 mt-7">Jogos fornecidos pela GameMonetize e seus desenvolvedores. Anúncios dentro dos jogos pertencem ao fornecedor.</p>
@@ -819,7 +822,7 @@ function Hero({ games, ctx }: { games: GameLight[]; ctx: Ctx }) {
         {collage.map((g, i) => (
           <Link key={g.slug} to={'/jogo/' + g.slug} ariaLabel={'Jogar ' + g.title}
             className={`group relative overflow-hidden rounded-2xl border border-white/15 shadow-2xl shadow-black/60 ${i % 2 ? 'translate-y-4' : ''}`}>
-            <img src={g.thumbUrl} alt={g.title} width="512" height="384" loading="lazy"
+            <img src={g.thumbUrl} alt={g.title} width="512" height="384" loading="lazy" decoding="async"
               className="w-full aspect-[4/3] object-cover group-hover:scale-105 transition-transform duration-500" />
             <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent px-3 pt-6 pb-2 text-[13px] font-bold truncate">{g.title}</span>
           </Link>
@@ -840,7 +843,7 @@ function CategoryShortcuts({ visible }: { visible: GameLight[] }) {
           return (
             <Link key={c.slug} to={'/categoria/' + c.slug}
               className="group relative shrink-0 w-[118px] sm:w-[132px] overflow-hidden rounded-xl border border-white/[.08] bg-[#141B2D]">
-              <img src={rep.thumbUrl} alt="" width="512" height="384" loading="lazy"
+              <img src={rep.thumbUrl} alt="" width="512" height="384" loading="lazy" decoding="async"
                 className="w-full aspect-[4/3] object-cover group-hover:scale-105 transition-transform duration-500" />
               <span className="absolute inset-0 bg-gradient-to-t from-black/88 via-black/15 to-transparent" />
               <span className="absolute bottom-0 inset-x-0 p-2.5 flex items-center gap-1.5">
@@ -969,7 +972,7 @@ function Home(ctx: Ctx) {
           </h2>
           <Link to={'/jogo/' + jogoDoDia.slug} ariaLabel={'Jogar o jogo do dia: ' + jogoDoDia.title}
             className="group relative flex overflow-hidden rounded-[22px] border border-white/10 bg-[#141B2D]">
-            <img src={jogoDoDia.thumbUrl} alt="" width="512" height="384" loading="lazy"
+            <img src={jogoDoDia.thumbUrl} alt="" width="512" height="384" loading="lazy" decoding="async"
               className="w-36 sm:w-64 aspect-[4/3] object-cover group-hover:scale-105 transition-transform duration-500" />
             <span className="flex flex-col justify-center px-4 sm:px-6 py-3 min-w-0">
               <span className="text-xs font-extrabold uppercase tracking-wider text-[#22E6A0]">Escolha de hoje • {categoryLabel(jogoDoDia.categories[0])}{dailyDone ? ' • já jogou hoje ✓' : ''}{streak > 1 ? ` • sequência de ${streak} dias` : ''}</span>
@@ -1019,6 +1022,22 @@ function Home(ctx: Ctx) {
           </div>
         )}
       </section>
+      <section className="mb-7 rounded-[22px] bg-[#141B2D] border border-white/[.08] p-5 sm:p-6" aria-label="Jogos online grátis por categoria">
+        <h2 className="text-lg sm:text-[22px] font-extrabold tracking-tight mb-2">Jogos online grátis, sem baixar</h2>
+        <p className="text-slate-300 leading-relaxed max-w-3xl">
+          O <strong className="text-slate-100">Joga no Clique</strong> é um portal brasileiro de jogos online gratuitos:
+          clicou, jogou, se divertiu. Sem baixar, sem instalar e sem cadastro, no celular ou no computador.
+          Explore pelas categorias mais procuradas:
+        </p>
+        <nav className="flex flex-wrap gap-2 mt-4" aria-label="Categorias em destaque">
+          {PRIORITY_CATEGORIES.map(s => (
+            <Link key={s} to={'/categoria/' + s}
+              className="rounded-full bg-white/[.06] border border-white/10 px-3.5 py-1.5 text-sm font-bold hover:border-[#22E6A0]/60 transition-colors">
+              {categoryAnchor(s)}
+            </Link>
+          ))}
+        </nav>
+      </section>
       <AdSlot position="rodape-home" />
     </>
   )
@@ -1055,6 +1074,11 @@ function CategoryPage({ slug, ...ctx }: Ctx) {
   const chip = (active: boolean) => `rounded-full px-4 py-1.5 text-sm font-extrabold border transition-colors ${active ? 'bg-[#22E6A0] text-black border-[#22E6A0]' : 'bg-white/[.06] border-white/10 hover:border-violet-400/50'}`
   return (
     <>
+      <nav className="flex items-center gap-1.5 text-sm font-semibold text-slate-400 mb-3" aria-label="Trilha">
+        <Link to="/" className="hover:text-[#22E6A0]">Início</Link>
+        <ChevronRight className="w-4 h-4" />
+        <span className="text-slate-200">{cat.label}</span>
+      </nav>
       <header className="relative overflow-hidden rounded-[22px] border border-white/10 mb-5 rise">
         {repGame && <img src={repGame.thumbUrl} alt="" width="512" height="384" fetchPriority="high"
           className="hero-mask absolute inset-y-0 right-0 h-full w-full sm:w-[55%] object-cover opacity-55" />}
@@ -1095,12 +1119,19 @@ function CategoryPage({ slug, ...ctx }: Ctx) {
             <Link to="/" className="inline-block mt-4 rounded-full bg-[#22E6A0] text-black font-extrabold px-5 py-2.5">Ver jogos em destaque</Link>
           </div>
         )}
-      <nav aria-label="Coleções relacionadas" className="mt-8">
+      {cat.body?.length ? (
+        <section className="mt-8 rounded-[22px] bg-[#141B2D] border border-white/[.08] p-5 sm:p-6" aria-label={'Sobre ' + cat.label.toLowerCase()}>
+          <h2 className="font-extrabold text-lg mb-2.5">{categoryAnchor(slug)} no Joga no Clique</h2>
+          {cat.body.map((p, i) => <p key={i} className="text-slate-300 leading-relaxed mb-3 last:mb-0">{p}</p>)}
+        </section>
+      ) : null}
+      <nav aria-label="Categorias relacionadas" className="mt-8">
         <h2 className="font-extrabold text-lg mb-2.5">Explore também</h2>
         <div className="flex flex-wrap gap-2">
-          {categories.filter(c => c.collection && c.slug !== slug).slice(0, 8).map(c => (
-            <Link key={c.slug} to={'/categoria/' + c.slug}
-              className="rounded-full bg-white/[.06] border border-white/10 px-3.5 py-1.5 text-sm font-bold hover:border-[#22E6A0]/60 transition-colors">{c.label}</Link>
+          {[...new Set([...relatedCategories(slug),
+            ...categories.filter(c => c.collection && c.slug !== slug).map(c => c.slug)])].slice(0, 10).map(s => (
+            <Link key={s} to={'/categoria/' + s}
+              className="rounded-full bg-white/[.06] border border-white/10 px-3.5 py-1.5 text-sm font-bold hover:border-[#22E6A0]/60 transition-colors">{categoryAnchor(s)}</Link>
           ))}
         </div>
       </nav>
@@ -1284,7 +1315,7 @@ function GamePage({ slug, ...ctx }: Ctx) {
         )}
         {!playing && (
           <>
-            <img src={g.thumbUrl} alt={'Imagem do jogo ' + g.title} width="512" height="384" draggable={false}
+            <img src={g.thumbUrl} alt={'Imagem do jogo ' + g.title} width="512" height="384" fetchPriority="high" draggable={false}
               className="absolute inset-0 w-full h-full object-cover opacity-75 pointer-events-none select-none" />
             <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-transparent pointer-events-none" />
             <button type="button" onClick={start} aria-label={'Jogar ' + g.title + ' agora'} aria-busy={starting}
@@ -1415,6 +1446,15 @@ function GamePage({ slug, ...ctx }: Ctx) {
         </div>
       ) : null}
       <div className="mt-10"><Section title="Jogos semelhantes" icon={Shapes} games={similar} ctx={ctx} /></div>
+      <nav aria-label="Categorias relacionadas" className="mt-2 mb-7">
+        <h2 className="font-extrabold text-lg mb-2.5">Explore também</h2>
+        <div className="flex flex-wrap gap-2">
+          {[...new Set([...g.categories, ...g.categories.flatMap((c: string) => relatedCategories(c))])].slice(0, 10).map(s => (
+            <Link key={s} to={'/categoria/' + s}
+              className="rounded-full bg-white/[.06] border border-white/10 px-3.5 py-1.5 text-sm font-bold hover:border-[#22E6A0]/60 transition-colors">{categoryAnchor(s)}</Link>
+          ))}
+        </div>
+      </nav>
       <AdSlot position="pagina-jogo" />
     </article>
   )
@@ -1581,7 +1621,7 @@ function ProfilePage(ctx: Ctx) {
                   return (
                     <li key={slug} className="flex items-center gap-3">
                       <span className="font-extrabold text-[#22E6A0] w-6 text-center shrink-0">{idx + 1}º</span>
-                      {g && <img src={g.thumbUrl} alt="" width="64" height="48" loading="lazy" className="w-14 h-10 rounded-lg object-cover shrink-0" />}
+                      {g && <img src={g.thumbUrl} alt="" width="64" height="48" loading="lazy" decoding="async" className="w-14 h-10 rounded-lg object-cover shrink-0" />}
                       <span className="min-w-0 flex-1">
                         {g
                           ? <Link to={'/jogo/' + slug} className="block font-bold truncate hover:text-[#22E6A0]">{g.title}</Link>
@@ -1673,7 +1713,7 @@ function NotFound() {
 
 function StaticPage({ path }: { path: string }) {
   const pages: Record<string, [string, string[]]> = {
-    '/sobre': ['Sobre o Joga no Clique', ['O Joga no Clique é um portal brasileiro de jogos online gratuitos. Clicou, jogou, se divertiu: sem baixar, sem instalar, direto no navegador do celular ou do computador.', 'Temos milhares de jogos e uma Seleção da casa com as Escolhas do editor: curadoria de qualidade para você encontrar um jogo bom em segundos, no celular ou no computador.', 'Os jogos são fornecidos pela GameMonetize e por seus desenvolvedores, incorporados por embed oficial com anúncios e créditos do fornecedor preservados.']],
+    '/sobre': ['Sobre o Joga no Clique', ['O Joga no Clique (joganoclique.top) é um portal brasileiro de jogos online gratuitos. Clicou, jogou, se divertiu: sem baixar, sem instalar e sem cadastro, direto no navegador do celular ou do computador.', 'São milhares de jogos reais organizados por categoria — carros, futebol, corrida, motos, ação, maquiagem, moda, terror, zumbis e muito mais — e uma Seleção da casa com as Escolhas do editor: curadoria de qualidade para você encontrar um jogo bom em segundos. Quem joga no telefone encontra uma seleção de jogos para celular; quem tem computador antigo, jogos leves para PC fraco.', 'Você pode favoritar jogos, continuar de onde parou, acompanhar conquistas e jogar o Jogo do dia, tudo salvo no seu aparelho. Instalando o site como aplicativo, ele abre em tela cheia, como um app da loja.', 'Os jogos são fornecidos pela GameMonetize e por seus desenvolvedores, incorporados por embed oficial com anúncios e créditos do fornecedor preservados. O portal não hospeda nem redistribui os arquivos dos jogos.']],
     '/contato': ['Contato', ['Para falar com a equipe do Joga no Clique (joganoclique.top), use os canais oficiais do portal. Não envie senhas ou dados sensíveis.', 'Se você é desenvolvedor ou detentor de direitos e quer tratar de um jogo do catálogo, identifique o jogo e a sua relação com ele na mensagem.']],
     '/privacidade': ['Política de Privacidade', ['Coletamos apenas os dados necessários para operar o portal. Favoritos, histórico e cliques de jogo desta prévia ficam no seu navegador (localStorage).', 'Quando o Google Analytics for conectado, com o seu consentimento, dados de audiência serão tratados conforme a política do Google. Anúncios dentro dos jogos são de responsabilidade do fornecedor do jogo (GameMonetize) e de suas redes.', 'Você pode recusar cookies não essenciais no banner de consentimento e limpar os dados locais nas configurações do navegador.']],
     '/cookies': ['Política de Cookies', ['Usamos armazenamento local para favoritos, jogos recentes e sua escolha de consentimento. Cookies de audiência e publicidade só são ativados após consentimento e quando os serviços correspondentes estiverem conectados.', 'Jogos incorporados de terceiros podem definir os próprios cookies conforme as políticas do fornecedor.']],
@@ -1691,6 +1731,16 @@ function StaticPage({ path }: { path: string }) {
     <article className="max-w-3xl">
       <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight mb-5">{title}</h1>
       {paras.map((p, i) => <p key={i} className="text-slate-300 mb-4 leading-relaxed">{p}</p>)}
+      {(isShare || path === '/sobre') && (
+        <nav className="flex flex-wrap gap-2 mt-2" aria-label="Categorias em destaque">
+          {PRIORITY_CATEGORIES.slice(0, 8).map(s => (
+            <Link key={s} to={'/categoria/' + s}
+              className="rounded-full bg-white/[.06] border border-white/10 px-3.5 py-1.5 text-sm font-bold hover:border-[#22E6A0]/60 transition-colors">
+              {categoryAnchor(s)}
+            </Link>
+          ))}
+        </nav>
+      )}
       {isShare && (
         <section className="rounded-[22px] bg-[#141B2D] border border-white/[.08] p-5 mt-6">
           <h2 className="font-extrabold text-lg mb-2">Texto pronto para enviar</h2>
@@ -1812,7 +1862,7 @@ function Admin(ctx: Ctx) {
         <div className="divide-y divide-white/[.07]">
           {list.slice(0, 60).map((g: GameLight) => (
             <div key={g.slug} className="py-3 flex flex-wrap items-center gap-3">
-              <img src={g.thumbUrl} alt="" width="64" height="48" loading="lazy" className="w-16 h-12 rounded-lg object-cover" />
+              <img src={g.thumbUrl} alt="" width="64" height="48" loading="lazy" decoding="async" className="w-16 h-12 rounded-lg object-cover" />
               <span className="flex-1 min-w-40">
                 <b className="block">{g.title}</b>
                 <span className="text-xs text-slate-400">{g.categories.map(categoryLabel).join(' • ')} • embed HTTP {ctx.details?.[g.slug]?.embedHttpStatus || 'não validado'}</span>

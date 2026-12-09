@@ -23,7 +23,7 @@ export interface GameDetail {
   tipsPt?: string[]; faqPt?: { q: string; a: string }[]
 }
 
-export interface Category { slug: string; label: string; seo: string; intro: string; collection?: boolean }
+export interface Category { slug: string; label: string; seo: string; intro: string; body?: string[]; collection?: boolean }
 export const categories = rawCategories as Category[]
 
 // Curadoria editorial da secção "Jogos famosos" da página inicial:
@@ -45,6 +45,38 @@ export const FAMOUS_SLUGS: string[] = [
 ]
 
 export const categoryLabel = (slug: string) => categories.find(c => c.slug === slug)?.label ?? slug
+
+// Categorias prioritárias para visibilidade (buscas mais disputadas no BR):
+// recebem links internos descritivos na home, rodapé e "Explore também".
+export const PRIORITY_CATEGORIES = [
+  'carros', 'futebol', 'corrida', 'motos', 'dois-jogadores', 'acao', 'infantis',
+  'maquiagem', 'moda', 'terror', 'zumbis', 'jogos-para-celular', 'jogos-para-pc-fraco',
+]
+// Âncora descritiva PT a partir do campo seo ("jogos de carros online
+// grátis" -> "Jogos de carros online grátis"), sem keyword stuffing.
+export const categoryAnchor = (slug: string) => {
+  const seo = categories.find(c => c.slug === slug)?.seo
+  return seo ? seo.charAt(0).toUpperCase() + seo.slice(1) : categoryLabel(slug)
+}
+// Categorias relacionadas (ligação interna temática entre páginas).
+export const RELATED_CATEGORIES: Record<string, string[]> = {
+  carros: ['corrida', 'estacionamento', 'caminhoes', 'policia', 'jogos-3d', 'simuladores'],
+  motos: ['corrida', 'bicicleta', 'carros', 'jogos-3d'],
+  corrida: ['carros', 'motos', 'jogos-3d', 'jogos-leves', 'jogos-para-celular'],
+  futebol: ['penaltis', 'jogos-de-futebol-2-jogadores', 'esportes', 'dois-jogadores'],
+  'dois-jogadores': ['jogos-para-dois-jogadores-no-mesmo-teclado', 'jogos-de-futebol-2-jogadores', 'futebol', 'multiplayer'],
+  acao: ['tiro', 'jogos-de-tiro-3d', 'guerra', 'aventura', 'zumbis'],
+  infantis: ['educativos', 'jogos-de-colorir', 'jogos-de-cozinhar', 'maquiagem', 'matematica'],
+  maquiagem: ['moda', 'jogos-de-vestir', 'jogos-de-princesa', 'infantis'],
+  moda: ['maquiagem', 'jogos-de-vestir', 'jogos-de-princesa'],
+  terror: ['zumbis', 'sobrevivencia', 'acao', 'aventura'],
+  zumbis: ['terror', 'sobrevivencia', 'tiro', 'guerra'],
+  'jogos-para-celular': ['jogos-leves', 'jogos-para-pc-fraco', 'melhores-jogos', 'corrida'],
+  'jogos-para-pc-fraco': ['jogos-leves', 'jogos-para-celular', 'quebra-cabeca', 'classicos'],
+  'melhores-jogos': ['jogos-para-celular', 'jogos-leves', 'carros', 'futebol', 'acao'],
+}
+export const relatedCategories = (slug: string): string[] =>
+  (RELATED_CATEGORIES[slug] || []).filter(s => s !== slug && categories.some(c => c.slug === s))
 export const gamesIn = <T extends { categories: string[] }>(slug: string, list: T[]): T[] =>
   list.filter(g => g.categories.includes(slug))
 export const SITE_URL = (import.meta.env.VITE_SITE_URL as string | undefined) || 'https://joganoclique.top'
