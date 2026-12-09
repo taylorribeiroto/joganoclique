@@ -4,10 +4,11 @@ export type SyncedProfile = Omit<PlayerProfile, 'searches' | 'version' | 'update
 
 const cap = (n: number) => Math.max(0, Math.min(Number.isFinite(n) ? Math.floor(n) : 0, 2_000_000_000))
 const slugs = (xs: string[], limit: number) =>
-  [...new Set(xs.filter(s => /^[a-z0-9-]{1,130}$/.test(s)))].slice(0, limit)
+  [...new Set(xs.filter((s) => /^[a-z0-9-]{1,130}$/.test(s)))].slice(0, limit)
 const entries = <T>(m: Record<string, T>, max: number) =>
   Object.fromEntries(Object.entries(m).filter(([s]) => /^[a-z0-9-]{1,130}$/.test(s)).slice(0, max))
-const iso = (s: string | null) => s && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(s) ? s : null
+const iso = (s: string | null) => (s && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(s) ? s : null)
+
 export const cleanProfile = (p: PlayerProfile): SyncedProfile => ({
   name: p.name.slice(0, 40), createdAt: iso(p.createdAt) || new Date().toISOString(),
   favorites: slugs(p.favorites, 500), recent: slugs(p.recent, 50),
@@ -15,11 +16,13 @@ export const cleanProfile = (p: PlayerProfile): SyncedProfile => ({
     s, { plays: cap(v.plays), seconds: cap(v.seconds), lastPlayedAt: iso(v.lastPlayedAt) },
   ])),
   categoryPlays: Object.fromEntries(Object.entries(entries(p.categoryPlays, 150)).map(([s, v]) => [s, cap(v)])),
+  playDays: p.playDays, dailyGameDays: slugs(p.dailyGameDays, 400),
 })
+
 export function mergeProfile(remote: PlayerProfile, before: PlayerProfile, next: PlayerProfile): PlayerProfile {
   if (before === next) return remote
-  const addFav = next.favorites.filter(x => !before.favorites.includes(x))
-  const dropFav = before.favorites.filter(x => !next.favorites.includes(x))
+  const addFav = next.favorites.filter((x) => !before.favorites.includes(x))
+  const dropFav = before.favorites.filter((x) => !next.favorites.includes(x))
   const stats = { ...remote.stats }
   const empty: GameStat = { plays: 0, seconds: 0, lastPlayedAt: null }
   const newRecent: string[] = []
@@ -43,9 +46,11 @@ export function mergeProfile(remote: PlayerProfile, before: PlayerProfile, next:
   return {
     ...remote,
     name: before.name !== next.name ? next.name : remote.name,
-    favorites: slugs([...addFav, ...remote.favorites.filter(x => !dropFav.includes(x))], 500),
+    favorites: slugs([...addFav, ...remote.favorites.filter((x) => !dropFav.includes(x))], 500),
     recent: slugs([...newRecent, ...remote.recent].sort((a, b) =>
       (stats[b]?.lastPlayedAt || '').localeCompare(stats[a]?.lastPlayedAt || '')), 50),
     stats, categoryPlays,
+    playDays: { ...remote.playDays, ...next.playDays },
+    dailyGameDays: slugs([...remote.dailyGameDays, ...next.dailyGameDays], 400),
   }
 }
