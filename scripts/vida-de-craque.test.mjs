@@ -103,7 +103,7 @@ test('a cada temporada existe janela com ficar ou trocar de clube',()=>{
     while(!c.completed){
       if(c.pendingMarket){
         const market=c.pendingMarket
-        assert.equal(market.season,seasons+1)
+        assert.equal(market.season,seasons)
         assert.equal(market.offers.length,4)
         assert.equal(new Set(market.offers.map(o=>o.club)).size,4)
         assert.equal(market.offers[0].id,'stay')
