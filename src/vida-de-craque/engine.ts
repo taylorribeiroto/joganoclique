@@ -367,7 +367,13 @@ export function resolveRoleDecision(c:Career,choice:RoleChoice):Career {
   const message=choice==='titular'&&!ready?'O treinador não concordou; sua confiança caiu.':
     role==='titular'?'Você conquistou a vaga entre os titulares!':
     role==='disputa'?'Você entrou na disputa por minutos.':'Você começará no banco de reservas.'
-  return {...c,coachTrust:trust,squadRole:role,stats,pendingRoleDecision:false,
+  const roleNews:NewsOutcome={id:c.seed+'-role-'+(c.roleDecisions||0),age:c.age,eventId:'treinador',choice:ROLE_CHOICES.find(x=>x.id===choice)!.label,
+    headline:choice==='titular'&&!ready?'Treinador rejeita pedido de titularidade':role==='titular'?'Jovem conquista vaga entre os titulares':'Comissão técnica define novo papel do atleta',
+    summary:message+' O comportamento também será avaliado nas próximas partidas.',
+    tone:choice==='titular'&&!ready?'ruim':'mista',
+    impacts:(Object.keys(stats) as Stat[]).filter(k=>stats[k]!==c.stats[k]).map(stat=>({stat,direction:(stats[stat]>c.stats[stat]?'up':'down') as 'up'|'down'})),
+    future:role==='titular'?'A partir de agora você deve receber mais minutos, mas a cobrança será maior.':role==='disputa'?'A próxima oportunidade depende de rendimento e da confiança do treinador.':'Você terá menos minutos, porém mais tempo de adaptação.',injury:false}
+  return {...c,pendingNews:roleNews,coachTrust:trust,squadRole:role,stats,pendingRoleDecision:false,
     roleDecisions:(c.roleDecisions||0)+1,history:[...c.history,{
       age:c.age,title:'Conversa com o treinador',choice:ROLE_CHOICES.find(x=>x.id===choice)!.label,
       outcome:message,
@@ -384,7 +390,14 @@ export function resolveMarket(c:Career,offerId:string):Career {
   stats.familia=clamp(stats.familia+(stay?3:-2))
   stats.mental=clamp(stats.mental+(stay?2:-1))
   const trust=stay?clamp((c.coachTrust??45)+5):clamp(Math.max(18,(c.coachTrust??45)*.62+(c.level-offer.level)*5))
-  return {...c,club:offer.club,clubId:stay?c.clubId:offer.id,level:offer.level,
+  const marketNews:NewsOutcome={id:c.seed+'-market-'+market.season,age:c.age,eventId:'transferencia',choice:stay?'Ficar em '+c.club:'Assinar com '+offer.club,
+    headline:stay?'Jogador renova e aposta na continuidade':'Transferência confirmada: '+offer.club+' é o novo destino',
+    summary:stay?'A torcida conhece a escolha. A continuidade fortalece a relação com o elenco.':'A mudança de clube abre oportunidades, mas exige adaptação a um novo treinador.',
+    tone:'mista',
+    impacts:(Object.keys(stats) as Stat[]).filter(k=>stats[k]!==c.stats[k]).map(stat=>({stat,direction:(stats[stat]>c.stats[stat]?'up':'down') as 'up'|'down'})),
+    future:stay?'O entrosamento ajuda, mas ficar também significa abrir mão de novas experiências.':
+      offer.level>c.level?'A vitrine é maior, mas a disputa por minutos será mais intensa.':'Você pode ganhar espaço mais cedo, mas terá menos exposição.',injury:false}
+  return {...c,pendingNews:marketNews,club:offer.club,clubId:stay?c.clubId:offer.id,level:offer.level,
     monthlySalary:offer.salary,money:c.money+offer.bonus,stats,pendingMarket:undefined,
     squadRole:roleFromTrust(trust),coachTrust:trust,pendingRoleDecision:c.decisionLimit===undefined,
     history:[...c.history,{
