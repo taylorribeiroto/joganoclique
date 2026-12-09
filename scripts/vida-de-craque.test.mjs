@@ -119,7 +119,7 @@ test('quatro janelas de transferências reduzem cliques em novas carreiras',()=>
       if(c.pendingMarket){
         const market=c.pendingMarket
         assert.equal(market.season,seasons)
-        assert.ok([3,4].includes(market.offers.length))
+        assert.ok([3,4].includes(market.offers.length)))
         assert.equal(new Set(market.offers.map(o=>o.club)).size,market.offers.length)
         assert.equal(market.offers[0].id,'stay')
         assert.ok(market.offers.slice(1).every(o=>o.salary>0&&o.bonus>=0))
@@ -524,8 +524,8 @@ test('mercado veterano inclui equipes de menor nivel e mantém a opcao de ficar'
  const c=createCareer('V','Volante','rapido',17)
  const old=generateMarket(c,{season:3,age:19,club:c.club,matches:20,goals:1,assists:1,champion:false,salary:100})
  const late=generateMarket(c,{season:15,age:32,club:c.club,matches:20,goals:1,assists:1,champion:false,salary:100})
- assert.ok([3,4].includes(old.offers.length))
- assert.ok([3,4].includes(late.offers.length)
+ assert.ok([3,4].includes(old.offers.length)))
+ assert.ok([3,4].includes(late.offers.length))
  assert.equal(late.offers[0].id,'stay')
  assert.ok(late.offers.slice(1).some(o=>o.level<=3))
 })
