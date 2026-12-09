@@ -2,7 +2,7 @@ import * as legacyFixtureModule from '../src/vida-de-craque/matches.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createCareer as rawCareer, currentEvent, decide, EVENTS, MODES, validCareer, outcome, FEET, POSITIONS, positionInfo, shirtLabel, finishAutomaticMatch, resolveFixture, resolveMarket, resolveRoleDecision, roleName, generateMarket } from '../src/vida-de-craque/engine.ts'
-import { CLUBS, STARTER_CLUB_IDS, COUNTRIES, leaguesForCountry, clubsForLeague, starterFive, clubById } from '../src/vida-de-craque/clubs.ts'
+import { CLUBS, STARTER_CLUB_IDS, COUNTRIES, leaguesForCountry, clubsForLeague, starterFive, clubDifficulty, clubById } from '../src/vida-de-craque/clubs.ts'
 const createCareer=(...args)=>resolveRoleDecision(rawCareer(...args),'disputar')
 const ready=(c)=>c.pendingRoleDecision?resolveRoleDecision(c,'disputar'):c
 test('três modos possuem durações crescentes',()=>{
@@ -25,7 +25,7 @@ test('toda modalidade chega à aposentadoria com escolhas válidas',()=>{
    assert.ok(c.money>=0)
   }
   assert.equal(turns,mode.steps)
-  assert.equal(c.age,33)
+  assert.equal(c.age,34)
   assert.ok(c.history.length>=Math.min(120,turns+32) && c.history.length<=120)
   assert.equal(c.matchHistory.length,17)
   assert.equal(c.seasonHistory.length,17)
@@ -142,7 +142,7 @@ test('a cada temporada existe janela com ficar ou trocar de clube',()=>{
     assert.equal(offers,16)
     assert.equal(transfers,16)
     assert.equal(c.seasonHistory.length,17)
-    assert.equal(c.age,33)
+    assert.equal(c.age,34)
   }
 })
 test('renovação mantém clube, aumenta salário e evita nomes repetidos',()=>{
@@ -216,7 +216,7 @@ test('permite escolher qualquer clube de base e preserva identidade na carreira'
     assert.equal(c.clubId,id)
     assert.equal(c.level,club.tier)
     assert.equal(c.monthlySalary,club.salary)
-    assert.equal(c.age,15)
+    assert.equal(c.age,16)
     assert.ok(validCareer(JSON.parse(JSON.stringify(c))))
     const next=decide(c,0)
     assert.equal(next.clubId,id)
@@ -373,4 +373,61 @@ test('eventos de vida são variados, válidos e específicos da fase da carreira
    assert.ok(event.choices.length>=3)
    assert.ok(event.choices.every(x=>x.label&&x.description&&x.effects))
  }
+})
+
+test('idade inicial 16 ou 17 acompanha a carreira ate aposentadoria',()=>{
+  for(const age of [16,17]){
+    let c=rawCareer('Jovem','Volante','rapido',2027,'J','Direita',8,'santos','Brasil',age)
+    assert.equal(c.startAge,age)
+    assert.equal(c.age,age)
+    assert.equal(c.coachTrust,clubDifficulty(clubById('santos')).initialTrust)
+    assert.ok(validCareer(JSON.parse(JSON.stringify(c))))
+    c=resolveRoleDecision(c,'disputar')
+    for(let i=0;i<30;i++){
+      if(c.pendingMarket)c=resolveMarket(c,'stay')
+      if(c.pendingRoleDecision)c=resolveRoleDecision(c,'disputar')
+      c=decide(c,i%3)
+    }
+    assert.ok(c.completed)
+    assert.equal(c.age,age+18)
+    assert.equal(c.seasonHistory.length,17)
+  }
+})
+test('os cinco times iniciais sao aleatorios, sem repeticoes e sempre da liga escolhida',()=>{
+  for(const country of COUNTRIES)for(const league of leaguesForCountry(country)){
+    for(const seed of [1,12345,913]){
+      const five=starterFive(country,league,0,seed)
+      assert.equal(five.length,5)
+      assert.equal(new Set(five.map(c=>c.id)).size,5)
+      assert.ok(five.every(c=>c.country===country&&c.league===league))
+      assert.deepEqual(five,starterFive(country,league,0,seed))
+    }
+  }
+  const first=starterFive('Brasil','Brasileirão',0,12345)
+  const second=starterFive('Brasil','Brasileirão',0,913)
+  assert.notDeepEqual(first.map(c=>c.id),second.map(c=>c.id))
+  const next=starterFive('Brasil','Brasileirão',1,12345)
+  assert.ok(next.every(c=>!first.some(x=>x.id===c.id)))
+})
+test('clubes menores oferecem uma oportunidade de titularidade inicial melhor',()=>{
+  const easy=clubById('santos'),hard=clubById('real-madrid')
+  assert.equal(clubDifficulty(easy).difficulty,'Fácil')
+  assert.equal(clubDifficulty(hard).difficulty,'Difícil')
+  const low=rawCareer('J','Ponta direita','rapido',6,'J','Direita',7,easy.id)
+  const high=rawCareer('J','Ponta direita','rapido',6,'J','Direita',7,hard.id)
+  assert.ok(low.coachTrust>high.coachTrust)
+  const eagerLow=resolveRoleDecision(low,'disputar')
+  const eagerHigh=resolveRoleDecision(high,'disputar')
+  assert.equal(eagerLow.squadRole,'disputa')
+  assert.equal(eagerHigh.squadRole,'reserva')
+  assert.ok(validCareer(eagerLow)&&validCareer(eagerHigh))
+})
+test('salvamentos antigos sem idade inicial ainda seguem de onde pararam',()=>{
+ const old=rawCareer('Antigo','Volante','rapido',19)
+ delete old.startAge
+ old.age=15
+ old.coachTrust=28
+ assert.ok(validCareer(old))
+ const next=resolveRoleDecision(old,'disputar')
+ assert.equal(decide(next,0).age,15)
 })

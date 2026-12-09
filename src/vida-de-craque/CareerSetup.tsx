@@ -1,6 +1,6 @@
 import { useMemo, useState, type Dispatch, type SetStateAction } from 'react'
 import { ArrowLeft, ArrowRight, Check, ChevronRight, RefreshCw, Search, ShieldCheck, Sparkles, Trophy } from 'lucide-react'
-import { COUNTRIES, leaguesForCountry, starterFive, clubsForLeague, clubById } from './clubs'
+import { COUNTRIES, leaguesForCountry, starterFive, clubsForLeague, clubById, clubDifficulty } from './clubs'
 import { FEET, MODES, POSITIONS, shirtLabel, type Foot, type Mode } from './engine'
 import './career-setup.css'
 
@@ -11,7 +11,8 @@ type Props = {
   foot:Foot;setFoot:Dispatch<SetStateAction<Foot>>
   position:string;setPosition:Dispatch<SetStateAction<string>>
   nationality:string;setNationality:Dispatch<SetStateAction<string>>
-  country:string;league:string;clubPage:number;starterClubId:string
+  country:string;league:string;clubPage:number;clubSeed:number;starterClubId:string
+  startAge:16|17;setStartAge:Dispatch<SetStateAction<16|17>>
   selectCountry:(value:string)=>void;selectLeague:(value:string)=>void
   rotateFive:()=>void;setStarterClubId:Dispatch<SetStateAction<string>>
   mode:Mode;setMode:Dispatch<SetStateAction<Mode>>
@@ -62,7 +63,7 @@ export default function CareerSetup(props:Props){
  const [step,setStep]=useState(0)
  const [search,setSearch]=useState('')
  const countries=useMemo(()=>COUNTRIES.filter(c=>c.toLocaleLowerCase('pt-BR').includes(search.trim().toLocaleLowerCase('pt-BR'))),[search])
- const currentClubs=starterFive(props.country,props.league,props.clubPage)
+ const currentClubs=starterFive(props.country,props.league,props.clubPage,props.clubSeed)
  const selectedClub=currentClubs.find(c=>c.id===props.starterClubId)
  const displayName=shirtLabel(props.name,props.shirtName)
  const validIdentity=props.name.trim().length>0 && props.position.length>0
@@ -126,14 +127,20 @@ export default function CareerSetup(props:Props){
       <div><label htmlFor="vc-start-country">País do clube</label><select id="vc-start-country" value={props.country} onChange={e=>props.selectCountry(e.target.value)}>{COUNTRIES.map(c=><option key={c}>{c}</option>)}</select></div>
       <div><label htmlFor="vc-start-league">Liga</label><select id="vc-start-league" value={props.league} onChange={e=>props.selectLeague(e.target.value)}>{leaguesForCountry(props.country).map(l=><option key={l}>{l}</option>)}</select></div>
     </div>
-    <div className="vc-clubs-heading"><h4>Escolha um clube da base</h4>{clubsForLeague(props.country,props.league).length>5&&<button type="button" onClick={props.rotateFive}><RefreshCw size={16}/> Mostrar outros 5</button>}</div>
+    <div className="vc-age-choice">
+      <div><strong>Com quantos anos começa?</strong><small>Sua carreira começa nas categorias de base.</small></div>
+      <div role="radiogroup" aria-label="Idade inicial">
+        {([16,17] as const).map(age=><button key={age} type="button" role="radio" aria-checked={props.startAge===age} className={props.startAge===age?'chosen':''} onClick={()=>props.setStartAge(age)}>{age} anos</button>)}
+      </div>
+    </div>
+    <div className="vc-clubs-heading"><div><h4>5 clubes sorteados para começar</h4><p>Clubes menores dão mais oportunidades. Clubes grandes exigem mais para virar titular.</p></div>{clubsForLeague(props.country,props.league).length>5&&<button type="button" onClick={props.rotateFive}><RefreshCw size={16}/> Sortear outros 5</button>}</div>
     <div className="vc-club-grid" role="radiogroup" aria-label="Clube de base">
       {currentClubs.map((club,i)=><button type="button" role="radio" aria-checked={props.starterClubId===club.id} className={props.starterClubId===club.id?'chosen':''} key={club.id} onClick={()=>props.setStarterClubId(club.id)}>
         <span className="vc-club-number">0{i+1}</span><span className="vc-club-monogram">{club.name.slice(0,2).toLocaleUpperCase('pt-BR')}</span>
-        <strong>{club.name}</strong><small>{club.league} · {club.country}</small>{props.starterClubId===club.id&&<Check className="vc-club-check" size={19}/>}
+        <strong>{club.name}</strong><small>{clubDifficulty(club).difficulty} · {clubDifficulty(club).description}</small>{props.starterClubId===club.id&&<Check className="vc-club-check" size={19}/>}
       </button>)}
     </div>
-    <div className="vc-base-info"><ShieldCheck size={18}/><span>Você começará aos 15 anos como reserva no <strong>{selectedClub?.name||'clube escolhido'}</strong>. Sua dedicação e decisões poderão levar você à titularidade.</span></div>
+    <div className="vc-base-info"><ShieldCheck size={18}/><span>Você começará aos <strong>{props.startAge} anos</strong> como reserva no <strong>{selectedClub?.name||'clube escolhido'}</strong>. {selectedClub?clubDifficulty(selectedClub).description+'. ':''}Os times mais fortes exigem mais confiança do treinador para conquistar espaço.</span></div>
   </div>}
   {step===2&&<div className="vc-last-stage">
     <div className="vc-last-shirt"><Jersey name={displayName} number={props.shirtNumber}/></div>
@@ -141,7 +148,7 @@ export default function CareerSetup(props:Props){
       <h3>{props.name.trim()||'Seu craque'}</h3>
       <p>{FLAGS[props.nationality]||'🌍'} {props.nationality} · {props.position} · Perna {props.foot.toLocaleLowerCase('pt-BR')}</p>
       <p>Clube de base: <strong>{clubById(props.starterClubId)?.name||selectedClub?.name}</strong> · Camisa {props.shirtNumber}</p>
-      <p>Você será reserva aos 15 anos. Faça escolhas, dispute seu lugar no time e acompanhe as temporadas simuladas automaticamente.</p>
+      <p>Você será reserva aos {props.startAge} anos. Seu clube inicial terá nível de dificuldade {selectedClub?clubDifficulty(selectedClub).difficulty.toLowerCase():'variável'}. Faça escolhas, dispute seu lugar e acompanhe as temporadas simuladas automaticamente.</p>
       <h4>Ritmo da carreira</h4><div className="vc-mode-choices" role="radiogroup" aria-label="Modo de carreira">
        {MODES.map(m=><button type="button" role="radio" aria-checked={props.mode===m.id} className={props.mode===m.id?'chosen':''} key={m.id} onClick={()=>props.setMode(m.id)}>
          <strong>{m.name}</strong><span>{m.steps} decisões</span></button>)}

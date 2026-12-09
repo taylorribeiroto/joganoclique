@@ -1,6 +1,6 @@
 import { createSeasonReport, newMilestones, type SeasonReport, type CareerAward, type CareerMilestone } from './progression.ts'
 import { createFixture, matchResult, matchPoints, playMoment, type Fixture, type Result, type MatchChoice } from './matches.ts'
-import { CLUBS, STARTER_CLUB_IDS, clubById } from './clubs.ts'
+import { CLUBS, STARTER_CLUB_IDS, clubById, clubDifficulty } from './clubs.ts'
 export type Mode = 'rapido' | 'carreira' | 'lenda'
 export type Foot = 'Direita' | 'Esquerda' | 'Ambidestro'
 export type SquadRole = 'reserva' | 'disputa' | 'titular'
@@ -38,7 +38,7 @@ export type Offer = {
 export type SeasonSummary = { season: number; age: number; club: string; matches: number; goals: number; assists: number; champion: boolean; salary: number }
 export type Market = { season: number; summary: SeasonSummary; offers: Offer[] }
 export type Career = {
-  version: 1; name: string; position: string; shirtName?: string; dominantFoot?: Foot; shirtNumber?: number; mode: Mode; seed: number; age: number;
+  version: 1; name: string; position: string; startAge?: 16 | 17; shirtName?: string; dominantFoot?: Foot; shirtNumber?: number; mode: Mode; seed: number; age: number;
   year: number; phase: number; club: string; level: number; squadRole?: SquadRole; coachTrust?: number; pendingRoleDecision?: boolean; roleDecisions?: number; pendingFixture?: Fixture; matchHistory?: Result[]; leaguePoints?: number; clubId?: string; monthlySalary?: number; pendingMarket?: Market; seasonHistory?: SeasonSummary[]; stats: Record<Stat, number>;
   money: number; goals: number; assists: number; trophies: number; injuries: number; seasonReports?: SeasonReport[]; awards?: CareerAward[]; milestones?: CareerMilestone[]; nationalCaps?: number; postCareer?: string; nationality?: string;
   fame: number; completed: boolean; legacy: string; history: Log[]
@@ -187,7 +187,7 @@ export const EVENTS: Event[] = [
     C('Participar dos treinos','Compartilhar conhecimento',{mental:5,reputacao:4}),
     C('Adiar o projeto','Preservar o tempo e os ganhos',{disciplina:2,reputacao:-2})]},
 ]
-export function createCareer(name: string, position: string, mode: Mode, seed = Math.floor(Math.random() * 4294967295), shirtName = '', dominantFoot: Foot = 'Direita', shirtNumber = 10, starterClubId?: string, nationality = 'Brasil'): Career {
+export function createCareer(name: string, position: string, mode: Mode, seed = Math.floor(Math.random() * 4294967295), shirtName = '', dominantFoot: Foot = 'Direita', shirtNumber = 10, starterClubId?: string, nationality = 'Brasil', startAge:16|17 = 16): Career {
   const safe = name.trim().replace(/[<>]/g, '').slice(0, 32) || 'Craque'
   const info = positionInfo(position)
   const foot = FEET.includes(dominantFoot) ? dominantFoot : 'Direita'
@@ -199,11 +199,11 @@ export function createCareer(name: string, position: string, mode: Mode, seed = 
   return {
     version: 1, name: safe, position: info.name, shirtName: shirtLabel(safe, shirtName),
     dominantFoot: foot, shirtNumber: Math.min(99, Math.max(1, Math.round(shirtNumber) || 10)),
-    mode, seed: seed >>> 0, age: 15, year: 0, phase: 0,
+    mode, seed: seed >>> 0, startAge, age: startAge, year: 0, phase: 0,
     club: starter.name, clubId: starter.id,
     level: starter.tier, monthlySalary: starter.salary,
     seasonHistory: [], matchHistory: [], leaguePoints: 0, seasonReports: [], awards: [], milestones: [], nationalCaps: 0, nationality: nationality.slice(0,40),
-    squadRole: 'reserva', coachTrust: 28, pendingRoleDecision: true, roleDecisions: 0,
+    squadRole: 'reserva', coachTrust: clubDifficulty(starter).initialTrust, pendingRoleDecision: true, roleDecisions: 0,
     stats: { talento: 48 + info.talent + footBonus, fisico: 50 + info.physical,
       mental: 45 + info.mental, reputacao: 20, familia: 65, disciplina: 50 + info.discipline },
     money: 0, goals: 0, assists: 0, trophies: 0, injuries: 0,
@@ -391,7 +391,7 @@ export function decide(c: Career, index: number): Career {
     season:newYear,age:c.age,club:c.club,matches,goals,assists,champion:won,salary,
   }:undefined
   const history=[...c.history,{age:c.age,title:e.title,choice:choice.label,outcome:injury?'A aposta trouxe uma lesão.':won?'Sua temporada terminou com um título!':crossed?`Temporada: ${goals} gols e ${assists} assistências.`:'A decisão influencia o futuro da carreira.'}].slice(-120)
-  const next:Career={...c,coachTrust:trust,squadRole:role,phase:endStep,year:newYear,age:15+newYear,stats:ns,money,goals:c.goals+goals,assists:c.assists+assists,trophies:trophyCount,injuries:c.injuries+(injury?1:0),level,club,fame:c.fame+(won?10:0)+goals,history,completed:endStep>=steps,legacy:'',
+  const next:Career={...c,coachTrust:trust,squadRole:role,phase:endStep,year:newYear,age:(c.startAge??15)+newYear,stats:ns,money,goals:c.goals+goals,assists:c.assists+assists,trophies:trophyCount,injuries:c.injuries+(injury?1:0),level,club,fame:c.fame+(won?10:0)+goals,history,completed:endStep>=steps,legacy:'',
     seasonHistory:summary?[...(c.seasonHistory||[]),summary]:c.seasonHistory}
   if(summary){
     // O jogador só toma decisões de vida/carreira; partidas e resultados são automáticos.
@@ -420,12 +420,12 @@ export function decide(c: Career, index: number): Career {
     if(retiring){
       simulated.pendingMarket=undefined
       simulated.completed=true
-      simulated.age=33
+      simulated.age=(simulated.startAge??15)+18
       simulated.legacy=outcome(simulated)
     }
     return simulated
   }
-  if(next.completed){next.age=33;next.legacy=outcome(next)}
+  if(next.completed){next.age=(next.startAge??15)+18;next.legacy=outcome(next)}
   return next
 }
 export const SAVE_KEY='jnc:vida-de-craque:v1'
@@ -436,6 +436,7 @@ export function validCareer(v: unknown): v is Career {
     (c.mode==='rapido'||c.mode==='carreira'||c.mode==='lenda')&&typeof c.phase==='number'&&Number.isInteger(c.phase)&&c.phase>=0&&c.phase<=totalSteps(c as Career)&&
     typeof c.age==='number'&&typeof c.money==='number'&&Number.isFinite(c.money)&&!!c.stats&&stats.every(k=>Number.isFinite(c.stats?.[k])&&c.stats![k]>=0&&c.stats![k]<=100)&&Array.isArray(c.history)&&c.history.length<=120&&
     (c.pendingMarket===undefined||validMarket(c.pendingMarket))&&
+    (c.startAge===undefined||c.startAge===16||c.startAge===17)&&
     (c.seasonReports===undefined||(Array.isArray(c.seasonReports)&&c.seasonReports.length<=17))&&
     (c.awards===undefined||(Array.isArray(c.awards)&&c.awards.length<=120))&&
     (c.milestones===undefined||(Array.isArray(c.milestones)&&c.milestones.length<=120))&&

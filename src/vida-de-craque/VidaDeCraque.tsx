@@ -20,7 +20,9 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  const [country,setCountry]=useState('Brasil')
  const [league,setLeague]=useState('Brasileirão')
  const [clubPage,setClubPage]=useState(0)
- const [starterClubId,setStarterClubId]=useState<string>(starterFive('Brasil','Brasileirão')[0].id)
+ const [clubSeed,setClubSeed]=useState(()=>Math.floor(Math.random()*4294967295))
+ const [startAge,setStartAge]=useState<16|17>(16)
+ const [starterClubId,setStarterClubId]=useState<string>('')
  const [nationality,setNationality]=useState('Brasil')
  const [shirtName,setShirtName]=useState('')
  const [shirtNumber,setShirtNumber]=useState(10)
@@ -47,23 +49,22 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
    canonical.href=new URL('vida-de-craque/',import.meta.env.VITE_SITE_URL || 'https://joganoclique.top/').href
  },[])
  useEffect(()=>{try{if(career)localStorage.setItem(SAVE_KEY,JSON.stringify(career));else localStorage.removeItem(SAVE_KEY)}catch{/* private browsing or storage quota */}},[career])
- const fiveClubs=starterFive(country,league,clubPage)
- const selectedClub=fiveClubs.find(c=>c.id===starterClubId)
+ const fiveClubs=starterFive(country,league,clubPage,clubSeed)
+ const selectedClub=fiveClubs.find(c=>c.id===starterClubId)||fiveClubs[0]
  const selectCountry=(value:string)=>{
    const firstLeague=leaguesForCountry(value)[0]
-   const firstFive=starterFive(value,firstLeague)
-   setCountry(value);setLeague(firstLeague);setClubPage(0);setStarterClubId(firstFive[0]?.id||'')
+   setCountry(value);setLeague(firstLeague);setClubPage(0);setClubSeed(Math.floor(Math.random()*4294967295));setStarterClubId('')
  }
  const selectLeague=(value:string)=>{
-   setLeague(value);setClubPage(0);setStarterClubId(starterFive(country,value)[0]?.id||'')
+   setLeague(value);setClubPage(0);setClubSeed(Math.floor(Math.random()*4294967295));setStarterClubId('')
  }
  const rotateFive=()=>{
    const next=clubPage+1
-   setClubPage(next);setStarterClubId(starterFive(country,league,next)[0]?.id||'')
+   setClubPage(next);setStarterClubId('')
  }
  const start=()=>{
    if(!selectedClub)return
-   setCareer(createCareer(name,position,mode,undefined,shirtName,foot,shirtNumber,selectedClub.id,nationality));setConfirmReset(false)
+   setCareer(createCareer(name,position,mode,undefined,shirtName,foot,shirtNumber,selectedClub.id,nationality,startAge));setConfirmReset(false)
  }
  const reset=()=>{setCareer(null);setConfirmReset(false);setHistoryOpen(false)}
  const steps=career?totalSteps(career):0
@@ -85,7 +86,8 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
      foot={foot} setFoot={setFoot}
      position={position} setPosition={setPosition}
      nationality={nationality} setNationality={setNationality}
-     country={country} league={league} clubPage={clubPage} starterClubId={starterClubId}
+     country={country} league={league} clubPage={clubPage} clubSeed={clubSeed} starterClubId={selectedClub?.id||''}
+     startAge={startAge} setStartAge={setStartAge}
      selectCountry={selectCountry} selectLeague={selectLeague} rotateFive={rotateFive}
      setStarterClubId={setStarterClubId}
      mode={mode} setMode={setMode} onStart={start}

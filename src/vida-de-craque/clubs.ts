@@ -66,11 +66,25 @@ export const CLUBS: Club[] = [
 export const COUNTRIES=[...new Set(CLUBS.map(club=>club.country))].sort((a,b)=>a.localeCompare(b,'pt-BR'))
 export const leaguesForCountry=(country:string)=>[...new Set(CLUBS.filter(club=>club.country===country).map(club=>club.league))].sort((a,b)=>a.localeCompare(b,'pt-BR'))
 export const clubsForLeague=(country:string,league:string)=>CLUBS.filter(c=>c.country===country&&c.league===league)
-export const starterFive=(country:string,league:string,page=0)=>{
+// Sorteio local reproduzível dentro de cada rodada de cinco, sem repetir clubes.
+export const starterFive=(country:string,league:string,page=0,seed=0)=>{
   const pool=clubsForLeague(country,league)
   if(pool.length<5)return []
-  const start=Math.max(0,Math.floor(page))*5%pool.length
-  return Array.from({length:5},(_,i)=>pool[(start+i)%pool.length])
+  let state=(seed>>>0)||0x9e3779b9
+  for(const char of country+'|'+league)state=(Math.imul(state^char.charCodeAt(0),16777619))>>>0
+  const shuffled=[...pool]
+  for(let i=shuffled.length-1;i>0;i--){
+    state=(Math.imul(state^state>>>16,2246822507)+3266489909)>>>0
+    const j=state%(i+1)
+    ;[shuffled[i],shuffled[j]]=[shuffled[j],shuffled[i]]
+  }
+  const start=(Math.max(0,Math.floor(page))*5)%shuffled.length
+  return Array.from({length:5},(_,i)=>shuffled[(start+i)%shuffled.length])
+}
+export const clubDifficulty=(club:Club)=>{
+  const difficulty=club.tier<=2?'Fácil':club.tier<=4?'Intermediário':'Difícil'
+  const description=club.tier<=2?'Mais chances de jogar cedo':club.tier<=4?'Boa estrutura e disputa equilibrada':'Mais prestígio, mas forte concorrência'
+  return {difficulty,description,initialTrust:Math.max(18,48-club.tier*5)}
 }
 export const STARTER_CLUB_IDS=CLUBS.map(club=>club.id)
 export const clubById=(id:string)=>CLUBS.find(c=>c.id===id)
