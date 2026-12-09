@@ -1,0 +1,89 @@
+import { CLUBS, clubById } from './clubs.ts'
+
+export type MatchChoice='atacar'|'equilibrar'|'segurar'
+export type MatchLine={ minute:number; text:string; kind:'goal'|'save'|'chance'|'event' }
+export type TableRow={ club:string; played:number; win:number; draw:number; loss:number; goals:number; conceded:number; points:number }
+export type Fixture={
+  season:number; round:number; home:string; away:string; club:string; opponent:string; opponentTier:number;
+  scoreUs:number; scoreThem:number; moment:number; finished:boolean;
+  line:MatchLine[]; standings:TableRow[]; seed:number
+}
+export type Result={season:number;opponent:string;scoreUs:number;scoreThem:number;points:number; playerGoals:number;playerAssists:number;line:MatchLine[];standings:TableRow[]}
+
+function rng(s:number){let x=(s>>>0)||1;return ()=>{x^=x<<13;x^=x>>>17;x^=x<<5;return (x>>>0)/4294967296}}
+const choose=<T,>(xs:T[],r:()=>number)=>xs[Math.min(xs.length-1,Math.floor(r()*xs.length))]
+const tableSort=(rows:TableRow[])=>rows.sort((a,b)=>b.points-a.points||(b.goals-b.conceded)-(a.goals-a.conceded)||b.goals-a.goals||a.club.localeCompare(b.club,'pt-BR'))
+export const matchMoments=[
+  {minute:22,title:'Primeira grande chance',story:'A bola sobra perto da área. Como você reage?'},
+  {minute:57,title:'O jogo esquenta',story:'O adversário sobe a marcação e a torcida cobra uma resposta.'},
+  {minute:81,title:'Minutos decisivos',story:'O placar ainda pode mudar. Qual será seu plano?'},
+]
+export const matchChoices:{id:MatchChoice;label:string;detail:string}[]=[
+  {id:'atacar',label:'Partir para cima',detail:'Mais chances de gol, mas deixa espaços atrás.'},
+  {id:'equilibrar',label:'Construir com calma',detail:'Valoriza a posse e equilibra ataque e defesa.'},
+  {id:'segurar',label:'Fechar os espaços',detail:'Diminui o risco e protege o resultado.'},
+]
+const row=(club:string):TableRow=>({club,played:0,win:0,draw:0,loss:0,goals:0,conceded:0,points:0})
+function award(a:TableRow,b:TableRow,ga:number,gb:number){
+  a.played++;b.played++;a.goals+=ga;a.conceded+=gb;b.goals+=gb;b.conceded+=ga
+  if(ga>gb){a.win++;b.loss++;a.points+=3}
+  else if(ga<gb){b.win++;a.loss++;b.points+=3}
+  else {a.draw++;b.draw++;a.points++;b.points++}
+}
+export function createFixture(seed:number,season:number,club:string,tier:number,clubId?:string):Fixture {
+  const r=rng(seed ^ Math.imul(season,1103515245) ^ 0x16f00d)
+  const league=clubById(clubId||'')?.league||'Brasileirão'
+  let candidates=CLUBS.filter(x=>x.league===league && x.name!==club)
+  if(candidates.length<5)candidates=CLUBS.filter(x=>x.country===(clubById(clubId||'')?.country||'Brasil')&&x.name!==club)
+  if(candidates.length<5)candidates=CLUBS.filter(x=>x.name!==club)
+  const unique=[...candidates].sort((a,b)=>Math.abs(a.tier-tier)-Math.abs(b.tier-tier)||a.name.localeCompare(b.name))
+  const selection=unique.slice(0,8)
+  const opponent=choose(selection,r)
+  const names=[club,...selection.filter(x=>x.name!==opponent.name).slice(0,5).map(x=>x.name),opponent.name]
+  const rows=names.map(row)
+  // Classificação da liga é gerada localmente. Cada clube fez quatro jogos simulados
+  // antes do confronto principal; a partida do jogador é decisiva na rodada.
+  for(let round=0;round<4;round++){
+    for(let j=0;j<3;j++){
+      const a=rows[(round+j)%rows.length]
+      const b=rows[(round+j+3)%rows.length]
+      if(a===b)continue
+      award(a,b,Math.floor(r()*4),Math.floor(r()*4))
+    }
+  }
+  return {season,round:5,home:club,away:opponent.name,club,opponent:opponent.name,
+    opponentTier:opponent.tier,scoreUs:0,scoreThem:0,moment:0,finished:false,line:[],
+    standings:rows,seed}
+}
+export function playMoment(f:Fixture,choice:MatchChoice,talent:number,mental:number,physical:number):Fixture {
+  if(f.finished)throw Error('Partida encerrada')
+  if(!matchChoices.some(x=>x.id===choice))throw Error('Tática inválida')
+  const i=f.moment
+  if(i<0||i>=3)throw Error('Momento inválido')
+  const r=rng(f.seed ^ Math.imul(i+1,2654435761))
+  const chance=Math.max(.12,Math.min(.82,.26+talent/270+mental/650+physical/900-f.opponentTier*.035+
+    (choice==='atacar'?.16:choice==='segurar'?-.10:.045)))
+  const attack=r()<chance
+  const danger=r()<(.27+(choice==='atacar'?.22:choice==='segurar'?-.15:0)+f.opponentTier*.017)
+  let scoreUs=f.scoreUs,scoreThem=f.scoreThem
+  const minute=matchMoments[i].minute
+  const line=[...f.line]
+  if(attack){scoreUs++;line.push({minute,text:'GOOOL! O time aproveita a oportunidade após sua decisão.',kind:'goal'})}
+  else line.push({minute,text:choice==='segurar'?'A defesa se reorganiza e neutraliza a jogada.':'Boa construção, mas a finalização não entra.',kind:choice==='segurar'?'save':'chance'})
+  if(danger){scoreThem++;line.push({minute:minute+4,text:f.opponent+' encontra espaço e marca.',kind:'goal'})}
+  else if(!attack)line.push({minute:minute+3,text:'Seu time resiste à pressão adversária.',kind:'save'})
+  if(i===2){
+    const rows=f.standings.map(x=>({...x}))
+    const a=rows.find(x=>x.club===f.club),b=rows.find(x=>x.club===f.opponent)
+    if(a&&b)award(a,b,scoreUs,scoreThem)
+    line.push({minute:90,text:scoreUs>scoreThem?'Vitória! Três pontos para a campanha.':scoreUs===scoreThem?'Empate! Um ponto conquistado.':'Derrota. É hora de reagir na próxima temporada.',kind:'event'})
+    return {...f,moment:3,scoreUs,scoreThem,finished:true,line,standings:tableSort(rows)}
+  }
+  return {...f,moment:i+1,scoreUs,scoreThem,line}
+}
+export function matchPoints(f:Fixture){return f.scoreUs>f.scoreThem?3:f.scoreUs===f.scoreThem?1:0}
+export function matchResult(f:Fixture):Result {
+  if(!f.finished)throw Error('Partida em andamento')
+  return {season:f.season,opponent:f.opponent,scoreUs:f.scoreUs,scoreThem:f.scoreThem,points:matchPoints(f),
+    playerGoals:Math.min(1,f.scoreUs),playerAssists:f.scoreUs>1?1:0,line:f.line,standings:f.standings}
+}
