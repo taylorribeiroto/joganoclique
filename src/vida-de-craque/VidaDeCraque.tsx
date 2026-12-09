@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import { ArrowLeft, Award, BookOpen, ChevronRight, Coins, Heart, RotateCcw, ShieldCheck, Sparkles, Trophy, Zap } from 'lucide-react'
-import { createCareer, currentEvent, decide, FEET, MODES, POSITIONS, resolveFixture, resolveMarket, resolveRoleDecision, roleName, ROLE_CHOICES, SAVE_KEY, totalSteps, validCareer, type Career, type Foot, type Mode, type Stat } from './engine'
+import { createCareer, currentEvent, decide, FEET, MODES, POSITIONS, finishAutomaticMatch, resolveMarket, resolveRoleDecision, roleName, ROLE_CHOICES, SAVE_KEY, totalSteps, validCareer, type Career, type Foot, type Mode, type Stat } from './engine'
 import { CareerIdentity, StadiumScene } from './StadiumScene'
-import { MatchPanel, MatchHistory } from './MatchPanel'
+import { MatchHistory } from './MatchPanel'
 import { COUNTRIES, leaguesForCountry, starterFive, clubById, clubsForLeague } from './clubs'
 const statNames: Record<Stat,string> = {talento:'Técnica',fisico:'Físico',mental:'Mental',reputacao:'Reputação',familia:'Família',disciplina:'Disciplina'}
 const colors: Record<Stat,string>={talento:'#22e6a0',fisico:'#38bdf8',mental:'#c084fc',reputacao:'#fbbf24',familia:'#fb7185',disciplina:'#a3e635'}
 const money=(n:number)=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0}).format(n)
-function readSave(): Career|null { try {const raw=localStorage.getItem(SAVE_KEY); if(!raw)return null; const data:unknown=JSON.parse(raw);return validCareer(data)?data:null}catch{return null} }
+function readSave(): Career|null { try {const raw=localStorage.getItem(SAVE_KEY); if(!raw)return null; const data:unknown=JSON.parse(raw);return validCareer(data)?finishAutomaticMatch(data):null}catch{return null} }
 function StatCard({title,value,color}:{title:string;value:number;color:string}){return <div className="rounded-xl bg-white/[.035] border border-white/10 p-3"><div className="flex items-center justify-between text-xs font-bold text-slate-200"><span>{title}</span><span>{value}</span></div><div className="mt-2 h-2 bg-white/10 rounded-full overflow-hidden"><div className="h-full rounded-full transition-all duration-300" style={{width:value+'%',backgroundColor:color}}/></div></div>}
 export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  const [career,setCareer]=useState<Career|null>(readSave)
@@ -70,7 +70,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
      <div className="relative z-10"><span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 text-emerald-300 px-3 py-1 text-xs font-extrabold tracking-wide"><Trophy size={14}/> SIMULADOR DE VIDA NO FUTEBOL</span>
      <h1 className="text-4xl sm:text-6xl font-black tracking-tight mt-4 leading-tight">VIDA DE <span className="text-[#22E6A0]">CRAQUE</span></h1>
      <p className="text-lg sm:text-xl text-slate-200 mt-2">Cada escolha escreve sua história.</p>
-     <p className="max-w-xl mt-4 text-sm text-slate-300 leading-relaxed">Da base à aposentadoria: talento abre portas, mas suas decisões constroem o legado. Uma carreira diferente a cada partida.</p></div>
+     <p className="max-w-xl mt-4 text-sm text-slate-300 leading-relaxed">Da base à aposentadoria: os jogos são simulados automaticamente. Você decide os rumos da carreira, os contratos e o legado.</p></div>
      <div aria-hidden="true" className="absolute right-[-40px] top-[-50px] text-[210px] opacity-[.09] select-none">⚽</div>
    </header>
    {!career ? <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] gap-5 items-start">
@@ -145,7 +145,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
          </div>
          <div className="rounded-xl border border-emerald-400/25 bg-emerald-400/[.06] p-3 mt-3">
            <strong className="text-sm text-emerald-300 block">{selectedClub?.name||'Selecione um clube'} · Base Sub-17</strong>
-           <p className="text-xs text-slate-300 mt-1">Você começa aos 15 anos como reserva. Treinos, desempenho e decisões determinam se vai disputar uma vaga e virar titular. Ao fim de cada temporada, escolha entre 5 opções de clubes.</p>
+           <p className="text-xs text-slate-300 mt-1">Você começa aos 15 anos como reserva. Jogos e resultados são automáticos; treinos, desempenho e decisões determinam se vai disputar uma vaga e virar titular. Ao fim de cada temporada, escolha entre 5 opções de clubes.</p>
          </div>
        </section>
        <label className="block text-sm font-bold mb-2" id="craque-foot-label">Perna dominante</label>
@@ -193,14 +193,14 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
               </button>)}
             </div>
           </div>
-          :career.pendingFixture ? <MatchPanel career={career} onChoose={choice=>setCareer(prev=>prev?resolveFixture(prev,choice):prev)}/>
+          :career.pendingFixture ? <p className="text-slate-300">Finalizando a simulação automática da temporada...</p>
           :career.pendingMarket ? <div aria-label="Mercado de transferências" className="space-y-5">
             <div className="flex items-center justify-between gap-3 flex-wrap">
               <span className="inline-flex items-center rounded-full bg-amber-300/10 px-3 py-1.5 text-xs font-extrabold text-amber-300 border border-amber-300/30">⚽ MERCADO ABERTO</span>
               <span className="text-xs font-black text-slate-400">TEMPORADA {career.pendingMarket.season} ENCERRADA</span>
             </div>
             <h2 className="text-3xl sm:text-4xl font-black">Ficar ou mudar de clube?</h2>
-            <p className="text-slate-300">A temporada terminou. Compare as propostas antes de continuar sua história. Sua escolha muda o clube, salário e oportunidades da próxima temporada.</p>
+            <p className="text-slate-300">Os jogos desta temporada foram simulados automaticamente. Confira os números e escolha: renovar ou mudar de clube. Sua decisão influencia salário, oportunidades e titularidade.</p>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2" aria-label="Resumo da temporada">
               {[
                 ['Jogos',career.pendingMarket.summary.matches],

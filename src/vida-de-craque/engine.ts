@@ -275,6 +275,24 @@ export function resolveFixture(c:Career,choice:MatchChoice):Career {
   if(summary && !next.completed)next.pendingMarket=generateMarket(next,summary)
   return next
 }
+/**
+ * Simula os lances de forma local, automaticamente, sem botões de futebol.
+ * Mantém o algoritmo de placar e o resultado já utilizado nas carreiras antigas.
+ */
+export function finishAutomaticMatch(c:Career):Career {
+  let next=c
+  while(next.pendingFixture && !next.completed){
+    const index=next.pendingFixture.moment
+    const role=next.squadRole||'disputa'
+    const choices:MatchChoice[]=role==='titular'
+      ? ['atacar','equilibrar','atacar']
+      : role==='reserva'
+        ? ['segurar','equilibrar','segurar']
+        : ['equilibrar','atacar','equilibrar']
+    next=resolveFixture(next,choices[index]||'equilibrar')
+  }
+  return next
+}
 export function decide(c: Career, index: number): Career {
   if(c.completed || c.pendingMarket || c.pendingFixture || c.pendingRoleDecision) return c
   const e=currentEvent(c), choice=e.choices[index]
@@ -314,7 +332,21 @@ export function decide(c: Career, index: number): Career {
   const history=[...c.history,{age:c.age,title:e.title,choice:choice.label,outcome:injury?'A aposta trouxe uma lesão.':won?'Sua temporada terminou com um título!':crossed?`Temporada: ${goals} gols e ${assists} assistências.`:'A decisão influencia o futuro da carreira.'}].slice(-120)
   const next:Career={...c,coachTrust:trust,squadRole:role,phase:endStep,year:newYear,age:15+newYear,stats:ns,money,goals:c.goals+goals,assists:c.assists+assists,trophies:trophyCount,injuries:c.injuries+(injury?1:0),level,club,fame:c.fame+(won?10:0)+goals,history,completed:endStep>=steps,legacy:'',
     seasonHistory:summary?[...(c.seasonHistory||[]),summary]:c.seasonHistory}
-  if(summary&&!next.completed)next.pendingFixture=createFixture(next.seed,summary.season,next.club,next.level,next.clubId)
+  if(summary){
+    // O jogador só toma decisões de vida/carreira; partidas e resultados são automáticos.
+    // Mantemos a última temporada simulada inclusive na aposentadoria.
+    const retiring=next.completed
+    next.completed=false
+    next.pendingFixture=createFixture(next.seed,summary.season,next.club,next.level,next.clubId)
+    const simulated=finishAutomaticMatch(next)
+    if(retiring){
+      simulated.pendingMarket=undefined
+      simulated.completed=true
+      simulated.age=33
+      simulated.legacy=outcome(simulated)
+    }
+    return simulated
+  }
   if(next.completed){next.age=33;next.legacy=outcome(next)}
   return next
 }
