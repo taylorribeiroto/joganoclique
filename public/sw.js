@@ -6,18 +6,29 @@
 // - Cache versionada: subir a versão a cada mudança de estratégia; a
 //   ativação apaga caches antigas e assume as páginas abertas.
 // - Nunca intercepta embeds de jogos nem domínios de terceiros.
-const CACHE = 'jnc-v2'
+const CACHE = 'jnc-v3'
+const THUMB_CACHE = 'jnc-thumbs-v1'
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(['/manifest.webmanifest', '/favicon.svg'])).then(() => self.skipWaiting()))
 })
 self.addEventListener('activate', e => {
   e.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+    .then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== THUMB_CACHE).map(k => caches.delete(k))))
     .then(() => self.clients.claim()))
 })
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url)
-  if (e.request.method !== 'GET' || url.origin !== self.location.origin) return
+  if (e.request.method !== 'GET') return
+  // Miniaturas do fornecedor: stale-while-revalidate (resposta opaca ok).
+  if (url.hostname === 'img.gamemonetize.com') {
+    e.respondWith(caches.open(THUMB_CACHE).then(async cache => {
+      const cached = await cache.match(e.request)
+      const network = fetch(e.request).then(res => { cache.put(e.request, res.clone()); return res }).catch(() => cached)
+      return cached || network
+    }))
+    return
+  }
+  if (url.origin !== self.location.origin) return
   const networkFirst = e.request.mode === 'navigate' || url.pathname.startsWith('/data/')
   if (networkFirst) {
     e.respondWith(fetch(e.request)

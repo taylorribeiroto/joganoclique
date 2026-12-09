@@ -1,9 +1,4 @@
 import rawCategories from './data/categories.json'
-export { default as racingPicks } from './data/racing-picks.json'
-export { default as homeShortcuts } from './data/home-shortcuts.json'
-import football from './data/football.json'
-export { default as localDuo } from './data/local-duo.json'
-export { default as mobilePicks } from './data/mobile-picks.json'
 
 export interface Game {
   id: string; slug: string; title: string
@@ -12,24 +7,23 @@ export interface Game {
   source: string; sourceCategory: string; tags: string[]
   categories: string[]; embedUrl: string; thumbUrl: string
   width: number; height: number; status: string; featured: boolean
+  editorRank?: number; tipsPt?: string[]; faqPt?: { q: string; a: string }[]
   feedOrder: number; validatedAt: string; embedHttpStatus: number; thumbHttpStatus: number
 }
 // Item leve do índice (listagens/busca): sem descrições nem embed.
 export interface GameLight {
   id: string; slug: string; title: string; thumbUrl: string
-  categories: string[]; featured: boolean; feedOrder: number
+  categories: string[]; featured: boolean; feedOrder: number; editorRank?: number
   sourceCategory: string; mobile: boolean; light: boolean
 }
-export interface PcControls { labels: string[]; description: string; partial: boolean }
 export interface GameDetail {
-  pcControls?: PcControls
-  relatedSlugs?: string[]
   descriptionPt: string; instructionsPt: string; embedUrl: string
   width: number; height: number; tags: string[]
   embedHttpStatus: number; thumbHttpStatus: number; validatedAt: string
+  tipsPt?: string[]; faqPt?: { q: string; a: string }[]
 }
 
-export interface Category { slug: string; label: string; seo: string; intro: string }
+export interface Category { slug: string; label: string; seo: string; intro: string; collection?: boolean }
 export const categories = rawCategories as Category[]
 
 // Curadoria editorial da secção "Jogos famosos" da página inicial:
@@ -51,15 +45,8 @@ export const FAMOUS_SLUGS: string[] = [
 ]
 
 export const categoryLabel = (slug: string) => categories.find(c => c.slug === slug)?.label ?? slug
-export const footballGuide = football.related as Record<string, { slug: string; label: string; tip: string }>
-const footballFirst = football.first as Record<string, string[]>
-export const gamesIn = <T extends { slug: string; categories: string[] }>(slug: string, list: T[]): T[] => {
-  const result = list.filter(g => g.categories.includes(slug))
-  const order = footballFirst[slug]
-  if (!order) return result
-  const ranks = new Map(order.map((value, index) => [value, index]))
-  return result.sort((a, b) => (ranks.get(a.slug) ?? Infinity) - (ranks.get(b.slug) ?? Infinity))
-}
+export const gamesIn = <T extends { categories: string[] }>(slug: string, list: T[]): T[] =>
+  list.filter(g => g.categories.includes(slug))
 export const SITE_URL = (import.meta.env.VITE_SITE_URL as string | undefined) || 'https://joganoclique.top'
 export const isAllowedEmbed = (url: string) => {
   try { const h = new URL(url).hostname; return h === 'html5.gamemonetize.co' || h.endsWith('.gamemonetize.com') || h === 'gamemonetize.com' }
@@ -74,7 +61,7 @@ let indexPromise: Promise<GameLight[]> | null = null
 let detailsPromise: Promise<Record<string, GameDetail>> | null = null
 export function loadCatalogIndex(): Promise<GameLight[]> {
   if (!indexPromise) {
-    indexPromise = fetch(`${BASE}/data/index.json?v=football1`)
+    indexPromise = fetch(`${BASE}/data/index.json`)
       .then(r => { if (!r.ok) throw new Error('index ' + r.status); return r.json() })
       .then(d => d.games as GameLight[])
       .catch(e => { indexPromise = null; throw e })
@@ -83,7 +70,7 @@ export function loadCatalogIndex(): Promise<GameLight[]> {
 }
 export function loadCatalogDetails(): Promise<Record<string, GameDetail>> {
   if (!detailsPromise) {
-    detailsPromise = fetch(`${BASE}/data/details.json?v=pc1`)
+    detailsPromise = fetch(`${BASE}/data/details.json`)
       .then(r => { if (!r.ok) throw new Error('details ' + r.status); return r.json() })
       .then(d => d.games as Record<string, GameDetail>)
       .catch(e => { detailsPromise = null; throw e })
@@ -91,20 +78,9 @@ export function loadCatalogDetails(): Promise<Record<string, GameDetail>> {
   return detailsPromise
 }
 
-// A página pública pede somente os dados do título escolhido; o arquivo
-// completo continua disponível separadamente para o painel administrativo.
-const gameDetails = new Map<string, Promise<GameDetail>>()
-export function loadGameDetail(slug: string): Promise<GameDetail> {
-  const cached = gameDetails.get(slug)
-  if (cached) return cached
-  const entry = fetch(`${BASE}/data/game/${encodeURIComponent(slug)}.json?v=related1`, { cache: 'no-cache' })
-    .then(async response => {
-      if (!response.ok) throw new Error('game ' + response.status)
-      const detail = await response.json() as GameDetail
-      if (!isAllowedEmbed(detail.embedUrl)) throw new Error('invalid game embed')
-      return detail
-    })
-    .catch(error => { gameDetails.delete(slug); throw error })
-  gameDetails.set(slug, entry)
-  return entry
-}
+// Curadoria editorial (Seleção da casa): editorRank 1..200 gerado por
+// scripts/curate-top-portal.mjs. Não é ranking de audiência/popularidade.
+export const byEditorRank = <T extends { editorRank?: number; feedOrder: number }>(a: T, b: T) =>
+  (a.editorRank ?? 9999) - (b.editorRank ?? 9999) || a.feedOrder - b.feedOrder
+export const curatedFirst = <T extends { editorRank?: number; feedOrder: number }>(list: T[]): T[] =>
+  [...list].sort(byEditorRank)

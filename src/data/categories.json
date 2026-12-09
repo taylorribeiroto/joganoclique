@@ -117,7 +117,7 @@
   "slug": "dois-jogadores",
   "label": "Jogos para Dois Jogadores",
   "seo": "jogos para dois jogadores online grátis",
-  "intro": "Jogos para 2 jogadores grátis e sem baixar. Veja a seleção para dividir o teclado no mesmo PC e confira os comandos de cada jogador."
+  "intro": "Jogue com um amigo no mesmo aparelho: jogos para dois jogadores online grátis e sem baixar."
  },
  {
   "slug": "multiplayer",
@@ -237,12 +237,103 @@
   "slug": "jogos-para-celular",
   "label": "Jogos para Celular",
   "seo": "jogos para celular online grátis",
-  "intro": "Jogos online grátis para celular, direto no navegador. Veja uma seleção com instruções de toque, sem instalar aplicativo."
+  "intro": "Seleção de jogos marcados pelo fornecedor como compatíveis com celular: jogue grátis, sem baixar aplicativo."
  },
  {
   "slug": "jogos-para-pc-fraco",
   "label": "Jogos para PC Fraco",
   "seo": "jogos para PC fraco online grátis",
   "intro": "Jogos leves em 2D e hipercasuais, selecionados por serem tendencialmente leves no navegador: ideais para PC fraco e notebook antigo."
+ },
+ {
+  "slug": "melhores-jogos",
+  "label": "Melhores Jogos",
+  "seo": "melhores jogos online grátis",
+  "intro": "A Seleção da casa do Joga no Clique: 200 jogos escolhidos pelo editor entre corrida, futebol, ação, maquiagem, aventura e muito mais. Curadoria editorial — não é ranking de audiência. Clicou, jogou, se divertiu.",
+  "collection": true
+ },
+ {
+  "slug": "jogos-de-sinuca",
+  "label": "Jogos de Sinuca",
+  "seo": "jogos de sinuca online grátis",
+  "intro": "Encaçape todas as bolas em jogos de sinuca online grátis: bilhar, snooker e pool direto no navegador, sem baixar, no celular ou computador.",
+  "collection": true
+ },
+ {
+  "slug": "jogos-de-mahjong",
+  "label": "Jogos de Mahjong",
+  "seo": "jogos de mahjong online grátis",
+  "intro": "Combine as peças iguais e limpe o tabuleiro em jogos de mahjong online grátis, relaxantes e sem baixar.",
+  "collection": true
+ },
+ {
+  "slug": "jogos-de-paciencia",
+  "label": "Jogos de Paciência",
+  "seo": "jogos de paciência online grátis",
+  "intro": "O clássico jogo de cartas: jogos de paciência online grátis (Klondike e variantes) para jogar no celular ou computador, sem baixar.",
+  "collection": true
+ },
+ {
+  "slug": "jogos-de-obby",
+  "label": "Jogos de Obby",
+  "seo": "jogos de obby online grátis",
+  "intro": "Pule de plataforma em plataforma sem cair: jogos de obby e parkour online grátis, direto no navegador.",
+  "collection": true
+ },
+ {
+  "slug": "jogos-de-tiro-3d",
+  "label": "Jogos de Tiro 3D",
+  "seo": "jogos de tiro 3D online grátis",
+  "intro": "FPS e batalhas em três dimensões: jogos de tiro 3D online grátis para jogar no navegador, sem baixar.",
+  "collection": true
+ },
+ {
+  "slug": "jogos-de-futebol-2-jogadores",
+  "label": "Futebol para 2 Jogadores",
+  "seo": "jogos de futebol para 2 jogadores online grátis",
+  "intro": "Desafie um amigo no mesmo aparelho: jogos de futebol para 2 jogadores online grátis, sem baixar e sem cadastro.",
+  "collection": true
+ },
+ {
+  "slug": "jogos-para-dois-jogadores-no-mesmo-teclado",
+  "label": "Dois Jogadores no Mesmo Teclado",
+  "seo": "jogos para dois jogadores no mesmo teclado grátis",
+  "intro": "Um usa WASD, o outro usa as setas: jogos para dois jogadores no mesmo teclado, grátis e sem baixar. Perfeito para jogar com um amigo no mesmo computador.",
+  "collection": true
+ },
+ {
+  "slug": "jogos-de-vestir",
+  "label": "Jogos de Vestir",
+  "seo": "jogos de vestir online grátis",
+  "intro": "Monte looks, escolha roupas e acessórios em jogos de vestir online grátis para meninas, sem baixar nada.",
+  "collection": true
+ },
+ {
+  "slug": "jogos-de-princesa",
+  "label": "Jogos de Princesa",
+  "seo": "jogos de princesa online grátis",
+  "intro": "Vestidos, coroas e salões reais: jogos de princesa online grátis de vestir, maquiagem e aventura, sem baixar.",
+  "collection": true
+ },
+ {
+  "slug": "jogos-de-colorir",
+  "label": "Jogos de Colorir",
+  "seo": "jogos de colorir online grátis",
+  "intro": "Pinte desenhos e solte a criatividade em jogos de colorir online grátis para crianças, no celular ou computador.",
+  "collection": true
+ },
+ {
+  "slug": "jogos-de-cozinhar",
+  "label": "Jogos de Cozinhar",
+  "seo": "jogos de cozinhar online grátis",
+  "intro": "Prepare bolos, pizzas e pratos deliciosos em jogos de cozinhar online grátis, direto no navegador.",
+  "collection": true
+ },
+ {
+  "slug": "jogos-leves",
+  "label": "Jogos Leves",
+  "seo": "jogos leves online grátis para celular e PC fraco",
+  "intro": "Seleção editorial de jogos leves (2D, hipercasuais e clickers, sem 3D pesado) para celular fraco, notebook antigo e internet lenta. Grátis e sem baixar.",
+  "collection": true
  }
 ]
