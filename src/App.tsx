@@ -4,9 +4,9 @@ import {
   Crosshair, Crown, Download, Flag, Flame, Footprints, Gamepad2, Ghost, Globe, GraduationCap, Hammer, Heart, History,
   Home as HomeIcon, Joystick, Laptop, Layers, LayoutGrid, Lightbulb, Link2, Map, Maximize, Menu, MessageCircle, Monitor,
   Minimize, MonitorCog, MousePointerClick, PanelLeftClose, PanelLeftOpen, Play, Puzzle, Rocket, RotateCcw, Search, Share, Share2, Shapes, Shield, Shirt, Shuffle, Siren, Skull, Smartphone, Spade, SquarePlus, Trash2, Upload, UserRound,
-  Sparkles, SquareParking, Star, Swords, Target, Tent, Tractor, Trophy, Truck, Users, Volleyball, X, Zap, Award, CalendarCheck, ChefHat, CircleDot, Feather, Keyboard, Layers3, Paintbrush, type LucideIcon,
+  Sparkles, SquareParking, BookOpen, Star, Swords, Target, Tent, Tractor, Trophy, Truck, Users, Volleyball, X, Zap, Award, CalendarCheck, ChefHat, CircleDot, Feather, Keyboard, Layers3, Paintbrush, type LucideIcon,
 } from 'lucide-react'
-import { byEditorRank, categories, categoryAnchor, categoryLabel, categoryMeta, curatedFirst, FAMOUS_SLUGS, gamesIn, isAllowedEmbed, loadCatalogDetails, loadCatalogIndex, PRIORITY_CATEGORIES, relatedCategories, SEARCH_ALIASES, SITE_URL, type Game, type GameDetail, type GameLight } from './catalog'
+import { byEditorRank, categories, categoryAnchor, categoryLabel, categoryMeta, curatedFirst, FAMOUS_SLUGS, gamesIn, guideGames, guides, isAllowedEmbed, loadCatalogDetails, loadCatalogIndex, PRIORITY_CATEGORIES, relatedCategories, SEARCH_ALIASES, SITE_URL, type Game, type GameDetail, type GameLight } from './catalog'
 import { achievements, bestStreak, currentStreak, dayKey, formatDuration, formatWhen, loadProfile, normalizeProfile, recordPlayDay, saveProfile, totalPlays, totalSeconds, weeklyChallenge, type PlayerProfile } from './player'
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, '')
@@ -363,6 +363,12 @@ export default function App() {
     const m = path.match(/^\/categoria\/([\w-]+)\/?$/)
     if (m) track('categoria', { categoria: m[1] })
   }, [path, consent])
+  // evento de guia visto (medição de conteúdo editorial)
+  useEffect(() => {
+    const m = path.match(/^\/guias\/([\w-]+)\/?$/)
+    if (m) track('guia_visto', { guia: m[1] })
+    else if (path === '/guias') track('guia_visto', { guia: 'indice' })
+  }, [path, consent])
   // evento de pesquisa (debounce, termo com 3+ caracteres)
   useEffect(() => {
     if (query.trim().length < 3) return
@@ -405,9 +411,12 @@ export default function App() {
   let page: React.ReactNode
   const gameMatch = path.match(/^\/jogo\/([\w-]+)\/?$/)
   const catMatch = path.match(/^\/categoria\/([\w-]+)\/?$/)
+  const guideMatch = path.match(/^\/guias\/([\w-]+)\/?$/)
   if (path === '/admin') page = <Admin {...ctx} />
   else if (gameMatch) page = <GamePage slug={gameMatch[1]} {...ctx} />
   else if (catMatch) page = <CategoryPage slug={catMatch[1]} {...ctx} />
+  else if (path === '/guias') page = <GuidesIndexPage {...ctx} />
+  else if (guideMatch) page = <GuidePage slug={guideMatch[1]} {...ctx} />
   else if (['/sobre', '/contato', '/privacidade', '/cookies', '/termos', '/direitos-autorais', '/compartilhar'].includes(path)) page = <StaticPage path={path} />
   else if (path === '/historico') page = <ListPage title="Histórico" icon="history" path="/historico"
     games={recent.map(slug => visible.find(g => g.slug === slug)).filter(Boolean) as GameLight[]}
@@ -441,6 +450,9 @@ export default function App() {
       </Link>
       <Link to="/categoria/melhores-jogos" className={navLink(path === '/categoria/melhores-jogos')} ariaLabel="Melhores jogos — Seleção da casa">
         <Crown className="w-[18px] h-[18px] shrink-0 text-amber-300" /> {!mini && 'Melhores jogos'}
+      </Link>
+      <Link to="/guias" className={navLink(path.startsWith('/guias'))} ariaLabel="Guias de jogos">
+        <BookOpen className="w-[18px] h-[18px] shrink-0 text-sky-300" /> {!mini && 'Guias de jogos'}
       </Link>
       <button onClick={() => { setMenu(false); goAnchor('mais-jogados') }} aria-label="Mais jogados"
         className={`${navLink(false)} w-full text-left`}>
@@ -693,6 +705,13 @@ export default function App() {
                   <Download className="w-4 h-4 text-[#22E6A0]" /> Instalar app
                 </button>
               )}
+            </nav>
+            <nav className="flex flex-col gap-2 text-sm font-semibold text-slate-300" aria-label="Guias de jogos">
+              <p className="text-[11px] font-bold uppercase tracking-[.14em] text-slate-500">Guias</p>
+              <Link to="/guias" className="hover:text-[#22E6A0] py-1">Todos os guias</Link>
+              {guides.slice(0, 5).map(g => (
+                <Link key={g.slug} to={'/guias/' + g.slug} className="hover:text-[#22E6A0] py-1">{g.title}</Link>
+              ))}
             </nav>
             <nav className="text-sm font-semibold text-slate-300" aria-label="Categorias populares">
               <p className="text-[11px] font-bold uppercase tracking-[.14em] text-slate-500 mb-2">Jogos online grátis</p>
@@ -974,12 +993,10 @@ function Home(ctx: Ctx) {
   // sem histórico, seleção editorial por variedade de categorias.
   const affinity = new Set<string>()
   for (const slug of [...ctx.recent, ...ctx.favs]) v.find(g => g.slug === slug)?.categories.forEach(c => affinity.add(c))
-  const recomendados = take([...v]
-    .sort((a, b) => {
-      const sa = a.categories.filter(c => affinity.has(c)).length
-      const sb = b.categories.filter(c => affinity.has(c)).length
-      return (sb - sa) || byEditorRank(a, b)
-    }), 10)
+  // Peso real do histórico local: partidas por categoria neste aparelho.
+  const catWeight: Record<string, number> = ctx.profile.categoryPlays || {}
+  const score = (g: GameLight) => g.categories.reduce((a, c) => a + (catWeight[c] || 0) + (affinity.has(c) ? 2 : 0), 0)
+  const recomendados = take([...v].sort((a, b) => (score(b) - score(a)) || byEditorRank(a, b)), 10)
   const allFiltered = device === 'celular' ? v.filter(g => g.mobile)
     : device === 'pc-fraco' ? v.filter(g => g.light) : v
   const chip = (active: boolean) => `rounded-full px-4 py-2 min-h-11 text-sm font-extrabold border transition-colors ${active ? 'bg-[#22E6A0] text-black border-[#22E6A0]' : 'bg-white/[.06] border-white/10 hover:border-violet-400/50'}`
@@ -1002,14 +1019,16 @@ function Home(ctx: Ctx) {
         <Link to="/categoria/dois-jogadores" className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-white/[.06] border border-white/10 px-4 py-2 min-h-11 text-sm font-bold hover:border-[#22E6A0]/60"><Users className="w-4 h-4 text-[#22E6A0]" /> Dois jogadores</Link>
         <button onClick={ctx.surprise} className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-[#7C3AED] px-4 py-2 min-h-11 text-sm font-extrabold hover:brightness-110"><Shuffle className="w-4 h-4" /> Surpreenda-me</button>
       </nav>
-      {(jogoDoDia && !dailyDone) || nextAchievement ? (
+      {jogoDoDia || nextAchievement ? (
         <section className="mb-7 rounded-[22px] bg-[#141B2D] border border-[#22E6A0]/25 p-4 sm:p-5" aria-label="Seu progresso">
           <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-            {jogoDoDia && !dailyDone && (
+            {jogoDoDia && (
               <p className="flex items-center gap-2 font-bold text-slate-100">
                 <CalendarCheck className="w-5 h-5 text-[#22E6A0] shrink-0" />
-                Ainda não jogou o Jogo do Dia{streak > 0 ? ` — sequência de ${streak} ${streak === 1 ? 'dia' : 'dias'} em risco` : ''}:
-                <Link to={'/jogo/' + jogoDoDia.slug} className="text-[#22E6A0] hover:underline">{jogoDoDia.title}</Link>
+                {dailyDone
+                  ? <>Jogo do Dia feito ✓{streak > 1 ? ` — sequência de ${streak} dias` : ''}. Volte amanhã para o próximo!</>
+                  : <>Ainda não jogou o Jogo do Dia{streak > 0 ? ` — sequência de ${streak} ${streak === 1 ? 'dia' : 'dias'} em risco` : ''}:
+                    <Link to={'/jogo/' + jogoDoDia.slug} className="text-[#22E6A0] hover:underline">{jogoDoDia.title}</Link></>}
               </p>
             )}
             {nextAchievement && (
@@ -1079,7 +1098,7 @@ function Home(ctx: Ctx) {
       <Section title="Jogos de maquiagem" icon={Brush} games={maquiagem} ctx={ctx} link="/categoria/maquiagem" />
       <Section title="Jogos de moda" icon={Shirt} games={moda} ctx={ctx} link="/categoria/moda" />
       <Section title="Recomendados para você" icon={Rocket} games={recomendados} ctx={ctx}
-        subtitle={affinity.size ? 'Baseado no seu histórico neste aparelho.' : 'Seleção editorial do catálogo.'} />
+        subtitle={affinity.size ? 'Baseado nas categorias que você mais joga neste aparelho.' : 'Seleção editorial do catálogo — jogue e as recomendações aprendem seu gosto.'} />
       <section id="todos-os-jogos" className="mb-7 scroll-mt-24">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-2.5">
           <h2 className="flex items-center gap-2.5 text-lg sm:text-[22px] font-extrabold tracking-tight">
@@ -1108,6 +1127,21 @@ function Home(ctx: Ctx) {
             </button>
           </div>
         )}
+      </section>
+      <section className="mb-7" aria-label="Guias de jogos">
+        <h2 className="flex items-center gap-2.5 text-lg sm:text-[22px] font-extrabold tracking-tight mb-2.5">
+          <span className="grid place-items-center w-9 h-9 rounded-xl bg-violet-500/15 border border-violet-400/25">
+            <BookOpen className="w-5 h-5 text-[#22E6A0]" />
+          </span>Guias para escolher o que jogar
+        </h2>
+        <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-3 px-3 sm:mx-0 sm:px-0 pb-1">
+          {guides.map(g => (
+            <Link key={g.slug} to={'/guias/' + g.slug} onClick={() => track('guia_clique', { guia: g.slug, origem: 'home' })}
+              className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-white/[.06] border border-white/10 px-4 py-2 min-h-11 text-sm font-bold hover:border-[#22E6A0]/60 transition-colors">
+              <BookOpen className="w-4 h-4 text-[#22E6A0]" /> {g.title}
+            </Link>
+          ))}
+        </div>
       </section>
       <section className="mb-7 rounded-[22px] bg-[#141B2D] border border-white/[.08] p-5 sm:p-6" aria-label="Jogos online grátis por categoria">
         <h2 className="text-lg sm:text-[22px] font-extrabold tracking-tight mb-2">Jogos online grátis, sem baixar</h2>
@@ -1796,6 +1830,116 @@ function ProfilePage(ctx: Ctx) {
   )
 }
 
+// ---- Guias editoriais (/guias/): conteúdo original + jogos reais ----
+function GuidesIndexPage(ctx: Ctx) {
+  useEffect(() => setMeta('Guias de Jogos Online Grátis — Joga no Clique',
+    'Guias do Joga no Clique: melhores jogos de carros para celular, dois jogadores no mesmo teclado, PC fraco, maquiagem, terror e mais. Clicou, jogou, se divertiu.', '/guias/'), [])
+  return (
+    <div>
+      <nav aria-label="Trilha" className="text-sm font-semibold text-slate-400 mb-3">
+        <Link to="/" className="hover:text-[#22E6A0]">Início</Link> <ChevronRight className="inline w-4 h-4 -mt-0.5" /> <span className="text-slate-200">Guias de jogos</span>
+      </nav>
+      <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight mb-3">Guias de jogos online grátis</h1>
+      <p className="text-slate-300 leading-relaxed max-w-3xl mb-7">
+        Não sabe o que jogar? Os guias do <strong className="text-slate-100">Joga no Clique</strong> juntam
+        texto direto ao ponto com listas reais de jogos de cada tema — todos grátis, sem baixar.
+        Clicou, jogou, se divertiu.
+      </p>
+      <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">
+        {guides.map(g => {
+          const first = guideGames(g, ctx.visible, 1)[0]
+          return (
+            <article key={g.slug} className="rounded-[22px] overflow-hidden bg-[#141B2D] border border-white/[.08] hover:border-[#22E6A0]/50 transition-colors">
+              <Link to={'/guias/' + g.slug} onClick={() => track('guia_clique', { guia: g.slug, origem: 'indice' })} ariaLabel={'Ler guia: ' + g.title}>
+                {first && <img src={first.thumbUrl} alt="" width="512" height="384" loading="lazy" decoding="async" className="w-full aspect-[16/9] object-cover" />}
+                <span className="block p-5">
+                  <span className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#22E6A0]"><BookOpen className="w-4 h-4" /> Guia</span>
+                  <span className="block text-xl font-extrabold tracking-tight mt-1.5">{g.title}</span>
+                  <span className="block text-sm text-slate-400 leading-relaxed mt-1.5">{g.intro.slice(0, 140)}…</span>
+                </span>
+              </Link>
+            </article>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+function GuidePage({ slug, ...ctx }: Ctx) {
+  const guide = guides.find(g => g.slug === slug)
+  useEffect(() => {
+    if (guide) setMeta(guide.metaTitle, guide.description, '/guias/' + guide.slug + '/')
+  }, [slug])
+  if (!guide) return <NotFound />
+  const list = guideGames(guide, ctx.visible, 24)
+  const others = guides.filter(g => g.slug !== slug).slice(0, 4)
+  return (
+    <article className="max-w-5xl">
+      <nav aria-label="Trilha" className="text-sm font-semibold text-slate-400 mb-3">
+        <Link to="/" className="hover:text-[#22E6A0]">Início</Link> <ChevronRight className="inline w-4 h-4 -mt-0.5" />{' '}
+        <Link to="/guias" className="hover:text-[#22E6A0]">Guias</Link> <ChevronRight className="inline w-4 h-4 -mt-0.5" />{' '}
+        <span className="text-slate-200">{guide.title}</span>
+      </nav>
+      <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight mb-4">{guide.title}</h1>
+      <p className="text-slate-300 leading-relaxed text-[17px] max-w-3xl">{guide.intro}</p>
+      <h2 className="text-2xl font-extrabold tracking-tight mt-9 mb-3">Jogos recomendados</h2>
+      <p className="text-slate-400 text-sm mb-4">Seleção real do catálogo, Escolhas do editor primeiro. Toque num jogo para jogar agora, grátis e sem baixar.</p>
+      <div className={GRID} onClickCapture={() => track('guia_clique_jogo', { guia: guide.slug })}>
+        {list.map(g => <Card key={g.slug} g={g} favs={ctx.favs} toggleFav={ctx.toggleFav} />)}
+      </div>
+      {guide.sections.map(sec => (
+        <section key={sec.h} className="max-w-3xl mt-9">
+          <h2 className="text-2xl font-extrabold tracking-tight mb-2.5">{sec.h}</h2>
+          <p className="text-slate-300 leading-relaxed">{sec.p}</p>
+        </section>
+      ))}
+      <section className="max-w-3xl mt-9 rounded-[22px] bg-[#141B2D] border border-white/[.08] p-5 sm:p-6">
+        <h2 className="text-xl font-extrabold tracking-tight mb-3">Dicas rápidas</h2>
+        <ul className="space-y-2">
+          {guide.tips.map(t => (
+            <li key={t} className="flex gap-2.5 text-slate-300 leading-relaxed">
+              <Check className="w-5 h-5 text-[#22E6A0] shrink-0 mt-0.5" /> {t}
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section className="max-w-3xl mt-9">
+        <h2 className="text-2xl font-extrabold tracking-tight mb-3">Perguntas frequentes</h2>
+        {guide.faq.map(f => (
+          <div key={f.q} className="mb-4">
+            <h3 className="font-extrabold text-slate-100">{f.q}</h3>
+            <p className="text-slate-400 leading-relaxed mt-1">{f.a}</p>
+          </div>
+        ))}
+      </section>
+      <nav className="mt-9" aria-label="Categorias relacionadas">
+        <h2 className="text-xl font-extrabold tracking-tight mb-3">Explore também</h2>
+        <div className="flex flex-wrap gap-2">
+          {[...guide.categories, ...guide.related].filter((v, i, a) => a.indexOf(v) === i).map(c => (
+            <Link key={c} to={'/categoria/' + c} onClick={() => track('guia_clique_categoria', { guia: guide.slug, categoria: c })}
+              className="rounded-full bg-white/[.06] border border-white/10 px-3.5 py-2 min-h-11 inline-flex items-center text-sm font-bold hover:border-[#22E6A0]/60 transition-colors">
+              {categoryAnchor(c)}
+            </Link>
+          ))}
+        </div>
+      </nav>
+      <nav className="mt-9" aria-label="Outros guias">
+        <h2 className="text-xl font-extrabold tracking-tight mb-3">Outros guias</h2>
+        <div className="flex flex-wrap gap-2">
+          {others.map(g => (
+            <Link key={g.slug} to={'/guias/' + g.slug} onClick={() => track('guia_clique', { guia: g.slug, origem: guide.slug })}
+              className="rounded-full bg-white/[.06] border border-white/10 px-3.5 py-2 min-h-11 inline-flex items-center gap-1.5 text-sm font-bold hover:border-[#22E6A0]/60 transition-colors">
+              <BookOpen className="w-4 h-4 text-[#22E6A0]" /> {g.title}
+            </Link>
+          ))}
+        </div>
+      </nav>
+    </article>
+  )
+}
+
+
 function NotFound() {
   useEffect(() => setMeta('Página não encontrada — Joga no Clique', 'Página não encontrada.', '/', true), [])
   return (
@@ -1910,7 +2054,7 @@ function Admin(ctx: Ctx) {
       <h1 className="text-3xl font-extrabold tracking-tight">Painel Administrativo</h1>
       <p className="text-slate-400 mt-2 mb-6 max-w-3xl">Prévia local — sem senha no código e sem estatísticas inventadas. Em produção, proteger com autenticação do dono (ex.: Supabase Auth ou Cloudflare Access + D1, planos gratuitos) antes de expor esta rota.</p>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
-        {stat('Visitantes hoje / 7d / 30d / total', '—', 'Google Analytics 4 (aguardando conexão)')}
+        {stat('Visitantes hoje / 7d / 30d / total', '—', 'Google Analytics 4 (ver atalhos abaixo; sem dados inventados)')}
         {stat('Jogos disponíveis', ctx.visible.length + ' / ' + ctx.all.length, 'catálogo local')}
         {stat('Partidas iniciadas', totalPlays, 'cliques em Jogar neste navegador')}
         {stat('Tempo nesta sessão', Math.floor((Date.now() - sessionStart) / 1000) + 's', 'relógio local da prévia')}
@@ -1919,6 +2063,20 @@ function Admin(ctx: Ctx) {
         {stat('Novos no catálogo', ctx.all.filter((g: GameLight) => isNewGame(g)).length, 'últimos adicionados (feedOrder)')}
         {stat('Categorias com jogos', categories.filter(c => gamesIn(c.slug, ctx.visible).length).length + ' / ' + categories.length, 'catálogo local')}
       </div>
+      <section className={`${panel} mb-6`}>
+        <h2 className="font-extrabold text-lg mb-2">Medição e indexação (fontes oficiais)</h2>
+        <p className="text-slate-400 text-sm mb-4">Números reais de audiência e Google vivem nestas ferramentas — este painel local não inventa estatísticas. Eventos GA4 ativos (com consentimento): page_view, inicio_jogo, favorito, pesquisa, categoria, compartilhamento, surpreenda_me, denuncia_jogo, instalar_app, guia_visto, guia_clique, guia_clique_jogo, guia_clique_categoria.</p>
+        <div className="flex flex-wrap gap-2">
+          <a className="rounded-full bg-[#22E6A0] text-black font-extrabold px-5 py-2.5 text-sm hover:brightness-110 transition" target="_blank" rel="noreferrer"
+            href="https://search.google.com/search-console?resource_id=sc-domain%3Ajoganoclique.top">Search Console</a>
+          <a className="rounded-full bg-white/[.07] border border-white/12 font-extrabold px-5 py-2.5 text-sm hover:border-[#22E6A0]/60 transition-colors" target="_blank" rel="noreferrer"
+            href="https://analytics.google.com/">Google Analytics 4</a>
+          <a className="rounded-full bg-white/[.07] border border-white/12 font-extrabold px-5 py-2.5 text-sm hover:border-[#22E6A0]/60 transition-colors" target="_blank" rel="noreferrer"
+            href={SITE_URL + '/sitemap.xml'}>Sitemap</a>
+          <a className="rounded-full bg-white/[.07] border border-white/12 font-extrabold px-5 py-2.5 text-sm hover:border-[#22E6A0]/60 transition-colors" target="_blank" rel="noreferrer"
+            href={SITE_URL + '/robots.txt'}>robots.txt</a>
+        </div>
+      </section>
       <div className="grid md:grid-cols-2 gap-4 mb-6">
         <section className={panel}>
           <h2 className="font-extrabold text-lg mb-3">Mais acessados (neste navegador)</h2>

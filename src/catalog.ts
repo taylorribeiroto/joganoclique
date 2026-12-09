@@ -1,4 +1,5 @@
 import rawCategories from './data/categories.json'
+import rawGuides from './data/guides.json'
 
 export interface Game {
   id: string; slug: string; title: string
@@ -45,6 +46,24 @@ export const FAMOUS_SLUGS: string[] = [
 ]
 
 export const categoryLabel = (slug: string) => categories.find(c => c.slug === slug)?.label ?? slug
+
+// Guias editoriais indexáveis (/guias/<slug>/): texto PT original + lista
+// real de jogos das categorias do tema, curadoria primeiro. Fonte única
+// partilhada entre app e prerender (src/data/guides.json).
+export interface Guide {
+  slug: string; title: string; metaTitle: string; description: string; intro: string
+  categories: string[]; related: string[]; prefer: 'curated' | 'mobile' | 'light'
+  sections: { h: string; p: string }[]; tips: string[]; faq: { q: string; a: string }[]
+}
+export const guides = rawGuides as Guide[]
+export const guideGames = (guide: Guide, list: GameLight[], n = 24): GameLight[] => {
+  const pool = list.filter(g => g.categories.some(c => guide.categories.includes(c)))
+  const preferred = guide.prefer === 'mobile' ? pool.filter(g => g.mobile)
+    : guide.prefer === 'light' ? pool.filter(g => g.light) : []
+  const seen = new Set<string>()
+  return [...curatedFirst(preferred), ...curatedFirst(pool)]
+    .filter(g => !seen.has(g.slug) && seen.add(g.slug)).slice(0, n)
+}
 
 // Categorias prioritárias para visibilidade (buscas mais disputadas no BR):
 // recebem links internos descritivos na home, rodapé e "Explore também".
