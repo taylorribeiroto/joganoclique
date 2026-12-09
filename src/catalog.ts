@@ -1,5 +1,6 @@
 import rawCategories from './data/categories.json'
 import football from './data/football.json'
+export { default as localDuo } from './data/local-duo.json'
 
 export interface Game {
   id: string; slug: string; title: string

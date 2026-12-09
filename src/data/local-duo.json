@@ -1,0 +1,18 @@
+{
+  "title": "Jogos para 2 jogadores no mesmo PC",
+  "intro": "Joguem no mesmo computador, dividindo o teclado. Escolham o modo para dois jogadores dentro do jogo. A seleção abaixo mostra as teclas de cada pessoa segundo o fornecedor.",
+  "games": [
+    { "slug": "head-soccer-2022", "kind": "Futebol", "players": ["WASD para mover; F e G para chutar.", "Setas para mover; K e L para chutar."] },
+    { "slug": "3d-formula-racing-pro-edition", "kind": "Corrida em tela dividida", "players": ["WASD para dirigir; Shift esquerdo para usar nitro.", "Setas para dirigir; Enter para usar nitro."] },
+    { "slug": "mini-duels-battle", "kind": "Minijogos", "players": ["Seta para cima.", "W."] },
+    { "slug": "stickman-sports-badminton", "kind": "Esporte", "players": ["WASD para mover e saltar; Espaço para rebater.", "Setas para mover e saltar; M para rebater."] },
+    { "slug": "endless-car-football-game", "kind": "Futebol com carros", "players": ["WASD para dirigir.", "Setas para dirigir."] },
+    { "slug": "wheelie-bike-for-2-players", "kind": "Bicicleta", "players": ["W para empinar a bicicleta.", "Seta para cima para empinar a bicicleta."] },
+    { "slug": "partytoons", "kind": "Minijogos", "players": ["Use as setas conforme o minijogo.", "Use WASD conforme o minijogo."] },
+    { "slug": "extreme-toy-race", "kind": "Corrida", "players": ["Setas para dirigir; H para voltar à pista.", "WASD para dirigir; C para voltar à pista."] },
+    { "slug": "snow-rush-3d", "kind": "Corrida de trenó", "players": ["A e D para mover; W ou Espaço para pular.", "Setas para os lados para mover; seta para cima para pular."] },
+    { "slug": "dodgeball-3d", "kind": "Queimada", "players": ["WASD para mover; F para lançar a bola.", "Setas para mover; K para lançar a bola."] },
+    { "slug": "farmer-challenge-party", "kind": "Minijogos", "players": ["WASD para mover; S para a ação.", "Setas para mover; seta para baixo para a ação."] },
+    { "slug": "roadster-dash-halloween-night", "kind": "Corrida", "players": ["A e D para mover; W para pular, S para descer, Shift esquerdo para impulso, Q e E para itens.", "Setas para mover; Shift direito para impulso e Enter para usar item."] }
+  ]
+}

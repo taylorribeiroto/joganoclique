@@ -6,7 +6,7 @@ import {
   Minimize, MonitorCog, MousePointerClick, PanelLeftClose, PanelLeftOpen, Play, Puzzle, Rocket, RotateCcw, Search, Share, Share2, Shapes, Shield, Shirt, Shuffle, Siren, Skull, Smartphone, Spade, SquarePlus, Trash2, Upload, UserRound,
   Sparkles, SquareParking, Star, Swords, Target, Tent, Tractor, Trophy, Truck, Users, Volleyball, X, Zap, type LucideIcon,
 } from 'lucide-react'
-import { categories, categoryLabel, FAMOUS_SLUGS, footballGuide, gamesIn, isAllowedEmbed, loadCatalogDetails, loadCatalogIndex, SITE_URL, type Game, type GameDetail, type GameLight } from './catalog'
+import { categories, categoryLabel, FAMOUS_SLUGS, footballGuide, gamesIn, localDuo, isAllowedEmbed, loadCatalogDetails, loadCatalogIndex, SITE_URL, type Game, type GameDetail, type GameLight } from './catalog'
 import { formatDuration, formatWhen, normalizeProfile, totalPlays, totalSeconds, type PlayerProfile } from './player'
 
 import { accountsEnabled, usePlayerAccount } from './use-player-account'
@@ -1024,10 +1024,16 @@ function CategoryPage({ slug, ...ctx }: Ctx) {
   const [device, setDevice] = useState<'todos' | 'celular' | 'pc-fraco'>('todos')
   useEffect(() => { setShow(60); setDevice('todos') }, [slug])
   const all = cat ? gamesIn(slug, ctx.visible as GameLight[]) : []
+  const showLocalDuo = slug === 'dois-jogadores' && device === 'todos'
+  const selected = showLocalDuo ? localDuo.games.flatMap(entry => {
+    const game = all.find(g => g.slug === entry.slug)
+    return game ? [{ entry, game }] : []
+  }) : []
+  const pinned = new Set(selected.map(({ entry }) => entry.slug))
   const list = device === 'celular' ? all.filter(g => g.mobile)
-    : device === 'pc-fraco' ? all.filter(g => g.light) : all
+    : device === 'pc-fraco' ? all.filter(g => g.light) : all.filter(g => !pinned.has(g.slug))
   useEffect(() => {
-    if (cat && ctx.catalogState === 'ready') setMeta(`${cat.label} Online Grátis — Joga no Clique`,
+    if (cat && ctx.catalogState === 'ready') setMeta(slug === 'dois-jogadores' ? 'Jogos para 2 Jogadores Online Grátis — Joga no Clique' : `${cat.label} Online Grátis — Joga no Clique`,
       `${cat.intro} Clicou, jogou, se divertiu.`.slice(0, 300),
       '/categoria/' + slug, all.length === 0)
   }, [slug, all.length, ctx.catalogState])
@@ -1065,6 +1071,22 @@ function CategoryPage({ slug, ...ctx }: Ctx) {
           <button className={chip(device === 'pc-fraco')} onClick={() => { setDevice('pc-fraco'); setShow(60) }}>PC fraco</button>
         </div>
       )}
+      {selected.length > 0 && (
+        <section aria-labelledby="mesmo-pc" className="mb-6">
+          <h2 id="mesmo-pc" className="scroll-mt-24 text-lg font-extrabold mb-2">{localDuo.title}</h2>
+          <p className="mb-3 text-sm text-slate-300 max-w-3xl">{localDuo.intro}</p>
+          <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+            {selected.map(({ entry, game }) => (
+              <li key={game.slug} className="rounded-xl border border-violet-400/25 bg-[#141B2D] p-3.5">
+                <p className="text-xs font-bold text-violet-200">{entry.kind}</p>
+                <Link to={'/jogo/' + game.slug + '/'} className="font-extrabold text-[#22E6A0] hover:underline">{game.title}</Link>
+                <DuoKeys players={entry.players} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {selected.length > 0 && list.length > 0 && <h2 className="text-lg font-extrabold mb-3">Mais jogos para dois</h2>}
       {list.length
         ? <>
             <div className={GRID}>{list.slice(0, show).map(g => <Card key={g.slug} g={g} favs={ctx.favs} toggleFav={ctx.toggleFav} />)}</div>
@@ -1077,7 +1099,7 @@ function CategoryPage({ slug, ...ctx }: Ctx) {
               </div>
             )}
           </>
-        : ctx.catalogState !== 'loading' && (
+        : ctx.catalogState !== 'loading' && selected.length === 0 && (
           <div className="rounded-[22px] bg-[#141B2D] border border-white/[.08] p-8 text-center">
             <p className="text-xl font-extrabold">{all.length ? 'Nenhum jogo neste filtro' : 'Novos jogos em breve'}</p>
             <p className="text-slate-400 mt-2">{all.length ? 'Tente o filtro “Todos”.' : 'Ainda não há jogos validados nesta categoria. Enquanto isso, veja os destaques da página inicial.'}</p>
@@ -1107,9 +1129,17 @@ function ListPage({ title, games: gs, empty, icon, path = '/favoritos', ...ctx }
   )
 }
 
+function DuoKeys({ players }: { players: string[] }) {
+  return <div className="grid gap-1 mt-2 text-sm text-slate-300">
+    <p><strong className="text-slate-100">Jogador 1:</strong> {players[0]}</p>
+    <p><strong className="text-slate-100">Jogador 2:</strong> {players[1]}</p>
+  </div>
+}
+
 function GamePage({ slug, ...ctx }: Ctx) {
   const light = (ctx.visible as GameLight[]).find(x => x.slug === slug)
   const customGame = (ctx.custom as Game[]).find(x => x.slug === slug)
+  const localMode = localDuo.games.find(x => x.slug === slug)
   const [detailFailed, setDetailFailed] = useState(false)
   useEffect(() => {
     let active = true
@@ -1359,6 +1389,13 @@ function GamePage({ slug, ...ctx }: Ctx) {
         <h2 id="controles-pc" className="flex items-center gap-2 text-lg font-extrabold tracking-tight mb-2.5">
           <Monitor className="w-5 h-5 text-[#22E6A0]" aria-hidden="true" /> Como jogar no computador
         </h2>
+        {localMode && (
+          <div className="rounded-xl border border-violet-400/25 bg-[#1B2440]/70 p-3 mb-3">
+            <h3 className="font-extrabold text-sm">Modo para 2 no mesmo teclado</h3>
+            <DuoKeys players={localMode.players} />
+            <Link to="/categoria/dois-jogadores/" className="text-sm text-[#22E6A0] font-semibold hover:underline inline-block mt-2">Mais jogos para dois no mesmo computador</Link>
+          </div>
+        )}
         {detail?.pcControls?.labels.length ? (
           <ul aria-label="Comandos informados" className="flex flex-wrap gap-2 mb-3">
             {detail.pcControls.labels.map(label => (
@@ -1367,10 +1404,10 @@ function GamePage({ slug, ...ctx }: Ctx) {
           </ul>
         ) : null}
         {detail?.pcControls?.description && <p className="text-slate-200 leading-relaxed">{detail.pcControls.description}</p>}
-        {detail?.pcControls?.partial && detail.pcControls.labels.length > 0 && (
+        {!localMode && detail?.pcControls?.partial && detail.pcControls.labels.length > 0 && (
           <p className="text-sm text-slate-400 mt-2">Confira no tutorial do jogo a função dos comandos que não foram detalhados.</p>
         )}
-        {!detail?.pcControls?.description && !detail?.pcControls?.labels.length && (
+        {!localMode && !detail?.pcControls?.description && !detail?.pcControls?.labels.length && (
           <p className="text-slate-300 leading-relaxed" aria-live="polite">
             {!detail && !detailFailed && !ctx.details
               ? 'Carregando comandos…'
