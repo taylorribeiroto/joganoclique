@@ -1,0 +1,37 @@
+name: Publicar prévia isolada do Vida de Craque
+on:
+  push:
+    branches: [feat/vida-de-craque]
+permissions:
+  contents: write
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Compilar UI real em HTML autônomo
+        run: node scripts/build-vida-de-craque-preview.mjs
+      - name: Verificar que a prévia contém o jogo
+        run: |
+          test -s preview-dist/preview.html
+          grep -q 'Vida de Craque' preview-dist/preview.html
+      - name: Enviar somente a prévia à branch isolada
+        env:
+          PREVIEW_BRANCH: preview-vida-de-craque
+        run: |
+          cp preview-dist/preview.html "${RUNNER_TEMP}/vida-de-craque-preview.html"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch --orphan "${PREVIEW_BRANCH}"
+          git clean -fdx > /dev/null
+          cp "${RUNNER_TEMP}/vida-de-craque-preview.html" preview.html
+          git add preview.html
+          git commit -m "preview: Vida de Craque jogável (sem deploy no site)"
+          git push origin HEAD:refs/heads/"${PREVIEW_BRANCH}" --force

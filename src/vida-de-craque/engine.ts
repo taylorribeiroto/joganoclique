@@ -1,0 +1,152 @@
+export type Mode = 'rapido' | 'carreira' | 'lenda'
+export type Stat = 'talento' | 'fisico' | 'mental' | 'reputacao' | 'familia' | 'disciplina'
+export type Choice = { label: string; description: string; effects: Partial<Record<Stat, number>>; money?: number; risk?: number }
+export type Event = { id: string; title: string; story: string; choices: Choice[]; minAge?: number; maxAge?: number }
+export type Log = { age: number; title: string; choice: string; outcome: string }
+export type Career = {
+  version: 1; name: string; position: string; mode: Mode; seed: number; age: number;
+  year: number; phase: number; club: string; level: number; stats: Record<Stat, number>;
+  money: number; goals: number; assists: number; trophies: number; injuries: number;
+  fame: number; completed: boolean; legacy: string; history: Log[]
+}
+export const MODES: { id: Mode; name: string; detail: string; steps: number }[] = [
+  { id: 'rapido', name: 'Rápido', detail: '5–10 min • temporada por temporada', steps: 30 },
+  { id: 'carreira', name: 'Carreira', detail: 'Uma jornada mais longa, com escolhas extras', steps: 60 },
+  { id: 'lenda', name: 'Lenda', detail: 'A saga definitiva, das peneiras ao legado', steps: 90 },
+]
+const stats: Stat[] = ['talento', 'fisico', 'mental', 'reputacao', 'familia', 'disciplina']
+const clamp = (n: number, min = 0, max = 100) => Math.min(max, Math.max(min, Math.round(n)))
+const seedHash = (text: string) => [...text].reduce((h, c) => Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0, 2166136261)
+export function random(seed: number) { let a = seed >>> 0; return () => { a += 0x6D2B79F5; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296 } }
+const C = (label: string, description: string, effects: Choice['effects'], money = 0, risk = 0): Choice => ({ label, description, effects, money, risk })
+export const EVENTS: Event[] = [
+  { id:'peneira',title:'A peneira decisiva',story:'O treinador observa cada movimento. Qual será sua primeira impressão?',maxAge:18,choices:[
+    C('Mostrar ousadia','Dribles difíceis e jogadas de efeito',{talento:5,reputacao:3,disciplina:-2},0,0.12),
+    C('Jogar pelo time','Passe certo e leitura tática',{mental:4,disciplina:5,reputacao:2}),
+    C('Lutar por cada bola','Entrega física até o apito final',{fisico:5,mental:2},0,0.07)]},
+  { id:'estudos',title:'Futuro além do gramado',story:'A escola cobra atenção, enquanto os treinos ficam intensos.',maxAge:19,choices:[
+    C('Organizar estudos e treinos','Aprender a equilibrar prioridades',{mental:5,disciplina:5,fisico:-1}),
+    C('Focar só no futebol','Apostar na carreira desde cedo',{talento:5,familia:-4,mental:-2}),
+    C('Pedir apoio em casa','Construir uma rede de suporte',{familia:6,mental:3})]},
+  { id:'agente',title:'Um empresário aparece',story:'Uma proposta promete oportunidades, mas exige confiança.',choices:[
+    C('Ler tudo com calma','Negociar com transparência',{mental:5,disciplina:3,reputacao:2}),
+    C('Assinar agora','Buscar resultados imediatos',{reputacao:4,mental:-3},2500,0.16),
+    C('Ouvir a família','Consultar quem acompanha sua trajetória',{familia:6,mental:2})]},
+  { id:'treino',title:'Treino depois do expediente',story:'Você pode melhorar um ponto forte ou recuperar energias.',choices:[
+    C('Treino técnico','Aprimorar domínio e finalização',{talento:6,fisico:-2}),
+    C('Fortalecimento','Construir resistência',{fisico:6,disciplina:2},0,0.05),
+    C('Descansar com qualidade','Evitar sobrecarga',{fisico:3,mental:4,familia:2})]},
+  { id:'titular',title:'Disputa por uma vaga',story:'O técnico ainda não escolheu os titulares.',choices:[
+    C('Ajudar o concorrente','Construir respeito no vestiário',{reputacao:5,mental:4}),
+    C('Treinar em dobro','Superar limites físicos',{talento:3,fisico:3,disciplina:3},0,0.10),
+    C('Cobrar em público','Pressionar a comissão técnica',{reputacao:-6,mental:-3},0,0.12)]},
+  { id:'patrocinio',title:'Contrato de patrocínio',story:'Uma marca quer usar sua imagem.',minAge:18,choices:[
+    C('Escolher uma marca alinhada','Crescimento sustentável',{reputacao:5,mental:2},12000),
+    C('Aceitar o maior cachê','Maximizar receita agora',{reputacao:-3,familia:-2},33000,0.09),
+    C('Adiar a decisão','Focar no futebol',{disciplina:4,talento:2})]},
+  { id:'noitada',title:'A festa antes do jogo',story:'Seus colegas convidam você para uma noite longa.',minAge:18,choices:[
+    C('Ir embora cedo','Preservar o corpo e o foco',{disciplina:5,fisico:4,familia:1}),
+    C('Ficar até o amanhecer','A diversão cobra um preço',{fisico:-8,disciplina:-6,mental:2},0,0.20),
+    C('Convidar amigos para jantar','Socializar sem exageros',{mental:3,familia:4})]},
+  { id:'lesao',title:'Uma dor no joelho',story:'Você sente desconforto no aquecimento.',choices:[
+    C('Pedir avaliação médica','Priorizar saúde e recuperação',{fisico:2,disciplina:4},-1800),
+    C('Jogar mesmo assim','Arriscar o corpo pela vitória',{reputacao:3,fisico:-7},0,0.35),
+    C('Negociar menos minutos','Gerenciar a carga',{mental:4,fisico:1},0,0.08)]},
+  { id:'transferencia',title:'Uma proposta de outro clube',story:'Um novo escudo pode abrir portas — ou fechar outras.',minAge:19,choices:[
+    C('Aceitar o desafio','Buscar uma liga mais forte',{talento:3,reputacao:3,familia:-3},42000,0.11),
+    C('Ficar e virar referência','Construir uma história local',{reputacao:6,familia:4},9000),
+    C('Negociar com paciência','Esperar o momento certo',{mental:5,disciplina:2},15000)]},
+  { id:'selecao',title:'Sonho de seleção',story:'Uma convocação parece possível. A pressão aumenta.',minAge:20,choices:[
+    C('Trabalhar em silêncio','Deixar o desempenho falar',{disciplina:6,talento:3}),
+    C('Aparecer nas redes','Elevar visibilidade e pressão',{reputacao:4,mental:-4},3000),
+    C('Priorizar o coletivo','Fortalecer liderança',{mental:5,reputacao:3})]},
+  { id:'investimento',title:'O primeiro grande dinheiro',story:'Sua conta cresce. O que fazer com seus ganhos?',minAge:19,choices:[
+    C('Guardar e diversificar','Criar reserva para o futuro',{mental:5,disciplina:3},-6000),
+    C('Comprar carro de luxo','Viver o sucesso agora',{reputacao:2,mental:-3},-23000),
+    C('Ajudar a família','Retribuir quem acreditou',{familia:8,reputacao:2},-10000)]},
+  { id:'midia',title:'Uma manchete polêmica',story:'Uma declaração sua virou assunto nas redes.',choices:[
+    C('Assumir responsabilidade','Responder com maturidade',{reputacao:4,mental:4}),
+    C('Comprar a briga','Enfrentar os críticos',{reputacao:-7,mental:-3}),
+    C('Deixar assessoria cuidar','Evitar alimentar a polêmica',{disciplina:3,mental:2},-1000)]},
+  { id:'capitao',title:'Faixa de capitão',story:'O grupo precisa de liderança num momento delicado.',minAge:21,choices:[
+    C('Conversar com o elenco','Ouvir antes de decidir',{mental:5,reputacao:5}),
+    C('Cobrar intensidade','Exigir comprometimento',{disciplina:6,reputacao:1}),
+    C('Recusar responsabilidade','Manter foco individual',{talento:2,reputacao:-4})]},
+  { id:'familia',title:'Quem está ao seu lado',story:'Um momento importante em casa coincide com um compromisso do clube.',minAge:18,choices:[
+    C('Conversar e planejar','Encontrar equilíbrio',{familia:6,mental:4}),
+    C('Escolher o treino','Sacrificar tempo para performar',{talento:4,familia:-6}),
+    C('Pedir folga formalmente','Priorizar a vida pessoal',{familia:7,reputacao:-1})]},
+  { id:'final',title:'A grande final',story:'O vestiário está silencioso. O título está em jogo.',minAge:19,choices:[
+    C('Assumir o protagonismo','Pedir a bola nos minutos decisivos',{talento:3,reputacao:5},0,0.16),
+    C('Confiar no coletivo','Conectar o time',{mental:4,reputacao:4,disciplina:2}),
+    C('Jogar com cautela','Evitar riscos desnecessários',{mental:3,fisico:2})]},
+  { id:'base',title:'A nova geração',story:'Um jovem da base pede orientação.',minAge:24,choices:[
+    C('Virar mentor','Compartilhar experiência',{reputacao:4,mental:4,familia:2}),
+    C('Competir por espaço','Manter sua vaga a qualquer custo',{talento:2,reputacao:-3}),
+    C('Apoiar uma escolinha','Investir na comunidade',{reputacao:6,familia:4},-14000)]},
+  { id:'desgaste',title:'O tempo passa',story:'Os minutos em campo estão mais difíceis de conquistar.',minAge:29,choices:[
+    C('Adaptar seu estilo','Usar inteligência para compensar velocidade',{mental:6,disciplina:4}),
+    C('Exagerar nos treinos','Resistir à mudança',{fisico:-4,talento:3},0,0.18),
+    C('Planejar a aposentadoria','Organizar o próximo capítulo',{mental:6,familia:5},-4000)]},
+  { id:'apos',title:'O que vem depois?',story:'A carreira está chegando ao fim. Sua influência vai continuar?',minAge:32,choices:[
+    C('Estudar para ser técnico','Transmitir conhecimento',{mental:6,disciplina:4},-8000),
+    C('Abrir um projeto social','Transformar vidas pelo futebol',{familia:6,reputacao:7},-17000),
+    C('Investir e descansar','Cuidar da própria estabilidade',{familia:5,mental:4},-3000)]},
+]
+export function createCareer(name: string, position: string, mode: Mode, seed = Math.floor(Math.random() * 4294967295)): Career {
+  const safe = name.trim().slice(0, 32).replace(/[<>]/g, '') || 'Craque'
+  const bonus = position === 'Goleiro' ? {fisico:7,mental:4} : position === 'Defensor' ? {fisico:6,disciplina:5} : position === 'Meia' ? {mental:5,talento:5} : {talento:7,reputacao:2}
+  return {version:1,name:safe,position,mode,seed:seed>>>0,age:15,year:0,phase:0,club:'Atlético do Vale',level:1,stats:{talento:48,fisico:50,mental:45,reputacao:20,familia:65,disciplina:50,...Object.fromEntries(Object.entries(bonus).map(([k,v])=>[k,(k==='talento'?48:k==='reputacao'?20:k==='mental'?45:k==='disciplina'?50:50)+v]))},money:0,goals:0,assists:0,trophies:0,injuries:0,fame:0,completed:false,legacy:'',history:[]}
+}
+export const totalSteps = (c: Career) => MODES.find(m=>m.id===c.mode)!.steps
+export function currentEvent(c: Career): Event {
+  const eligible=EVENTS.filter(e=>(e.minAge===undefined||c.age>=e.minAge)&&(e.maxAge===undefined||c.age<=e.maxAge))
+  const r=random(c.seed ^ Math.imul(c.phase+1,0x9e3779b1))
+  return eligible[Math.floor(r()*eligible.length)]
+}
+export function outcome(c: Career) {
+  const s=c.stats
+  const score=s.talento*.34+s.fisico*.20+s.mental*.19+s.disciplina*.14+s.reputacao*.13 + c.trophies*1.1 + Math.min(12,c.fame/15)
+  if(c.injuries>=8 || s.disciplina<=12) return 'Promessa desperdiçada'
+  if(score>=95 && c.trophies>=8) return 'Lenda mundial'
+  if(score>=76 && c.trophies>=4) return 'Ídolo do futebol'
+  if(c.money>=800000 && s.mental>=52) return 'Milionário e estrategista'
+  if(score>=55) return 'Profissional respeitado'
+  return 'Guerreiro dos gramados'
+}
+export function decide(c: Career, index: number): Career {
+  if(c.completed) return c
+  const e=currentEvent(c), choice=e.choices[index]
+  if(!choice) throw new Error('Escolha inválida')
+  const r=random(c.seed ^ Math.imul(c.phase+1,597399067))
+  const risk=r()< (choice.risk||0)
+  const ns={...c.stats}
+  for(const stat of stats) ns[stat]=clamp(ns[stat]+(choice.effects[stat]||0))
+  const steps=totalSteps(c), endStep=c.phase+1
+  const seasons=17, newYear=Math.floor(endStep*seasons/steps)
+  const crossed=newYear>c.year
+  const performance=(ns.talento*.37+ns.fisico*.24+ns.mental*.19+ns.disciplina*.20)/100
+  const injury=risk && r()<.55
+  if(injury) ns.fisico=clamp(ns.fisico-8)
+  const matches=crossed? Math.max(5,Math.round(26*performance+(r()-.5)*8)):0
+  const goals=crossed?Math.max(0,Math.round(matches*(c.position==='Atacante'?.62:c.position==='Meia'?.27:c.position==='Defensor'?.075:.002))):0
+  const assists=crossed?Math.max(0,Math.round(matches*(c.position==='Meia'?.34:c.position==='Atacante'?.19:.08))):0
+  const won=crossed && performance>.62 && r()<Math.max(.06,(performance-.42)*.6)
+  const salary=crossed?Math.round((1800+c.level*2400+performance*9000)*(1+c.age/40)):0
+  const money=Math.max(0,c.money+(choice.money ?? 0)+salary)
+  const trophyCount=c.trophies+(won?1:0)
+  const level=clamp(c.level+(crossed&&performance>.65&&r()>.50?1:0),1,6)
+  const club=level>=6?'Real Aurora':level>=4?'União Continental':level>=2?'Esporte Horizonte':'Atlético do Vale'
+  const history=[...c.history,{age:c.age,title:e.title,choice:choice.label,outcome:injury?'A aposta trouxe uma lesão.':won?'Sua temporada terminou com um título!':crossed?`Temporada: ${goals} gols e ${assists} assistências.`:'A decisão influencia o futuro da carreira.'}].slice(-120)
+  const next:Career={...c,phase:endStep,year:newYear,age:15+newYear,stats:ns,money,goals:c.goals+goals,assists:c.assists+assists,trophies:trophyCount,injuries:c.injuries+(injury?1:0),level,club,fame:c.fame+(won?10:0)+goals,history,completed:endStep>=steps,legacy:''}
+  if(next.completed){next.age=33;next.legacy=outcome(next)}
+  return next
+}
+export const SAVE_KEY='jnc:vida-de-craque:v1'
+export function validCareer(v: unknown): v is Career {
+  if(!v||typeof v!=='object')return false
+  const c=v as Partial<Career>
+  return c.version===1 && typeof c.name==='string'&&c.name.length<=32&&typeof c.seed==='number'&&Number.isFinite(c.seed)&&
+    (c.mode==='rapido'||c.mode==='carreira'||c.mode==='lenda')&&typeof c.phase==='number'&&Number.isInteger(c.phase)&&c.phase>=0&&c.phase<=totalSteps(c as Career)&&
+    typeof c.age==='number'&&typeof c.money==='number'&&Number.isFinite(c.money)&&!!c.stats&&stats.every(k=>Number.isFinite(c.stats?.[k])&&c.stats![k]>=0&&c.stats![k]<=100)&&Array.isArray(c.history)&&c.history.length<=120
+}
