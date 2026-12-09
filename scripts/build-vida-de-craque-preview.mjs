@@ -27,10 +27,10 @@ const files = readdirSync(outDir).map(f=>join(outDir,f))
 const jsFile=files.find(f=>f.endsWith('.js'))
 const cssFile=files.find(f=>f.endsWith('.css'))
 if(!jsFile || !cssFile)throw Error('Bundle standalone incompleto')
-const js=readFileSync(jsFile,'utf8').replace(/<\\/script/gi,'<\\\\/script')
+const js=readFileSync(jsFile,'utf8')
 let css=readFileSync(cssFile,'utf8')
 // Fontes serão opcionais no preview de arquivo único (fallback system font).
-css=css.replace(/@font-face\\s*\\{[^}]*\\}/g,'')
+// A fonte local será ignorada se indisponível na prévia.
 const html=`<!doctype html>
 <html lang="pt-BR"><head>
 <meta charset="utf-8"/>
