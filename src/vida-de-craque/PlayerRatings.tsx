@@ -28,7 +28,7 @@ export default function PlayerRatings({ career }: { career: Career }) {
   const previousValue = last?.previousValue ?? history?.at(-2)?.value
   return <section className="vc-player-ratings" aria-label="Indicadores do atleta">
     <div className="vc-rating-card vc-rating-overall">
-      <span><Gauge size={17} aria-hidden="true"/> Overall</span>
+      <span><Gauge size={17} aria-hidden="true"/> Geral (OVR)</span>
       <strong>{overall}<small>/ 99</small></strong>
       {recovery?<span className="vc-rating-trend down" aria-label="Queda no overall pela lesão">
         <TrendingDown size={15} aria-hidden="true"/>

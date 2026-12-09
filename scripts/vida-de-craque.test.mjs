@@ -3,6 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createCareer as engineCreateCareer, continueVeteran, retireCareer, updateMarketValue, playerOverall, activeRecovery, recoveryOverallLoss, currentEvent, quickMoment, QUICK_EVENTS, decide, acknowledgeNews, totalSteps, EVENTS, MODES, validCareer, outcome, FEET, POSITIONS, positionInfo, shirtLabel, finishAutomaticMatch, resolveFixture, resolveMarket, resolveRoleDecision, roleName, generateMarket, choiceHeadline, AGENT_OPTIONS, agentEvent } from '../src/vida-de-craque/engine.ts'
 import { CREST_IDS } from '../src/vida-de-craque/crest-atlas.ts'
+import { VARIED_EVENTS, fitsTrajectory } from "../src/vida-de-craque/varied-events.ts"
 import { CLUBS, STARTER_CLUB_IDS, COUNTRIES, leaguesForCountry, clubsForLeague, starterClubs, clubDifficulty, clubById, MIXED_BRAZIL_LEAGUE } from '../src/vida-de-craque/clubs.ts'
 const rawCareer=(...args)=>({...engineCreateCareer(...args),veteranExtension:false})
 const createCareer=(...args)=>resolveRoleDecision(rawCareer(...args),'disputar')
@@ -942,4 +943,101 @@ test('patrocínios, polêmicas e titularidade têm arte distinta por opção',as
   assert.deepEqual(event.choices.map(choice=>newsPhoto({eventId:id,choice:choice.label,headline:event.title})),scenes)
  }
  assert.deepEqual(['reserva','disputar','titular'].map(rolePhoto),['bench','training-drill','coach-talk'])
+})
+
+test('84 situações adicionam 252 ações diferentes, com custos e ilustrações',()=>{
+ assert.equal(VARIED_EVENTS.length,84)
+ assert.equal(new Set(VARIED_EVENTS.map(e=>e.id)).size,84)
+ assert.equal(new Set(VARIED_EVENTS.map(e=>e.title)).size,84)
+ const choices=VARIED_EVENTS.flatMap(e=>{
+  assert.equal(e.choices.length,3)
+  assert.equal(new Set(e.choices.map(c=>c.label)).size,3)
+  return e.choices
+ })
+ assert.equal(choices.length,252)
+ assert.equal(new Set(choices.map(x=>x.label)).size,252)
+ for(const c of choices){
+  assert.ok(c.visual&&c.description&&c.headline)
+  assert.ok(Object.values(c.effects).some(n=>n>0))
+  assert.ok(Object.values(c.effects).some(n=>n<0))
+ }
+})
+
+test('posição e decisões da carreira liberam cenas diferentes',()=>{
+ const base=engineCreateCareer('Jogadora','Goleiro','lenda',17)
+ const event=id=>VARIED_EVENTS.find(e=>e.id.endsWith('-'+id))
+ assert.equal(fitsTrajectory(event('angulo'),base),true)
+ assert.equal(fitsTrajectory(event('angulo'),{...base,position:'Centroavante'}),false)
+ assert.equal(fitsTrajectory(event('reserva-final'),{...base,squadRole:'titular'}),false)
+ assert.equal(fitsTrajectory(event('aparelho'),base),false)
+ assert.equal(fitsTrajectory(event('aparelho'),{...base,recovery:{kind:'ankle',gamesRemaining:7,overallPenalty:5}}),true)
+ assert.equal(fitsTrajectory(event('camisa'),base),false)
+ assert.equal(fitsTrajectory(event('camisa'),{...base,sponsor:'Campo Norte'}),true)
+
+ assert.equal(fitsTrajectory(event('agenda-casal'),base),false)
+ assert.equal(fitsTrajectory(event('agenda-casal'),{...base,relationship:'casado'}),true)
+})
+
+test('a mesma carreira não repete as novas cenas; sementes distintas sorteiam mais de 60 delas',()=>{
+ const bank=new Map(VARIED_EVENTS.map(e=>[e.id,e]))
+ const distinct=new Set()
+ for(let seed=0;seed<100;seed++){
+  let c=engineCreateCareer('Atleta',POSITIONS[seed%POSITIONS.length].name,'lenda',seed)
+  const used=new Set()
+  while(c.phase<totalSteps(c)){
+   if(c.pendingMarket)c=resolveMarket(c,c.pendingMarket.offers[seed%c.pendingMarket.offers.length].id)
+   c=acknowledgeNews(ready(c))
+   const next=currentEvent(c)
+   assert.equal(currentEvent(JSON.parse(JSON.stringify(c))).id,next.id)
+   const entry=bank.get(next.id)
+   if(entry){
+    assert.ok(fitsTrajectory(entry,c)&&c.age>=(entry.minAge??0)&&c.age<=(entry.maxAge??99))
+    assert.ok(!used.has(next.id))
+    used.add(next.id);distinct.add(next.id)
+   }
+   c=decide(c,(seed+c.phase)%next.choices.length)
+  }
+ }
+ assert.ok(distinct.size>60)
+})
+
+test('todo atleta começa em 52; boas escolhas podem levar a 99 nos três modos, sem garantir o máximo',()=>{
+ for(const {name} of POSITIONS)for(const foot of FEET)
+  assert.equal(playerOverall(engineCreateCareer('Atleta',name,'rapido',1,'',foot)),52)
+ const play=(mode,seed,better)=>{
+  let c=engineCreateCareer('Atleta','Segundo atacante',mode,seed)
+  while(c.phase<totalSteps(c)){
+   if(c.pendingMarket)c=resolveMarket(c,'stay')
+   c=acknowledgeNews(ready(c))
+   const outcomes=currentEvent(c).choices.map((_,i)=>decide(c,i))
+   outcomes.sort((a,b)=>(better?1:-1)*(playerOverall(b)-playerOverall(a)))
+   const next=outcomes[0]
+   assert.equal(next.previousOverall,playerOverall(c))
+   assert.ok(playerOverall(next)>=0&&playerOverall(next)<=99)
+   c=next
+  }
+  return playerOverall(c)
+ }
+ for(const {id:mode} of MODES){
+  const peaks=Array.from({length:24},(_,seed)=>play(mode,seed,true))
+  assert.ok(peaks.includes(99),mode+' não chega a 99')
+
+  assert.ok(play(mode,1,false)<52)
+ }
+})
+
+test('conversa, transferência, lesão e simulação veterana preservam o geral anterior',()=>{
+ const start=engineCreateCareer('Atleta','Zagueiro','rapido',37)
+ const role=resolveRoleDecision(start,'titular')
+ assert.equal(role.previousOverall,playerOverall(start))
+ const career=acknowledgeNews(role)
+ const injured={...career,recovery:{kind:'knee',gamesRemaining:12,overallPenalty:7}}
+ const healed=continueVeteran({...injured,phase:totalSteps(injured),year:18,age:35,stats:{...injured.stats,fisico:83}})
+ assert.equal(healed.previousOverall,playerOverall({...injured,stats:{...injured.stats,fisico:83}}))
+ assert.equal(healed.pendingNews.eventId,'veterano-temporada')
+ assert.ok(validCareer(JSON.parse(JSON.stringify(healed))))
+ const market={...career,pendingMarket:generateMarket(career,{age:18,season:2,club:career.club,matches:24,goals:1,assists:4,champion:false,salary:30000})}
+ const contracted=resolveMarket(market,'stay')
+ assert.equal(contracted.previousOverall,playerOverall(market))
+ assert.equal(playerOverall(contracted),contracted.previousOverall)
 })

@@ -1,3 +1,4 @@
+import { VARIED_EVENTS, fitsTrajectory } from './varied-events.ts'
 import { CAREER_EVENTS } from './career-events.ts'
 import { createSeasonReport, newMilestones, type SeasonReport, type CareerAward, type CareerMilestone } from './progression.ts'
 import { createFixture, matchResult, matchPoints, playMoment, type Fixture, type Result, type MatchChoice } from './matches.ts'
@@ -85,9 +86,11 @@ export function activeRecovery(career:PlayerCondition):Recovery|undefined {
   if(career.injurySeasons)return {gamesRemaining:career.injurySeasons*4,overallPenalty:career.injurySeasons*2}
 }
 
+const athleticWeights = { talento:.44, fisico:.22, mental:.20, disciplina:.14 } as const
+const athleticStats = Object.keys(athleticWeights) as (keyof typeof athleticWeights)[]
+const athleticScore = (stats:Choice['effects']) => athleticStats.reduce((total,k)=>total+(stats[k]??0)*athleticWeights[k],0)
 export function playerOverall(career:Pick<Career,'stats'>&PlayerCondition):number {
-  const { talento, fisico, mental, disciplina } = career.stats
-  const base=clamp(talento*.44+fisico*.22+mental*.20+disciplina*.14,0,99)
+  const base=clamp(athleticScore(career.stats),0,99)
   return Math.max(0,base-(activeRecovery(career)?.overallPenalty??0))
 }
 
@@ -263,8 +266,10 @@ export const EVENTS: Event[] = [
 export function initialPlayerStats(position:string,foot:Foot):Record<Stat,number> {
  const info=positionInfo(position)
  const footBonus=foot==='Ambidestro'?3:foot==='Esquerda'?2:0
- return {talento:48+info.talent+footBonus,fisico:50+info.physical,mental:45+info.mental,
-   reputacao:20,familia:65,disciplina:50+info.discipline}
+ const profile={talento:48+info.talent+footBonus,fisico:50+info.physical,mental:45+info.mental,disciplina:50+info.discipline}
+ const offset=52-Math.round(athleticScore(profile))
+ return {...profile,talento:profile.talento+offset,fisico:profile.fisico+offset,mental:profile.mental+offset,
+   disciplina:profile.disciplina+offset,reputacao:20,familia:65}
 }
 export function createCareer(name: string, position: string, mode: Mode, seed = Math.floor(Math.random() * 4294967295), shirtName = '', dominantFoot: Foot = 'Direita', shirtNumber = 10, starterClubId?: string, nationality = 'Brasil', startAge:16|17 = 16, agent:AgentType='independente'): Career {
   const safe = name.trim().replace(/[<>]/g, '').slice(0, 32) || 'Craque'
@@ -418,7 +423,8 @@ export function currentEvent(c: Career): Event {
   if(custom)return custom
   const quick=quickMoment(c)
   if(quick)return {...quick,choices:quick.choices.map(tradeoff)}
-  const eligible=EVENTS.filter(e=>
+  const eligible=[...EVENTS,...VARIED_EVENTS].filter(e=>
+    fitsTrajectory(e,c)&&
     (e.id!=='lesao'||!activeRecovery(c))&&
     (e.id!=='vida-modelo'||!c.relationship||c.relationship==='solteiro')&&
     (e.id!=='vida-casamento'||c.relationship==='namorando')&&
@@ -442,6 +448,9 @@ export function currentEvent(c: Career): Event {
   }
   if(c.year<2){
     const base=fresh.filter(e=>e.id==='titular'||e.id.startsWith('base-'))
+    const pool=fresh.filter(e=>e.id.startsWith('var-base-'))
+    const r=random(seedHash(c.seed+'|base-variety|'+c.phase))
+    if(pool.length&&(!base.length||r()<.68))return prepare(pool[Math.floor(r()*pool.length)])
     if(base.length)return prepare(base[seedHash(c.seed+'|base|'+c.phase)%base.length])
   }
   const unlocked=milestones.filter(([year])=>c.year>=year)
@@ -457,7 +466,11 @@ export function currentEvent(c: Career): Event {
   const themed=fresh.filter(e=>e.category===type)
   const pool=themed.length?themed:fresh.length?fresh:eligible
   const r=random(c.seed^Math.imul(c.phase+1,0x9e3779b1))
-  return prepare(pool[Math.floor(r()*pool.length)])
+  // Give applicable position/trajectory events extra weight without forcing them.
+  const personal=pool.filter(e=>'route' in e && e.route)
+  const varied=pool.filter(e=>e.id.startsWith('var-'))
+  const draw=personal.length&&r()<.30?personal:varied.length&&r()<.78?varied:pool
+  return prepare(draw[Math.floor(r()*draw.length)])
 }
 export function outcome(c: Career) {
   const s=c.stats
@@ -719,7 +732,14 @@ export function continueVeteran(c:Career):Career{
    outcome:'Seu valor de mercado agora é R$ '+(next.marketValue||0).toLocaleString('pt-BR')+'.'}].slice(-120)
  if(next.age>=MAX_RETIREMENT_AGE){next.completed=true;next.pendingMarket=undefined;next.retirementReason='Limite de idade';next.legacy=outcome(next)}
  else if(season%2===0)next.pendingMarket=generateMarket(next,finalSummary)
- return next
+ const news:NewsOutcome={id:c.seed+'-veterano-'+season,age,choice:'Simular próxima temporada',eventId:'veterano-temporada',
+   club:c.club,visual:'trophy', headline:'Balanço da temporada veterana',
+   summary:finalSummary.matches+' jogos, '+finalSummary.goals+' gols e '+finalSummary.assists+' assistências. '+report.headline,
+   tone:'mista',impacts:(Object.keys(stats) as Stat[]).filter(stat=>stats[stat]!==c.stats[stat])
+     .map(stat=>({stat,direction:stats[stat]>c.stats[stat]?'up':'down'})),
+   future:next.completed?'O atleta atingiu o limite de idade e encerrou a carreira.':'O desgaste físico pesa mais nesta fase; a experiência ajuda na leitura de jogo.',
+   injury:false}
+ return {...next,pendingNews:news,newsArchive:[...(next.newsArchive||[]),news].slice(-NEWS_LIMIT)}
 }
 export function finishAutomaticMatch(c:Career):Career {
   let next=c
@@ -764,6 +784,14 @@ export function decide(c: Career, index: number): Career {
     kind,gamesRemaining:INJURY_PROFILES[kind].games+(earlyReturn?4:0),
     overallPenalty:INJURY_PROFILES[kind].overall+(earlyReturn?2:0),
   }:undefined
+  // Productive decisions compound over a season. Growth never cancels an explicit cost.
+  const trainingQuality=athleticScore(choice.effects)+(choice.readiness??0)*.05
+  const growth=crossed&&!currentRecovery&&!newRecovery&&lifestyle!=='farra'&&trainingQuality>=.8
+    ? clamp(Math.round(trainingQuality*.8+(trust>=67?1:0)+(c.age<28?1:0)),1,c.age<29?5:4)
+    :0
+  for(const stat of athleticStats){
+    if(growth>0&&(choice.effects[stat]??0)>=0)ns[stat]=clamp(ns[stat]+growth)
+  }
   const nightPenalty=lifestyle==='farra'?9:lifestyle==='disciplinada'?-3:0
   // Recompensa ou custo acumulado na próxima temporada, com redução gradual.
   const choiceMomentum=Math.round(((choice.effects.disciplina||0)*.65+(choice.effects.mental||0)*.45+
@@ -799,6 +827,7 @@ export function decide(c: Career, index: number): Career {
     won?'Sua temporada terminou com um título!':crossed?`Temporada: ${goals} gols e ${assists} assistências.`:'A decisão influencia o futuro da carreira.'
   const history=[...c.history,{age:c.age,title:e.title,choice:choice.label,outcome:consequence}].slice(-120)
   const pendingNews=newsFor(c,e,choice,ns,newRecovery,momentum)
+  if(growth)pendingNews.future+=' Uma boa rotina somou evolução aos atributos sem custo negativo nesta escolha.'
   const agentTrust=clamp((c.agentTrust??55)+(e.id==='agente-publicidade'?(index===1?5:index===0?2:-3):e.id==='agente-conflito'?(index===0?7:index===1?-5:-20):0))
   const agentConflicts=Math.min(40,(c.agentConflicts||0)+(e.id==='agente-conflito'&&index!==0?1:0))
   const agent=e.id==='agente-conflito'&&index===2?'independente':c.agent
