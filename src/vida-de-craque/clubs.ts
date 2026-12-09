@@ -37,5 +37,5 @@ export const CLUBS: Club[] = [
   { id:'barcelona',name:'Barcelona',country:'Espanha',league:'La Liga',tier:6,salary:44000 },
   { id:'real-madrid',name:'Real Madrid',country:'Espanha',league:'La Liga',tier:6,salary:45000 },
 ]
-export const STARTER_CLUB_IDS=['santos','bahia','fortaleza','vasco','gremio','internacional'] as const
+export const STARTER_CLUB_IDS=CLUBS.filter(club=>club.country==='Brasil').map(club=>club.id)
 export const clubById=(id:string)=>CLUBS.find(c=>c.id===id)
