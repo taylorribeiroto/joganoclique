@@ -1,0 +1,23 @@
+import { CheckCircle2, FileSignature, PenLine, ShieldCheck } from 'lucide-react'
+import type { Career, Event } from './engine'
+import './sponsorship-desk.css'
+export default function SponsorshipDesk({career,event}:{career:Career;event:Event|null}){
+ const pending=event?.id==='patrocinio'
+ const signed=!!career.sponsor
+ if(!pending&&!signed)return null
+ const name=career.shirtName||career.name
+ return <section className="vc-contract-desk" aria-label="Painel do contrato de patrocínio">
+  <div className="vc-contract-head"><span><FileSignature size={17}/> DOCUMENTO DO ATLETA</span><span className={signed?'signed':'pending'}>{signed?'ASSINADO':'EM ANÁLISE'}</span></div>
+  <div className="vc-contract-paper">
+   <div className="vc-contract-paper-top"><PenLine size={17}/><span>VIDA DE CRAQUE</span></div>
+   <p className="vc-contract-type">CONTRATO DE IMAGEM</p>
+   <h3>{signed?career.sponsor:'Proposta de patrocínio'}</h3>
+   <p className="vc-contract-description">{signed?'Você tem um patrocinador ativo. Essa escolha faz parte da sua história.':'Compare as ofertas à esquerda. Os ganhos, as perdas e os riscos aparecem em cada cartão antes da assinatura.'}</p>
+   <div className="vc-contract-rule"/>
+   <span className="vc-contract-label">ASSINATURA DO JOGADOR</span>
+   <div className={'vc-contract-signature '+(signed?'is-signed':'')}>{signed?name:'Aguardando decisão'}</div>
+   <div className="vc-contract-signature-line"/>
+   <p className="vc-contract-foot">{signed?<><CheckCircle2 size={14}/> Contrato registrado na carreira</>:<><ShieldCheck size={14}/> A assinatura só é aplicada depois da escolha</>}</p>
+  </div>
+ </section>
+}
