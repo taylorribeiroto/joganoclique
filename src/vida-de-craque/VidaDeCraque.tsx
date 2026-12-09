@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { ArrowLeft, Award, BookOpen, ChevronRight, Coins, Heart, RotateCcw, ShieldCheck, Sparkles, Trophy, Zap } from 'lucide-react'
-import { createCareer, currentEvent, decide, FEET, MODES, POSITIONS, resolveFixture, resolveMarket, SAVE_KEY, totalSteps, validCareer, type Career, type Foot, type Mode, type Stat } from './engine'
+import { createCareer, currentEvent, decide, FEET, MODES, POSITIONS, resolveFixture, resolveMarket, resolveRoleDecision, roleName, ROLE_CHOICES, SAVE_KEY, totalSteps, validCareer, type Career, type Foot, type Mode, type Stat } from './engine'
 import { CareerIdentity, StadiumScene } from './StadiumScene'
 import { MatchPanel, MatchHistory } from './MatchPanel'
-import { CLUBS, STARTER_CLUB_IDS, clubById } from './clubs'
+import { COUNTRIES, leaguesForCountry, starterFive, clubById, clubsForLeague } from './clubs'
 const statNames: Record<Stat,string> = {talento:'Técnica',fisico:'Físico',mental:'Mental',reputacao:'Reputação',familia:'Família',disciplina:'Disciplina'}
 const colors: Record<Stat,string>={talento:'#22e6a0',fisico:'#38bdf8',mental:'#c084fc',reputacao:'#fbbf24',familia:'#fb7185',disciplina:'#a3e635'}
 const money=(n:number)=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0}).format(n)
@@ -13,7 +13,10 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  const [career,setCareer]=useState<Career|null>(readSave)
  const [name,setName]=useState('')
  const [position,setPosition]=useState('Centroavante')
- const [starterClubId,setStarterClubId]=useState<string>(STARTER_CLUB_IDS[0])
+ const [country,setCountry]=useState('Brasil')
+ const [league,setLeague]=useState('Brasileirão')
+ const [clubPage,setClubPage]=useState(0)
+ const [starterClubId,setStarterClubId]=useState<string>(starterFive('Brasil','Brasileirão')[0].id)
  const [shirtName,setShirtName]=useState('')
  const [shirtNumber,setShirtNumber]=useState(10)
  const [foot,setFoot]=useState<Foot>('Direita')
@@ -39,7 +42,24 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
    canonical.href=new URL('vida-de-craque/',import.meta.env.VITE_SITE_URL || 'https://joganoclique.top/').href
  },[])
  useEffect(()=>{try{if(career)localStorage.setItem(SAVE_KEY,JSON.stringify(career));else localStorage.removeItem(SAVE_KEY)}catch{/* private browsing or storage quota */}},[career])
- const start=()=>{setCareer(createCareer(name,position,mode,undefined,shirtName,foot,shirtNumber,starterClubId));setConfirmReset(false)}
+ const fiveClubs=starterFive(country,league,clubPage)
+ const selectedClub=fiveClubs.find(c=>c.id===starterClubId)
+ const selectCountry=(value:string)=>{
+   const firstLeague=leaguesForCountry(value)[0]
+   const firstFive=starterFive(value,firstLeague)
+   setCountry(value);setLeague(firstLeague);setClubPage(0);setStarterClubId(firstFive[0]?.id||'')
+ }
+ const selectLeague=(value:string)=>{
+   setLeague(value);setClubPage(0);setStarterClubId(starterFive(country,value)[0]?.id||'')
+ }
+ const rotateFive=()=>{
+   const next=clubPage+1
+   setClubPage(next);setStarterClubId(starterFive(country,league,next)[0]?.id||'')
+ }
+ const start=()=>{
+   if(!selectedClub)return
+   setCareer(createCareer(name,position,mode,undefined,shirtName,foot,shirtNumber,selectedClub.id));setConfirmReset(false)
+ }
  const reset=()=>{setCareer(null);setConfirmReset(false);setHistoryOpen(false)}
  const steps=career?totalSteps(career):0
  const event=career&&!career.completed&&!career.pendingMarket&&!career.pendingFixture?currentEvent(career):null
@@ -84,18 +104,50 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
            <input id="craque-number" type="number" inputMode="numeric" min={1} max={99} value={shirtNumber} onChange={e=>setShirtNumber(Math.min(99,Math.max(1,Math.round(Number(e.target.value))||1)))} className="w-full min-h-12 bg-[#081321] border border-white/20 rounded-xl px-3 outline-none focus:border-emerald-400"/>
          </div>
        </div>
-       <div className="mb-5">
-         <label className="block text-sm font-bold mb-2" htmlFor="craque-starter-club">Clube onde começa na base</label>
-         <select id="craque-starter-club" value={starterClubId} onChange={e=>setStarterClubId(e.target.value)}
-           className="w-full min-h-12 bg-[#081321] border border-emerald-400/40 rounded-xl px-4 outline-none focus:border-emerald-300">
-           {CLUBS.filter(club=>STARTER_CLUB_IDS.includes(club.id)).map(club=><option key={club.id} value={club.id}>{club.name} — Brasil</option>)}
-         </select>
-         <div className="mt-2 rounded-xl border border-emerald-400/20 bg-emerald-400/[.07] p-3 text-xs text-slate-300">
-           <strong className="block text-emerald-300 text-sm">{clubById(starterClubId)?.name} · Sub-17</strong>
-           Você começa aos 15 anos neste clube. Ele aparecerá no seu perfil, nos jogos e na sua primeira temporada.
-           No fim das temporadas, poderá permanecer ou receber propostas de outros times.
+       <section className="mb-6" aria-label="Escolha de país, liga e time de base">
+         <div className="flex items-center gap-2 mb-3">
+           <span className="text-xs font-black text-emerald-300 tracking-wider">01 PAÍS</span>
+           <span className="text-xs text-slate-500">→</span>
+           <span className="text-xs font-black text-emerald-300 tracking-wider">02 LIGA</span>
+           <span className="text-xs text-slate-500">→</span>
+           <span className="text-xs font-black text-emerald-300 tracking-wider">03 CLUBE</span>
          </div>
-       </div>
+         <div className="grid sm:grid-cols-2 gap-3 mb-4">
+           <div>
+             <label htmlFor="craque-country" className="block text-sm font-bold mb-2">País onde começa</label>
+             <select id="craque-country" value={country} onChange={e=>selectCountry(e.target.value)}
+               className="w-full min-h-12 rounded-xl bg-[#081321] border border-emerald-400/35 px-3 focus:border-emerald-300">
+               {COUNTRIES.map(c=><option key={c} value={c}>{c}</option>)}
+             </select>
+           </div>
+           <div>
+             <label htmlFor="craque-league" className="block text-sm font-bold mb-2">Liga do país</label>
+             <select id="craque-league" value={league} onChange={e=>selectLeague(e.target.value)}
+               className="w-full min-h-12 rounded-xl bg-[#081321] border border-emerald-400/35 px-3 focus:border-emerald-300">
+               {leaguesForCountry(country).map(l=><option key={l} value={l}>{l}</option>)}
+             </select>
+           </div>
+         </div>
+         <div className="flex items-center justify-between gap-2 mb-2">
+           <span className="block text-sm font-bold" id="craque-five-label">Escolha 1 entre 5 clubes da base</span>
+           {clubsForLeague(country,league).length>5&&
+             <button type="button" onClick={rotateFive} className="rounded-lg border border-emerald-400/45 text-emerald-300 px-3 py-2 text-xs font-black hover:bg-emerald-400/10 min-h-10">
+               <RotateCcw size={13} className="inline mr-1"/> Outros 5
+             </button>}
+         </div>
+         <div role="radiogroup" aria-labelledby="craque-five-label" className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+           {fiveClubs.map((club,i)=><button key={club.id} type="button" role="radio"
+             aria-checked={starterClubId===club.id} onClick={()=>setStarterClubId(club.id)}
+             className={'flex items-center gap-3 text-left rounded-xl min-h-16 border p-3 transition-colors '+(starterClubId===club.id?'bg-emerald-400/15 border-emerald-300 shadow-[0_0_20px_rgba(34,230,160,.12)]':'bg-[#091c2a] border-white/15 hover:border-emerald-400/50')}>
+             <span className={'w-8 h-8 shrink-0 flex items-center justify-center rounded-lg text-xs font-black '+(starterClubId===club.id?'bg-emerald-400 text-slate-950':'bg-white/10 text-slate-200')}>{i+1}</span>
+             <span><strong className="block text-sm">{club.name}</strong><small className="text-xs text-slate-400">{club.league} · Base Sub-17</small></span>
+           </button>)}
+         </div>
+         <div className="rounded-xl border border-emerald-400/25 bg-emerald-400/[.06] p-3 mt-3">
+           <strong className="text-sm text-emerald-300 block">{selectedClub?.name||'Selecione um clube'} · Base Sub-17</strong>
+           <p className="text-xs text-slate-300 mt-1">Você começa aos 15 anos como reserva. Treinos, desempenho e decisões determinam se vai disputar uma vaga e virar titular. Ao fim de cada temporada, escolha entre 5 opções de clubes.</p>
+         </div>
+       </section>
        <label className="block text-sm font-bold mb-2" id="craque-foot-label">Perna dominante</label>
        <div role="radiogroup" aria-labelledby="craque-foot-label" className="grid grid-cols-3 gap-2 mb-6">
          {FEET.map(v=><button type="button" role="radio" aria-checked={foot===v} key={v} onClick={()=>setFoot(v)} className={'rounded-xl min-h-12 border px-2 py-2 text-xs sm:text-sm font-extrabold transition-colors '+(foot===v?'bg-[#22E6A0] text-[#081b17] border-[#22E6A0]':'bg-white/5 text-slate-200 border-white/15 hover:border-emerald-300')}>{v}</button>)}
@@ -109,19 +161,38 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
        <p className="mt-4 text-xs text-slate-500 flex gap-2 items-center"><ShieldCheck size={16} className="shrink-0"/> Sem compras ou servidores de jogo; suas escolhas continuam privadas neste navegador.</p>
      </section>
    </div> : <>
-      <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5" aria-label="Dados da carreira">
+      <section className="grid grid-cols-2 lg:grid-cols-5 gap-3 mb-5" aria-label="Dados da carreira">
         {[
           {label:'Temporada',value:`${career.age} anos`,icon:<BookOpen size={18}/>},
           {label:'Clube',value:career.club,icon:<ShieldCheck size={18}/>},
           {label:'Patrimônio',value:money(career.money),icon:<Coins size={18}/>},
-          {label:'Títulos',value:String(career.trophies),icon:<Trophy size={18}/>}
+          {label:'Títulos',value:String(career.trophies),icon:<Trophy size={18}/>},
+          {label:'Elenco',value:roleName(career.squadRole),icon:<Award size={18}/>}
         ].map(x=><div key={x.label} className="rounded-2xl border border-white/10 bg-[#141b2d] p-4"><div className="text-[#22E6A0] mb-2">{x.icon}</div><div className="text-xs text-slate-400 font-bold">{x.label}</div><div className="text-lg font-extrabold break-words">{x.value}</div></div>)}
       </section>
       <div className="grid lg:grid-cols-[minmax(0,1.5fr)_minmax(280px,1fr)] gap-5">
         <section className="rounded-2xl border border-white/10 bg-[#141b2d] p-5 sm:p-7">
-          <div className="flex justify-between gap-3 items-center mb-3 text-sm text-slate-300"><span className="font-extrabold">{career.name} · {career.position}</span><span>{career.phase}/{steps} escolhas</span></div>
+          <div className="flex justify-between gap-3 items-center mb-3 text-sm text-slate-300"><span className="font-extrabold">{career.name} · {career.position} · {roleName(career.squadRole)}</span><span>{career.phase}/{steps} escolhas</span></div>
           <div className="h-2 rounded-full bg-white/10 mb-8 overflow-hidden" role="progressbar" aria-label="Progresso da carreira" aria-valuenow={career.phase} aria-valuemin={0} aria-valuemax={steps}><div className="h-full bg-[#22E6A0] rounded-full" style={{width:(100*career.phase/steps)+'%'}}/></div>
           {career.completed ? <div className="text-center py-7"><Award size={56} className="mx-auto text-amber-300"/><p className="mt-4 text-xs font-black text-emerald-300 tracking-widest">FIM DE CARREIRA • LEGADO DEFINIDO</p><h2 className="text-3xl sm:text-4xl font-black mt-3">{career.legacy}</h2><p className="mt-4 text-slate-300">{career.name} encerrou a carreira com {career.goals} gols, {career.assists} assistências e {career.trophies} títulos. A trajetória foi escrita por {career.phase} escolhas.</p><button className="min-h-12 mt-8 px-6 rounded-xl bg-[#22E6A0] text-slate-950 font-black" onClick={reset}>Viver outra história</button></div>
+          :career.pendingRoleDecision ? <div className="space-y-5" aria-label="Definição de titularidade">
+            <span className="text-xs font-black tracking-widest text-emerald-300">VESTIÁRIO · CONVERSA COM O TREINADOR</span>
+            <h2 className="text-3xl font-black">Reserva ou titular? Conquiste sua vaga.</h2>
+            <p className="text-slate-300">No {career.club}, você precisa ganhar a confiança do treinador. A escolha muda sua evolução, os minutos em campo e suas chances de ser titular.</p>
+            <div className="rounded-2xl border border-emerald-400/25 bg-emerald-400/[.06] p-4">
+              <div className="flex justify-between gap-3"><strong>Situação atual: {roleName(career.squadRole)}</strong><strong className="text-emerald-300">{career.coachTrust??28}/100</strong></div>
+              <div className="mt-3 h-3 rounded-full bg-white/10 overflow-hidden"><div className="h-full bg-emerald-400 transition-all" style={{width:(career.coachTrust??28)+'%'}}/></div>
+              <p className="mt-2 text-xs text-slate-400">Confiança a partir de 40: disputa por vaga · a partir de 67: titularidade. Lesões e comportamento também pesam.</p>
+            </div>
+            <div className="space-y-3">
+              {ROLE_CHOICES.map(choice=><button type="button" key={choice.id}
+                onClick={()=>setCareer(prev=>prev?resolveRoleDecision(prev,choice.id):prev)}
+                className="w-full min-h-20 text-left rounded-xl bg-[#091f2d] border border-white/15 hover:border-emerald-400/75 hover:bg-emerald-400/10 p-4 transition-colors">
+                <strong className="block text-base text-white">{choice.label}</strong>
+                <span className="block text-sm text-slate-400 mt-1">{choice.description}</span>
+              </button>)}
+            </div>
+          </div>
           :career.pendingFixture ? <MatchPanel career={career} onChoose={choice=>setCareer(prev=>prev?resolveFixture(prev,choice):prev)}/>
           :career.pendingMarket ? <div aria-label="Mercado de transferências" className="space-y-5">
             <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -155,7 +226,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
                 </span>
               </button>)}
             </div>
-            <p className="text-xs text-slate-400">As negociações são fictícias, sem vínculo oficial com os clubes mencionados. O jogo salva sua decisão localmente.</p>
+            <p className="text-xs text-slate-400">As cinco opções (permanecer ou mudar de clube) são fictícias, sem vínculo oficial com os clubes mencionados. O jogo salva sua decisão localmente.</p>
           </div>
           :event&&<><div className="inline-flex gap-2 text-emerald-300 items-center text-xs font-black uppercase tracking-wide mb-3"><Zap size={16}/> Decisão {career.phase+1} · {career.age} anos</div><h2 className="text-3xl sm:text-4xl font-black leading-tight">{event.title}</h2><p className="text-slate-300 mt-4 mb-7 text-base leading-relaxed">{event.story}</p>
             <div className="space-y-3" aria-label="Suas escolhas">{event.choices.map((choice,i)=><button key={i} type="button" onClick={()=>setCareer(prev=>prev?decide(prev,i):prev)} className="w-full text-left rounded-xl border border-white/10 bg-[#10182a] hover:bg-emerald-400/10 hover:border-[#22E6A0] focus-visible:border-[#22E6A0] p-4 min-h-20 flex items-center justify-between gap-4 transition-colors"><span><span className="font-extrabold text-base block">{choice.label}</span><span className="text-sm text-slate-400 mt-1 block">{choice.description}</span></span><ChevronRight size={20} className="shrink-0 text-emerald-300"/></button>)}</div>

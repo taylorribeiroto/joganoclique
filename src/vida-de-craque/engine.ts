@@ -2,6 +2,8 @@ import { createFixture, matchResult, matchPoints, playMoment, type Fixture, type
 import { CLUBS, STARTER_CLUB_IDS, clubById } from './clubs.ts'
 export type Mode = 'rapido' | 'carreira' | 'lenda'
 export type Foot = 'Direita' | 'Esquerda' | 'Ambidestro'
+export type SquadRole = 'reserva' | 'disputa' | 'titular'
+export type RoleChoice = 'reserva' | 'disputar' | 'titular'
 export const FEET: Foot[] = ['Direita', 'Esquerda', 'Ambidestro']
 export const POSITIONS = [
   { name: 'Goleiro', group: 'Defesa', goals: .002, assists: .015, talent: 2, physical: 7, mental: 5, discipline: 2 },
@@ -36,7 +38,7 @@ export type SeasonSummary = { season: number; age: number; club: string; matches
 export type Market = { season: number; summary: SeasonSummary; offers: Offer[] }
 export type Career = {
   version: 1; name: string; position: string; shirtName?: string; dominantFoot?: Foot; shirtNumber?: number; mode: Mode; seed: number; age: number;
-  year: number; phase: number; club: string; level: number; pendingFixture?: Fixture; matchHistory?: Result[]; leaguePoints?: number; clubId?: string; monthlySalary?: number; pendingMarket?: Market; seasonHistory?: SeasonSummary[]; stats: Record<Stat, number>;
+  year: number; phase: number; club: string; level: number; squadRole?: SquadRole; coachTrust?: number; pendingRoleDecision?: boolean; roleDecisions?: number; pendingFixture?: Fixture; matchHistory?: Result[]; leaguePoints?: number; clubId?: string; monthlySalary?: number; pendingMarket?: Market; seasonHistory?: SeasonSummary[]; stats: Record<Stat, number>;
   money: number; goals: number; assists: number; trophies: number; injuries: number;
   fame: number; completed: boolean; legacy: string; history: Log[]
 }
@@ -140,6 +142,7 @@ export function createCareer(name: string, position: string, mode: Mode, seed = 
     club: starter.name, clubId: starter.id,
     level: starter.tier, monthlySalary: starter.salary,
     seasonHistory: [], matchHistory: [], leaguePoints: 0,
+    squadRole: 'reserva', coachTrust: 28, pendingRoleDecision: true, roleDecisions: 0,
     stats: { talento: 48 + info.talent + footBonus, fisico: 50 + info.physical,
       mental: 45 + info.mental, reputacao: 20, familia: 65, disciplina: 50 + info.discipline },
     money: 0, goals: 0, assists: 0, trophies: 0, injuries: 0,
@@ -180,7 +183,7 @@ export function generateMarket(c: Career, summary: SeasonSummary): Market {
     const ha=hashOffer(c.seed,summary.season,a.id), hb=hashOffer(c.seed,summary.season,b.id)
     return ha-hb || a.id.localeCompare(b.id)
   })
-  const shortlist=shuffled.slice(0,3)
+  const shortlist=shuffled.slice(0,4)
   const baseSalary=Math.max(1500,Math.round(c.monthlySalary||current?.salary||2500))
   const offers:Offer[]=[{
     id:'stay',club:c.club,country:current?.country||'Brasil',
@@ -198,6 +201,34 @@ function hashOffer(seed:number,year:number,id:string){
   for(const ch of id)h=Math.imul(h^ch.charCodeAt(0),16777619)>>>0
   return h
 }
+export const ROLE_CHOICES:{id:RoleChoice;label:string;description:string}[]=[
+  {id:'reserva',label:'Aceitar o banco e aprender',description:'Ganha confiança aos poucos e ajuda o elenco. Menos minutos agora, mais disciplina.'},
+  {id:'disputar',label:'Brigar por uma vaga',description:'Treinar, mostrar serviço e disputar espaço com os titulares.'},
+  {id:'titular',label:'Pedir uma chance como titular',description:'Grande risco: o treinador só aceita se você já conquistou sua confiança.'},
+]
+export const roleName=(role?:SquadRole)=>role==='titular'?'Titular':role==='disputa'?'Disputando vaga':'Reserva'
+const roleFromTrust=(trust:number):SquadRole=>trust>=67?'titular':trust>=40?'disputa':'reserva'
+export function resolveRoleDecision(c:Career,choice:RoleChoice):Career {
+  if(!c.pendingRoleDecision||c.completed||c.pendingFixture||c.pendingMarket)throw Error('Nenhuma decisão de titularidade pendente')
+  if(!ROLE_CHOICES.some(x=>x.id===choice))throw Error('Decisão de elenco inválida')
+  const confidence=Math.max(0,Math.min(100,Math.round(c.coachTrust??28)))
+  const ready=confidence>=62 && c.stats.disciplina>=46 && c.stats.fisico>=48
+  const change=choice==='reserva'?7:choice==='disputar'?15:ready?13:-11
+  const trust=clamp(confidence+change)
+  const role=choice==='reserva'?'reserva':roleFromTrust(trust)
+  const stats={...c.stats}
+  if(choice==='reserva'){stats.disciplina=clamp(stats.disciplina+2);stats.mental=clamp(stats.mental+1)}
+  if(choice==='disputar'){stats.talento=clamp(stats.talento+2);stats.fisico=clamp(stats.fisico-1)}
+  if(choice==='titular'&&!ready){stats.reputacao=clamp(stats.reputacao-3);stats.mental=clamp(stats.mental-2)}
+  const message=choice==='titular'&&!ready?'O treinador não concordou; sua confiança caiu.':
+    role==='titular'?'Você conquistou a vaga entre os titulares!':
+    role==='disputa'?'Você entrou na disputa por minutos.':'Você começará no banco de reservas.'
+  return {...c,coachTrust:trust,squadRole:role,stats,pendingRoleDecision:false,
+    roleDecisions:(c.roleDecisions||0)+1,history:[...c.history,{
+      age:c.age,title:'Conversa com o treinador',choice:ROLE_CHOICES.find(x=>x.id===choice)!.label,
+      outcome:message,
+    }].slice(-120)}
+}
 export function resolveMarket(c:Career,offerId:string):Career {
   const market=c.pendingMarket
   if(!market||c.completed)throw new Error('Nenhuma janela de transferências aberta')
@@ -208,8 +239,10 @@ export function resolveMarket(c:Career,offerId:string):Career {
   stats.reputacao=clamp(stats.reputacao+(stay?3:2))
   stats.familia=clamp(stats.familia+(stay?3:-2))
   stats.mental=clamp(stats.mental+(stay?2:-1))
+  const trust=stay?clamp((c.coachTrust??45)+5):clamp(Math.max(20,(c.coachTrust??45)*.62))
   return {...c,club:offer.club,clubId:stay?c.clubId:offer.id,level:offer.level,
     monthlySalary:offer.salary,money:c.money+offer.bonus,stats,pendingMarket:undefined,
+    squadRole:roleFromTrust(trust),coachTrust:trust,pendingRoleDecision:true,
     history:[...c.history,{
       age:c.age,title:'Mercado de transferências • temporada '+market.season,
       choice:stay?'Permanecer em '+c.club:'Assinar com '+offer.club,
@@ -220,9 +253,11 @@ export function resolveMarket(c:Career,offerId:string):Career {
 
 export function resolveFixture(c:Career,choice:MatchChoice):Career {
   if(!c.pendingFixture || c.completed)throw Error('Não há partida em andamento')
-  const f=playMoment(c.pendingFixture,choice,c.stats.talento,c.stats.mental,c.stats.fisico)
+  const role=c.squadRole||'disputa'
+  const f=playMoment(c.pendingFixture,choice,c.stats.talento-(role==='reserva'?14:role==='disputa'?5:0),c.stats.mental,c.stats.fisico)
   if(!f.finished)return {...c,pendingFixture:f}
-  const result=matchResult(f)
+  const raw=matchResult(f)
+  const result={...raw,playerGoals:role==='reserva'?0:raw.playerGoals,playerAssists:role==='reserva'?0:raw.playerAssists}
   const latest=c.seasonHistory?.at(-1)
   const changedHistory=latest&&latest.season===f.season
     ? [...(c.seasonHistory||[]).slice(0,-1),{...latest,goals:latest.goals+result.playerGoals,assists:latest.assists+result.playerAssists}]
@@ -230,7 +265,9 @@ export function resolveFixture(c:Career,choice:MatchChoice):Career {
   const log:Log={age:c.age,title:'Rodada '+f.round+' · '+f.club+' x '+f.opponent,
     choice:'Placar '+f.scoreUs+' x '+f.scoreThem,
     outcome:matchPoints(f)+' ponto(s) · '+(f.scoreUs>f.scoreThem?'Vitória':f.scoreUs===f.scoreThem?'Empate':'Derrota')}
-  const next:Career={...c,pendingFixture:undefined,matchHistory:[...(c.matchHistory||[]),result].slice(-17),
+  const trustShift=matchPoints(f)===3?7:matchPoints(f)===1?2:-5
+  const trust=clamp((c.coachTrust??45)+trustShift+(role==='reserva'?-1:role==='titular'?2:0))
+  const next:Career={...c,coachTrust:trust,squadRole:roleFromTrust(trust),pendingFixture:undefined,matchHistory:[...(c.matchHistory||[]),result].slice(-17),
     leaguePoints:(c.leaguePoints||0)+matchPoints(f),goals:c.goals+result.playerGoals,
     assists:c.assists+result.playerAssists,seasonHistory:changedHistory,
     history:[...c.history,log].slice(-120)}
@@ -239,24 +276,32 @@ export function resolveFixture(c:Career,choice:MatchChoice):Career {
   return next
 }
 export function decide(c: Career, index: number): Career {
-  if(c.completed || c.pendingMarket || c.pendingFixture) return c
+  if(c.completed || c.pendingMarket || c.pendingFixture || c.pendingRoleDecision) return c
   const e=currentEvent(c), choice=e.choices[index]
   if(!choice) throw new Error('Escolha inválida')
   const r=random(c.seed ^ Math.imul(c.phase+1,597399067))
   const risk=r()< (choice.risk||0)
   const ns={...c.stats}
   for(const stat of stats) ns[stat]=clamp(ns[stat]+(choice.effects[stat]||0))
+  // Treino, disciplina, confiança e postura mudam as chances de titularidade.
+  const trustDelta=Math.round((choice.effects.disciplina||0)*.95+(choice.effects.talento||0)*.65+
+    (choice.effects.mental||0)*.45+(choice.effects.reputacao||0)*.4+
+    (choice.effects.fisico||0)*.3)
+  const reaction=e.id==='titular'?(index===0?6:index===1?8:-12):0
+  const trust=clamp((c.coachTrust??45)+trustDelta+reaction)
+  const role=roleFromTrust(trust)
   const steps=totalSteps(c), endStep=c.phase+1
   const seasons=17, newYear=Math.floor(endStep*seasons/steps)
   const crossed=newYear>c.year
   const performance=(ns.talento*.37+ns.fisico*.24+ns.mental*.19+ns.disciplina*.20)/100
   const injury=risk && r()<.55
   if(injury) ns.fisico=clamp(ns.fisico-8)
-  const matches=crossed? Math.max(5,Math.round(26*performance+(r()-.5)*8)):0
-  const role=positionInfo(c.position)
+  const availability=role==='titular'?1:role==='disputa'?.65:.27
+  const matches=crossed?Math.max(2,Math.round((26*performance+(r()-.5)*8)*availability)):0
+  const positionRole=positionInfo(c.position)
   const footFactor=c.dominantFoot==='Ambidestro'?1.07:1
-  const goals=crossed?Math.max(0,Math.round(matches*role.goals*footFactor)):0
-  const assists=crossed?Math.max(0,Math.round(matches*role.assists*footFactor)):0
+  const goals=crossed?Math.max(0,Math.round(matches*positionRole.goals*footFactor)):0
+  const assists=crossed?Math.max(0,Math.round(matches*positionRole.assists*footFactor)):0
   const won=crossed && performance>.62 && r()<Math.max(.06,(performance-.42)*.6)
   const salary=crossed?Math.round((c.monthlySalary||2500)*12):0
   const money=Math.max(0,c.money+(choice.money ?? 0)+salary)
@@ -267,7 +312,7 @@ export function decide(c: Career, index: number): Career {
     season:newYear,age:c.age,club:c.club,matches,goals,assists,champion:won,salary,
   }:undefined
   const history=[...c.history,{age:c.age,title:e.title,choice:choice.label,outcome:injury?'A aposta trouxe uma lesão.':won?'Sua temporada terminou com um título!':crossed?`Temporada: ${goals} gols e ${assists} assistências.`:'A decisão influencia o futuro da carreira.'}].slice(-120)
-  const next:Career={...c,phase:endStep,year:newYear,age:15+newYear,stats:ns,money,goals:c.goals+goals,assists:c.assists+assists,trophies:trophyCount,injuries:c.injuries+(injury?1:0),level,club,fame:c.fame+(won?10:0)+goals,history,completed:endStep>=steps,legacy:'',
+  const next:Career={...c,coachTrust:trust,squadRole:role,phase:endStep,year:newYear,age:15+newYear,stats:ns,money,goals:c.goals+goals,assists:c.assists+assists,trophies:trophyCount,injuries:c.injuries+(injury?1:0),level,club,fame:c.fame+(won?10:0)+goals,history,completed:endStep>=steps,legacy:'',
     seasonHistory:summary?[...(c.seasonHistory||[]),summary]:c.seasonHistory}
   if(summary&&!next.completed)next.pendingFixture=createFixture(next.seed,summary.season,next.club,next.level,next.clubId)
   if(next.completed){next.age=33;next.legacy=outcome(next)}
@@ -281,6 +326,10 @@ export function validCareer(v: unknown): v is Career {
     (c.mode==='rapido'||c.mode==='carreira'||c.mode==='lenda')&&typeof c.phase==='number'&&Number.isInteger(c.phase)&&c.phase>=0&&c.phase<=totalSteps(c as Career)&&
     typeof c.age==='number'&&typeof c.money==='number'&&Number.isFinite(c.money)&&!!c.stats&&stats.every(k=>Number.isFinite(c.stats?.[k])&&c.stats![k]>=0&&c.stats![k]<=100)&&Array.isArray(c.history)&&c.history.length<=120&&
     (c.pendingMarket===undefined||validMarket(c.pendingMarket))&&
+    (c.pendingRoleDecision===undefined||typeof c.pendingRoleDecision==='boolean')&&
+    (c.squadRole===undefined||(['reserva','disputa','titular'] as string[]).includes(c.squadRole))&&
+    (c.coachTrust===undefined||(Number.isInteger(c.coachTrust)&&c.coachTrust>=0&&c.coachTrust<=100))&&
+    (c.roleDecisions===undefined||(Number.isInteger(c.roleDecisions)&&c.roleDecisions>=0&&c.roleDecisions<=40))&&
     (c.pendingFixture===undefined||validFixture(c.pendingFixture))&&
     (c.matchHistory===undefined||(Array.isArray(c.matchHistory)&&c.matchHistory.length<=17))&&
     (c.leaguePoints===undefined||(Number.isInteger(c.leaguePoints)&&c.leaguePoints>=0&&c.leaguePoints<=51))&&
@@ -296,7 +345,7 @@ function validMarket(m:unknown):m is Market {
   if(!m||typeof m!=='object')return false
   const v=m as Partial<Market>
   return Number.isInteger(v.season)&&v.season!>=1&&v.season!<=17&&
-    Array.isArray(v.offers)&&v.offers.length>=2&&v.offers.length<=4&&
+    Array.isArray(v.offers)&&v.offers.length>=2&&v.offers.length<=5&&
     v.offers.some(o=>o.id==='stay')&&v.offers.every(o=>
       typeof o.id==='string'&&o.id.length<=40&&typeof o.club==='string'&&o.club.length<=80&&
       typeof o.isStay==='boolean'&&Number.isFinite(o.salary)&&o.salary>=0&&o.salary<=10000000&&

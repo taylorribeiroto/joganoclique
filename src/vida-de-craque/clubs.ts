@@ -36,6 +36,41 @@ export const CLUBS: Club[] = [
   { id:'bayern',name:'Bayern de Munique',country:'Alemanha',league:'Bundesliga',tier:6,salary:41000 },
   { id:'barcelona',name:'Barcelona',country:'Espanha',league:'La Liga',tier:6,salary:44000 },
   { id:'real-madrid',name:'Real Madrid',country:'Espanha',league:'La Liga',tier:6,salary:45000 },
+  { id:'brasil-b',name:'Ceará',country:'Brasil',league:'Série B',tier:2,salary:2300 },
+  { id:'brasil-b2',name:'Sport Recife',country:'Brasil',league:'Série B',tier:2,salary:2500 },
+  { id:'brasil-b3',name:'Coritiba',country:'Brasil',league:'Série B',tier:2,salary:2400 },
+  { id:'brasil-b4',name:'Athletico Paranaense',country:'Brasil',league:'Série B',tier:3,salary:3400 },
+  { id:'brasil-b5',name:'Goiás',country:'Brasil',league:'Série B',tier:2,salary:2200 },
+  { id:'arg-racing',name:'Racing Club',country:'Argentina',league:'Liga Argentina',tier:3,salary:6800 },
+  { id:'arg-independiente',name:'Independiente',country:'Argentina',league:'Liga Argentina',tier:3,salary:6200 },
+  { id:'arg-san-lorenzo',name:'San Lorenzo',country:'Argentina',league:'Liga Argentina',tier:2,salary:5400 },
+  { id:'por-braga',name:'Braga',country:'Portugal',league:'Liga Portugal',tier:3,salary:8300 },
+  { id:'por-vitoria',name:'Vitória de Guimarães',country:'Portugal',league:'Liga Portugal',tier:2,salary:5900 },
+  { id:'ned-feyenoord',name:'Feyenoord',country:'Países Baixos',league:'Eredivisie',tier:4,salary:12000 },
+  { id:'ned-utrecht',name:'Utrecht',country:'Países Baixos',league:'Eredivisie',tier:2,salary:6300 },
+  { id:'ned-az',name:'AZ Alkmaar',country:'Países Baixos',league:'Eredivisie',tier:3,salary:8600 },
+  { id:'fra-lyon',name:'Lyon',country:'França',league:'Ligue 1',tier:3,salary:11000 },
+  { id:'fra-lille',name:'Lille',country:'França',league:'Ligue 1',tier:3,salary:11500 },
+  { id:'fra-monaco',name:'Monaco',country:'França',league:'Ligue 1',tier:4,salary:15500 },
+  { id:'ita-juve',name:'Juventus',country:'Itália',league:'Serie A',tier:5,salary:23000 },
+  { id:'esp-sevilla',name:'Sevilla',country:'Espanha',league:'La Liga',tier:3,salary:13000 },
+  { id:'esp-betis',name:'Real Betis',country:'Espanha',league:'La Liga',tier:3,salary:14000 },
+  { id:'eng-chelsea',name:'Chelsea',country:'Inglaterra',league:'Premier League',tier:5,salary:26000 },
+  { id:'eng-united',name:'Manchester United',country:'Inglaterra',league:'Premier League',tier:5,salary:26000 },
+  { id:'ger-dortmund',name:'Borussia Dortmund',country:'Alemanha',league:'Bundesliga',tier:5,salary:24000 },
+  { id:'ger-leipzig',name:'RB Leipzig',country:'Alemanha',league:'Bundesliga',tier:4,salary:17000 },
+  { id:'ger-leverkusen',name:'Bayer Leverkusen',country:'Alemanha',league:'Bundesliga',tier:5,salary:23000 },
+  { id:'ger-frankfurt',name:'Eintracht Frankfurt',country:'Alemanha',league:'Bundesliga',tier:3,salary:12000 },
 ]
-export const STARTER_CLUB_IDS=CLUBS.filter(club=>club.country==='Brasil').map(club=>club.id)
+// Simulação independente: as divisões são categorias internas do jogo, não inscrições oficiais.
+export const COUNTRIES=[...new Set(CLUBS.map(club=>club.country))].sort((a,b)=>a.localeCompare(b,'pt-BR'))
+export const leaguesForCountry=(country:string)=>[...new Set(CLUBS.filter(club=>club.country===country).map(club=>club.league))].sort((a,b)=>a.localeCompare(b,'pt-BR'))
+export const clubsForLeague=(country:string,league:string)=>CLUBS.filter(c=>c.country===country&&c.league===league)
+export const starterFive=(country:string,league:string,page=0)=>{
+  const pool=clubsForLeague(country,league)
+  if(pool.length<5)return []
+  const start=Math.max(0,Math.floor(page))*5%pool.length
+  return Array.from({length:5},(_,i)=>pool[(start+i)%pool.length])
+}
+export const STARTER_CLUB_IDS=CLUBS.map(club=>club.id)
 export const clubById=(id:string)=>CLUBS.find(c=>c.id===id)
