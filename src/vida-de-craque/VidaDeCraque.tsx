@@ -6,6 +6,8 @@ import CareerSetup from './CareerSetup'
 import CareerDashboard from './CareerDashboard'
 import { CareerTimeline, MarketBoard } from './CareerHub'
 import DecisionCards from './DecisionCards'
+import QuickDecision from './QuickDecision'
+import CareerRecap from './CareerRecap'
 import SponsorshipDesk from './SponsorshipDesk'
 import { POST_CAREERS, choosePostCareer } from './progression'
 import { MatchHistory } from './MatchPanel'
@@ -121,6 +123,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
   </div>
 </div>}
 {career.postCareer&&<p className="text-emerald-300 mt-5 font-bold">Seu novo caminho: {career.postCareer}</p>}
+ <CareerRecap career={career}/>
 <button className="min-h-12 mt-8 px-6 rounded-xl bg-[#22E6A0] text-slate-950 font-black" onClick={reset}>Viver outra história</button></div>
           :career.pendingRoleDecision ? <div className="space-y-5" aria-label="Definição de titularidade">
             <span className="text-xs font-black tracking-widest text-emerald-300">VESTIÁRIO · CONVERSA COM O TREINADOR</span>
@@ -143,7 +146,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
           :career.pendingFixture ? <p className="text-slate-300">Finalizando a simulação automática da temporada...</p>
           :career.pendingMarket ? <MarketBoard career={career} onAccept={id=>setCareer(prev=>prev?resolveMarket(prev,id):prev)}/>
           :event&&<><div className="inline-flex gap-2 text-emerald-300 items-center text-xs font-black uppercase tracking-wide mb-3"><Zap size={16}/> {career.age} anos · Escolha {career.phase+1}/{steps}</div><h2 className="vc-story-heading">{event.title}</h2><p className="vc-story-narrative">{event.story}</p>
-            <DecisionCards event={event} onSelect={i=>setCareer(prev=>prev?decide(prev,i):prev)}/>
+            {event.quick?<QuickDecision key={career.seed+'-'+career.phase} event={event} onSelect={i=>setCareer(prev=>prev?decide(prev,i):prev)}/>:<DecisionCards event={event} onSelect={i=>setCareer(prev=>prev?decide(prev,i):prev)}/>}
             <p className="text-xs text-slate-500 mt-5">Os efeitos mostrados são tendências; imprevistos ainda podem acontecer. Progresso salvo automaticamente.</p>
           </>}
           <div className="mt-8 pt-5 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">

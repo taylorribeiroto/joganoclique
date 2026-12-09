@@ -42,19 +42,22 @@ export function MarketBoard({career,onAccept}:{career:Career;onAccept:(id:string
   {report&&<p className="vc-market-news"><Trophy size={15}/>{report.headline}</p>}
   <div className="vc-market-offers-head"><h3>Propostas de clubes</h3><span>{ordered.length} opções</span></div>
   <div className="vc-market-offers" role="group" aria-label="Cinco propostas de clubes">
-   {ordered.map((offer:Offer)=><button type="button" key={offer.id} aria-pressed={chosen===offer.id}
-     onClick={()=>setChosen(offer.id)} className={'vc-market-offer '+(chosen===offer.id?'is-picked ':'')+(offer.isStay?'is-stay':'')}>
+   {ordered.map((offer:Offer)=><div key={offer.id} className={'vc-market-offer-line '+(chosen===offer.id?'is-picked ':'')+(offer.isStay?'is-stay':'')}>
+    <button type="button" aria-pressed={chosen===offer.id} onClick={()=>setChosen(offer.id)} className="vc-market-offer">
      <CraqueCrest name={offer.club} size={39}/>
      <span className="vc-market-offer-info"><strong>{offer.club}</strong><small>{offer.league} · {offer.country}</small></span>
      <span className="vc-market-opportunity">{offer.isStay?'Permanecer':opportunity(offer.level)}</span>
-     {chosen===offer.id?<Check size={18} className="vc-market-check"/>:<ArrowRight size={16} className="vc-market-arrow"/>}
-    </button>)}
+    </button>
+    <button type="button" className="vc-market-inline-sign" onClick={()=>onAccept(offer.id)} aria-label={(offer.isStay?'Permanecer em ':'Assinar com ')+offer.club}>
+     <Check size={14}/><span>{offer.isStay?'Ficar':'Assinar'}</span>
+    </button>
+   </div>)}
   </div>
   {selected?<section className="vc-market-picked" aria-live="polite">
    <div className="vc-market-picked-heading"><strong>Seu próximo passo: {selected.club}</strong><span>{selected.isStay?'Renovação':'Transferência'}</span></div>
    <p>{selected.isStay?'Você mantém a relação com o treinador.':'Um clube novo significa disputar espaço novamente.'} {opportunity(selected.level)}.</p>
    <details className="vc-market-finances"><summary><Coins size={14}/> Ver valores do contrato</summary><p>Salário mensal: {money(selected.salary)} · Luvas: {money(selected.bonus)}</p></details>
-   <button type="button" className="vc-market-confirm" onClick={()=>onAccept(selected.id)}><Check size={17}/> {selected.isStay?'Confirmar permanência':'Assinar com '+selected.club}</button>
+   <p className="vc-market-side-hint">Para fechar o contrato, use <strong>{selected.isStay?'Ficar':'Assinar'}</strong> ao lado do clube.</p>
   </section>:<p className="vc-market-hint">Selecione um clube para comparar a oportunidade e confirmar.</p>}
   <p className="vc-market-disclaimer">Clubes reais como referência. Escudos ilustrativos próprios; nenhuma parceria oficial.</p>
  </div>

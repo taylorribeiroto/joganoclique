@@ -29,7 +29,7 @@ export function shirtLabel(name: string, shirtName?: string) {
 }
 export type Stat = 'talento' | 'fisico' | 'mental' | 'reputacao' | 'familia' | 'disciplina'
 export type Choice = { label: string; description: string; effects: Partial<Record<Stat, number>>; money?: number; risk?: number }
-export type Event = { id: string; title: string; story: string; choices: Choice[]; minAge?: number; maxAge?: number }
+export type Event = { id: string; title: string; story: string; choices: Choice[]; minAge?: number; maxAge?: number; quick?: boolean }
 export type Log = { age: number; title: string; choice: string; outcome: string }
 export type Offer = {
   id: string; club: string; country: string; league: string; level: number;
@@ -216,7 +216,35 @@ export const totalSteps = (c: Career) => c.decisionLimit ?? ({rapido:30,carreira
 const SEASON_STORY=['peneira','titular','patrocinio','noitada','lesao','transferencia',
   'selecao','vestiario','emprestimo','torcida','saudade','preparador','derby',
   'educacao-financeira','capitania','formacao','aposentadoria-precoce'] as const
+// Acontecem em temporadas diferentes conforme a semente de cada carreira, sem usar APIs.
+export const QUICK_EVENTS:Event[]=[
+ {id:'convite-cinema',title:'Convite de Hollywood!',story:'Um ator famoso de Hollywood chamou você para uma festa na noite anterior a um jogo decisivo. Vai?',quick:true,minAge:18,choices:[
+ C('Aceitar o convite','Uma noite de exposição e diversão, mas menos descanso.',{reputacao:4,fisico:-5,disciplina:-5},0,.18),
+ C('Recusar e descansar','Você prefere estar inteiro para a partida.',{mental:3,fisico:3,disciplina:4})]},
+ {id:'convite-modelo',title:'Uma noite especial?',story:'Uma modelo famosa convidou você para passar a noite com ela. Amanhã haverá uma partida importante. Qual sua escolha?',quick:true,minAge:18,choices:[
+ C('Aceitar o encontro','A vida social ganha espaço, mas pode afetar seu rendimento.',{reputacao:2,fisico:-4,disciplina:-4},0,.12),
+ C('Recusar com respeito','Priorizar o descanso para o jogo.',{mental:3,disciplina:4,fisico:3})]},
+ {id:'convite-amigos',title:'Festa surpresa dos amigos',story:'Seus amigos organizaram uma festa pouco antes de um clássico. A noite promete, mas a comissão cobra descanso.',quick:true,minAge:18,choices:[
+ C('Ir à festa','Diversão com consequências para a recuperação.',{familia:3,fisico:-4,disciplina:-3},0,.13),
+ C('Ficar em casa','Preservar o foco no próximo jogo.',{mental:3,fisico:3,disciplina:3})]},
+ {id:'evento-premiacao',title:'Tapete vermelho ou concentração?',story:'Você foi chamado para um evento com celebridades na véspera de uma partida importante.',quick:true,minAge:18,choices:[
+ C('Ir ao evento','Ganhar destaque, mas enfrentar cansaço.',{reputacao:5,fisico:-3,mental:-2},0,.1),
+ C('Priorizar o jogo','Deixar o evento para depois.',{mental:4,disciplina:4})]}
+]
+// Três momentos rápidos substituem decisões comuns: não acrescentam cliques à carreira.
+export function quickMoment(c:Career):Event|null{
+ if(c.decisionLimit===undefined||c.completed)return null
+ const total=totalSteps(c)
+ const r=random(c.seed ^ 0x6384a37b)
+ const slots=[3+Math.floor(r()*3),8+Math.floor(r()*3),13+Math.floor(r()*3)].filter(x=>x<total)
+ const index=slots.indexOf(c.phase)
+ if(index<0)return null
+ const shift=Math.floor(r()*QUICK_EVENTS.length)
+ return QUICK_EVENTS[(shift+index)%QUICK_EVENTS.length]
+}
 export function currentEvent(c: Career): Event {
+  const quick=quickMoment(c)
+  if(quick)return quick
   const eligible=EVENTS.filter(e=>(e.minAge===undefined||c.age>=e.minAge)&&(e.maxAge===undefined||c.age<=e.maxAge))
   // Uma história por temporada, sem repetir cenas antes de esgotar as disponíveis.
   const used=new Set(c.history.filter(h=>h.title).map(h=>h.title))
@@ -248,7 +276,9 @@ export function generateMarket(c: Career, summary: SeasonSummary): Market {
     c.stats.disciplina*.13+c.stats.reputacao*.10
   // Acesso às ligas fortes exige desempenho acumulado e maturidade.
   const maxTier=clamp(Math.floor((strength-33)/13)+Math.floor(summary.season/5),2,6)
-  const minTier=Math.max(1,Math.min(currentLevel,maxTier)-2)
+  // Veteranos recebem também ofertas de equipes menores; a escolha continua do jogador.
+  const veteran=summary.age>=30
+  const minTier=veteran?1:Math.max(1,Math.min(currentLevel,maxTier)-2)
   const pool=CLUBS.filter(cl=>cl.id!==c.clubId && cl.name!==c.club &&
     cl.tier>=minTier && cl.tier<=maxTier)
   // Seleção embaralhada determinística, sempre 3 propostas de outros clubes.
@@ -256,7 +286,8 @@ export function generateMarket(c: Career, summary: SeasonSummary): Market {
     const ha=hashOffer(c.seed,summary.season,a.id), hb=hashOffer(c.seed,summary.season,b.id)
     return ha-hb || a.id.localeCompare(b.id)
   })
-  const shortlist=shuffled.slice(0,4)
+  const small=shuffled.filter(cl=>cl.tier<=3)
+  const shortlist=veteran?[...small.slice(0,2),...shuffled.filter(cl=>!small.slice(0,2).some(x=>x.id===cl.id)).slice(0,2)]:shuffled.slice(0,4)
   const baseSalary=Math.max(1500,Math.round(c.monthlySalary||current?.salary||2500))
   const offers:Offer[]=[{
     id:'stay',club:c.club,country:current?.country||'Brasil',
@@ -394,6 +425,8 @@ export function decide(c: Career, index: number): Career {
   const nightPenalty=lifestyle==='farra'?9:lifestyle==='disciplinada'?-3:0
   const performance=clamp(ns.talento*.37+Math.max(0,ns.fisico-physicalPenalty-nightPenalty)*.24+ns.mental*.19+ns.disciplina*.20,0,100)/100
   if(injury) ns.fisico=clamp(ns.fisico-8)
+  // A condição física tende a cair no fim da carreira, em vez de crescer para sempre.
+  if(crossed&&c.age>=30)ns.fisico=clamp(ns.fisico-2)
   if(crossed&&lifestyle==='farra')ns.disciplina=clamp(ns.disciplina-2)
   if(crossed&&lifestyle==='disciplinada')ns.fisico=clamp(ns.fisico+2)
   const availability=role==='titular'?1:role==='disputa'?.65:.27
@@ -412,6 +445,7 @@ export function decide(c: Career, index: number): Career {
     season:newYear,age:c.age,club:c.club,matches,goals,assists,champion:won,salary,
   }:undefined
   const consequence=injury?'Você se lesionou e perderá espaço até se recuperar.':
+    e.quick?(index===0?'O convite trouxe exposição e cansaço antes do jogo.':'Você preservou o descanso e chegou mais preparado para jogar.'):
     e.id==='patrocinio'?(sponsor?'Patrocínio fechado: '+sponsor+'. Sua imagem pública mudou.':'Você preferiu não assinar agora.'):
     e.id==='noitada'?(lifestyle==='farra'?'A farra prejudica recuperação e disciplina nos próximos anos.':lifestyle==='disciplinada'?'Sua rotina de atleta ajuda o condicionamento.':'Você manteve um equilíbrio fora de campo.'):
     won?'Sua temporada terminou com um título!':crossed?`Temporada: ${goals} gols e ${assists} assistências.`:'A decisão influencia o futuro da carreira.'

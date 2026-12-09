@@ -1,7 +1,7 @@
 import * as legacyFixtureModule from '../src/vida-de-craque/matches.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createCareer as rawCareer, currentEvent, decide, totalSteps, EVENTS, MODES, validCareer, outcome, FEET, POSITIONS, positionInfo, shirtLabel, finishAutomaticMatch, resolveFixture, resolveMarket, resolveRoleDecision, roleName, generateMarket } from '../src/vida-de-craque/engine.ts'
+import { createCareer as rawCareer, currentEvent, quickMoment, QUICK_EVENTS, decide, totalSteps, EVENTS, MODES, validCareer, outcome, FEET, POSITIONS, positionInfo, shirtLabel, finishAutomaticMatch, resolveFixture, resolveMarket, resolveRoleDecision, roleName, generateMarket } from '../src/vida-de-craque/engine.ts'
 import { CLUBS, STARTER_CLUB_IDS, COUNTRIES, leaguesForCountry, clubsForLeague, starterFive, clubDifficulty, clubById } from '../src/vida-de-craque/clubs.ts'
 const createCareer=(...args)=>resolveRoleDecision(rawCareer(...args),'disputar')
 const ready=(c)=>c.pendingRoleDecision?resolveRoleDecision(c,'disputar'):c
@@ -17,7 +17,7 @@ test('toda modalidade chega à aposentadoria com escolhas válidas',()=>{
    if(c.pendingMarket) c=resolveMarket(c,c.pendingMarket.offers[turns%5].id)
    c=ready(c)
    const ev=currentEvent(c)
-   assert.ok(ev.choices.length>=3)
+   assert.ok(ev.choices.length>=2)
    c=decide(c,turns%ev.choices.length)
    turns++
    assert.ok(turns<=mode.steps)
@@ -42,8 +42,8 @@ test('mesma semente e decisões garantem carreira reproduzível',()=>{
    if(a.pendingMarket){const offer=a.pendingMarket.offers[i%5].id;a=resolveMarket(a,offer);b=resolveMarket(b,offer)}
    a=ready(a);b=ready(b)
    assert.equal(currentEvent(a).id,currentEvent(b).id)
-   a=decide(a,i%3)
-   b=decide(b,i%3)
+   a=decide(a,i%currentEvent(a).choices.length)
+   b=decide(b,i%currentEvent(b).choices.length)
  }
  assert.deepEqual(a,b)
 })
@@ -97,7 +97,7 @@ test('posição modifica produção de gols sem destruir compatibilidade',()=>{
     if(goal.pendingMarket)goal=resolveMarket(goal,'stay')
     if(center.pendingMarket)center=resolveMarket(center,'stay')
     goal=ready(goal);center=ready(center)
-    goal=decide(goal,i%3);center=decide(center,i%3)
+    goal=decide(goal,i%currentEvent(goal).choices.length);center=decide(center,i%currentEvent(center).choices.length)
   }
   assert.ok(center.goals>goal.goals)
   const old=createCareer('Legado','Meia','rapido',3)
@@ -170,7 +170,7 @@ test('mercado preserva escolhas reproduzíveis e saves anteriores',()=>{
       a=resolveMarket(a,a.pendingMarket.offers[2].id)
       b=resolveMarket(b,b.pendingMarket.offers[2].id)
     }
-    a=decide(ready(a),i%3);b=decide(ready(b),i%3)
+    a=decide(ready(a),i%currentEvent(a).choices.length);b=decide(ready(b),i%currentEvent(b).choices.length)
   }
   assert.deepEqual(a,b)
   const legacy={...a,pendingMarket:undefined,clubId:undefined,monthlySalary:undefined,seasonHistory:undefined}
@@ -306,7 +306,7 @@ test('resultado automatico nao exige tatica; transfere e segue a carreira',()=>{
     c=ready(c)
     assert.equal(c.pendingFixture,undefined)
     decisions.push(c.phase)
-    c=decide(c,i%3)
+    c=decide(c,i%currentEvent(c).choices.length)
     assert.equal(c.pendingFixture,undefined)
     assert.ok(validCareer(c))
   }
@@ -322,7 +322,7 @@ test('base, sub-20, profissional e veterano têm relatórios de temporada consis
     for (let i=0;i<MODES.find(m=>m.id===mode.id).steps;i++){
       if(c.pendingMarket)c=resolveMarket(c,c.pendingMarket.offers[i%5].id)
       if(c.pendingRoleDecision)c=resolveRoleDecision(c,'disputar')
-      c=decide(c,i%3)
+      c=decide(c,i%currentEvent(c).choices.length)
       assert.ok(validCareer(c))
       assert.equal(c.seasonReports?.length,c.seasonHistory?.length)
     }
@@ -384,7 +384,7 @@ test('idade inicial 16 ou 17 acompanha a carreira ate aposentadoria',()=>{
     for(let i=0;i<18;i++){
       if(c.pendingMarket)c=resolveMarket(c,'stay')
       if(c.pendingRoleDecision)c=resolveRoleDecision(c,'disputar')
-      c=decide(c,i%3)
+      c=decide(c,i%currentEvent(c).choices.length)
     }
     assert.ok(c.completed)
     assert.equal(c.age,age+18)
@@ -494,4 +494,37 @@ test('save antigo continua com mercado anual e diálogo de vestiário',()=>{
  assert.equal(c.pendingRoleDecision,true)
  assert.equal(totalSteps(c),30)
  assert.ok(validCareer(c))
+})
+
+test('momentos relampago sao aleatorios, curtos e nao adicionam decisoes',()=>{
+ assert.equal(QUICK_EVENTS.length,4)
+ for(const seed of [42,512,2026,8073]){
+  let c=createCareer('A','Centroavante','rapido',seed)
+  let quick=0
+  while(!c.completed){
+   if(c.pendingMarket)c=resolveMarket(c,'stay')
+   c=ready(c)
+   const e=currentEvent(c)
+   if(e.quick){
+    quick++
+    assert.equal(e.choices.length,2)
+    assert.equal(quickMoment(c)?.id,e.id)
+    assert.ok(e.choices[1].effects.disciplina>0)
+   }
+   c=decide(c,e.quick?1:0)
+  }
+  assert.equal(quick,3)
+  assert.equal(c.phase,17)
+  assert.equal(c.seasonHistory.length,17)
+  assert.ok(validCareer(c))
+ }
+})
+test('mercado veterano inclui equipes de menor nivel e mantém a opcao de ficar',()=>{
+ const c=createCareer('V','Volante','rapido',17)
+ const old=generateMarket(c,{season:3,age:19,club:c.club,matches:20,goals:1,assists:1,champion:false,salary:100})
+ const late=generateMarket(c,{season:15,age:32,club:c.club,matches:20,goals:1,assists:1,champion:false,salary:100})
+ assert.equal(old.offers.length,5)
+ assert.equal(late.offers.length,5)
+ assert.equal(late.offers[0].id,'stay')
+ assert.ok(late.offers.slice(1).some(o=>o.level<=3))
 })
