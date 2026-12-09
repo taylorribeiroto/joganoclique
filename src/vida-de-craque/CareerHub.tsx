@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ArrowRight, Check, ChevronDown, CircleDollarSign, Clock3, Crown, Medal, Shield, Sparkles, Trophy, TrendingUp } from 'lucide-react'
 import type { Career, Offer } from './engine'
 import { clubById, clubDifficulty } from './clubs'
@@ -72,10 +72,14 @@ export function MarketBoard({career,onAccept}:{career:Career;onAccept:(id:string
 export function CareerTimeline({career}:{career:Career}){
  const base=career.startAge??15
  const end=base+18
+ const [allYears,setAllYears]=useState(false)
  const ages=Array.from({length:end-base+1},(_,i)=>base+i)
+   .filter(age=>allYears||(age>=Math.max(base,career.age-3)&&age<=Math.min(end,career.age+5)))
  const [expanded,setExpanded]=useState<number|null>(career.age)
+ useEffect(()=>{setExpanded(career.age)},[career.age])
  return <section className="vc-hub-timeline" aria-label="Linha do tempo da carreira">
-   <div className="vc-hub-timeline-heading"><span className="vc-hub-kicker"><Clock3 size={14}/> SUA HISTÓRIA</span><h2>Cada ano, uma nova página.</h2><p>Toque em uma temporada para ver o que aconteceu.</p></div>
+   <div className="vc-hub-timeline-heading"><span className="vc-hub-kicker"><Clock3 size={14}/> LINHA DO TEMPO</span><h2>Sua história, ano a ano.</h2><p>Idades, clubes, evolução e decisões. Selecione um ano para abrir os detalhes.</p></div>
+   <div className="vc-hub-timeline-labels" aria-hidden="true"><span>IDADE</span><span>CLUBE / TEMPORADA</span><span>NOTA</span></div>
    <div className="vc-hub-timeline-track">
    {ages.map((age,i)=>{
     const report=career.seasonReports?.find(r=>r.age===age)
@@ -105,6 +109,7 @@ export function CareerTimeline({career}:{career:Career}){
     </div>
    })}
    </div>
+   <button type="button" className="vc-hub-show-all" aria-expanded={allYears} onClick={()=>setAllYears(v=>!v)}>{allYears?'Mostrar anos próximos':'Ver a linha do tempo completa'} <ChevronDown size={15}/></button>
    <div className="vc-hub-timeline-footer"><TrendingUp size={16}/> <span>{career.seasonHistory?.length||0} temporadas concluídas · {career.trophies} títulos</span></div>
  </section>
 }
