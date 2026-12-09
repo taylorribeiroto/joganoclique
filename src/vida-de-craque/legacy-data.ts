@@ -2,6 +2,9 @@ import { careerMarketValue, fameRating, playerOverall, prestigeRating, type Care
 
 export type TrophyGroup={name:string;count:number}
 export const CAREER_URL='https://joganoclique.top/vida-de-craque/'
+const abbreviations:Record<string,string>={'Goleiro':'GOL','Zagueiro':'ZAG','Lateral direito':'LD','Lateral esquerdo':'LE','Ala direito':'ALD','Ala esquerdo':'ALE','Volante':'VOL','Meia central':'MC','Meia defensivo':'MCD','Meia ofensivo':'MEI','Meia esquerda':'ME','Meia direita':'MD','Meia':'MC','Ponta direita':'PD','Ponta esquerda':'PE','Segundo atacante':'SA','Falso 9':'F9','Centroavante':'CA','Atacante':'ATA','Defensor':'DEF','Líbero':'LIB'}
+export const careerChallenge=(overall:number)=>CAREER_URL+'?desafio='+Math.max(50,Math.min(99,Math.round(overall)||50))
+export type LegacyMoment={age?:number;title:string;detail?:string}
 export const formatValue=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0})
 
 export function buildLegacy(career:Career){
@@ -24,7 +27,24 @@ export function buildLegacy(career:Career){
   ...(career.valueHistory??[]).flatMap(point=>[point.value,point.previousValue??0]),
   ...(career.seasonReports??[]).map(report=>report.marketValue??0))
  const partialOverall=career.peakOverall===undefined||career.peakOverallPartial===true
- return {name:career.name,position:career.position,legacy:career.legacy||'Carreira encerrada',clubs,trophies,totalTitles,
+ const successes:LegacyMoment[]=[
+  ...(career.seasonReports??[]).flatMap(report=>report.competitions.filter(result=>result.champion).map(result=>({age:report.age,title:result.name,detail:'Título pelo '+report.club}))),
+  ...(career.milestones??[]).filter(entry=>entry.title!=='Campeão').map(entry=>({age:entry.age,title:entry.title,detail:entry.detail})),
+ ]
+ const labels:Record<string,string>={talento:'técnica',fisico:'físico',mental:'mental',disciplina:'disciplina',reputacao:'imagem pública',familia:'família'}
+ const advantages:LegacyMoment[]=(career.newsArchive??[]).flatMap(news=>{
+  if(news.injury||news.tone==='ruim')return []
+  const improved=(news.impacts??[]).filter(impact=>impact.direction==='up').map(impact=>labels[impact.stat]).filter(Boolean)
+  if(improved.length===0)return []
+  return [{age:news.age,title:news.headline,detail:'Ganhou em '+improved.join(', ')}]
+ })
+ const setbacks:LegacyMoment[]=[
+  ...(career.seasonReports??[]).filter(report=>report.leagueStatus==='Rebaixado').map(report=>({age:report.age,title:'Rebaixamento',detail:report.club})),
+  ...(career.newsArchive??[]).filter(news=>news.injury||news.tone==='ruim').map(news=>({age:news.age,title:news.headline,detail:news.club})),
+  ...(career.valueHistory??[]).filter(point=>point.previousValue!==undefined&&point.value<point.previousValue).map(point=>({age:point.age,title:'Queda no valor de mercado',detail:formatValue.format(point.previousValue!)+' → '+formatValue.format(point.value)})),
+ ]
+ const sorted=(list:LegacyMoment[])=>list.sort((a,b)=>(b.age??0)-(a.age??0))
+ return {name:career.name,position:career.position,abbreviation:abbreviations[career.position]??'FUT',shirtNumber:career.shirtNumber??10, successes:sorted(successes),advantages:sorted(advantages),setbacks:sorted(setbacks),injuries:career.injuries,legacy:career.legacy||'Carreira encerrada',clubs,trophies,totalTitles,
   knownOverall,bestValue,partialOverall,fame:fameRating(career),prestige:prestigeRating(career),goals:career.goals,assists:career.assists,games:(career.seasonHistory??[]).reduce((sum,season)=>sum+season.matches,0)}
 }
 export type LegacySummary=ReturnType<typeof buildLegacy>
@@ -36,5 +56,5 @@ export function legacyShareText(summary:LegacySummary){
   `Fama: ${summary.fame}/10 • Prestígio: ${summary.prestige}/10`,
   `${summary.goals} gols • ${summary.assists} assistências • ${summary.totalTitles} títulos`]
  const titles=summary.trophies.length?`Troféus: ${summary.trophies.map(x=>`${x.count}× ${x.name}`).join(' · ')}`:''
- return [...headlines,'',...numbers,titles,'',`Clubes: ${summary.clubs.join(' → ')}`,'',CAREER_URL].join('\n')
+ return [...headlines,'',...numbers,titles,'',`Clubes: ${summary.clubs.join(' → ')}`,'',`Você consegue ${summary.knownOverall===99?'igualar':'superar'} meu geral? ${careerChallenge(summary.knownOverall)}`].join('\n')
 }

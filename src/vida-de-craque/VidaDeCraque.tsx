@@ -1,9 +1,11 @@
 import { withoutContractAmounts } from './career-copy'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, BookOpen, ChevronRight, Heart, HeartPulse, RotateCcw, Sparkles, Trophy, Zap, Newspaper } from 'lucide-react'
-import { activeRecovery, injuryLabel, fameRating, careerRoleThresholds, createCareer, currentEvent, decide, acknowledgeNews, finishAutomaticMatch, continueVeteran, retireCareer, resolveMarket, resolveRoleDecision, roleName, ROLE_CHOICES, SAVE_KEY, totalSteps, validCareer, type Career, type Foot, type Mode, type AgentType, type Stat } from './engine'
+import { activeRecovery, injuryLabel, fameRating, playerOverall, careerRoleThresholds, createCareer, currentEvent, decide, acknowledgeNews, finishAutomaticMatch, continueVeteran, retireCareer, resolveMarket, resolveRoleDecision, roleName, ROLE_CHOICES, SAVE_KEY, totalSteps, validCareer, type Career, type Foot, type Mode, type AgentType, type Stat } from './engine'
 import { CareerIdentity } from './StadiumScene'
 import CareerSetup from './CareerSetup'
+import GameCover, {gameSharePath} from './GameCover'
+import {readCareerChallenge} from './challenge'
 import CareerDashboard from './CareerDashboard'
 import { CareerTimeline, CraqueCrest, MarketBoard } from './CareerHub'
 import DecisionCards from './DecisionCards'
@@ -21,6 +23,7 @@ import { POST_CAREERS, choosePostCareer } from './progression'
 import { MatchHistory } from './MatchPanel'
 import { leaguesForCountry, starterClubs, MIXED_BRAZIL_LEAGUE } from './clubs'
 import './premium.css'
+import './gameface.css'
 const statNames: Record<Stat,string> = {talento:'Técnica',fisico:'Físico',mental:'Mental',reputacao:'Reputação',familia:'Família',disciplina:'Disciplina'}
 const colors: Record<Stat,string>={talento:'#22e6a0',fisico:'#38bdf8',mental:'#c084fc',reputacao:'#fbbf24',familia:'#fb7185',disciplina:'#a3e635'}
 const money=(n:number)=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0}).format(n)
@@ -28,6 +31,14 @@ function readSave(): Career|null { try {const raw=localStorage.getItem(SAVE_KEY)
 function StatCard({title,value,color}:{title:string;value:number;color:string}){return <div className="vc-stat rounded-xl bg-white/[.035] border border-white/10 p-3"><div className="flex items-center justify-between text-xs font-bold text-slate-200"><span>{title}</span><span>{value}</span></div><div className="mt-2 h-2 bg-white/10 rounded-full overflow-hidden"><div className="h-full rounded-full transition-all duration-300" style={{width:value+'%',backgroundColor:color}}/></div></div>}
 export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  const [career,setCareer]=useState<Career|null>(readSave)
+ const [challenge]=useState(()=>typeof window==='undefined'?undefined:readCareerChallenge(window.location.search))
+ const [showCover,setShowCover]=useState(()=>!career||challenge!==undefined)
+ const setupAnchor=useRef<HTMLDivElement>(null)
+ const enteredFromCover=useRef(false)
+ const openGame=()=>{
+  enteredFromCover.current=true
+  setShowCover(false)
+ }
  const [name,setName]=useState('')
  const [position,setPosition]=useState('Centroavante')
  const [country,setCountry]=useState('Brasil')
@@ -53,6 +64,8 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
      ['meta[name="robots"]','content','index,follow'],
      ['meta[property="og:title"]','content',title],
      ['meta[property="og:description"]','content',description],
+     ['meta[property="og:image"]','content',new URL(gameSharePath,import.meta.env.VITE_SITE_URL||'https://joganoclique.top/').href],
+     ['meta[name="twitter:image"]','content',new URL(gameSharePath,import.meta.env.VITE_SITE_URL||'https://joganoclique.top/').href],
    ]){
      let el=document.head.querySelector(selector)
      if(!el){el=document.createElement('meta');document.head.appendChild(el)}
@@ -77,10 +90,11 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  }
  const start=()=>{
    if(!selectedClub)return
+   setShowCover(false)
    setCareer(createCareer(name,position,mode,undefined,shirtName,foot,shirtNumber,selectedClub.id,nationality,startAge,agent));setConfirmReset(false)
  }
  const reset=()=>{
-   setCareer(null);setConfirmReset(false);setHistoryOpen(false)
+   setCareer(null);setConfirmReset(false);setHistoryOpen(false);setShowCover(true)
    selectCountry('Brasil')
  }
  const steps=career?totalSteps(career):0
@@ -92,7 +106,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  const stage=career?.pendingNews?'Resultado da escolha':career?.completed?'Fim de carreira':
    career?.pendingRoleDecision?'Definição de titularidade':career?.pendingFixture?'Partida simulada':
    career?.pendingMarket?'Janela de transferências':event?.title??'Próxima etapa da carreira'
- const stepKey=career ? [career.seed,career.phase,career.year,stage].join(':') : null
+ const stepKey=career&&!showCover ? [career.seed,career.phase,career.year,stage].join(':') : null
  const previousStep=useRef(stepKey)
  useEffect(()=>{
   const changed=previousStep.current!==stepKey
@@ -106,16 +120,22 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
   })
   return ()=>window.cancelAnimationFrame(frame)
  },[stepKey])
- return <main className={'vida-craque-shell vc-compact-shell w-full max-w-6xl mx-auto pb-20 text-slate-100'+(career?'':' vc-setup-shell')} aria-label="Vida de Craque">
+ useEffect(()=>{
+  if(showCover||career||!enteredFromCover.current)return
+  const frame=window.requestAnimationFrame(()=>{
+   setupAnchor.current?.focus({preventScroll:true})
+   setupAnchor.current?.scrollIntoView({block:'start',behavior:'instant'})
+  })
+  return ()=>window.cancelAnimationFrame(frame)
+ },[showCover,career])
+ const peak=career?Math.max(career.peakOverall??0,playerOverall(career)):undefined
+ const scene=career?.pendingNews?'news':event?.id==='patrocinio'?'deal':recovery?'health':event?.category??'field'
+ return <main className={'vida-craque-shell vc-compact-shell vc-gameface w-full max-w-6xl mx-auto pb-20 text-slate-100'+(career?'':' vc-setup-shell')} data-game-scene={scene} aria-label="Vida de Craque">
    <button id="vc-portal-back" type="button" onClick={goHome} className="flex items-center gap-2 text-sm text-slate-300 hover:text-white mb-5 min-h-11"><ArrowLeft size={18}/> Voltar ao Joga no Clique</button>
-   {!career&&<header className="vc-hero mb-6">
-     <div className="relative z-10"><span className="vc-hero-kicker"><Trophy size={14}/> SIMULADOR DE VIDA NO FUTEBOL</span>
-     <h1 className="vc-hero-title">VIDA DE <span className="text-[#22E6A0]">CRAQUE</span></h1>
-     <p className="text-lg sm:text-xl text-slate-200 mt-2">Cada escolha escreve sua história.</p>
-     <p className="max-w-xl mt-4 text-sm text-slate-300 leading-relaxed">Da base à aposentadoria: os jogos são simulados automaticamente. Você decide os rumos da carreira, os contratos e o legado.</p><div className="flex flex-wrap gap-2 mt-5"><span className="vc-step">⚽ PARTIDAS AUTOMÁTICAS</span><span className="vc-step">🏆 TÍTULOS E LEGADO</span><span className="vc-step">✦ SEM CADASTRO</span></div></div>
-     <div aria-hidden="true" className="vc-hero-football">⚽</div>
-   </header>}
-   {!career ? <CareerSetup
+   {showCover ? <GameCover challenge={challenge} hasSave={!!career} onPlay={openGame}/> :
+    !career ? <div className="vc-setup-anchor" ref={setupAnchor} tabIndex={-1}>
+     {challenge!==undefined&&<div className="vc-challenge-live"><strong>DESAFIO · {challenge} OVR</strong><span>Crie o jogador para começar</span></div>}
+     <CareerSetup
      name={name} setName={setName}
      shirtName={shirtName} setShirtName={setShirtName}
      shirtNumber={shirtNumber} setShirtNumber={setShirtNumber}
@@ -128,10 +148,13 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
      setStarterClubId={setStarterClubId}
      agent={agent} setAgent={setAgent}
      mode={mode} setMode={setMode} onStart={start}
-   /> : <>
+   /></div> : <>
       <div className={'vc-compact-game-grid vc-career-focus'+(career.completed&&!career.pendingNews?' vc-career-finished':'')}>
         <section className="vc-panel vc-main-panel vc-compact-main">
           <div className="vc-career-step" ref={stepAnchor} tabIndex={-1} role="region" aria-label={stage}>
+          {challenge!==undefined&&peak!==undefined&&<div className="vc-challenge-live">
+           <strong>DESAFIO · {challenge} OVR</strong><span>{peak>challenge?'Desafio superado':peak===challenge?'Meta alcançada':`Seu recorde: ${peak}`}</span>
+          </div>}
           {!career.pendingNews&&!career.completed&&<>
            <div className="vc-focus-club"><CraqueCrest name={career.club} size={30}/><div><strong>{career.club}</strong><small>{career.age} anos · {roleName(career.squadRole)}</small></div><a href="#jornal-do-craque"><Newspaper size={16}/> Jornal</a></div>
            <OverallProgress career={career}/>
@@ -140,8 +163,8 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
            </div>}
           </>}
           {career.pendingNews ? <ConsequenceNews career={career} news={career.pendingNews} onContinue={()=>setCareer(prev=>prev?acknowledgeNews(prev):prev)}/>
-           :career.completed ? <div className="vc-legado-end"><LegacyCard career={career}/>{!career.postCareer&&<div className="mt-7 text-left rounded-2xl border border-emerald-400/25 bg-emerald-400/[.06] p-4">
-  <h3 className="text-xl font-black mb-2">E depois da aposentadoria?</h3>
+           :career.completed ? <div className="vc-legado-end"><LegacyCard career={career}/>{!career.postCareer&&<details className="vc-next-career">
+  <summary>E depois da aposentadoria?</summary>
   <p className="text-slate-300 text-sm mb-4">Sua história continua. Escolha o próximo capítulo para registrar seu legado.</p>
   <div className="grid sm:grid-cols-2 gap-3">
     {POST_CAREERS.map(x=><button type="button" key={x.id} onClick={()=>setCareer(prev=>prev?choosePostCareer(prev,x.id):prev)}
@@ -150,22 +173,19 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
       <span><strong className="text-sm block">{x.title}</strong><span className="text-xs text-slate-400 block mt-1">{x.description}</span></span>
     </button>)}
   </div>
-</div>}
+</details>}
 {career.postCareer&&<p className="text-emerald-300 mt-5 font-bold">Seu novo caminho: {career.postCareer}</p>}
-<button className="min-h-12 mt-8 px-6 rounded-xl bg-[#22E6A0] text-slate-950 font-black" onClick={reset}>Viver outra história</button></div>
-          :career.pendingRoleDecision ? <div className="space-y-5" aria-label="Definição de titularidade">
-            <span className="text-xs font-black tracking-widest text-emerald-300">VESTIÁRIO · CONVERSA COM O TREINADOR</span>
-            <h2 className="text-3xl font-black">Reserva ou titular? Conquiste sua vaga.</h2>
-            <p className="text-slate-300">No {career.club}, você precisa ganhar a confiança do treinador. A escolha muda sua evolução, os minutos em campo e suas chances de ser titular.</p>
-            <div className="rounded-2xl border border-emerald-400/25 bg-emerald-400/[.06] p-4">
-              <div className="flex justify-between gap-3"><strong>Situação atual: {roleName(career.squadRole)}</strong><strong className="text-emerald-300">{career.coachTrust??28}/100</strong></div>
-              <div className="mt-3 h-3 rounded-full bg-white/10 overflow-hidden"><div className="h-full bg-emerald-400 transition-all" style={{width:(career.coachTrust??28)+'%'}}/></div>
-              <p className="mt-2 text-xs text-slate-400">Confiança a partir de {threshold?.dispute}: disputa por vaga · a partir de {threshold?.starter}: titularidade. Lesões e comportamento também pesam.</p>
-            </div>
-            <div className="space-y-3">
+</div>
+          :career.pendingRoleDecision ? <div className="vc-rookie-choice" aria-label="Definição de titularidade">
+            <span className="vc-scene-label">VESTIÁRIO / ESTREIA</span>
+            <h2>Conquiste sua vaga</h2>
+            <p>Como você quer chegar ao elenco do {career.club}?</p>
+            <div className="vc-trust-strip"><span>Confiança do técnico</span><b>{career.coachTrust??28}/100</b>
+             <progress value={career.coachTrust??28} max={100} aria-label="Confiança do técnico"/></div>
+            <div className="vc-rookie-options">
               {ROLE_CHOICES.map(choice=><button type="button" key={choice.id}
                 onClick={()=>setCareer(prev=>prev?resolveRoleDecision(prev,choice.id):prev)}
-                className="vc-choice vc-role-option w-full min-h-20 text-left p-4">
+                className="vc-choice vc-role-option w-full text-left">
                 <span className="vc-choice-thumb"><CareerPhoto scene={rolePhoto(choice.id)}/></span>
                 <span>
                 <strong className="block text-base text-white">{choice.label}</strong>
@@ -173,13 +193,14 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
                 </span>
               </button>)}
             </div>
+            <details className="vc-rookie-details"><summary>Como ganhar espaço?</summary><p>{threshold?.dispute}/100 para disputar vaga e {threshold?.starter}/100 para virar titular. Lesão e comportamento também pesam.</p></details>
           </div>
           :career.pendingFixture ? <p className="text-slate-300">Finalizando a simulação automática da temporada...</p>
           :career.pendingMarket ? <MarketBoard career={career} onAccept={id=>setCareer(prev=>prev?resolveMarket(prev,id):prev)} onRetire={()=>setCareer(prev=>prev?retireCareer(prev):prev)}/>
           :career.veteranExtension&&career.phase>=steps ? <div className="vc-veteran-panel"><span className="vc-hub-kicker">CARREIRA VETERANA</span><h2>O próximo capítulo é seu</h2><p>Você está com {career.age} anos no {career.club}. Seu valor de mercado é {money(career.marketValue||0)}. Pode continuar jogando ou se aposentar. Aos 40 anos a carreira se encerra automaticamente.</p><div className="vc-veteran-actions"><button type="button" onClick={()=>setCareer(prev=>prev?continueVeteran(prev):prev)}>Simular próxima temporada</button><button type="button" onClick={()=>setCareer(prev=>prev?retireCareer(prev):prev)}>Encerrar carreira agora</button></div></div>
-                    :event&&<><div className="inline-flex gap-2 text-emerald-300 items-center text-xs font-black uppercase tracking-wide mb-3"><Zap size={16}/> Temporada {career.year+1} · {careerStage(career.age)} · Decisão {career.phase+1}/{steps}</div>
+                    :event&&<><div className="vc-scene-label vc-season-label"><Zap size={16}/> Temporada {career.year+1} · {careerStage(career.age)} · Decisão {career.phase+1}/{steps}</div>
             {event.quick?<QuickDecision key={career.seed+'-'+career.phase} event={event} onSelect={i=>setCareer(prev=>prev?decide(prev,i):prev)}/>:<><h2 className="vc-story-heading">{event.title}</h2><p className="vc-story-narrative">{event.story}</p><DecisionCards event={event} onSelect={i=>setCareer(prev=>prev?decide(prev,i):prev)}/></>}
-            <p className="text-xs text-slate-500 mt-5">Os efeitos mostrados são tendências; imprevistos ainda podem acontecer. Progresso salvo automaticamente.</p>
+            <p className="vc-choice-footer">Imprevistos podem alterar o resultado. O jogo salva sozinho.</p>
             {career.age>=30&&<button type="button" className="vc-retire-option mt-3" onClick={()=>setCareer(prev=>prev?retireCareer(prev):prev)}>Encerrar carreira aos {career.age} anos</button>}
           </>}
           </div>

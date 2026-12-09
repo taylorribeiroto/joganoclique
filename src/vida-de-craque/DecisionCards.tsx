@@ -1,53 +1,76 @@
 import type { Choice, Event, Stat } from './engine'
-import { ArrowUpRight, Activity, ShieldCheck, Sparkles, FileSignature, TrendingUp, TrendingDown, AlertTriangle } from 'lucide-react'
+import { ArrowUpRight, AlertTriangle, BarChart3, Banknote, ChevronDown, Heart, Minus, TrendingDown, TrendingUp, type LucideIcon } from 'lucide-react'
 import './decision-cards.css'
 import CareerPhoto from './CareerPhoto'
 import { choicePhoto, type PhotoScene } from './career-visuals'
 
 const labels:Record<Stat,string>={talento:'Técnica',fisico:'Físico',mental:'Mental',reputacao:'Imagem',familia:'Família',disciplina:'Disciplina'}
+type Effect={key:string;label:string;tone:'positive'|'negative'|'risk'|'neutral';strength:number;icon?:LucideIcon}
+
+function effectsFor(choice:Choice):Effect[]{
+ const effects:Effect[]=[]
+ for(const [key,value] of Object.entries(choice.effects) as [Stat,number][])
+  if(value)effects.push({key,label:labels[key],tone:value>0?'positive':'negative',strength:Math.abs(value)})
+ if(choice.fame)effects.push({key:'fame',label:'Exposição',tone:choice.fame>0?'positive':'negative',strength:Math.abs(choice.fame),icon:BarChart3})
+ if(choice.readiness)effects.push({key:'readiness',label:'Preparação',tone:choice.readiness>0?'positive':'negative',strength:Math.abs(choice.readiness)})
+ if(choice.money)effects.push({key:'money',label:choice.money>0?'Bônus':'Custo',tone:choice.money>0?'positive':'negative',strength:1,icon:Banknote})
+ if(choice.relationship)effects.push({key:'relationship',label:'Vida a dois',tone:'neutral',strength:0,icon:Heart})
+ if(choice.risk)effects.push({key:'risk',label:'Risco extra',tone:'risk',strength:1})
+ return effects
+}
+
+function EffectChip({effect,expanded=false}:{effect:Effect;expanded?:boolean}){
+ const {label,tone}=effect
+ const Trend=tone==='positive'?TrendingUp:tone==='negative'?TrendingDown:tone==='risk'?AlertTriangle:Minus
+ const Icon=expanded?(effect.icon??Trend):Trend
+ const direction=tone==='positive'?'Ganho: ':tone==='negative'?'Custo: ':''
+ return <span className={'vc-impact '+tone}>
+  <Icon size={12} aria-hidden="true"/><span><span className={expanded?'':'sr-only'}>{direction}</span>{label}</span>
+ </span>
+}
+
+function strongest(effects:Effect[],tone:Effect['tone']){
+ return effects.filter(e=>e.tone===tone).sort((a,b)=>b.strength-a.strength)[0]
+}
 export type Scene=PhotoScene
 export function DecisionPhoto({scene}:{scene:Scene}){
  return <div className="vc-choice-media"><CareerPhoto scene={scene}/></div>
 }
-export function EffectTags({choice}:{choice:Choice}){
- const effects=(Object.entries(choice.effects) as [Stat,number][]).filter(([,value])=>value!==0)
- return <div className="vc-impact-list" aria-label="Impactos conhecidos da escolha">
-  {effects.map(([key,value])=><span key={key} className={'vc-impact '+(value>0?'positive':'negative')}>
-   {value>0?<TrendingUp size={13}/>:<TrendingDown size={13}/>}
-   <span>{value>0?'Melhora':'Prejudica'} {labels[key].toLocaleLowerCase('pt-BR')}</span></span>)}
-  {!!choice.fame&&<span className="vc-impact positive"><TrendingUp size={13}/> +{choice.fame} exposição</span>}
-  {!!choice.readiness&&<span className={'vc-impact '+(choice.readiness>0?'positive':'negative')}>
-   {choice.readiness>0?<TrendingUp size={13}/>:<TrendingDown size={13}/>}
-   {choice.readiness>0?'+':''}{choice.readiness} na preparação para o jogo
-  </span>}
-  {(choice.risk||0)>0&&<span className="vc-impact risk"><AlertTriangle size={13}/> Risco adicional</span>}
-  {effects.length===0&&<span className="vc-impact neutral"><ShieldCheck size={13}/> Sem alteração imediata</span>}
- </div>
-}
 export default function DecisionCards({event,onSelect}:{event:Event;onSelect:(index:number)=>void}){
  const sponsorship=event.id==='patrocinio'
- return <div className={'vc-story-choices '+(sponsorship?'vc-sponsor-choices':'')} aria-label="Escolha como agir">
-  {event.choices.map((choice,i)=>{
-   const imageEffect=choice.effects.reputacao||0
-   const sponsorTone=choice.sponsor?(imageEffect>0?'positive':'negative'):'neutral'
-   const scene=choicePhoto(event,choice,i)
-   return <button type="button" className={'vc-story-choice '+(sponsorship?'vc-sponsor-option '+sponsorTone:'')} key={i} onClick={()=>onSelect(i)}>
-    <div className="vc-story-choice-top"><strong>{choice.label}</strong><ArrowUpRight size={17}/></div>
-    <div className="vc-story-choice-layout">
-     {sponsorship?<div className="vc-sponsor-brand">
-      <CareerPhoto scene={scene}/>
-      <div className="vc-sponsor-brand-label">
-      {choice.sponsor?<><span>{choice.sponsor.category}</span>
-       <strong>{imageEffect>0?'Imagem em alta':'Risco de imagem'}</strong></>:<span>Sem novo contrato</span>}
-      </div>
-     </div>:<DecisionPhoto scene={scene}/>}
-     <div className="vc-story-choice-info">
-      <p>{choice.description}</p>
-      <EffectTags choice={choice}/>
+ const options=event.choices.map((choice,i)=>({choice,effects:effectsFor(choice),scene:choicePhoto(event,choice,i)}))
+ return <div className="vc-decision-deck">
+  <div className={'vc-story-choices'+(sponsorship?' vc-sponsor-choices':'')+(event.quick?' vc-quick-actions':'')} role="group" aria-label="Escolha como agir">
+   {options.map(({choice,effects,scene},i)=>{
+    const bonus=sponsorship?effects.find(e=>e.key==='money'&&e.tone==='positive'):undefined
+    const image=sponsorship?effects.find(e=>e.key==='reputacao'):undefined
+    const gain=bonus&&image?.tone==='positive'?{...bonus,label:'Bônus + imagem'}:bonus??strongest(effects,'positive')
+    const cost=(image?.tone==='negative'?image:strongest(effects,'negative'))??strongest(effects,'risk')
+    const preview=[gain,cost].filter((e):e is Effect=>!!e)
+    return <button type="button" className={'vc-story-choice'+(sponsorship?' vc-sponsor-option':'')} key={choice.label} onClick={()=>onSelect(i)}>
+     <span className="vc-play-image"><CareerPhoto scene={scene}/><span className="vc-play-index" aria-hidden="true">{String(i+1).padStart(2,'0')}</span></span>
+     <span className="vc-play-info">
+      <strong>{choice.label}</strong>
+      {sponsorship&&<span className="vc-play-category">{choice.sponsor?.category??'Sem contrato'}</span>}
+      <span className="vc-play-trades">
+       {preview.length?preview.map(e=><EffectChip key={e.key} effect={e}/>):<span className="vc-impact neutral">Sem mudança imediata</span>}
+      </span>
+     </span>
+     <ArrowUpRight className="vc-play-arrow" size={16} aria-hidden="true"/>
+    </button>
+   })}
+  </div>
+  <details className="vc-play-details" key={event.id}>
+   <summary><BarChart3 size={15} aria-hidden="true"/> Detalhes das opções <ChevronDown size={15} className="vc-play-more" aria-hidden="true"/></summary>
+   <ul className="vc-play-details-list">
+    {options.map(({choice,effects})=><li key={choice.label}>
+     <strong>{choice.label}</strong>
+     <p>{choice.description}</p>
+     <div className="vc-impact-list" aria-label="Impactos conhecidos da escolha">
+      {effects.length?effects.map(e=><EffectChip key={e.key} effect={e} expanded/>):<span className="vc-impact neutral">Sem mudança imediata</span>}
      </div>
-    </div>
-    <span className="vc-story-choice-action">{sponsorship?<FileSignature size={13}/>:<Activity size={13}/>} {sponsorship?(choice.sponsor?'Assinar contrato':'Recusar patrocínio'):'Escolher caminho'} <Sparkles size={13}/></span>
-   </button>
-  })}
+    </li>)}
+   </ul>
+  </details>
  </div>
 }

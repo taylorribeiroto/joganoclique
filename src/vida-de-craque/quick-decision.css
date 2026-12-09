@@ -1,21 +1,29 @@
-.vida-craque-shell .vc-quick-event{padding:18px;border-radius:16px;border:1px solid #efa96570;background:radial-gradient(circle at 100% 0%,#6d3b4766,transparent 65%),linear-gradient(135deg,#283346,#1b2635);color:#f7f8f4}
-.vida-craque-shell .vc-quick-top{display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:11px;font-weight:950;letter-spacing:.1em;color:#ffd9a7}
+.vida-craque-shell .vc-quick-event{
+  display:grid;gap:8px;min-width:0;padding:9px;border-radius:13px;border:1px solid #aa94ff73;
+  background:radial-gradient(ellipse at 95% 0%,#4d3282 0%,transparent 64%),#151239;color:#faf6ff;
+}
+.vida-craque-shell .vc-quick-top{display:flex;justify-content:space-between;gap:8px;align-items:center;color:#e2d3ff;font-size:10px;font-weight:950;letter-spacing:.08em;text-transform:uppercase}
 .vida-craque-shell .vc-quick-top span{display:flex;gap:6px;align-items:center}
-.vida-craque-shell .vc-quick-clock{font-size:17px;color:#ffdea9;letter-spacing:0}
-.vida-craque-shell .vc-quick-timer{height:8px;background:#3c4650;border-radius:99px;overflow:hidden;margin:13px 0 17px}
-.vida-craque-shell .vc-quick-timer div{height:100%;border-radius:99px;background:linear-gradient(90deg,#f4ae57,#ffd9a0);transition:width .1s linear}
-.vida-craque-shell .vc-quick-event h2{font-size:clamp(22px,2.8vw,30px);font-weight:950;letter-spacing:-.04em;line-height:1.12}
-.vida-craque-shell .vc-quick-event>p{font-size:14px;color:#e6eee9;line-height:1.55;margin:12px 0 16px}
-.vida-craque-shell .vc-quick-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
-.vida-craque-shell .vc-quick-actions button{min-height:55px;display:flex;gap:8px;align-items:center;justify-content:center;padding:10px 12px;border-radius:11px;font-weight:900;font-size:13px;background:#245644;border:1px solid #7ae1b170;color:#ddfff0}
-.vida-craque-shell .vc-quick-actions button:nth-child(2){background:#293b50;border-color:#8fa5ca77;color:#e6efff}
-.vida-craque-shell .vc-quick-actions button:hover,.vida-craque-shell .vc-quick-actions button:focus-visible{outline:2px solid #ffd59c;outline-offset:1px}
-.vida-craque-shell .vc-quick-event>small{display:block;margin-top:12px;color:#c1ccd0;font-size:11px;line-height:1.5}
-@media(max-width:450px){.vida-craque-shell .vc-quick-actions{grid-template-columns:1fr}}
+.vida-craque-shell .vc-quick-clock{border:1px solid #d5a96775;border-radius:6px;padding:2px 5px;font-size:14px;color:#ffe2ae;letter-spacing:0;font-variant-numeric:tabular-nums}
+.vida-craque-shell .vc-quick-timer{height:4px;background:#0e0b2a;border-radius:99px;overflow:hidden}
+.vida-craque-shell .vc-quick-timer div{height:100%;border-radius:99px;background:linear-gradient(90deg,#aa94ff,#ccff56);transition:width .1s linear}
+.vida-craque-shell .vc-quick-story{display:grid;grid-template-columns:clamp(51px,15vw,85px) minmax(0,1fr);gap:8px;align-items:center}
+.vida-craque-shell .vc-quick-event h2{font-size:clamp(17px,4.75vw,28px);font-weight:950;letter-spacing:-.04em;line-height:1.08;overflow-wrap:anywhere}
+.vida-craque-shell .vc-quick-story p{font-size:12px;color:#e8dcf7;line-height:1.35;margin:4px 0 0}
+.vida-craque-shell .vc-quick-event>small{font-size:10px;font-weight:650;line-height:1.35;color:#dfcde9}
+.vida-craque-shell .vc-quick-visual{height:clamp(54px,17vw,82px)}
 @media(prefers-reduced-motion:reduce){.vida-craque-shell .vc-quick-timer div{transition:none}}
-.vida-craque-shell .vc-quick-visual{height:clamp(125px,18vw,193px);margin-top:10px}
-.vida-craque-shell .vc-quick-actions{grid-template-columns:1fr}
-.vida-craque-shell .vc-quick-actions button{display:grid;grid-template-columns:minmax(0,1fr) auto;text-align:left;gap:8px;align-items:start}
-.vida-craque-shell .vc-quick-actions button strong,.vida-craque-shell .vc-quick-actions button small{display:block}
-.vida-craque-shell .vc-quick-actions button small{margin-top:4px;color:#d4e6e3;font-size:11px}
-.vida-craque-shell .vc-quick-actions .vc-impact-list{grid-column:1/-1;display:flex;flex-direction:row;flex-wrap:wrap}
+@media(max-width:690px){
+ .vida-craque-shell .vc-quick-event{padding:7px;gap:6px}
+ .vida-craque-shell .vc-quick-story{
+  display:block;position:relative;isolation:isolate;padding:5px 6px;
+  border:1px solid #aa94ff34;border-radius:7px;overflow:hidden
+ }
+ .vida-craque-shell .vc-quick-visual{position:absolute;inset:0 0 0 auto;width:min(105px,48%);height:100%;z-index:-2}
+ .vida-craque-shell .vc-quick-story::before{
+  content:"";position:absolute;inset:0;z-index:-1;
+  background:linear-gradient(90deg,#1f1942 0%,#1f1942 50%,#1f1942de 67%,#1f194293 100%);
+ }
+ .vida-craque-shell .vc-quick-actions .vc-story-choice{min-height:56px;padding-block:4px}
+ .vida-craque-shell .vc-quick-actions .vc-play-image,.vida-craque-shell .vc-quick-actions .vc-play-image .vc-career-photo{min-height:46px}
+}
