@@ -1,3 +1,4 @@
+import MobileOptionPager from './MobileOptionPager'
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { ArrowLeft, ArrowRight, Check, ChevronRight, RefreshCw, Search, ShieldCheck, Sparkles, Trophy } from 'lucide-react'
 import { COUNTRIES, leaguesForCountry, clubsForLeague, clubDifficulty, MIXED_BRAZIL_LEAGUE, type Club } from './clubs'
@@ -160,7 +161,7 @@ export default function CareerSetup(props:Props){
       </div>
     </div>
     <div className="vc-clubs-heading"><div><h4>{mobile?'Ofertas de base':currentClubs.length+' clubes sorteados para começar'}</h4><p>{props.league===MIXED_BRAZIL_LEAGUE?'Dois clubes de cada divisão, de equipes modestas a clubes de maior prestígio.':'Escolha o clube onde você quer começar na base.'}</p></div>{clubsForLeague(props.country,props.league).length>currentClubs.length&&<button type="button" onClick={props.rotateClubs}><RefreshCw size={16}/> Sortear novamente</button>}</div>
-    <div className="vc-club-grid" role="radiogroup" aria-label="Clube de base">
+    <MobileOptionPager key={currentClubs.map(club=>club.id).join(',')} initialIndex={currentClubs.findIndex(club=>club.id===props.starterClubId)} className="vc-club-grid" role="radiogroup" aria-label="Clube de base">
       {currentClubs.map(club=><button type="button" role="radio" aria-checked={props.starterClubId===club.id} className={props.starterClubId===club.id?'chosen':''} data-division={club.country==='Brasil'?(club.league==='Série B'?'B':'A'):undefined} key={club.id} onClick={()=>props.setStarterClubId(club.id)}>
         <CraqueCrest name={club.name} size={52}/>
         <strong>{club.name}</strong>
@@ -168,7 +169,7 @@ export default function CareerSetup(props:Props){
         <small>{clubDifficulty(club).difficulty} · {clubDifficulty(club).description}</small>
         {props.starterClubId===club.id&&<Check className="vc-club-check" size={19}/>}
       </button>)}
-    </div>
+    </MobileOptionPager>
     <div className="vc-base-info"><ShieldCheck size={18}/><span>Você começará aos <strong>{props.startAge} anos</strong> como reserva no <strong>{selectedClub?.name||'clube escolhido'}</strong>. {selectedClub?clubDifficulty(selectedClub).description+'. ':''}Os times mais fortes exigem mais confiança do treinador para conquistar espaço.</span></div>
   </div>}
   {activeStep==='agent'&&<section className="vc-agent-stage" aria-label="Escolha quem vai representar seu jogador">
@@ -176,13 +177,13 @@ export default function CareerSetup(props:Props){
       <h3>Quem vai cuidar da sua carreira?</h3>
       <p>Seu representante interfere nas propostas, comissões, decisões familiares e notícias. Você pode trocar de empresário ao longo da carreira.</p>
     </div>
-    <div className="vc-agent-grid" role="radiogroup" aria-label="Representante do atleta">
+    <MobileOptionPager initialIndex={AGENT_OPTIONS.findIndex(option=>option.id===props.agent)} className="vc-agent-grid" role="radiogroup" aria-label="Representante do atleta">
      {AGENT_OPTIONS.map(option=><button type="button" key={option.id} role="radio" aria-checked={props.agent===option.id}
        className={'vc-agent-card '+(props.agent===option.id?'chosen':'')} onClick={()=>props.setAgent(option.id)}>
        <span className="vc-agent-card-top"><span className="vc-agent-avatar" data-agent={option.id} aria-hidden="true"/><span><strong>{option.name}</strong><small>{option.description}</small></span>{props.agent===option.id&&<Check size={18}/>}</span>
        <span className="vc-agent-effects"><em>✓ {option.benefit}</em><em>! {option.cost}</em></span>
      </button>)}
-    </div>
+    </MobileOptionPager>
    </section>}
   {activeStep==='start'&&<div className="vc-last-stage">
     <div className="vc-last-shirt"><PlayerJersey name={displayName} number={props.shirtNumber}/></div>
@@ -195,10 +196,10 @@ export default function CareerSetup(props:Props){
       {selectedClub&&<div className="vc-signing-club"><CraqueCrest name={selectedClub.name} size={43}/>
        <span><strong>{selectedClub.name}</strong><small>Clube de base · Começa como reserva</small></span></div>}
       <p>Representante <strong>{AGENT_OPTIONS.find(x=>x.id===props.agent)?.name}</strong></p>
-      <h4>Ritmo da carreira</h4><div className="vc-mode-choices" role="radiogroup" aria-label="Modo de carreira">
+      <h4>Ritmo da carreira</h4><MobileOptionPager initialIndex={MODES.findIndex(mode=>mode.id===props.mode)} className="vc-mode-choices" role="radiogroup" aria-label="Modo de carreira">
        {MODES.map(m=><button type="button" role="radio" aria-checked={props.mode===m.id} className={props.mode===m.id?'chosen':''} key={m.id} onClick={()=>props.setMode(m.id)}>
          <strong>{m.name}</strong><span>até {m.steps+6} escolhas</span></button>)}
-      </div>
+      </MobileOptionPager>
     </div>
   </div>}
   <footer className="vc-create-footer">
