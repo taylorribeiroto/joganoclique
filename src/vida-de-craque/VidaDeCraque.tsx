@@ -97,15 +97,17 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
         {[
           {label:'Temporada',value:`${career.age} anos`,icon:<BookOpen size={18}/>},
           {label:'Clube',value:career.club,icon:<ShieldCheck size={18}/>},
-          {label:'Patrimônio',value:money(career.money),icon:<Coins size={18}/>},
-          {label:'Títulos',value:String(career.trophies),icon:<Trophy size={18}/>},
+          {label:'Estilo',value:career.nightlife==='farra'?'Farra':career.nightlife==='disciplinada'?'Disciplinado':'Equilibrado',icon:<Heart size={18}/>},
+          {label:'Saúde',value:(career.injurySeasons||0)>0?'Em recuperação':'Apto',icon:<ShieldCheck size={18}/>},
           {label:'Elenco',value:roleName(career.squadRole),icon:<Award size={18}/>}
         ].map(x=><div key={x.label} className="vc-panel vc-metric"><div className="vc-metric-icon">{x.icon}</div><div className="vc-metric-label">{x.label}</div><div className="vc-metric-value">{x.value}</div></div>)}
       </section>
       <div className="vc-compact-game-grid">
         <section className="vc-panel vc-main-panel vc-compact-main">
           <div className="flex justify-between gap-3 items-center mb-3 text-sm text-slate-300"><span className="font-extrabold">{career.name} · {career.position} · {roleName(career.squadRole)}</span><span>{career.phase}/{steps} escolhas</span></div>
-          <div className="vc-progress mb-8" role="progressbar" aria-label="Progresso da carreira" aria-valuenow={career.phase} aria-valuemin={0} aria-valuemax={steps}><div className="h-full bg-[#22E6A0] rounded-full" style={{width:(100*career.phase/steps)+'%'}}/></div>
+          <div className="vc-progress mb-4" role="progressbar" aria-label="Progresso da carreira" aria-valuenow={career.phase} aria-valuemin={0} aria-valuemax={steps}><div className="h-full bg-[#22E6A0] rounded-full" style={{width:(100*career.phase/steps)+'%'}}/></div>
+          {(career.injurySeasons||0)>0&&!career.completed&&<div className="vc-status-strip vc-injury-strip"><ShieldCheck size={15}/> Recuperando-se de lesão · menos jogos até melhorar o físico</div>}
+          {career.sponsor&&!career.completed&&<div className="vc-status-strip"><Award size={15}/> Patrocínio: {career.sponsor}</div>}
           {career.completed ? <div className="text-center py-7"><Award size={56} className="mx-auto text-amber-300"/><p className="mt-4 text-xs font-black text-emerald-300 tracking-widest">FIM DE CARREIRA • LEGADO DEFINIDO</p><h2 className="text-3xl sm:text-4xl font-black mt-3">{career.legacy}</h2><p className="mt-4 text-slate-300">{career.name} encerrou a carreira com {career.goals} gols, {career.assists} assistências e {career.trophies} títulos. A trajetória foi escrita por {career.phase} escolhas.</p>{!career.postCareer&&<div className="mt-7 text-left rounded-2xl border border-emerald-400/25 bg-emerald-400/[.06] p-4">
   <h3 className="text-xl font-black mb-2">E depois da aposentadoria?</h3>
   <p className="text-slate-300 text-sm mb-4">Sua história continua. Escolha o próximo capítulo para registrar seu legado.</p>
@@ -138,8 +140,8 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
           </div>
           :career.pendingFixture ? <p className="text-slate-300">Finalizando a simulação automática da temporada...</p>
           :career.pendingMarket ? <MarketBoard career={career} onAccept={id=>setCareer(prev=>prev?resolveMarket(prev,id):prev)}/>
-          :event&&<><div className="inline-flex gap-2 text-emerald-300 items-center text-xs font-black uppercase tracking-wide mb-3"><Zap size={16}/> Decisão {career.phase+1} · {career.age} anos</div><h2 className="vc-story-heading">{event.title}</h2><p className="text-slate-300 mt-4 mb-7 text-base leading-relaxed">{event.story}</p>
-            <div className="space-y-3" aria-label="Suas escolhas">{event.choices.map((choice,i)=><button key={i} type="button" onClick={()=>setCareer(prev=>prev?decide(prev,i):prev)} className="vc-choice w-full text-left p-4 min-h-20 flex items-center justify-between gap-4"><span><span className="font-extrabold text-base block">{choice.label}</span><span className="text-sm text-slate-400 mt-1 block">{choice.description}</span></span><ChevronRight size={20} className="shrink-0 text-emerald-300"/></button>)}</div>
+          :event&&<><div className="inline-flex gap-2 text-emerald-300 items-center text-xs font-black uppercase tracking-wide mb-3"><Zap size={16}/> {career.age} anos · Escolha {career.phase+1}/{steps}</div><h2 className="vc-story-heading">{event.title}</h2><p className="text-slate-300 mt-4 mb-7 text-base leading-relaxed">{event.story}</p>
+            <div className="vc-compact-choices space-y-2" aria-label="Suas escolhas">{event.choices.map((choice,i)=><button key={i} type="button" onClick={()=>setCareer(prev=>prev?decide(prev,i):prev)} className="vc-choice w-full text-left p-4 min-h-20 flex items-center justify-between gap-4"><span><span className="font-extrabold text-base block">{choice.label}</span><span className="text-xs text-slate-400 mt-1 block">{choice.description}</span></span><ChevronRight size={20} className="shrink-0 text-emerald-300"/></button>)}</div>
             <p className="text-xs text-slate-500 mt-5">Escolhas podem trazer riscos ocultos e consequências acumuladas. A carreira é salva automaticamente.</p>
           </>}
           <div className="mt-8 pt-5 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
