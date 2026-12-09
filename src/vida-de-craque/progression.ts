@@ -6,7 +6,7 @@ export type CompetitionResult={name:string;result:string;champion:boolean}
 export type SeasonReport={
   season:number;age:number;club:string;stage:CareerStage;minutes:number;
   averageRating:number;competitions:CompetitionResult[];awards:string[];
-  calledUp:boolean;headline:string; squadRole:string;
+  calledUp:boolean;headline:string; squadRole:string; leagueStatus?:'Campeão'|'Permaneceu'|'Rebaixado'; marketValue?:number;
 }
 export type CareerAward={season:number;title:string}
 export type CareerMilestone={season:number;age:number;title:string;detail:string}
@@ -46,11 +46,15 @@ export function createSeasonReport(c:Career,summary:SeasonSummary):SeasonReport{
     Math.min(1.2,(summary.goals+summary.assists)/Math.max(1,summary.matches)*.65)+
     (roll(c.seed,summary.season+'rating')-.5)*.7,5,9.9))
   const leagueTitle=summary.champion
+  // Resultado fictício da liga, com risco de queda maior para elencos frágeis e temporadas ruins.
+  const relegated=!leagueTitle&&stage!=='Sub-17'&&stage!=='Sub-20'&&
+    roll(c.seed,summary.season+'relegation'+summary.club)<clamp(.12+(4-c.level)*.085+(6.7-rating)*.14,.025,.65)
+  const leagueStatus=leagueTitle?'Campeão':relegated?'Rebaixado':'Permaneceu'
   const cupWon=c.level>=2 && roll(c.seed,summary.season+'cup'+c.club)<clamp(.065+quality*.20+(c.level-2)*.014,0,.38)
   const qualifiesContinental=c.level>=4&&summary.age>=18
   const continentalWon=qualifiesContinental && roll(c.seed,summary.season+'continental'+c.club)<clamp((quality-.38)*.16+(c.level-4)*.018,.01,.16)
   const comps:CompetitionResult[]=[
-    {name:league,result:leagueTitle?'Campeão':stage==='Sub-17'?'Desenvolvimento na base':'Temporada concluída',champion:leagueTitle},
+    {name:league,result:leagueTitle?'Campeão':stage==='Sub-17'?'Desenvolvimento na base':stage==='Sub-20'?'Desenvolvimento na base':leagueStatus,champion:leagueTitle},
     {name:nationalTournament(country),result:cupWon?'Campeão':'Participação',champion:cupWon},
   ]
   if(qualifiesContinental)comps.push({name:continentalTournament(country),result:continentalWon?'Campeão':'Participação',champion:continentalWon})
@@ -71,7 +75,7 @@ export function createSeasonReport(c:Career,summary:SeasonSummary):SeasonReport{
   else if(leagueTitle)headline='Seu clube conquistou o título da liga!'
   else if(calledUp)headline='Seu nome apareceu na lista da seleção!'
   return {season:summary.season,age:summary.age,club:summary.club,stage,minutes,
-    averageRating:rating,competitions:comps,awards,calledUp,headline,squadRole:role}
+    averageRating:rating,competitions:comps,awards,calledUp,headline,squadRole:role,leagueStatus,marketValue:c.marketValue}
 }
 function positionRoleGoals(position:string){return /Atacante|Ponta|Centroavante|ofensivo/.test(position)?.5:.15}
 export function newMilestones(c:Career,summary:SeasonSummary,report:SeasonReport):CareerMilestone[]{
