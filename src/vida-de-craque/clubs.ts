@@ -56,6 +56,7 @@ export const CLUBS: Club[] = [
   { id:'esp-sevilla',name:'Sevilla',country:'Espanha',league:'La Liga',tier:3,salary:13000 },
   { id:'esp-betis',name:'Real Betis',country:'Espanha',league:'La Liga',tier:3,salary:14000 },
   { id:'eng-chelsea',name:'Chelsea',country:'Inglaterra',league:'Premier League',tier:5,salary:26000 },
+  { id:'eng-united',name:'Manchester United',country:'Inglaterra',league:'Premier League',tier:5,salary:26000 },
   { id:'ger-dortmund',name:'Borussia Dortmund',country:'Alemanha',league:'Bundesliga',tier:5,salary:24000 },
   { id:'ger-leipzig',name:'RB Leipzig',country:'Alemanha',league:'Bundesliga',tier:4,salary:17000 },
   { id:'ger-leverkusen',name:'Bayer Leverkusen',country:'Alemanha',league:'Bundesliga',tier:5,salary:23000 },
