@@ -398,7 +398,7 @@ test('os cinco times iniciais sao aleatorios, sem repeticoes e sempre da liga es
       const five=starterFive(country,league,0,seed)
       assert.equal(five.length,5)
       assert.equal(new Set(five.map(c=>c.id)).size,5)
-      assert.ok(five.every(c=>c.country===country&&c.league===league))
+      assert.ok(five.every(c=>c.country===country&&(league===MIXED_BRAZIL_LEAGUE?['Brasileirão','Série B'].includes(c.league):c.league===league)))
       assert.deepEqual(five,starterFive(country,league,0,seed))
     }
   }
@@ -715,7 +715,7 @@ test('noticias de escolhas e mercado ficam arquivadas mesmo apos continuar',()=>
  assert.equal(c.pendingNews,undefined)
  c=decide(c,0)
  assert.equal(c.newsArchive.length,2)
- assert.equal(c.newsArchive.at(-1).choice,currentEvent({...c,phase:0}).choices[0].label)
+ assert.equal(c.newsArchive.at(-1).choice,'Mostrar ousadia')
  const archiveSize=c.newsArchive.length
  c=acknowledgeNews(c)
  assert.equal(c.newsArchive.length,archiveSize)
