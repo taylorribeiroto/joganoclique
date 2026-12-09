@@ -141,8 +141,9 @@ reenviar o sitemap no Search Console. Só então ativar contas de receita
 - Domínio oficial **https://joganoclique.top** (GitHub Pages, HTTPS forçado);
   Search Console verificado com sitemap processado; GameMonetize com
   `ads.txt` VERIFIED aguardando aprovação do site.
-- Catálogo expandido para **2.500 jogos reais** validados (embed+thumb
-  HTTP 200) via `scripts/expand-to-2500.mjs`; 41 categorias/coleções em
+- Catálogo expandido para **5.000 jogos reais** validados (embed+thumb
+  HTTP 200) via `scripts/expand-to-5000.mjs` (antes 2.500 via
+  `scripts/expand-to-2500.mjs`); 54 categorias/coleções em
   `src/data/categories.json` (fonte única p/ app e prerender), incluindo
   terror, sobrevivência, mundo aberto, caminhões, estacionamento, polícia,
   ônibus, fazenda, plataforma, dinossauros, zumbis, bicicleta, matemática,
