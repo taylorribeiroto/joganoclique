@@ -1008,11 +1008,13 @@ function Home(ctx: Ctx) {
   return (
     <>
       <Hero games={v} ctx={ctx} />
-      <Link to="/vida-de-craque" className="mb-7 block rounded-[22px] border border-emerald-400/25 bg-gradient-to-r from-[#102e30] to-[#17203a] p-5 sm:p-6 hover:border-emerald-400/70 transition-colors" ariaLabel="Jogar Vida de Craque, simulador de carreira de futebol">
-        <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-300">Novo jogo original • Grátis</span>
-        <span className="mt-2 block text-xl sm:text-2xl font-black">⚽ Vida de Craque — Cada escolha escreve sua história</span>
-        <span className="mt-2 block text-sm text-slate-300">Comece na base, construa sua carreira e escolha seu legado. Sem baixar e sem cadastro.</span>
-        <span className="mt-3 inline-flex items-center gap-1 text-sm font-black text-[#22E6A0]">Começar carreira <ChevronRight size={17}/></span>
+      <Link to="/vida-de-craque" className="group relative isolate mb-7 block overflow-hidden rounded-[22px] border border-violet-400/45 bg-[#211541] p-5 sm:p-7 hover:border-lime-300/70 transition-colors" ariaLabel="Jogar Vida de Craque, simulador de carreira de futebol">
+        <img src={BASE+'/vida-de-craque-media/cover-career.webp'} alt="" loading="lazy" className="pointer-events-none absolute inset-y-0 right-0 -z-20 h-full w-[75%] object-cover object-[center_36%]"/>
+        <span aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-[#1c1338] via-[#1c1338]/90 to-transparent"/>
+        <span className="text-xs font-extrabold uppercase tracking-wider text-violet-200">Jogo original • Grátis</span>
+        <span className="mt-2 block text-2xl sm:text-3xl font-black uppercase">Vida de <span className="text-lime-300">Craque</span></span>
+        <span className="mt-2 block max-w-[245px] text-sm font-semibold text-slate-100">Da base ao estrelato. Você decide o rumo da carreira.</span>
+        <span className="mt-3 inline-flex items-center gap-1 text-sm font-black text-lime-300">Jogar agora <ChevronRight size={17}/></span>
       </Link>
       <section className="mb-7" aria-label="Categorias populares">
         <h2 className="flex items-center gap-2.5 text-lg sm:text-[22px] font-extrabold tracking-tight mb-2.5">

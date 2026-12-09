@@ -9,7 +9,7 @@ export default function OverallProgress({ career, result = false }: { career: Ca
  const tone = delta>0?'up':delta<0?'down':'flat'
  const Trend = delta>0?TrendingUp:delta<0?TrendingDown:Minus
  const magnitude = Math.abs(delta)
- return <section className={'vc-overall-progress vc-overall-'+tone} aria-label={result?'Evolução do geral':'Geral atual'}>
+ return <section className={'vc-overall-progress vc-overall-'+tone+(result?'':' vc-overall-current-hud')} aria-label={result?'Evolução do geral':'Geral atual'}>
   <div className="vc-overall-label"><Gauge size={19} aria-hidden="true"/> {result?'Evolução do geral':'Geral do jogador'} <span>OVR</span></div>
   <div className="vc-overall-line">
    <div className="vc-overall-values">

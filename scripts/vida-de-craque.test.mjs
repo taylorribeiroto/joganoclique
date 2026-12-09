@@ -3,7 +3,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createCareer as engineCreateCareer, continueVeteran, retireCareer, updateMarketValue, playerOverall, activeRecovery, recoveryOverallLoss, currentEvent, quickMoment, QUICK_EVENTS, decide, acknowledgeNews, totalSteps, EVENTS, MODES, validCareer, outcome, FEET, POSITIONS, positionInfo, shirtLabel, finishAutomaticMatch, resolveFixture, resolveMarket, resolveRoleDecision, roleName, generateMarket, choiceHeadline, AGENT_OPTIONS, agentEvent } from '../src/vida-de-craque/engine.ts'
 import { CREST_IDS, BRAZIL_CREST_IDS } from '../src/vida-de-craque/crest-atlas.ts'
-import { buildLegacy, legacyShareText } from "../src/vida-de-craque/legacy-data.ts"
+import { buildLegacy, careerChallenge, legacyShareText } from "../src/vida-de-craque/legacy-data.ts"
+import { readCareerChallenge } from "../src/vida-de-craque/challenge.ts"
 import { fameRating, prestigeRating, careerRoleThresholds, mediaReaction } from "../src/vida-de-craque/engine.ts"
 import { VARIED_EVENTS, fitsTrajectory } from "../src/vida-de-craque/varied-events.ts"
 import { CLUBS, STARTER_CLUB_IDS, COUNTRIES, leaguesForCountry, clubsForLeague, starterClubs, clubDifficulty, clubById, MIXED_BRAZIL_LEAGUE } from '../src/vida-de-craque/clubs.ts'
@@ -1109,4 +1110,11 @@ test('escolhas da carreira podem chegar a 99 de geral e 10 de fama e de prestíg
  }
  assert.deepEqual([playerOverall(c),fameRating(c),prestigeRating(c)],[99,10,10])
  assert.equal(c.peakOverall,99)
+})
+
+test('meta do desafio aceita apenas um geral inteiro entre 50 e 99, sem dados de carreira',()=>{
+ for(const value of [50,58,99])assert.equal(readCareerChallenge('?desafio='+value),value)
+ assert.equal(careerChallenge(99),"https://joganoclique.top/vida-de-craque/?desafio=99")
+ assert.equal(new URL(careerChallenge(58)).searchParams.size,1)
+ for(const search of ['','?desafio=49','?desafio=100','?desafio=58.2','?desafio=058','?desafio=%3Cscript%3E','?desafio=texto','?nome=Nome'])assert.equal(readCareerChallenge(search),undefined)
 })

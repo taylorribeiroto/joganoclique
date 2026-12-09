@@ -81,9 +81,9 @@ page('/vida-de-craque/', 'Vida de Craque — Simulador de Carreira de Futebol Gr
   'Vida de Craque: jogo gratuito de escolhas no futebol. Comece na base, negocie contratos, administre a fama e construa um legado. Sem cadastro ou download.',
   '<nav aria-label="Trilha"><a href="/">Início</a> &gt; Vida de Craque</nav><h1>Vida de Craque — Cada escolha escreve sua história</h1><p>Simulador original de carreira de futebol, grátis e sem cadastro. Crie seu jogador, escolha entre três modos de carreira, tome decisões sobre treinamento, família, contratos e futuro, e chegue à aposentadoria com um legado único.</p><p><a href="/vida-de-craque/">Jogar Vida de Craque agora</a></p><p><a href="/categoria/futebol/">Mais jogos de futebol</a></p>',
   { '@context': 'https://schema.org', '@graph': [
-    { '@type': 'VideoGame', name: 'Vida de Craque', url: SITE + '/vida-de-craque/', description: 'Jogo original de escolhas e simulação de carreira de futebol, gratuito no navegador.', inLanguage: 'pt-BR', isAccessibleForFree: true, gamePlatform: ['Web browser','Mobile'], genre: ['Simulação','Esporte','Escolhas'] },
+    { '@type': 'VideoGame', name: 'Vida de Craque', url: SITE + '/vida-de-craque/', image: SITE + '/vida-de-craque-media/cover-social.jpg', description: 'Jogo original de escolhas e simulação de carreira de futebol, gratuito no navegador.', inLanguage: 'pt-BR', isAccessibleForFree: true, gamePlatform: ['Web browser','Mobile'], genre: ['Simulação','Esporte','Escolhas'] },
     breadcrumb([['Início', '/'], ['Vida de Craque','/vida-de-craque/']]),
-  ] })
+  ] }, false, SITE + '/vida-de-craque-media/cover-social.jpg')
 let catsWithGames = 0
 for (const c of cats) {
   const list = games.filter(g => g.categories.includes(c.slug)).sort((a, b) => (a.editorRank ?? 9999) - (b.editorRank ?? 9999) || a.feedOrder - b.feedOrder)
