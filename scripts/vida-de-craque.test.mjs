@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createCareer, currentEvent, decide, MODES, validCareer, outcome } from '../src/vida-de-craque/engine.ts'
+import { createCareer, currentEvent, decide, MODES, validCareer, outcome, FEET, POSITIONS, positionInfo, shirtLabel } from '../src/vida-de-craque/engine.ts'
 test('três modos possuem durações crescentes',()=>{
  assert.deepEqual(MODES.map(m=>m.steps),[30,60,90])
 })
@@ -49,4 +49,42 @@ test('salvamentos malformados são rejeitados',()=>{
  const c=createCareer('C','Defensor','rapido',1)
  assert.equal(validCareer({...c,stats:{...c.stats,talento:999}}),false)
  assert.equal(validCareer({...c,phase:999}),false)
+})
+
+test('posições detalhadas são únicas e possuem perfis de desempenho',()=>{
+  assert.equal(new Set(POSITIONS.map(p=>p.name)).size,POSITIONS.length)
+  assert.ok(POSITIONS.some(p=>p.name==='Volante'))
+  assert.ok(POSITIONS.some(p=>p.name==='Ponta esquerda'))
+  assert.ok(POSITIONS.some(p=>p.name==='Ponta direita'))
+  assert.ok(POSITIONS.some(p=>p.name==='Centroavante'))
+  assert.ok(POSITIONS.every(p=>p.goals>=0&&p.assists>=0))
+  assert.equal(positionInfo('Atacante').name,'Centroavante')
+  assert.equal(positionInfo('Meia').name,'Meia central')
+})
+test('camisa, numero e perna dominante persistem no save',()=>{
+  for(const foot of FEET){
+    const c=createCareer('Gabriel Silva','Ponta esquerda','rapido',77,'G. SILVA',foot,11)
+    assert.equal(c.shirtName,'G. SILVA')
+    assert.equal(c.dominantFoot,foot)
+    assert.equal(c.shirtNumber,11)
+    assert.equal(c.position,'Ponta esquerda')
+    assert.ok(validCareer(JSON.parse(JSON.stringify(c))))
+    const later=decide(c,0)
+    assert.equal(later.shirtName,'G. SILVA')
+    assert.equal(later.dominantFoot,foot)
+    assert.equal(later.shirtNumber,11)
+  }
+  assert.equal(shirtLabel('Gabriel','<M>'), 'M')
+})
+test('posição modifica produção de gols sem destruir compatibilidade',()=>{
+  let goal=createCareer('G','Goleiro','rapido',999)
+  let center=createCareer('A','Centroavante','rapido',999)
+  for(let i=0;i<30;i++){goal=decide(goal,i%3);center=decide(center,i%3)}
+  assert.ok(center.goals>goal.goals)
+  const old=createCareer('Legado','Meia','rapido',3)
+  delete old.shirtName
+  delete old.dominantFoot
+  delete old.shirtNumber
+  assert.equal(validCareer(old),true)
+  assert.doesNotThrow(()=>decide(old,0))
 })

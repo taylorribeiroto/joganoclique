@@ -1,0 +1,46 @@
+/* Vida de Craque: cenário original inteiramente em CSS e SVG, sem ativos externos. */
+.craque-stadium{
+  position:relative; isolation:isolate; overflow:hidden;
+  min-height:460px; border:1px solid rgba(103,255,208,.26); border-radius:26px;
+  background:radial-gradient(ellipse 70% 50% at 50% 10%,rgba(51,155,164,.34),transparent 80%),linear-gradient(180deg,#07101f 0%,#102b35 53%,#133d2d 70%,#062716 100%);
+  box-shadow:inset 0 0 90px rgba(1,10,17,.7),0 20px 75px -35px rgba(1,10,17,.85);
+}
+.craque-stadium::before,.craque-stadium::after{
+  content:""; position:absolute; z-index:0; top:-50px; width:210px; height:350px;
+  background:linear-gradient(180deg,rgba(204,255,237,.37),rgba(115,231,210,.06) 55%,transparent);
+  filter:blur(28px); pointer-events:none;
+}
+.craque-stadium::before{left:1%;transform:rotate(-26deg)}
+.craque-stadium::after{right:1%;transform:rotate(26deg)}
+.craque-stadium__lights{position:absolute;top:11%;left:6%;right:6%;height:3px;opacity:.8;background:repeating-linear-gradient(90deg,#e2fffd 0 8px,transparent 8px 15px);filter:drop-shadow(0 0 9px #adfff6)}
+.craque-stadium__crowd{position:absolute;z-index:0;top:37%;left:0;right:0;height:29%;background:repeating-linear-gradient(90deg,#0b2034 0 3px,#1d5262 3px 5px,#102632 5px 8px,#103a39 8px 10px);clip-path:polygon(0 24%,50% 0,100% 24%,100% 100%,0 100%);opacity:.8}
+.craque-stadium__sky{position:absolute;inset:0;background:radial-gradient(circle at 50% 45%,rgba(97,255,200,.1),transparent 38%);pointer-events:none}
+.craque-stadium__pitch{position:absolute;bottom:-24%;left:-40%;width:180%;height:72%;transform:perspective(450px) rotateX(59deg);border:4px solid rgba(201,255,219,.38);background:repeating-linear-gradient(0deg,#0f6246 0 48px,#0b533d 48px 96px);box-shadow:0 0 80px rgba(57,235,149,.2),inset 0 0 50px #052f29}
+.craque-stadium__midfield{position:absolute;left:0;right:0;top:49%;border-top:3px solid rgba(225,255,232,.54)}
+.craque-stadium__center{position:absolute;width:28%;height:47%;top:26%;left:36%;border:3px solid rgba(225,255,232,.54);border-radius:50%}
+.craque-stadium__area{position:absolute;width:39%;height:34%;top:0;left:30%;border:3px solid rgba(225,255,232,.54);border-top:0}
+.craque-stadium__goal{position:absolute;width:16%;height:7%;top:0;left:42%;border:4px solid rgba(225,255,232,.6);background:repeating-linear-gradient(90deg,transparent 0 9px,rgba(238,255,254,.25) 9px 10px)}
+.craque-stadium__scoreboard{position:absolute;z-index:2;top:17px;left:19px;right:19px;display:flex;flex-wrap:wrap;gap:9px;justify-content:space-between;align-items:center;font-size:10px;font-weight:900;letter-spacing:.1em}
+.craque-stadium__live{padding:7px 10px;border:1px solid rgba(84,255,182,.4);border-radius:7px;color:#c2ffdb;background:rgba(1,24,24,.78)}
+.craque-stadium__dot{display:inline-block;width:7px;height:7px;background:#22e6a0;border-radius:50%;margin-right:5px;box-shadow:0 0 8px #22e6a0}
+.craque-stadium__season{color:#e6fff2;text-shadow:0 2px 5px #002d24}
+.craque-stadium__jersey{position:absolute;z-index:2;top:55px;left:50%;width:min(64%,290px);transform:translateX(-50%);filter:drop-shadow(0 30px 22px rgba(0,13,18,.65));animation:craque-jersey-enter .65s cubic-bezier(.22,1,.36,1) both}
+.craque-stadium__jersey svg{display:block;width:100%;height:auto}
+.craque-stadium__card{position:absolute;z-index:3;bottom:20px;left:18px;right:18px;display:flex;flex-direction:column;gap:3px;background:linear-gradient(90deg,rgba(4,21,32,.96),rgba(8,44,50,.86));border:1px solid rgba(91,255,212,.35);border-radius:14px;padding:13px 16px;box-shadow:0 12px 35px rgba(0,0,0,.4)}
+.craque-stadium__card span{font-size:10px;font-weight:900;letter-spacing:.18em;color:#79f8d1}
+.craque-stadium__card strong{font-size:22px;font-weight:900;line-height:1.1;overflow-wrap:anywhere}
+.craque-stadium__card small{font-size:11px;color:#d5e8e9}
+.craque-stadium__card i{color:#26ddaa;margin:0 4px}
+.craque-stadium__card em{font-size:11px;font-weight:800;color:#78ffd1}
+.craque-stadium__ball{position:absolute;z-index:2;bottom:125px;right:10%;font-size:36px;filter:drop-shadow(0 10px 5px rgba(0,0,0,.6))}
+.craque-stadium--compact{min-height:280px;border-radius:20px}
+.craque-stadium--compact .craque-stadium__jersey{width:min(50%,180px);top:38px}
+.craque-stadium--compact .craque-stadium__card{bottom:12px}
+.craque-stadium--compact .craque-stadium__ball{bottom:85px;font-size:25px}
+.craque-identity{margin-bottom:18px}
+.craque-mode-card{transition:transform .2s ease,border-color .2s ease,background .2s ease}
+.craque-mode-card:hover{transform:translateY(-2px)}
+@keyframes craque-jersey-enter{from{opacity:0;transform:translate(-50%,15px) scale(.96)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+@media(min-width:1024px){.craque-stadium{min-height:565px}.craque-stadium--compact{min-height:310px}.craque-stadium__jersey{top:76px;width:min(66%,345px)}.craque-stadium--compact .craque-stadium__jersey{width:min(50%,205px);top:32px}}
+@media(max-width:500px){.craque-stadium{min-height:440px}.craque-stadium__jersey{top:55px;width:min(62%,250px)}.craque-stadium__card{bottom:12px;left:12px;right:12px}.craque-stadium--compact{min-height:300px}}
+@media(prefers-reduced-motion:reduce){.craque-stadium__jersey{animation:none}.craque-mode-card{transition:none}}

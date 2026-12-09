@@ -1,10 +1,33 @@
 export type Mode = 'rapido' | 'carreira' | 'lenda'
+export type Foot = 'Direita' | 'Esquerda' | 'Ambidestro'
+export const FEET: Foot[] = ['Direita', 'Esquerda', 'Ambidestro']
+export const POSITIONS = [
+  { name: 'Goleiro', group: 'Defesa', goals: .002, assists: .015, talent: 2, physical: 7, mental: 5, discipline: 2 },
+  { name: 'Zagueiro', group: 'Defesa', goals: .055, assists: .045, talent: 1, physical: 7, mental: 3, discipline: 4 },
+  { name: 'Lateral direito', group: 'Defesa', goals: .075, assists: .20, talent: 3, physical: 6, mental: 2, discipline: 2 },
+  { name: 'Lateral esquerdo', group: 'Defesa', goals: .075, assists: .20, talent: 3, physical: 6, mental: 2, discipline: 2 },
+  { name: 'Volante', group: 'Meio-campo', goals: .11, assists: .16, talent: 3, physical: 4, mental: 6, discipline: 5 },
+  { name: 'Meia central', group: 'Meio-campo', goals: .20, assists: .31, talent: 5, physical: 2, mental: 6, discipline: 2 },
+  { name: 'Meia ofensivo', group: 'Meio-campo', goals: .32, assists: .37, talent: 7, physical: 1, mental: 5, discipline: 1 },
+  { name: 'Ponta direita', group: 'Ataque', goals: .43, assists: .28, talent: 7, physical: 4, mental: 2, discipline: 0 },
+  { name: 'Ponta esquerda', group: 'Ataque', goals: .43, assists: .28, talent: 7, physical: 4, mental: 2, discipline: 0 },
+  { name: 'Segundo atacante', group: 'Ataque', goals: .49, assists: .24, talent: 8, physical: 2, mental: 2, discipline: 0 },
+  { name: 'Centroavante', group: 'Ataque', goals: .65, assists: .14, talent: 8, physical: 5, mental: 1, discipline: 0 },
+] as const
+const LEGACY_POSITIONS: Record<string,string> = { Atacante: 'Centroavante', Meia: 'Meia central', Defensor: 'Zagueiro' }
+export function positionInfo(position: string) {
+  return POSITIONS.find(p => p.name === (LEGACY_POSITIONS[position] || position)) || POSITIONS[10]
+}
+export function shirtLabel(name: string, shirtName?: string) {
+  const cleaned = (shirtName || name).trim().replace(/[<>]/g, '').slice(0, 18)
+  return cleaned || 'CRAQUE'
+}
 export type Stat = 'talento' | 'fisico' | 'mental' | 'reputacao' | 'familia' | 'disciplina'
 export type Choice = { label: string; description: string; effects: Partial<Record<Stat, number>>; money?: number; risk?: number }
 export type Event = { id: string; title: string; story: string; choices: Choice[]; minAge?: number; maxAge?: number }
 export type Log = { age: number; title: string; choice: string; outcome: string }
 export type Career = {
-  version: 1; name: string; position: string; mode: Mode; seed: number; age: number;
+  version: 1; name: string; position: string; shirtName?: string; dominantFoot?: Foot; shirtNumber?: number; mode: Mode; seed: number; age: number;
   year: number; phase: number; club: string; level: number; stats: Record<Stat, number>;
   money: number; goals: number; assists: number; trophies: number; injuries: number;
   fame: number; completed: boolean; legacy: string; history: Log[]
@@ -93,10 +116,20 @@ export const EVENTS: Event[] = [
     C('Abrir um projeto social','Transformar vidas pelo futebol',{familia:6,reputacao:7},-17000),
     C('Investir e descansar','Cuidar da própria estabilidade',{familia:5,mental:4},-3000)]},
 ]
-export function createCareer(name: string, position: string, mode: Mode, seed = Math.floor(Math.random() * 4294967295)): Career {
-  const safe = name.trim().slice(0, 32).replace(/[<>]/g, '') || 'Craque'
-  const bonus = position === 'Goleiro' ? {fisico:7,mental:4} : position === 'Defensor' ? {fisico:6,disciplina:5} : position === 'Meia' ? {mental:5,talento:5} : {talento:7,reputacao:2}
-  return {version:1,name:safe,position,mode,seed:seed>>>0,age:15,year:0,phase:0,club:'Atlético do Vale',level:1,stats:{talento:48,fisico:50,mental:45,reputacao:20,familia:65,disciplina:50,...Object.fromEntries(Object.entries(bonus).map(([k,v])=>[k,(k==='talento'?48:k==='reputacao'?20:k==='mental'?45:k==='disciplina'?50:50)+v]))},money:0,goals:0,assists:0,trophies:0,injuries:0,fame:0,completed:false,legacy:'',history:[]}
+export function createCareer(name: string, position: string, mode: Mode, seed = Math.floor(Math.random() * 4294967295), shirtName = '', dominantFoot: Foot = 'Direita', shirtNumber = 10): Career {
+  const safe = name.trim().replace(/[<>]/g, '').slice(0, 32) || 'Craque'
+  const info = positionInfo(position)
+  const foot = FEET.includes(dominantFoot) ? dominantFoot : 'Direita'
+  const footBonus = foot === 'Ambidestro' ? 3 : foot === 'Esquerda' ? 2 : 0
+  return {
+    version: 1, name: safe, position: info.name, shirtName: shirtLabel(safe, shirtName),
+    dominantFoot: foot, shirtNumber: Math.min(99, Math.max(1, Math.round(shirtNumber) || 10)),
+    mode, seed: seed >>> 0, age: 15, year: 0, phase: 0, club: 'Atlético do Vale', level: 1,
+    stats: { talento: 48 + info.talent + footBonus, fisico: 50 + info.physical,
+      mental: 45 + info.mental, reputacao: 20, familia: 65, disciplina: 50 + info.discipline },
+    money: 0, goals: 0, assists: 0, trophies: 0, injuries: 0,
+    fame: 0, completed: false, legacy: '', history: [],
+  }
 }
 export const totalSteps = (c: Career) => MODES.find(m=>m.id===c.mode)!.steps
 export function currentEvent(c: Career): Event {
@@ -129,8 +162,10 @@ export function decide(c: Career, index: number): Career {
   const injury=risk && r()<.55
   if(injury) ns.fisico=clamp(ns.fisico-8)
   const matches=crossed? Math.max(5,Math.round(26*performance+(r()-.5)*8)):0
-  const goals=crossed?Math.max(0,Math.round(matches*(c.position==='Atacante'?.62:c.position==='Meia'?.27:c.position==='Defensor'?.075:.002))):0
-  const assists=crossed?Math.max(0,Math.round(matches*(c.position==='Meia'?.34:c.position==='Atacante'?.19:.08))):0
+  const role=positionInfo(c.position)
+  const footFactor=c.dominantFoot==='Ambidestro'?1.07:1
+  const goals=crossed?Math.max(0,Math.round(matches*role.goals*footFactor)):0
+  const assists=crossed?Math.max(0,Math.round(matches*role.assists*footFactor)):0
   const won=crossed && performance>.62 && r()<Math.max(.06,(performance-.42)*.6)
   const salary=crossed?Math.round((1800+c.level*2400+performance*9000)*(1+c.age/40)):0
   const money=Math.max(0,c.money+(choice.money ?? 0)+salary)
@@ -148,5 +183,8 @@ export function validCareer(v: unknown): v is Career {
   const c=v as Partial<Career>
   return c.version===1 && typeof c.name==='string'&&c.name.length<=32&&typeof c.seed==='number'&&Number.isFinite(c.seed)&&
     (c.mode==='rapido'||c.mode==='carreira'||c.mode==='lenda')&&typeof c.phase==='number'&&Number.isInteger(c.phase)&&c.phase>=0&&c.phase<=totalSteps(c as Career)&&
-    typeof c.age==='number'&&typeof c.money==='number'&&Number.isFinite(c.money)&&!!c.stats&&stats.every(k=>Number.isFinite(c.stats?.[k])&&c.stats![k]>=0&&c.stats![k]<=100)&&Array.isArray(c.history)&&c.history.length<=120
+    typeof c.age==='number'&&typeof c.money==='number'&&Number.isFinite(c.money)&&!!c.stats&&stats.every(k=>Number.isFinite(c.stats?.[k])&&c.stats![k]>=0&&c.stats![k]<=100)&&Array.isArray(c.history)&&c.history.length<=120&&
+    (c.shirtName===undefined||(typeof c.shirtName==='string'&&c.shirtName.length<=18))&&
+    (c.dominantFoot===undefined||FEET.includes(c.dominantFoot))&&
+    (c.shirtNumber===undefined||(Number.isInteger(c.shirtNumber)&&c.shirtNumber>=1&&c.shirtNumber<=99))
 }
