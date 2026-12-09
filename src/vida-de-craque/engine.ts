@@ -545,6 +545,12 @@ export function validCareer(v: unknown): v is Career {
     (c.sponsor===undefined||(typeof c.sponsor==='string'&&c.sponsor.length<=40))&&
     (c.nightlife===undefined||(['farra','equilibrada','disciplinada'] as string[]).includes(c.nightlife))&&
     (c.injurySeasons===undefined||(Number.isInteger(c.injurySeasons)&&c.injurySeasons>=0&&c.injurySeasons<=2))&&
+    (c.momentum===undefined||(Number.isInteger(c.momentum)&&c.momentum>=-12&&c.momentum<=12))&&
+    (c.pendingNews===undefined||(typeof c.pendingNews.id==='string'&&c.pendingNews.id.length<90&&
+      typeof c.pendingNews.headline==='string'&&c.pendingNews.headline.length<250&&
+      typeof c.pendingNews.summary==='string'&&c.pendingNews.summary.length<650&&
+      typeof c.pendingNews.future==='string'&&c.pendingNews.future.length<350&&
+      Array.isArray(c.pendingNews.impacts)&&c.pendingNews.impacts.length<=6))&&
     (c.seasonReports===undefined||(Array.isArray(c.seasonReports)&&c.seasonReports.length<=17))&&
     (c.awards===undefined||(Array.isArray(c.awards)&&c.awards.length<=120))&&
     (c.milestones===undefined||(Array.isArray(c.milestones)&&c.milestones.length<=120))&&
