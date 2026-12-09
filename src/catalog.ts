@@ -97,7 +97,7 @@ const gameDetails = new Map<string, Promise<GameDetail>>()
 export function loadGameDetail(slug: string): Promise<GameDetail> {
   const cached = gameDetails.get(slug)
   if (cached) return cached
-  const entry = fetch(`${BASE}/data/game/${encodeURIComponent(slug)}.json`)
+  const entry = fetch(`${BASE}/data/game/${encodeURIComponent(slug)}.json?v=related1`, { cache: 'no-cache' })
     .then(async response => {
       if (!response.ok) throw new Error('game ' + response.status)
       const detail = await response.json() as GameDetail
