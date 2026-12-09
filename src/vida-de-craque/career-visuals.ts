@@ -59,5 +59,5 @@ export function newsPhoto(news:NewsOutcome):PhotoScene{
  if(news.eventId==='treinador'){
   return rolePhoto(news.choice.startsWith('Aceitar')?'reserva':news.choice.startsWith('Brigar')?'disputar':'titular')
  }
- return choicePhoto({id:news.eventId,title:news.headline,visual:news.visual},{label:news.choice},0)
+ return choicePhoto({id:news.eventId,title:news.headline,visual:news.visual},{label:news.choice,visual:news.eventId.startsWith('var-')?news.visual:undefined},0)
 }
