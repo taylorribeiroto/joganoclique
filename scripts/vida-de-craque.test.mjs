@@ -205,12 +205,12 @@ test('táticas de partida alteram placar e classificação sem sair do jogo',()=
   assert.throws(()=>resolveFixture(aggressive,'atacar'),/Não há partida/)
 })
 
-test('permite escolher qualquer clube brasileiro de base e preserva identidade na carreira',()=>{
+test('permite escolher qualquer clube de base e preserva identidade na carreira',()=>{
   assert.ok(STARTER_CLUB_IDS.length>=10)
   assert.equal(new Set(STARTER_CLUB_IDS).size,STARTER_CLUB_IDS.length)
   for(const id of STARTER_CLUB_IDS){
     const club=clubById(id)
-    assert.equal(club.country,'Brasil')
+    assert.ok(COUNTRIES.includes(club.country))
     const c=createCareer('Jogador Base','Ponta direita','rapido',24,'J. BASE','Esquerda',7,id)
     assert.equal(c.club,club.name)
     assert.equal(c.clubId,id)
