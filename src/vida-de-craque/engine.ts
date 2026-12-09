@@ -124,19 +124,21 @@ export const EVENTS: Event[] = [
     C('Abrir um projeto social','Transformar vidas pelo futebol',{familia:6,reputacao:7},-17000),
     C('Investir e descansar','Cuidar da própria estabilidade',{familia:5,mental:4},-3000)]},
 ]
-export function createCareer(name: string, position: string, mode: Mode, seed = Math.floor(Math.random() * 4294967295), shirtName = '', dominantFoot: Foot = 'Direita', shirtNumber = 10): Career {
+export function createCareer(name: string, position: string, mode: Mode, seed = Math.floor(Math.random() * 4294967295), shirtName = '', dominantFoot: Foot = 'Direita', shirtNumber = 10, starterClubId?: string): Career {
   const safe = name.trim().replace(/[<>]/g, '').slice(0, 32) || 'Craque'
   const info = positionInfo(position)
   const foot = FEET.includes(dominantFoot) ? dominantFoot : 'Direita'
   const footBonus = foot === 'Ambidestro' ? 3 : foot === 'Esquerda' ? 2 : 0
+  // A escolha é feita só ao criar a carreira. IDs desconhecidos não permitem clubes externos à base.
+  const starterId = starterClubId && STARTER_CLUB_IDS.includes(starterClubId)
+    ? starterClubId : STARTER_CLUB_IDS[(seed >>> 0) % STARTER_CLUB_IDS.length]
+  const starter = clubById(starterId)!
   return {
     version: 1, name: safe, position: info.name, shirtName: shirtLabel(safe, shirtName),
     dominantFoot: foot, shirtNumber: Math.min(99, Math.max(1, Math.round(shirtNumber) || 10)),
     mode, seed: seed >>> 0, age: 15, year: 0, phase: 0,
-    club: clubById(STARTER_CLUB_IDS[(seed >>> 0) % STARTER_CLUB_IDS.length])!.name,
-    clubId: STARTER_CLUB_IDS[(seed >>> 0) % STARTER_CLUB_IDS.length],
-    level: clubById(STARTER_CLUB_IDS[(seed >>> 0) % STARTER_CLUB_IDS.length])!.tier,
-    monthlySalary: clubById(STARTER_CLUB_IDS[(seed >>> 0) % STARTER_CLUB_IDS.length])!.salary,
+    club: starter.name, clubId: starter.id,
+    level: starter.tier, monthlySalary: starter.salary,
     seasonHistory: [], matchHistory: [], leaguePoints: 0,
     stats: { talento: 48 + info.talent + footBonus, fisico: 50 + info.physical,
       mental: 45 + info.mental, reputacao: 20, familia: 65, disciplina: 50 + info.discipline },
