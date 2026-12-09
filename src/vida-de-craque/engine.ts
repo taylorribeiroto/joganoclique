@@ -133,7 +133,7 @@ export function decide(c: Career, index: number): Career {
   const assists=crossed?Math.max(0,Math.round(matches*(c.position==='Meia'?.34:c.position==='Atacante'?.19:.08))):0
   const won=crossed && performance>.62 && r()<Math.max(.06,(performance-.42)*.6)
   const salary=crossed?Math.round((1800+c.level*2400+performance*9000)*(1+c.age/40)):0
-  const money=Math.max(0,c.money+choice.money+salary)
+  const money=Math.max(0,c.money+(choice.money ?? 0)+salary)
   const trophyCount=c.trophies+(won?1:0)
   const level=clamp(c.level+(crossed&&performance>.65&&r()>.50?1:0),1,6)
   const club=level>=6?'Real Aurora':level>=4?'União Continental':level>=2?'Esporte Horizonte':'Atlético do Vale'
