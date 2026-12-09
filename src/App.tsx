@@ -6,6 +6,7 @@ import {
   Minimize, MonitorCog, MousePointerClick, PanelLeftClose, PanelLeftOpen, Play, Puzzle, Rocket, RotateCcw, Search, Share, Share2, Shapes, Shield, Shirt, Shuffle, Siren, Skull, Smartphone, Spade, SquarePlus, Trash2, Upload, UserRound,
   Sparkles, SquareParking, BookOpen, Star, Swords, Target, Tent, Tractor, Trophy, Truck, Users, Volleyball, X, Zap, Award, CalendarCheck, ChefHat, CircleDot, Feather, Keyboard, Layers3, Paintbrush, type LucideIcon,
 } from 'lucide-react'
+import VidaDeCraque from './vida-de-craque/VidaDeCraque'
 import { byEditorRank, categories, categoryAnchor, categoryLabel, categoryMeta, curatedFirst, FAMOUS_SLUGS, gamesIn, guideGames, guides, isAllowedEmbed, loadCatalogDetails, loadCatalogIndex, PRIORITY_CATEGORIES, relatedCategories, SEARCH_ALIASES, SITE_URL, type Game, type GameDetail, type GameLight } from './catalog'
 import { achievements, bestStreak, currentStreak, dayKey, formatDuration, formatWhen, loadProfile, normalizeProfile, recordPlayDay, saveProfile, totalPlays, totalSeconds, weeklyChallenge, type PlayerProfile } from './player'
 
@@ -412,7 +413,8 @@ export default function App() {
   const gameMatch = path.match(/^\/jogo\/([\w-]+)\/?$/)
   const catMatch = path.match(/^\/categoria\/([\w-]+)\/?$/)
   const guideMatch = path.match(/^\/guias\/([\w-]+)\/?$/)
-  if (path === '/admin') page = <Admin {...ctx} />
+  if (path === '/vida-de-craque') page = <VidaDeCraque goHome={() => go('/')} />
+  else if (path === '/admin') page = <Admin {...ctx} />
   else if (gameMatch) page = <GamePage slug={gameMatch[1]} {...ctx} />
   else if (catMatch) page = <CategoryPage slug={catMatch[1]} {...ctx} />
   else if (path === '/guias') page = <GuidesIndexPage {...ctx} />
@@ -450,6 +452,9 @@ export default function App() {
       </Link>
       <Link to="/categoria/melhores-jogos" className={navLink(path === '/categoria/melhores-jogos')} ariaLabel="Melhores jogos — Seleção da casa">
         <Crown className="w-[18px] h-[18px] shrink-0 text-amber-300" /> {!mini && 'Melhores jogos'}
+      </Link>
+      <Link to="/vida-de-craque" className={navLink(path === '/vida-de-craque')} ariaLabel="Vida de Craque: simulador de carreira de futebol">
+        <Trophy className="w-[18px] h-[18px] shrink-0 text-[#22E6A0]" /> {!mini && 'Vida de Craque'}
       </Link>
       <Link to="/guias" className={navLink(path.startsWith('/guias'))} ariaLabel="Guias de jogos">
         <BookOpen className="w-[18px] h-[18px] shrink-0 text-sky-300" /> {!mini && 'Guias de jogos'}
@@ -1003,6 +1008,12 @@ function Home(ctx: Ctx) {
   return (
     <>
       <Hero games={v} ctx={ctx} />
+      <Link to="/vida-de-craque" className="mb-7 block rounded-[22px] border border-emerald-400/25 bg-gradient-to-r from-[#102e30] to-[#17203a] p-5 sm:p-6 hover:border-emerald-400/70 transition-colors" ariaLabel="Jogar Vida de Craque, simulador de carreira de futebol">
+        <span className="text-xs font-extrabold uppercase tracking-wider text-emerald-300">Novo jogo original • Grátis</span>
+        <span className="mt-2 block text-xl sm:text-2xl font-black">⚽ Vida de Craque — Cada escolha escreve sua história</span>
+        <span className="mt-2 block text-sm text-slate-300">Comece na base, construa sua carreira e escolha seu legado. Sem baixar e sem cadastro.</span>
+        <span className="mt-3 inline-flex items-center gap-1 text-sm font-black text-[#22E6A0]">Começar carreira <ChevronRight size={17}/></span>
+      </Link>
       <section className="mb-7" aria-label="Categorias populares">
         <h2 className="flex items-center gap-2.5 text-lg sm:text-[22px] font-extrabold tracking-tight mb-2.5">
           <span className="grid place-items-center w-9 h-9 rounded-xl bg-violet-500/15 border border-violet-400/25">
