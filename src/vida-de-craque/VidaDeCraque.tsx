@@ -13,6 +13,24 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  const [mode,setMode]=useState<Mode>('rapido')
  const [confirmReset,setConfirmReset]=useState(false)
  const [historyOpen,setHistoryOpen]=useState(false)
+ useEffect(()=>{
+   const title='Vida de Craque — Simulador de Carreira de Futebol Grátis | Joga no Clique'
+   const description='Viva a carreira de um jogador de futebol: decisões, contratos, títulos e legado. Jogue grátis sem cadastro.'
+   document.title=title
+   for(const [selector,attribute,value] of [
+     ['meta[name="description"]','content',description],
+     ['meta[name="robots"]','content','index,follow'],
+     ['meta[property="og:title"]','content',title],
+     ['meta[property="og:description"]','content',description],
+   ]){
+     let el=document.head.querySelector(selector)
+     if(!el){el=document.createElement('meta');document.head.appendChild(el)}
+     el.setAttribute(attribute,value)
+   }
+   let canonical=document.head.querySelector('link[rel="canonical"]') as HTMLLinkElement|null
+   if(!canonical){canonical=document.createElement('link');canonical.rel='canonical';document.head.appendChild(canonical)}
+   canonical.href=new URL('vida-de-craque/',import.meta.env.VITE_SITE_URL || 'https://joganoclique.top/').href
+ },[])
  useEffect(()=>{try{if(career)localStorage.setItem(SAVE_KEY,JSON.stringify(career));else localStorage.removeItem(SAVE_KEY)}catch{/* private browsing or storage quota */}},[career])
  const start=()=>{setCareer(createCareer(name,position,mode));setConfirmReset(false)}
  const reset=()=>{setCareer(null);setConfirmReset(false);setHistoryOpen(false)}
