@@ -1,7 +1,7 @@
 import * as legacyFixtureModule from '../src/vida-de-craque/matches.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createCareer as rawCareer, currentEvent, quickMoment, QUICK_EVENTS, decide, totalSteps, EVENTS, MODES, validCareer, outcome, FEET, POSITIONS, positionInfo, shirtLabel, finishAutomaticMatch, resolveFixture, resolveMarket, resolveRoleDecision, roleName, generateMarket } from '../src/vida-de-craque/engine.ts'
+import { createCareer as rawCareer, currentEvent, quickMoment, QUICK_EVENTS, decide, acknowledgeNews, totalSteps, EVENTS, MODES, validCareer, outcome, FEET, POSITIONS, positionInfo, shirtLabel, finishAutomaticMatch, resolveFixture, resolveMarket, resolveRoleDecision, roleName, generateMarket } from '../src/vida-de-craque/engine.ts'
 import { CLUBS, STARTER_CLUB_IDS, COUNTRIES, leaguesForCountry, clubsForLeague, starterFive, clubDifficulty, clubById } from '../src/vida-de-craque/clubs.ts'
 const createCareer=(...args)=>resolveRoleDecision(rawCareer(...args),'disputar')
 const ready=(c)=>c.pendingRoleDecision?resolveRoleDecision(c,'disputar'):c
@@ -527,4 +527,40 @@ test('mercado veterano inclui equipes de menor nivel e mantém a opcao de ficar'
  assert.equal(late.offers.length,5)
  assert.equal(late.offers[0].id,'stay')
  assert.ok(late.offers.slice(1).some(o=>o.level<=3))
+})
+
+test('cada decisao apresenta ganho e custo e gera noticia com imagem mapeavel',()=>{
+ for(const mode of MODES){
+  let c=createCareer('Craque','Volante',mode.id,343)
+  while(!c.completed){
+   if(c.pendingMarket)c=resolveMarket(c,'stay')
+   c=ready(c)
+   const event=currentEvent(c)
+   for(const choice of event.choices){
+    const effects=Object.values(choice.effects).filter(v=>v!==0)
+    assert.ok(effects.some(v=>v>0),event.id+': nenhum ganho')
+    assert.ok(effects.some(v=>v<0),event.id+': nenhum custo')
+   }
+   const next=decide(c,0)
+   assert.ok(next.pendingNews)
+   assert.equal(next.pendingNews.eventId,event.id)
+   assert.equal(next.pendingNews.choice,event.choices[0].label)
+   assert.ok(next.pendingNews.headline.length>10)
+   assert.ok(next.pendingNews.future.length>15)
+   assert.ok(next.pendingNews.impacts.length>=1)
+   assert.ok(validCareer(JSON.parse(JSON.stringify(next))))
+   c=acknowledgeNews(next)
+   assert.equal(c.pendingNews,undefined)
+  }
+ }
+})
+test('consequencias carregam impulso persistente para temporada seguinte',()=>{
+ const base=createCareer('Teste','Centroavante','rapido',1804)
+ const [good,bad]=[decide(base,0),decide(base,1)]
+ assert.notDeepEqual(good.pendingNews,bad.pendingNews)
+ assert.notDeepEqual(good.stats,bad.stats)
+ assert.ok(good.momentum!==undefined && bad.momentum!==undefined)
+ assert.ok(validCareer(good)&&validCareer(bad))
+ const old={...base};delete old.pendingNews;delete old.momentum
+ assert.ok(validCareer(old))
 })
