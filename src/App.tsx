@@ -7,9 +7,11 @@ import {
   Sparkles, SquareParking, Star, Swords, Target, Tent, Tractor, Trophy, Truck, Users, Volleyball, X, Zap, type LucideIcon,
 } from 'lucide-react'
 import { categories, categoryLabel, FAMOUS_SLUGS, footballGuide, gamesIn, localDuo, mobilePicks, racingPicks, homeShortcuts, isAllowedEmbed, loadGameDetail, loadCatalogDetails, loadCatalogIndex, SITE_URL, type Game, type GameDetail, type GameLight } from './catalog'
+import dailyInfo from './data/daily-challenge.json'
 import { formatDuration, formatWhen, normalizeProfile, totalPlays, totalSeconds, type PlayerProfile } from './player'
 
 import { accountsEnabled, usePlayerAccount } from './use-player-account'
+const DailyChallenge = lazy(() => import('./DailyChallenge'))
 const AccountPanel = lazy(() => import('./AccountPanel'))
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, '')
@@ -49,6 +51,8 @@ const Link = ({ to, className, children, onClick, ariaLabel }: {
   <a href={BASE + to} className={className} aria-label={ariaLabel}
     onClick={e => { e.preventDefault(); onClick?.(); go(to) }}>{children}</a>
 )
+
+const trackDailyFinish = (score: number, moves: number) => track('desafio_diario_concluido', { pontos: score, jogadas: moves })
 
 function useLocal<T>(key: string, init: T) {
   const [v, setV] = useState<T>(() => ls.get(key, init))
@@ -394,6 +398,7 @@ export default function App() {
   const gameMatch = path.match(/^\/jogo\/([\w-]+)\/?$/)
   const catMatch = path.match(/^\/categoria\/([\w-]+)\/?$/)
   if (path === '/admin') page = <Admin {...ctx} />
+  else if (path === '/desafio-diario') page = <DailyPage />
   else if (gameMatch) page = <GamePage key={gameMatch[1]} slug={gameMatch[1]} {...ctx} />
   else if (catMatch) page = <CategoryPage slug={catMatch[1]} {...ctx} />
   else if (['/sobre', '/contato', '/privacidade', '/cookies', '/termos', '/direitos-autorais'].includes(path)) page = <StaticPage path={path} />
@@ -420,6 +425,9 @@ export default function App() {
     <nav aria-label="Navegação e categorias" className="space-y-0.5">
       <Link to="/" className={navLink(path === '/')} ariaLabel="Início">
         <HomeIcon className="w-[18px] h-[18px] shrink-0 text-[#22E6A0]" /> {!mini && 'Início'}
+      </Link>
+      <Link to={dailyInfo.path} className={navLink(path === '/desafio-diario')} ariaLabel="Desafio diário" onClick={() => setMenu(false)}>
+        <CalendarDays className="w-[18px] h-[18px] shrink-0 text-[#22E6A0]" /> {!mini && 'Desafio diário'}
       </Link>
       <button onClick={() => { setMenu(false); goAnchor('mais-jogados') }} aria-label="Descobrir jogos"
         className={`${navLink(false)} w-full text-left`}>
@@ -928,6 +936,13 @@ function Home({ installBanner, ...ctx }: Ctx & { installBanner: React.ReactNode 
           })}
         </ul>
       </nav>
+      <section className="mb-6 rounded-2xl border border-[#22E6A0]/35 bg-gradient-to-r from-[#142b2f] to-[#211835] p-4 sm:p-5" aria-labelledby="daily-home">
+        <p className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#7cf4c8]"><CalendarDays aria-hidden="true" className="w-4 h-4" /> Novo desafio todo dia</p>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div><h2 id="daily-home" className="text-xl font-extrabold mt-1">{dailyInfo.name}</h2><p className="mt-1 text-sm text-slate-200">Ache os 6 pares e tente fazer 1.000 pontos.</p></div>
+          <Link to={dailyInfo.path} className="rounded-full bg-[#22E6A0] px-4 py-2.5 text-sm font-extrabold text-slate-950 hover:brightness-110">Jogar desafio diário</Link>
+        </div>
+      </section>
       {jogoDoDia && (
         <section className="mb-7" aria-label="Jogo do dia">
           <h2 className="flex items-center gap-2.5 text-lg sm:text-[22px] font-extrabold tracking-tight mb-2.5">
@@ -1206,6 +1221,13 @@ function DuoKeys({ players }: { players: string[] }) {
     <p><strong className="text-slate-100">Jogador 1:</strong> {players[0]}</p>
     <p><strong className="text-slate-100">Jogador 2:</strong> {players[1]}</p>
   </div>
+}
+
+function DailyPage() {
+  useEffect(() => setMeta(dailyInfo.title, dailyInfo.intro, dailyInfo.path), [])
+  return <Suspense fallback={<p className="text-slate-300" role="status">Carregando desafio…</p>}>
+    <DailyChallenge url={SITE_URL + dailyInfo.path} onFinish={trackDailyFinish} />
+  </Suspense>
 }
 
 function GamePage({ slug, ...ctx }: Ctx) {

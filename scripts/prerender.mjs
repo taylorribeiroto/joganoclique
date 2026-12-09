@@ -8,6 +8,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { getPcControls, pcControlFallback } from './pc-controls.mjs'
 import { computeRelatedGames } from './related-games.mjs'
+const daily = JSON.parse(readFileSync('src/data/daily-challenge.json', 'utf8'))
 const racing = JSON.parse(readFileSync('src/data/racing-picks.json', 'utf8'))
 const shortcuts = JSON.parse(readFileSync('src/data/home-shortcuts.json', 'utf8'))
 const mobile = JSON.parse(readFileSync('src/data/mobile-picks.json', 'utf8'))
@@ -53,7 +54,7 @@ const homeShortcuts = '<nav aria-label="Escolha o que jogar"><h2>Escolha o que j
   + '</ul></nav>'
 page('/', 'Joga no Clique — Jogos Online Grátis Sem Baixar',
   'Jogue jogos online grátis sem baixar: corrida, futebol, ação, aventura, jogos para celular e computador. Clicou, jogou, se divertiu.',
-  `<h1>Jogos online grátis, sem baixar</h1><p>Clicou, jogou, se divertiu.</p>${homeShortcuts}<nav>${catLinks}</nav>${games.slice(0, 120).map(card).join('')}`,
+  `<h1>Jogos online grátis, sem baixar</h1><p>Clicou, jogou, se divertiu.</p>${homeShortcuts}<section><h2>${esc(daily.name)}</h2><p>${esc(daily.intro)}</p><a href="${daily.path}">Jogar desafio diário</a></section><nav>${catLinks}</nav>${games.slice(0, 120).map(card).join('')}`,
   { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Joga no Clique', url: SITE + '/', slogan: 'Clicou, jogou, se divertiu.' })
 let catsWithGames = 0
 for (const c of cats) {
@@ -107,6 +108,9 @@ for (const g of games) {
     { '@context': 'https://schema.org', '@type': 'VideoGame', name: g.title, url: SITE + '/jogo/' + g.slug + '/', image: g.thumbUrl, description: g.descriptionPt, genre: g.sourceCategory, gamePlatform: ['Web browser', 'Mobile'] },
     false, g.thumbUrl)
 }
+page(daily.path, daily.title, daily.intro,
+  `<article><h1>${esc(daily.name)}: desafio diário de memória</h1><p>${esc(daily.intro)}</p><h2>Como jogar</h2><p>Vire duas cartas por vez para encontrar os pares. São 1.000 pontos se você resolver em seis jogadas; cada jogada extra tira 75 pontos. O melhor resultado fica no seu navegador. A partida muda à meia-noite no horário de Brasília.</p><a href="/">Ver todos os jogos</a></article>`,
+  { '@context': 'https://schema.org', '@type': 'VideoGame', name: daily.name, url: SITE + daily.path, description: daily.intro, genre: 'Jogo da memória', gamePlatform: 'Web browser', inLanguage: 'pt-BR', isAccessibleForFree: true })
 const institutional = [['/sobre/', 'Sobre'], ['/contato/', 'Contato'], ['/privacidade/', 'Política de Privacidade'], ['/cookies/', 'Política de Cookies'], ['/termos/', 'Termos de Uso'], ['/direitos-autorais/', 'Direitos Autorais']]
 for (const [path, title] of institutional)
   page(path, `${title} — Joga no Clique`, `${title} do portal Joga no Clique.`, `<h1>${title}</h1>`, null)
@@ -159,4 +163,4 @@ if (urls.length <= 5000) {
   writeFileSync('dist/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${parts.map(n => `<sitemap><loc>${SITE}/${n}</loc></sitemap>`).join('\n')}\n</sitemapindex>\n`)
 }
 writeFileSync('dist/robots.txt', `User-agent: *\nAllow: /\nDisallow: /admin\nSitemap: ${SITE}/sitemap.xml\n`)
-console.log(`Prerender: ${urls.length} URLs públicas indexáveis (1 home + ${catsWithGames} categorias com jogos + ${games.length} jogos + ${institutional.length} institucionais)`)
+console.log(`Prerender: ${urls.length} URLs públicas indexáveis (1 home + ${catsWithGames} categorias com jogos + ${games.length} jogos do catálogo + 1 desafio diário + ${institutional.length} institucionais)`)
