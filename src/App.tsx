@@ -1,18 +1,13 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Baby, Bike, Box, Brain, Brush, Bus, Calculator, CalendarDays, Car, Check, ChevronRight, Clock, Compass, Construction, EllipsisVertical,
   Crosshair, Crown, Download, Flag, Flame, Footprints, Gamepad2, Ghost, Globe, GraduationCap, Hammer, Heart, History,
   Home as HomeIcon, Joystick, Laptop, Layers, LayoutGrid, Lightbulb, Link2, Map, Maximize, Menu, MessageCircle, Monitor,
   Minimize, MonitorCog, MousePointerClick, PanelLeftClose, PanelLeftOpen, Play, Puzzle, Rocket, RotateCcw, Search, Share, Share2, Shapes, Shield, Shirt, Shuffle, Siren, Skull, Smartphone, Spade, SquarePlus, Trash2, Upload, UserRound,
-  Sparkles, SquareParking, Star, Swords, Target, Tent, Tractor, Trophy, Truck, Users, Volleyball, X, Zap, type LucideIcon,
+  Sparkles, SquareParking, Star, Swords, Target, Tent, Tractor, Trophy, Truck, Users, Volleyball, X, Zap, Award, CalendarCheck, ChefHat, CircleDot, Feather, Keyboard, Layers3, Paintbrush, type LucideIcon,
 } from 'lucide-react'
-import { categories, categoryLabel, FAMOUS_SLUGS, footballGuide, gamesIn, localDuo, mobilePicks, racingPicks, homeShortcuts, isAllowedEmbed, loadGameDetail, loadCatalogDetails, loadCatalogIndex, SITE_URL, type Game, type GameDetail, type GameLight } from './catalog'
-import dailyInfo from './data/daily-challenge.json'
-import { formatDuration, formatWhen, normalizeProfile, totalPlays, totalSeconds, type PlayerProfile } from './player'
-
-import { accountsEnabled, usePlayerAccount } from './use-player-account'
-const DailyChallenge = lazy(() => import('./DailyChallenge'))
-const AccountPanel = lazy(() => import('./AccountPanel'))
+import { byEditorRank, categories, categoryLabel, curatedFirst, FAMOUS_SLUGS, gamesIn, isAllowedEmbed, loadCatalogDetails, loadCatalogIndex, SITE_URL, type Game, type GameDetail, type GameLight } from './catalog'
+import { achievements, bestStreak, currentStreak, dayKey, formatDuration, formatWhen, loadProfile, normalizeProfile, recordPlayDay, saveProfile, totalPlays, totalSeconds, weeklyChallenge, type PlayerProfile } from './player'
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, '')
 const ls = {
@@ -52,8 +47,6 @@ const Link = ({ to, className, children, onClick, ariaLabel }: {
     onClick={e => { e.preventDefault(); onClick?.(); go(to) }}>{children}</a>
 )
 
-const trackDailyFinish = (score: number, moves: number) => track('desafio_diario_concluido', { pontos: score, jogadas: moves })
-
 function useLocal<T>(key: string, init: T) {
   const [v, setV] = useState<T>(() => ls.get(key, init))
   const set = (n: T | ((p: T) => T)) => setV(prev => {
@@ -74,7 +67,7 @@ function setMeta(title: string, desc: string, path: string, noindex = false) {
   set('meta[property="og:description"]', 'content', desc)
   let c = document.head.querySelector('link[rel="canonical"]') as HTMLLinkElement | null
   if (!c) { c = document.createElement('link'); c.rel = 'canonical'; document.head.appendChild(c) }
-  c.href = SITE_URL + (path === '/' ? '/' : normalizePath(path) + '/')
+  c.href = SITE_URL + path
 }
 
 const CATEGORY_ICONS: Record<string, LucideIcon> = {
@@ -87,9 +80,14 @@ const CATEGORY_ICONS: Record<string, LucideIcon> = {
   plataforma: Layers, dinossauros: Footprints, zumbis: Skull, bicicleta: Bike, matematica: Calculator,
   educativos: GraduationCap, guerra: Shield, perseguicao: Siren, penaltis: Target,
   'jogos-para-celular': Smartphone, 'jogos-para-pc-fraco': Laptop,
+  'melhores-jogos': Crown, 'jogos-de-sinuca': CircleDot, 'jogos-de-mahjong': Layers3,
+  'jogos-de-paciencia': Spade, 'jogos-de-obby': Layers, 'jogos-de-tiro-3d': Crosshair,
+  'jogos-de-futebol-2-jogadores': Users, 'jogos-para-dois-jogadores-no-mesmo-teclado': Keyboard,
+  'jogos-de-vestir': Shirt, 'jogos-de-princesa': Crown, 'jogos-de-colorir': Paintbrush,
+  'jogos-de-cozinhar': ChefHat, 'jogos-leves': Feather,
 }
 // Categorias ilustradas em destaque logo abaixo do banner (só as com jogos).
-const POPULAR_CATEGORIES = ['carros', 'motos', 'futebol', 'penaltis', 'corrida', 'acao', 'aventura', 'tiro', 'terror',
+const POPULAR_CATEGORIES = ['carros', 'motos', 'futebol', 'corrida', 'acao', 'aventura', 'tiro', 'terror',
   'sobrevivencia', 'mundo-aberto', 'simuladores', 'estrategia', 'jogos-3d', 'infantis', 'dois-jogadores',
   'caminhoes', 'estacionamento', 'policia', 'raciocinio', 'quebra-cabeca', 'construcao', 'maquiagem', 'moda', 'zumbis']
 const shortLabel = (label: string) => label.replace(/^Jogos (de |para )?/, '').replace(/^Jogos$/, 'Jogos')
@@ -261,6 +259,17 @@ function InstallBanner({ platform, canPrompt, onInstall, onOpenGuide, onDismiss 
   )
 }
 
+// Jogo do Dia: determinístico pela data, sorteado da Seleção da casa
+// (Top 200) quando disponível — qualidade primeiro.
+export function jogoDoDiaSlug(list: GameLight[]): string | null {
+  const pool = curatedFirst(list.filter(g => g.editorRank))
+  const src = pool.length ? pool : list
+  if (!src.length) return null
+  const key = dayKey()
+  const hash = [...key].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7)
+  return src[hash % src.length].slug
+}
+
 export default function App() {
   const [path, setPath] = useState(route())
   const [query, setQuery] = useState('')
@@ -268,8 +277,9 @@ export default function App() {
   const [searchFocus, setSearchFocus] = useState(0)
   const searchRef = useRef<HTMLInputElement>(null)
   const searchRefMobile = useRef<HTMLInputElement>(null)
-  const account = usePlayerAccount()
-  const { profile, update: updateProfile } = account
+  const [profile, setProfileState] = useState<PlayerProfile>(() => loadProfile())
+  const updateProfile = (fn: (p: PlayerProfile) => PlayerProfile) =>
+    setProfileState(prev => { const next = fn(prev); saveProfile(next); return next })
   const favs = profile.favorites
   const recent = profile.recent
   const plays = useMemo(() => Object.fromEntries(
@@ -375,9 +385,11 @@ export default function App() {
       const st = p.stats[g.slug] || { plays: 0, seconds: 0, lastPlayedAt: null }
       const categoryPlays = { ...p.categoryPlays }
       g.categories.forEach(c => { categoryPlays[c] = (categoryPlays[c] || 0) + 1 })
-      return { ...p, categoryPlays,
+      const withDay = recordPlayDay({ ...p, categoryPlays,
         recent: [g.slug, ...p.recent.filter(s => s !== g.slug)].slice(0, 50),
-        stats: { ...p.stats, [g.slug]: { ...st, plays: st.plays + 1, lastPlayedAt: new Date().toISOString() } } }
+        stats: { ...p.stats, [g.slug]: { ...st, plays: st.plays + 1, lastPlayedAt: new Date().toISOString() } } },
+        g.categories, jogoDoDiaSlug(visible) === g.slug)
+      return withDay
     })
   }
   const addPlaySeconds = (slug: string, seconds: number) => {
@@ -387,28 +399,22 @@ export default function App() {
       return { ...p, stats: { ...p.stats, [slug]: { ...st, seconds: st.seconds + seconds } } }
     })
   }
-  const ctx = { visible, all, favs, toggleFav, recent, plays, onPlay, profile, updateProfile, account, addPlaySeconds, query, setQuery, disabled, setDisabled, featuredExtra, setFeaturedExtra, custom, setCustom, catOverrides, setCatOverrides, catalogState, details, ensureDetails, reports, setReports, surprise, openInstallGuide, standalone }
-
-  const installBanner = showInstallBanner ? (
-    <InstallBanner platform={installPlatform} canPrompt={!!installPrompt}
-      onInstall={runInstallPrompt} onOpenGuide={openInstallGuide} onDismiss={dismissInstallBanner} />
-  ) : null
+  const ctx = { visible, all, favs, toggleFav, recent, plays, onPlay, profile, updateProfile, addPlaySeconds, query, setQuery, disabled, setDisabled, featuredExtra, setFeaturedExtra, custom, setCustom, catOverrides, setCatOverrides, catalogState, details, ensureDetails, reports, setReports, surprise, openInstallGuide, standalone }
 
   let page: React.ReactNode
   const gameMatch = path.match(/^\/jogo\/([\w-]+)\/?$/)
   const catMatch = path.match(/^\/categoria\/([\w-]+)\/?$/)
   if (path === '/admin') page = <Admin {...ctx} />
-  else if (path === '/desafio-diario') page = <DailyPage />
-  else if (gameMatch) page = <GamePage key={gameMatch[1]} slug={gameMatch[1]} {...ctx} />
+  else if (gameMatch) page = <GamePage slug={gameMatch[1]} {...ctx} />
   else if (catMatch) page = <CategoryPage slug={catMatch[1]} {...ctx} />
-  else if (['/sobre', '/contato', '/privacidade', '/cookies', '/termos', '/direitos-autorais'].includes(path)) page = <StaticPage path={path} />
+  else if (['/sobre', '/contato', '/privacidade', '/cookies', '/termos', '/direitos-autorais', '/compartilhar'].includes(path)) page = <StaticPage path={path} />
   else if (path === '/historico') page = <ListPage title="Histórico" icon="history" path="/historico"
     games={recent.map(slug => visible.find(g => g.slug === slug)).filter(Boolean) as GameLight[]}
     empty="Você ainda não jogou nenhum jogo neste aparelho. Os jogos que você abrir aparecem aqui." {...ctx} />
   else if (path === '/favoritos') page = <ListPage title="Meus Favoritos" games={visible.filter(g => favs.includes(g.slug))}
     empty="Você ainda não favoritou nenhum jogo. Toque no coração de um jogo para ele aparecer aqui." {...ctx} />
   else if (path === '/perfil') page = <ProfilePage {...ctx} />
-  else if (path === '/') page = <Home {...ctx} installBanner={installBanner} />
+  else if (path === '/') page = <Home {...ctx} />
   else page = <NotFound />
 
   const suggestions = query
@@ -426,12 +432,12 @@ export default function App() {
       <Link to="/" className={navLink(path === '/')} ariaLabel="Início">
         <HomeIcon className="w-[18px] h-[18px] shrink-0 text-[#22E6A0]" /> {!mini && 'Início'}
       </Link>
-      <Link to={dailyInfo.path} className={navLink(path === '/desafio-diario')} ariaLabel="Desafio diário" onClick={() => setMenu(false)}>
-        <CalendarDays className="w-[18px] h-[18px] shrink-0 text-[#22E6A0]" /> {!mini && 'Desafio diário'}
+      <Link to="/categoria/melhores-jogos" className={navLink(path === '/categoria/melhores-jogos')} ariaLabel="Melhores jogos — Seleção da casa">
+        <Crown className="w-[18px] h-[18px] shrink-0 text-amber-300" /> {!mini && 'Melhores jogos'}
       </Link>
-      <button onClick={() => { setMenu(false); goAnchor('mais-jogados') }} aria-label="Descobrir jogos"
+      <button onClick={() => { setMenu(false); goAnchor('mais-jogados') }} aria-label="Mais jogados"
         className={`${navLink(false)} w-full text-left`}>
-        <Flame className="w-[18px] h-[18px] shrink-0 text-orange-400" /> {!mini && 'Descobrir jogos'}
+        <Flame className="w-[18px] h-[18px] shrink-0 text-orange-400" /> {!mini && 'Mais jogados'}
       </button>
       <button onClick={() => { setMenu(false); goAnchor('novidades') }} aria-label="Novidades"
         className={`${navLink(false)} w-full text-left`}>
@@ -626,7 +632,10 @@ export default function App() {
           </div>
         </aside>
         <main id="conteudo" className="flex-1 min-w-0 py-3 sm:py-4 pb-24 lg:pb-6">
-          {gameMatch && installBanner}
+          {showInstallBanner && (path === '/' || gameMatch) && (
+            <InstallBanner platform={installPlatform} canPrompt={!!installPrompt}
+              onInstall={runInstallPrompt} onOpenGuide={openInstallGuide} onDismiss={dismissInstallBanner} />
+          )}
           {page}
         </main>
       </div>
@@ -636,7 +645,8 @@ export default function App() {
           <div className="flex flex-wrap items-start gap-x-10 gap-y-6">
             <div>
               <Logo />
-              <p className="text-sm text-slate-400 mt-3 max-w-xs">Jogos online grátis, sem baixar, para celular e computador. Clicou, jogou, se divertiu.</p>
+              <p className="text-sm text-slate-400 mt-3 max-w-xs"><strong className="text-slate-200">Joga no Clique</strong> — jogos online grátis, sem baixar, para celular e computador. <span className="text-[#22E6A0] font-semibold">Clicou, jogou, se divertiu.</span></p>
+              <Link to="/compartilhar" className="inline-flex items-center gap-1.5 mt-3 text-sm font-bold text-[#22E6A0] hover:underline"><Share2 className="w-4 h-4" /> Compartilhar com amigos</Link>
             </div>
             <nav className="flex flex-col gap-2 text-sm font-semibold text-slate-300" aria-label="Institucional">
               <Link to="/sobre" className="hover:text-[#22E6A0]">Sobre</Link>
@@ -652,7 +662,7 @@ export default function App() {
               )}
             </nav>
             <nav className="flex flex-col gap-2 text-sm font-semibold text-slate-300" aria-label="Categorias populares">
-              {['corrida', 'futebol', 'acao', 'aventura', 'dois-jogadores'].map(s => (
+              {['melhores-jogos', 'corrida', 'futebol', 'acao', 'jogos-de-sinuca', 'jogos-de-vestir', 'jogos-leves'].map(s => (
                 <Link key={s} to={'/categoria/' + s} className="hover:text-[#22E6A0]">{categoryLabel(s)}</Link>
               ))}
             </nav>
@@ -705,18 +715,20 @@ export default function App() {
 
 type Ctx = any
 
-function Card({ g, favs, toggleFav, wide = false, onOpen }: { g: GameLight; favs: string[]; toggleFav: (s: string) => void; wide?: boolean; onOpen?: () => void }) {
+function Card({ g, favs, toggleFav, wide = false }: { g: GameLight; favs: string[]; toggleFav: (s: string) => void; wide?: boolean }) {
   const fav = favs.includes(g.slug)
   const [loaded, setLoaded] = useState(false)
   return (
     <article className={`card relative rounded-2xl overflow-hidden bg-[#141B2D] border border-white/[.08] ${wide ? 'col-span-2' : ''}`}>
-      <Link to={'/jogo/' + g.slug + '/'} className="block" onClick={onOpen} ariaLabel={'Jogar ' + g.title + ' online grátis'}>
+      <Link to={'/jogo/' + g.slug} className="block" ariaLabel={'Jogar ' + g.title + ' online grátis'}>
         <span className="relative block overflow-hidden">
           {!loaded && <span aria-hidden="true" className="skeleton absolute inset-0 aspect-[4/3]" />}
           <img src={g.thumbUrl} alt={'Jogar ' + g.title + ' online grátis'} width="512" height="384"
             loading="lazy" decoding="async" onLoad={() => setLoaded(true)}
             className={`card-img relative w-full aspect-[4/3] object-cover transition-opacity duration-500 ${loaded ? 'opacity-100' : 'opacity-0'}`} />
-          {isNewGame(g) && (
+          {g.editorRank && g.editorRank <= 50 ? (
+            <span className="absolute top-2 left-2 inline-flex items-center gap-1 rounded-full bg-amber-300 text-black text-[11px] font-extrabold px-2.5 py-1 shadow-lg"><Crown className="w-3 h-3" /> ESCOLHA DO EDITOR</span>
+          ) : isNewGame(g) && (
             <span className="absolute top-2 left-2 rounded-full bg-[#22E6A0] text-black text-[11px] font-extrabold px-2.5 py-1 shadow-lg">NOVO</span>
           )}
           <span className="play-overlay absolute inset-0 grid place-items-center bg-black/45">
@@ -740,8 +752,7 @@ function Card({ g, favs, toggleFav, wide = false, onOpen }: { g: GameLight; favs
 
 const GRID = 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-2.5 sm:gap-3'
 
-function Section({ title, icon: Icon, games, ctx, link, id, subtitle, wideFirst = false, onGameOpen }: {
-  onGameOpen?: (game: GameLight) => void
+function Section({ title, icon: Icon, games, ctx, link, id, subtitle, wideFirst = false }: {
   title: string; icon: LucideIcon; games: GameLight[]; ctx: Ctx; link?: string; id?: string; subtitle?: string; wideFirst?: boolean
 }) {
   if (!games.length) return null
@@ -762,13 +773,13 @@ function Section({ title, icon: Icon, games, ctx, link, id, subtitle, wideFirst 
           </Link>
         )}
       </div>
-      <div className={GRID}>{games.map((g, i) => <Card key={g.slug} g={g} favs={ctx.favs} toggleFav={ctx.toggleFav} wide={wideFirst && (i === 0 || i === 5)} onOpen={onGameOpen ? () => onGameOpen(g) : undefined} />)}</div>
+      <div className={GRID}>{games.map((g, i) => <Card key={g.slug} g={g} favs={ctx.favs} toggleFav={ctx.toggleFav} wide={wideFirst && (i === 0 || i === 5)} />)}</div>
     </section>
   )
 }
 
 function Hero({ games, ctx }: { games: GameLight[]; ctx: Ctx }) {
-  const featured = games.filter(g => g.featured || ctx.featuredExtra.includes(g.slug))
+  const featured = curatedFirst(games.filter(g => g.editorRank || g.featured || ctx.featuredExtra.includes(g.slug)))
   const main = featured[0] || games[0]
   const collage = (featured.length > 4 ? featured.slice(1, 5) : games.slice(1, 5))
   if (!main) return null
@@ -802,7 +813,7 @@ function Hero({ games, ctx }: { games: GameLight[]; ctx: Ctx }) {
             <Shuffle className="w-5 h-5" /> Surpreenda-me
           </button>
         </div>
-        <p className="text-[13px] font-semibold text-slate-400 mt-3">Em destaque: {main.title}</p>
+        <p className="text-[13px] font-semibold text-slate-400 mt-3">Seleção da casa: {main.title} • Joga no Clique — clicou, jogou, se divertiu.</p>
       </div>
       <div className="hidden xl:grid grid-cols-2 gap-2.5 absolute right-6 top-1/2 -translate-y-1/2 w-[300px]">
         {collage.map((g, i) => (
@@ -822,8 +833,8 @@ function CategoryShortcuts({ visible }: { visible: GameLight[] }) {
   return (
     <div>
       <div className="flex gap-2.5 overflow-x-auto no-scrollbar -mx-3 px-3 sm:mx-0 sm:px-0 pb-1">
-        {categories.map(c => {
-          const rep = gamesIn(c.slug, visible)[0]
+        {categories.filter(c => !c.collection || c.slug === 'melhores-jogos').map(c => {
+          const rep = curatedFirst(gamesIn(c.slug, visible))[0]
           const Icon = CATEGORY_ICONS[c.slug] || Gamepad2
           if (!rep) return null
           return (
@@ -844,7 +855,7 @@ function CategoryShortcuts({ visible }: { visible: GameLight[] }) {
   )
 }
 
-function Home({ installBanner, ...ctx }: Ctx & { installBanner: React.ReactNode }) {
+function Home(ctx: Ctx) {
   const [showAll, setShowAll] = useState(60)
   const [device, setDevice] = useState<'todos' | 'celular' | 'pc-fraco'>('todos')
   useEffect(() => setMeta('Joga no Clique — Jogos Online Grátis Sem Baixar',
@@ -882,28 +893,28 @@ function Home({ installBanner, ...ctx }: Ctx & { installBanner: React.ReactNode 
     for (const g of list) { if (out.length >= n) break; if (!used.has(g.slug)) { used.add(g.slug); out.push(g) } }
     return out
   }
-  // Jogo do dia: determinístico pela data local (mesmo jogo o dia todo).
-  const todayKey = new Date().toLocaleDateString('en-CA')
-  const dayHash = [...todayKey].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7)
-  const jogoDoDia = v.length ? v[dayHash % v.length] : null
-  if (jogoDoDia) used.add(jogoDoDia.slug)
-  const featuredAll = v.filter(g => g.featured || ctx.featuredExtra.includes(g.slug))
+  const curated = curatedFirst(v.filter(g => g.editorRank))
+  const featuredAll = curatedFirst(v.filter(g => g.editorRank || g.featured || ctx.featuredExtra.includes(g.slug)))
+  const destaques = take([...curated, ...featuredAll, ...v], 12)
   const played = [...v].filter(g => (ctx.plays[g.slug] || 0) > 0)
     .sort((a, b) => (ctx.plays[b.slug] || 0) - (ctx.plays[a.slug] || 0))
   const famososAll = FAMOUS_SLUGS.map(s => v.find(g => g.slug === s)).filter(Boolean) as GameLight[]
-  const editorial = [...famososAll, ...featuredAll, ...v]
-  const localRanking = take(played, 10)
-  const destaques = take([...featuredAll, ...v], 12)
-  const maisJogados = localRanking.length ? localRanking : take(editorial, 10)
+  const editorial = [...curated.slice(12), ...famososAll, ...featuredAll, ...v]
+  const maisJogados = take(played.length ? played : editorial, 10)
   const recentGames = take(ctx.recent.map((s: string) => v.find(g => g.slug === s)).filter(Boolean) as GameLight[], 10)
   const novidades = take([...v].sort((a, b) => b.feedOrder - a.feedOrder), 10)
-  const carros = take(gamesIn('carros', v), 10)
-  const futebol = take(gamesIn('futebol', v), 10)
-  const acao = take(gamesIn('acao', v), 10)
-  const dois = take(gamesIn('dois-jogadores', v), 10)
+  // Jogo do dia: determinístico pela data local (mesmo jogo o dia todo).
+  const jogoDoDia = v.find(g => g.slug === jogoDoDiaSlug(v)) || null
+  const streak = currentStreak(ctx.profile)
+  const dailyDone = ctx.profile.dailyGameDays.includes(dayKey())
+  if (jogoDoDia) used.add(jogoDoDia.slug)
+  const carros = take(curatedFirst(gamesIn('carros', v)), 10)
+  const futebol = take(curatedFirst(gamesIn('futebol', v)), 10)
+  const acao = take(curatedFirst(gamesIn('acao', v)), 10)
+  const dois = take(curatedFirst(gamesIn('dois-jogadores', v)), 10)
   const famosos = take(famososAll, 10)
-  const maquiagem = take(gamesIn('maquiagem', v), 10)
-  const moda = take(gamesIn('moda', v), 10)
+  const maquiagem = take(curatedFirst(gamesIn('maquiagem', v)), 10)
+  const moda = take(curatedFirst(gamesIn('moda', v)), 10)
   // Recomendados: categorias dos jogos recentes/favoritos deste aparelho;
   // sem histórico, seleção editorial por variedade de categorias.
   const affinity = new Set<string>()
@@ -912,7 +923,7 @@ function Home({ installBanner, ...ctx }: Ctx & { installBanner: React.ReactNode 
     .sort((a, b) => {
       const sa = a.categories.filter(c => affinity.has(c)).length
       const sb = b.categories.filter(c => affinity.has(c)).length
-      return (sb - sa) || (a.feedOrder - b.feedOrder)
+      return (sb - sa) || byEditorRank(a, b)
     }), 10)
   const allFiltered = device === 'celular' ? v.filter(g => g.mobile)
     : device === 'pc-fraco' ? v.filter(g => g.light) : v
@@ -920,51 +931,6 @@ function Home({ installBanner, ...ctx }: Ctx & { installBanner: React.ReactNode 
   return (
     <>
       <Hero games={v} ctx={ctx} />
-      <nav aria-label="Escolha o que jogar" className="mb-6">
-        <h2 className="text-lg sm:text-xl font-extrabold mb-2">Escolha o que jogar</h2>
-        <ul className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-2">
-          {homeShortcuts.map(item => {
-            const Icon = CATEGORY_ICONS[item.slug] || Gamepad2
-            return (
-              <li key={item.slug}>
-                <Link to={'/categoria/' + item.slug + '/'} className="h-full flex items-center gap-2 rounded-xl border border-white/10 bg-[#141B2D] px-2.5 py-3 hover:border-[#22E6A0] focus-visible:outline focus-visible:outline-[#22E6A0]">
-                  <Icon aria-hidden="true" className="w-5 h-5 shrink-0 text-[#22E6A0]" />
-                  <span><span className="block text-sm font-extrabold">{item.label}</span><span className="block text-xs text-slate-300">{item.tip}</span></span>
-                </Link>
-              </li>
-            )
-          })}
-        </ul>
-      </nav>
-      <section className="mb-6 rounded-2xl border border-[#22E6A0]/35 bg-gradient-to-r from-[#142b2f] to-[#211835] p-4 sm:p-5" aria-labelledby="daily-home">
-        <p className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-[#7cf4c8]"><CalendarDays aria-hidden="true" className="w-4 h-4" /> Novo desafio todo dia</p>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div><h2 id="daily-home" className="text-xl font-extrabold mt-1">{dailyInfo.name}</h2><p className="mt-1 text-sm text-slate-200">Ache os 6 pares e tente fazer 1.000 pontos.</p></div>
-          <Link to={dailyInfo.path} className="rounded-full bg-[#22E6A0] px-4 py-2.5 text-sm font-extrabold text-slate-950 hover:brightness-110">Jogar desafio diário</Link>
-        </div>
-      </section>
-      {jogoDoDia && (
-        <section className="mb-7" aria-label="Jogo do dia">
-          <h2 className="flex items-center gap-2.5 text-lg sm:text-[22px] font-extrabold tracking-tight mb-2.5">
-            <span className="grid place-items-center w-9 h-9 rounded-xl bg-violet-500/15 border border-violet-400/25">
-              <CalendarDays className="w-5 h-5 text-[#22E6A0]" />
-            </span>Jogo do dia
-          </h2>
-          <Link to={'/jogo/' + jogoDoDia.slug} ariaLabel={'Jogar o jogo do dia: ' + jogoDoDia.title}
-            className="group relative flex overflow-hidden rounded-[22px] border border-white/10 bg-[#141B2D]">
-            <img src={jogoDoDia.thumbUrl} alt="" width="512" height="384"
-              className="w-36 sm:w-64 aspect-[4/3] object-cover group-hover:scale-105 transition-transform duration-500" />
-            <span className="flex flex-col justify-center px-4 sm:px-6 py-3 min-w-0">
-              <span className="text-xs font-extrabold uppercase tracking-wider text-[#22E6A0]">Escolha de hoje • {categoryLabel(jogoDoDia.categories[0])}</span>
-              <span className="text-xl sm:text-2xl font-extrabold tracking-tight truncate mt-1">{jogoDoDia.title}</span>
-              <span className="inline-flex items-center gap-2 mt-2.5 font-extrabold text-sm text-[#22E6A0]">
-                <Play className="w-4 h-4 fill-[#22E6A0]" /> Jogar agora, grátis
-              </span>
-            </span>
-          </Link>
-        </section>
-      )}
-      {installBanner}
       <section className="mb-7" aria-label="Categorias populares">
         <h2 className="flex items-center gap-2.5 text-lg sm:text-[22px] font-extrabold tracking-tight mb-2.5">
           <span className="grid place-items-center w-9 h-9 rounded-xl bg-violet-500/15 border border-violet-400/25">
@@ -973,12 +939,12 @@ function Home({ installBanner, ...ctx }: Ctx & { installBanner: React.ReactNode 
         </h2>
         <CategoryShortcuts visible={v} />
       </section>
-      <Section title="Jogos em destaque" icon={Crown} games={destaques} ctx={ctx} wideFirst />
-      {localRanking.length > 0
-        ? <Section id="mais-jogados" title="Mais jogados neste aparelho" icon={Flame} games={maisJogados} ctx={ctx}
-            subtitle="Baseado no seu histórico de partidas." />
-        : <Section id="mais-jogados" title="Seleção de jogos" icon={Flame} games={maisJogados} ctx={ctx}
-            subtitle="Jogos escolhidos pela equipe do Joga no Clique." />}
+      <Section title="Melhores jogos — Seleção da casa" icon={Crown} games={destaques} ctx={ctx} wideFirst link="/categoria/melhores-jogos" subtitle="Escolhas do editor: curadoria de qualidade, não ranking de audiência." />
+      {played.length > 0
+        ? <Section id="mais-jogados" title="Mais jogados hoje" icon={Flame} games={maisJogados} ctx={ctx}
+            subtitle="Baseado nas partidas iniciadas neste aparelho." />
+        : <Section id="mais-jogados" title="Mais jogados hoje" icon={Flame} games={maisJogados} ctx={ctx}
+            subtitle="Seleção da casa — ainda não há partidas registradas neste aparelho." />}
       <AdSlot position="entre-secoes" />
       {recentGames.length > 0
         ? <Section title="Continue jogando" icon={History} games={recentGames} ctx={ctx} />
@@ -994,6 +960,27 @@ function Home({ installBanner, ...ctx }: Ctx & { installBanner: React.ReactNode 
         )}
       <Section id="novidades" title="Novidades" icon={Sparkles} games={novidades} ctx={ctx}
         subtitle="Adicionados recentemente ao catálogo." />
+      {jogoDoDia && (
+        <section className="mb-7" aria-label="Jogo do dia">
+          <h2 className="flex items-center gap-2.5 text-lg sm:text-[22px] font-extrabold tracking-tight mb-2.5">
+            <span className="grid place-items-center w-9 h-9 rounded-xl bg-violet-500/15 border border-violet-400/25">
+              <CalendarDays className="w-5 h-5 text-[#22E6A0]" />
+            </span>Jogo do dia
+          </h2>
+          <Link to={'/jogo/' + jogoDoDia.slug} ariaLabel={'Jogar o jogo do dia: ' + jogoDoDia.title}
+            className="group relative flex overflow-hidden rounded-[22px] border border-white/10 bg-[#141B2D]">
+            <img src={jogoDoDia.thumbUrl} alt="" width="512" height="384" loading="lazy"
+              className="w-36 sm:w-64 aspect-[4/3] object-cover group-hover:scale-105 transition-transform duration-500" />
+            <span className="flex flex-col justify-center px-4 sm:px-6 py-3 min-w-0">
+              <span className="text-xs font-extrabold uppercase tracking-wider text-[#22E6A0]">Escolha de hoje • {categoryLabel(jogoDoDia.categories[0])}{dailyDone ? ' • já jogou hoje ✓' : ''}{streak > 1 ? ` • sequência de ${streak} dias` : ''}</span>
+              <span className="text-xl sm:text-2xl font-extrabold tracking-tight truncate mt-1">{jogoDoDia.title}</span>
+              <span className="inline-flex items-center gap-2 mt-2.5 font-extrabold text-sm text-[#22E6A0]">
+                <Play className="w-4 h-4 fill-[#22E6A0]" /> Jogar agora, grátis
+              </span>
+            </span>
+          </Link>
+        </section>
+      )}
       <Section title="Jogos de carros" icon={Car} games={carros} ctx={ctx} link="/categoria/carros" />
       <Section title="Jogos de futebol" icon={Trophy} games={futebol} ctx={ctx} link="/categoria/futebol" />
       <Section title="Jogos de ação" icon={Swords} games={acao} ctx={ctx} link="/categoria/acao" />
@@ -1051,37 +1038,17 @@ function AdSlot({ position = 'geral' }: { position?: string }) {
 
 function CategoryPage({ slug, ...ctx }: Ctx) {
   const cat = categories.find(c => c.slug === slug)
-  const guide = footballGuide[slug]
   const [show, setShow] = useState(60)
   const [device, setDevice] = useState<'todos' | 'celular' | 'pc-fraco'>('todos')
   useEffect(() => { setShow(60); setDevice('todos') }, [slug])
-  const all = cat ? gamesIn(slug, ctx.visible as GameLight[]) : []
-  const race = slug === 'corrida'
-  const raceGroups = race && device === 'todos' ? racingPicks.groups.map(group => ({
-    ...group,
-    picks: group.games.flatMap(entry => {
-      const game = all.find(g => g.slug === entry.slug)
-      return game ? [{ game, tip: entry.tip }] : []
-    }),
-  })).filter(group => group.picks.length) : []
-
-  const showLocalDuo = slug === 'dois-jogadores' && device === 'todos'
-  const selected = showLocalDuo ? localDuo.games.flatMap(entry => {
-    const game = all.find(g => g.slug === entry.slug)
-    return game ? [{ entry, game }] : []
-  }) : []
-  const touchPicks = slug === 'jogos-para-celular' && device !== 'pc-fraco' ? mobilePicks.games.flatMap(entry => {
-    const game = all.find(g => g.slug === entry.slug)
-    return game ? [{ entry, game }] : []
-  }) : []
-  const pinned = new Set([...selected, ...touchPicks].map(({ entry }) => entry.slug).concat(raceGroups.flatMap(group => group.picks.map(({ game }) => game.slug))))
-  const list = device === 'celular' ? all.filter(g => g.mobile && !pinned.has(g.slug))
-    : device === 'pc-fraco' ? all.filter(g => g.light) : all.filter(g => !pinned.has(g.slug))
+  const all = cat ? curatedFirst(gamesIn(slug, ctx.visible as GameLight[])) : []
+  const list = device === 'celular' ? all.filter(g => g.mobile)
+    : device === 'pc-fraco' ? all.filter(g => g.light) : all
   useEffect(() => {
-    if (cat && ctx.catalogState === 'ready') setMeta(race ? racingPicks.title : slug === 'jogos-para-celular' ? 'Jogos para Celular Grátis Sem Baixar — Joga no Clique' : slug === 'dois-jogadores' ? 'Jogos para 2 Jogadores Online Grátis — Joga no Clique' : `${cat.label} Online Grátis — Joga no Clique`,
-      race ? racingPicks.intro : `${cat.intro} Clicou, jogou, se divertiu.`.slice(0, 300),
+    if (cat) setMeta(`${cat.label} Online Grátis — Joga no Clique`,
+      `${cat.intro} Clicou, jogou, se divertiu.`.slice(0, 300),
       '/categoria/' + slug, all.length === 0)
-  }, [slug, all.length, ctx.catalogState])
+  }, [slug, all.length])
   if (!cat) return <NotFound />
   const Icon = CATEGORY_ICONS[slug] || Gamepad2
   const repGame = all[0]
@@ -1097,17 +1064,10 @@ function CategoryPage({ slug, ...ctx }: Ctx) {
             <Icon className="w-5.5 h-5.5 text-[#22E6A0]" />
           </span>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">{cat.label}</h1>
-          <p className="text-slate-300 mt-1.5 max-w-xl text-[15px]">{race ? racingPicks.intro : cat.intro}</p>
+          <p className="text-slate-300 mt-1.5 max-w-xl text-[15px]">{cat.intro}</p>
         </div>
       </header>
-      {guide && (
-        <aside className="flex flex-wrap items-center gap-3 mb-4 rounded-xl border border-violet-400/25 bg-[#141B2D] p-4">
-          <p className="flex-1 min-w-[210px] text-sm text-slate-200">{guide.tip}</p>
-          <Link to={'/categoria/' + guide.slug + '/'} className="rounded-full bg-[#22E6A0] px-4 py-2 text-sm font-extrabold text-slate-950 hover:brightness-110">
-            {guide.label}
-          </Link>
-        </aside>
-      )}
+      {cat.collection && <p className="text-sm text-slate-400 -mt-2 mb-4">Coleção do <strong className="text-slate-200">Joga no Clique</strong> com {all.length} jogos reais do catálogo. Clicou, jogou, se divertiu.</p>}
       {ctx.catalogState === 'loading' && <p className="text-slate-400 font-semibold" aria-live="polite">Carregando jogos…</p>}
       {all.length > 0 && (
         <div className="flex gap-1.5 mb-3" role="group" aria-label="Filtrar por dispositivo">
@@ -1116,64 +1076,6 @@ function CategoryPage({ slug, ...ctx }: Ctx) {
           <button className={chip(device === 'pc-fraco')} onClick={() => { setDevice('pc-fraco'); setShow(60) }}>PC fraco</button>
         </div>
       )}
-      {raceGroups.length > 0 && (
-        <section aria-labelledby="escolha-corrida" className="mb-6">
-          <h2 id="escolha-corrida" className="text-lg font-extrabold mb-2">Escolha sua corrida</h2>
-          <nav aria-label="Tipos de corrida" className="flex flex-wrap gap-2 mb-4">
-            {raceGroups.map(group => <a key={group.id} href={'#' + group.id} className="rounded-full border border-violet-400/35 px-3 py-2 text-sm font-bold text-violet-100 hover:border-[#22E6A0]">{group.title}</a>)}
-          </nav>
-          {raceGroups.map(group => (
-            <section key={group.id} aria-labelledby={group.id} className="mb-5">
-              <h3 id={group.id} className="scroll-mt-24 font-extrabold text-lg">{group.title}</h3>
-              <p className="text-sm text-slate-300 mb-2">{group.intro}</p>
-              <ul className="grid gap-2.5 md:grid-cols-3">
-                {group.picks.map(({ game, tip }) => (
-                  <li key={game.slug} className="rounded-xl border border-violet-400/25 bg-[#141B2D] p-3">
-                    <Link to={'/jogo/' + game.slug + '/'} className="flex gap-2 items-center font-extrabold text-[#22E6A0] hover:underline">
-                      <img src={game.thumbUrl} alt="" width="64" height="48" loading="lazy" className="w-16 rounded shrink-0 aspect-[4/3] object-cover" />
-                      {game.title}
-                    </Link>
-                    <p className="text-sm text-slate-300 mt-2">{tip}</p>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
-          {list.length > 0 && <h2 className="font-extrabold text-lg mt-5">Mais jogos de corrida</h2>}
-        </section>
-      )}
-      {selected.length > 0 && (
-        <section aria-labelledby="mesmo-pc" className="mb-6">
-          <h2 id="mesmo-pc" className="scroll-mt-24 text-lg font-extrabold mb-2">{localDuo.title}</h2>
-          <p className="mb-3 text-sm text-slate-300 max-w-3xl">{localDuo.intro}</p>
-          <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-            {selected.map(({ entry, game }) => (
-              <li key={game.slug} className="rounded-xl border border-violet-400/25 bg-[#141B2D] p-3.5">
-                <p className="text-xs font-bold text-violet-200">{entry.kind}</p>
-                <Link to={'/jogo/' + game.slug + '/'} className="font-extrabold text-[#22E6A0] hover:underline">{game.title}</Link>
-                <DuoKeys players={entry.players} />
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      {touchPicks.length > 0 && (
-        <section aria-labelledby="jogos-de-toque" className="mb-6">
-          <h2 id="jogos-de-toque" className="scroll-mt-24 text-lg font-extrabold mb-2">{mobilePicks.title}</h2>
-          <p className="mb-3 text-sm text-slate-300 max-w-3xl">{mobilePicks.intro}</p>
-          <ul className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
-            {touchPicks.map(({ entry, game }) => (
-              <li key={game.slug} className="rounded-xl border border-violet-400/25 bg-[#141B2D] p-3.5">
-                <p className="text-xs font-bold text-violet-200">{entry.kind}</p>
-                <Link to={'/jogo/' + game.slug + '/'} className="font-extrabold text-[#22E6A0] hover:underline">{game.title}</Link>
-                <p className="text-sm text-slate-300 mt-1">{entry.touch}</p>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-      {touchPicks.length > 0 && list.length > 0 && <h2 className="text-lg font-extrabold mb-3">Mais jogos para celular</h2>}
-      {selected.length > 0 && list.length > 0 && <h2 className="text-lg font-extrabold mb-3">Mais jogos para dois</h2>}
       {list.length
         ? <>
             <div className={GRID}>{list.slice(0, show).map(g => <Card key={g.slug} g={g} favs={ctx.favs} toggleFav={ctx.toggleFav} />)}</div>
@@ -1186,13 +1088,22 @@ function CategoryPage({ slug, ...ctx }: Ctx) {
               </div>
             )}
           </>
-        : ctx.catalogState !== 'loading' && selected.length === 0 && touchPicks.length === 0 && (
+        : ctx.catalogState !== 'loading' && (
           <div className="rounded-[22px] bg-[#141B2D] border border-white/[.08] p-8 text-center">
             <p className="text-xl font-extrabold">{all.length ? 'Nenhum jogo neste filtro' : 'Novos jogos em breve'}</p>
             <p className="text-slate-400 mt-2">{all.length ? 'Tente o filtro “Todos”.' : 'Ainda não há jogos validados nesta categoria. Enquanto isso, veja os destaques da página inicial.'}</p>
             <Link to="/" className="inline-block mt-4 rounded-full bg-[#22E6A0] text-black font-extrabold px-5 py-2.5">Ver jogos em destaque</Link>
           </div>
         )}
+      <nav aria-label="Coleções relacionadas" className="mt-8">
+        <h2 className="font-extrabold text-lg mb-2.5">Explore também</h2>
+        <div className="flex flex-wrap gap-2">
+          {categories.filter(c => c.collection && c.slug !== slug).slice(0, 8).map(c => (
+            <Link key={c.slug} to={'/categoria/' + c.slug}
+              className="rounded-full bg-white/[.06] border border-white/10 px-3.5 py-1.5 text-sm font-bold hover:border-[#22E6A0]/60 transition-colors">{c.label}</Link>
+          ))}
+        </div>
+      </nav>
     </>
   )
 }
@@ -1216,52 +1127,16 @@ function ListPage({ title, games: gs, empty, icon, path = '/favoritos', ...ctx }
   )
 }
 
-function DuoKeys({ players }: { players: string[] }) {
-  return <div className="grid gap-1 mt-2 text-sm text-slate-300">
-    <p><strong className="text-slate-100">Jogador 1:</strong> {players[0]}</p>
-    <p><strong className="text-slate-100">Jogador 2:</strong> {players[1]}</p>
-  </div>
-}
-
-function DailyPage() {
-  useEffect(() => setMeta(dailyInfo.title, dailyInfo.intro, dailyInfo.path), [])
-  return <Suspense fallback={<p className="text-slate-300" role="status">Carregando desafio…</p>}>
-    <DailyChallenge url={SITE_URL + dailyInfo.path} onFinish={trackDailyFinish} />
-  </Suspense>
-}
-
 function GamePage({ slug, ...ctx }: Ctx) {
   const light = (ctx.visible as GameLight[]).find(x => x.slug === slug)
   const customGame = (ctx.custom as Game[]).find(x => x.slug === slug)
-  const localMode = localDuo.games.find(x => x.slug === slug)
-  const touchMode = mobilePicks.games.find(x => x.slug === slug)
-  const [gameResult, setGameResult] = useState<{ slug: string; detail?: GameDetail }>()
-  const requestDetail = async (gameSlug: string) => {
-    try {
-      const detail = await loadGameDetail(gameSlug)
-      setGameResult({ slug: gameSlug, detail })
-      return detail
-    } catch {
-      setGameResult({ slug: gameSlug })
-      return undefined
-    }
-  }
-  useEffect(() => {
-    if (!light || customGame) return
-    let active = true
-    loadGameDetail(slug).then(
-      detail => { if (active) setGameResult({ slug, detail }) },
-      () => { if (active) setGameResult({ slug }) },
-    )
-    return () => { active = false }
-  }, [slug, Boolean(light), Boolean(customGame)])
-  const detailFailed = gameResult && gameResult.slug === slug && !gameResult.detail
-  const detail: GameDetail | undefined = (customGame ? {
+  useEffect(() => { ctx.ensureDetails() }, [])
+  const detail: GameDetail | undefined = ctx.details?.[slug] || (customGame ? {
     descriptionPt: customGame.descriptionPt, instructionsPt: customGame.instructionsPt,
     embedUrl: customGame.embedUrl, width: customGame.width, height: customGame.height,
     tags: customGame.tags, embedHttpStatus: 0, thumbHttpStatus: 0, validatedAt: '',
-  } : gameResult && gameResult.slug === slug ? gameResult.detail : undefined)
-  const g = light ? { ...light, descriptionPt: detail?.descriptionPt || '', instructionsPt: detail?.instructionsPt || '', embedUrl: detail?.embedUrl || '' } : undefined
+  } : undefined)
+  const g = light ? { ...light, descriptionPt: detail?.descriptionPt || '', instructionsPt: detail?.instructionsPt || '', embedUrl: detail?.embedUrl || '', tipsPt: detail?.tipsPt, faqPt: detail?.faqPt } : undefined
   const [playing, setPlaying] = useState(false)
   const [starting, setStarting] = useState(false)
   const [error, setError] = useState(false)
@@ -1331,7 +1206,7 @@ function GamePage({ slug, ...ctx }: Ctx) {
     if (!playing) return
     let since = Date.now()
     const flush = () => { const sec = Math.round((Date.now() - since) / 1000); since = Date.now(); if (sec > 0) ctx.addPlaySeconds(slug, sec) }
-    const t = setInterval(flush, ctx.account.usingCloud ? 60000 : 15000)
+    const t = setInterval(flush, 15000)
     return () => { clearInterval(t); flush() }
   }, [playing, slug])
   useEffect(() => {
@@ -1346,18 +1221,15 @@ function GamePage({ slug, ...ctx }: Ctx) {
   if (!g) return ctx.catalogState === 'loading'
     ? <p className="text-slate-400 font-semibold" aria-live="polite">Carregando jogo…</p>
     : <NotFound />
-  const visible = ctx.visible as GameLight[]
-  const similar = detail?.relatedSlugs ? detail.relatedSlugs.flatMap(slug => {
-    const match = visible.find(item => item.slug === slug)
-    return match ? [match] : []
-  }) : customGame ? visible.filter(x => x.slug !== g.slug && x.categories.some(c => g.categories.includes(c))).slice(0, 8) : []
+  const similar = curatedFirst((ctx.visible as GameLight[]).filter(x => x.slug !== g.slug && x.categories.some(c => g.categories.includes(c) && !['melhores-jogos','jogos-leves'].includes(c)))).slice(0, 10)
   const shareUrl = SITE_URL + '/jogo/' + g.slug
   const start = async () => {
-    // Aguarde apenas os dados do jogo escolhido antes de abrir o iframe.
+    // details.json (embedUrl) carrega async: tocar antes de chegar NÃO é
+    // jogo indisponível — aguardar e só então decidir.
     let embedUrl = g.embedUrl
     if (!embedUrl) {
       setStarting(true)
-      embedUrl = (await requestDetail(slug))?.embedUrl || ''
+      try { embedUrl = (await ctx.ensureDetails())?.[slug]?.embedUrl || '' } catch { embedUrl = '' }
       setStarting(false)
     }
     if (!embedUrl || !isAllowedEmbed(embedUrl)) { setError(true); return }
@@ -1396,6 +1268,7 @@ function GamePage({ slug, ...ctx }: Ctx) {
         <ChevronRight className="w-4 h-4 text-slate-600" />
         <span className="text-slate-200 truncate">{g.title}</span>
       </nav>
+      {g.editorRank && <p className="inline-flex items-center gap-1.5 rounded-full bg-amber-300/15 border border-amber-300/40 text-amber-200 text-xs font-extrabold px-3 py-1 mb-2.5"><Crown className="w-3.5 h-3.5" /> Escolha do editor • Seleção da casa #{g.editorRank}</p>}
       <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight mb-4">{g.title}</h1>
       <div ref={frameRef} className={`game-stage relative rounded-[24px] overflow-hidden bg-black border border-white/12 aspect-video max-h-[78vh] w-full shadow-2xl shadow-black/60${pseudoFs ? ' game-pseudo-fullscreen' : ''}`}>
         {isFs && (
@@ -1414,14 +1287,14 @@ function GamePage({ slug, ...ctx }: Ctx) {
             <img src={g.thumbUrl} alt={'Imagem do jogo ' + g.title} width="512" height="384" draggable={false}
               className="absolute inset-0 w-full h-full object-cover opacity-75 pointer-events-none select-none" />
             <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-transparent pointer-events-none" />
-            <button type="button" onClick={start} disabled={starting} aria-label={'Jogar ' + g.title + ' agora'} aria-busy={starting}
+            <button type="button" onClick={start} aria-label={'Jogar ' + g.title + ' agora'} aria-busy={starting}
               className="group absolute inset-0 z-10 grid place-items-center cursor-pointer touch-manipulation">
               <span className="text-center">
                 <span className="mx-auto grid place-items-center w-20 h-20 rounded-full bg-[#22E6A0] shadow-[0_18px_44px_-10px_rgba(34,230,160,.9)] group-hover:scale-110 transition-transform">
                   <Play className="w-9 h-9 text-black fill-black ml-1" />
                 </span>
-                <span className="inline-block rounded-full bg-[#22E6A0] text-slate-950 mt-3 px-5 py-2 text-base sm:text-xl font-extrabold tracking-tight">{starting ? 'CARREGANDO…' : 'JOGAR AGORA'}</span>
-                <span className="block text-sm font-medium text-white mt-1">Grátis • sem baixar</span>
+                <span className="block mt-4 text-xl font-extrabold tracking-tight">{starting ? 'CARREGANDO…' : 'JOGAR AGORA'}</span>
+                <span className="text-sm font-medium text-slate-300">Grátis • sem baixar</span>
               </span>
             </button>
           </>
@@ -1497,49 +1370,6 @@ function GamePage({ slug, ...ctx }: Ctx) {
               </>}
         </div>
       )}
-      {touchMode && (
-        <section className="mt-5 rounded-[24px] bg-[#141B2D] border border-violet-400/25 p-5 sm:p-6" aria-labelledby="controles-celular">
-          <h2 id="controles-celular" className="flex items-center gap-2 text-lg font-extrabold mb-2">
-            <Smartphone className="w-5 h-5 text-[#22E6A0]" aria-hidden="true" /> Como jogar no celular
-          </h2>
-          <p className="text-slate-200">{touchMode.touch}</p>
-          <Link to="/categoria/jogos-para-celular/" className="text-sm text-[#22E6A0] font-semibold hover:underline inline-block mt-2">
-            Mais jogos de toque para celular
-          </Link>
-        </section>
-      )}
-      <section className="mt-5 rounded-[24px] bg-[#141B2D] border border-white/[.08] p-5 sm:p-6" aria-labelledby="controles-pc">
-        <h2 id="controles-pc" className="flex items-center gap-2 text-lg font-extrabold tracking-tight mb-2.5">
-          <Monitor className="w-5 h-5 text-[#22E6A0]" aria-hidden="true" /> Como jogar no computador
-        </h2>
-        {localMode && (
-          <div className="rounded-xl border border-violet-400/25 bg-[#1B2440]/70 p-3 mb-3">
-            <h3 className="font-extrabold text-sm">Modo para 2 no mesmo teclado</h3>
-            <DuoKeys players={localMode.players} />
-            <Link to="/categoria/dois-jogadores/" className="text-sm text-[#22E6A0] font-semibold hover:underline inline-block mt-2">Mais jogos para dois no mesmo computador</Link>
-          </div>
-        )}
-        {detail?.pcControls?.labels.length ? (
-          <ul aria-label="Comandos informados" className="flex flex-wrap gap-2 mb-3">
-            {detail.pcControls.labels.map(label => (
-              <li key={label}><kbd className="inline-block rounded-lg border border-violet-400/30 bg-[#1B2440] px-2.5 py-1 text-sm font-semibold text-violet-100">{label}</kbd></li>
-            ))}
-          </ul>
-        ) : null}
-        {detail?.pcControls?.description && <p className="text-slate-200 leading-relaxed">{detail.pcControls.description}</p>}
-        {!localMode && detail?.pcControls?.partial && detail.pcControls.labels.length > 0 && (
-          <p className="text-sm text-slate-400 mt-2">Confira no tutorial do jogo a função dos comandos que não foram detalhados.</p>
-        )}
-        {!localMode && !detail?.pcControls?.description && !detail?.pcControls?.labels.length && (
-          <p className="text-slate-300 leading-relaxed" aria-live="polite">
-            {!detail && !detailFailed && !ctx.details
-              ? 'Carregando comandos…'
-              : detailFailed
-                ? 'Não foi possível carregar os comandos. Confira o tutorial ou o menu de controles dentro do jogo, se houver.'
-                : 'O fornecedor não detalhou os comandos de PC. Abra o jogo e confira o tutorial ou o menu de controles, se houver.'}
-          </p>
-        )}
-      </section>
       <div className="grid md:grid-cols-2 gap-4 mt-7">
         <section className="rounded-[24px] bg-[#141B2D] border border-white/[.08] p-5 sm:p-6">
           <h2 className="text-lg font-extrabold tracking-tight mb-2.5">Sobre o jogo</h2>
@@ -1554,15 +1384,37 @@ function GamePage({ slug, ...ctx }: Ctx) {
           </div>
         </section>
         <section className="rounded-[24px] bg-[#141B2D] border border-white/[.08] p-5 sm:p-6">
-          <h2 className="text-lg font-extrabold tracking-tight mb-2.5">Instruções do jogo</h2>
-          <p className="text-slate-300 leading-relaxed">{g.instructionsPt || (detailFailed ? 'Não foi possível carregar as instruções.' : 'Carregando instruções…')}</p>
+          <h2 className="text-lg font-extrabold tracking-tight mb-2.5">Como jogar</h2>
+          <p className="text-slate-300 leading-relaxed">{g.instructionsPt || 'Carregando instruções…'}</p>
           <p className="mt-4 flex items-center gap-2 text-sm font-semibold text-slate-400">
             <Gamepad2 className="w-4.5 h-4.5 text-[#22E6A0]" /> Funciona no celular e no computador, sem baixar nada.
           </p>
         </section>
       </div>
-      <div className="mt-10"><Section id="jogos-semelhantes" title="Jogos semelhantes" icon={Shapes} games={similar} ctx={ctx}
-        onGameOpen={game => track('proximo_jogo', { jogo_origem: g.slug, jogo_destino: game.slug })} /></div>
+      {(g.tipsPt?.length || g.faqPt?.length) ? (
+        <div className="grid md:grid-cols-2 gap-4 mt-4">
+          {g.tipsPt?.length ? (
+            <section className="rounded-[24px] bg-[#141B2D] border border-white/[.08] p-5 sm:p-6">
+              <h2 className="text-lg font-extrabold tracking-tight mb-2.5 flex items-center gap-2"><Lightbulb className="w-5 h-5 text-[#22E6A0]" /> Dicas para jogar melhor</h2>
+              <ul className="space-y-2 text-slate-300 leading-relaxed list-disc pl-5">
+                {g.tipsPt.map(t => <li key={t}>{t}</li>)}
+              </ul>
+            </section>
+          ) : null}
+          {g.faqPt?.length ? (
+            <section className="rounded-[24px] bg-[#141B2D] border border-white/[.08] p-5 sm:p-6">
+              <h2 className="text-lg font-extrabold tracking-tight mb-2.5">Perguntas frequentes</h2>
+              <div className="space-y-3.5">
+                {g.faqPt.map(f => (
+                  <div key={f.q}><h3 className="font-bold text-slate-100">{f.q}</h3>
+                  <p className="text-slate-300 leading-relaxed mt-0.5">{f.a}</p></div>
+                ))}
+              </div>
+            </section>
+          ) : null}
+        </div>
+      ) : null}
+      <div className="mt-10"><Section title="Jogos semelhantes" icon={Shapes} games={similar} ctx={ctx} /></div>
       <AdSlot position="pagina-jogo" />
     </article>
   )
@@ -1608,7 +1460,7 @@ function ProfilePage(ctx: Ctx) {
   }
   const deleteAll = () => {
     ctx.updateProfile((prev: PlayerProfile) => ({
-      ...prev, name: '', favorites: [], recent: [], stats: {}, categoryPlays: {}, searches: [],
+      ...prev, name: '', favorites: [], recent: [], stats: {}, categoryPlays: {}, searches: [], playDays: {}, dailyGameDays: [],
     }))
     setConfirmDelete(false); setMsg('Dados apagados deste aparelho.')
   }
@@ -1627,13 +1479,11 @@ function ProfilePage(ctx: Ctx) {
         </span>Meu perfil
       </h1>
       <p className="text-slate-400 text-sm mb-5 max-w-2xl">
-        {ctx.account.usingCloud
-          ? 'Você está usando o perfil da sua conta. Os dados sincronizados podem ser acessados em outro aparelho.'
-          : 'Sem entrar, seus dados ficam neste aparelho. Você pode jogar sem criar conta.'}
-        {' '}Fases, partidas salvas e progresso dentro de jogos de terceiros não são sincronizados pelo portal.
+        Seus dados ficam <strong className="text-slate-200">salvos neste aparelho</strong> e são gravados
+        automaticamente ao jogar, favoritar e pesquisar — mesmo fechando o navegador.
+        Sincronizar entre aparelhos exige uma conta (ainda não disponível; use o backup abaixo para transferir).
+        O progresso dentro de cada jogo é guardado pelo próprio jogo no navegador, quando ele suporta.
       </p>
-
-      {accountsEnabled && <Suspense fallback={null}><AccountPanel account={ctx.account} /></Suspense>}
 
       <section className="rounded-[22px] bg-[#141B2D] border border-violet-400/25 p-5 mb-5 max-w-2xl">
         <div className="flex flex-wrap items-center gap-4">
@@ -1672,6 +1522,42 @@ function ProfilePage(ctx: Ctx) {
         {p.name && <p className="text-sm text-slate-400 mt-2.5">Olá, <strong className="text-[#22E6A0]">{p.name}</strong>! Bom jogo.</p>}
       </section>
 
+      <section className="rounded-[22px] bg-[#141B2D] border border-white/[.08] p-5 mb-5 max-w-3xl" aria-label="Conquistas e desafios">
+        <h2 className="flex items-center gap-2 font-extrabold text-lg mb-1">
+          <Award className="w-5 h-5 text-amber-300" /> Conquistas
+          <span className="text-sm font-bold text-slate-400">{achievements(p).filter(a => a.done).length}/{achievements(p).length}</span>
+        </h2>
+        <p className="text-sm text-slate-400 mb-4 flex items-center gap-1.5">
+          <CalendarCheck className="w-4 h-4 text-[#22E6A0]" />
+          Sequência atual: <strong className="text-slate-100">{currentStreak(p)} {currentStreak(p) === 1 ? 'dia' : 'dias'}</strong>
+          <span aria-hidden="true">•</span> Recorde: {bestStreak(p)} {bestStreak(p) === 1 ? 'dia' : 'dias'}
+          <span aria-hidden="true">•</span> Jogo do Dia: {p.dailyGameDays.length} {p.dailyGameDays.length === 1 ? 'dia' : 'dias'}
+        </p>
+        <div className="grid sm:grid-cols-2 gap-2.5">
+          {achievements(p).map(a => (
+            <div key={a.id} className={`rounded-2xl border px-4 py-3 ${a.done ? 'bg-[#22E6A0]/10 border-[#22E6A0]/35' : 'bg-white/[.03] border-white/[.08]'}`}>
+              <p className="font-extrabold flex items-center justify-between gap-2">{a.title}
+                <span className={`text-xs font-extrabold ${a.done ? 'text-[#22E6A0]' : 'text-slate-400'}`}>{a.done ? 'CONQUISTADA ✓' : `${a.current}/${a.target}`}</span></p>
+              <p className="text-[13px] text-slate-400 mt-0.5">{a.desc}</p>
+              <div className="h-1.5 rounded-full bg-white/10 mt-2 overflow-hidden" role="progressbar" aria-valuenow={a.current} aria-valuemax={a.target} aria-label={a.title}>
+                <div className="h-full rounded-full bg-[#22E6A0]" style={{ width: `${Math.round(a.current / a.target * 100)}%` }} />
+              </div>
+            </div>
+          ))}
+        </div>
+        <h3 className="font-extrabold mt-5 mb-2">Desafios desta semana</h3>
+        <ul className="space-y-2">
+          {weeklyChallenge(p).map(c => (
+            <li key={c.title} className="flex items-center gap-3 text-sm">
+              <span className={`grid place-items-center w-6 h-6 rounded-full border shrink-0 ${c.done ? 'bg-[#22E6A0] text-black border-[#22E6A0]' : 'border-white/20 text-slate-400'}`}>{c.done ? <Check className="w-4 h-4" /> : null}</span>
+              <span className="flex-1 font-semibold text-slate-200">{c.title}</span>
+              <span className="font-extrabold text-slate-400">{c.current}/{c.target}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="text-xs text-slate-500 mt-3">Tudo calculado com os seus dados reais neste aparelho — sem conta e sem números inventados.</p>
+      </section>
+
       <div className="grid grid-cols-2 md:grid-cols-4 gap-2.5 mb-7 max-w-3xl">
         {stat('Partidas iniciadas', String(totalPlays(p)))}
         {stat('Tempo jogando', formatDuration(totalSeconds(p)))}
@@ -1688,12 +1574,13 @@ function ProfilePage(ctx: Ctx) {
         <div className="grid md:grid-cols-2 gap-4 mb-7 max-w-4xl">
           {topGames.length > 0 && (
             <section className="rounded-[22px] bg-[#141B2D] border border-white/[.08] p-5">
-              <h2 className="font-extrabold text-lg mb-3">Jogos mais jogados por você</h2>
+              <h2 className="font-extrabold text-lg mb-3">Seu ranking pessoal</h2>
               <ul className="space-y-2.5">
-                {topGames.map(([slug, v]) => {
+                {topGames.map(([slug, v], idx) => {
                   const g = bySlug(slug)
                   return (
                     <li key={slug} className="flex items-center gap-3">
+                      <span className="font-extrabold text-[#22E6A0] w-6 text-center shrink-0">{idx + 1}º</span>
                       {g && <img src={g.thumbUrl} alt="" width="64" height="48" loading="lazy" className="w-14 h-10 rounded-lg object-cover shrink-0" />}
                       <span className="min-w-0 flex-1">
                         {g
@@ -1738,7 +1625,6 @@ function ProfilePage(ctx: Ctx) {
         </div>
       )}
 
-      {!ctx.account.user?.emailVerified && (
       <section className="rounded-[22px] bg-[#141B2D] border border-white/[.08] p-5 max-w-2xl">
         <h2 className="font-extrabold text-lg mb-1.5">Backup dos seus dados</h2>
         <p className="text-sm text-slate-400 mb-4">
@@ -1765,7 +1651,6 @@ function ProfilePage(ctx: Ctx) {
         </div>
         {msg && <p className="text-sm font-semibold text-[#22E6A0] mt-3" aria-live="polite">{msg}</p>}
       </section>
-      )}
     </>
   )
 }
@@ -1788,19 +1673,45 @@ function NotFound() {
 
 function StaticPage({ path }: { path: string }) {
   const pages: Record<string, [string, string[]]> = {
-    '/sobre': ['Sobre o Joga no Clique', ['O Joga no Clique é um portal brasileiro de jogos online gratuitos. Clicou, jogou, se divertiu: sem baixar, sem instalar, direto no navegador do celular ou do computador.', 'Os jogos são fornecidos pela GameMonetize e por seus desenvolvedores, incorporados por embed oficial com anúncios e créditos do fornecedor preservados.']],
+    '/sobre': ['Sobre o Joga no Clique', ['O Joga no Clique é um portal brasileiro de jogos online gratuitos. Clicou, jogou, se divertiu: sem baixar, sem instalar, direto no navegador do celular ou do computador.', 'Temos milhares de jogos e uma Seleção da casa com as Escolhas do editor: curadoria de qualidade para você encontrar um jogo bom em segundos, no celular ou no computador.', 'Os jogos são fornecidos pela GameMonetize e por seus desenvolvedores, incorporados por embed oficial com anúncios e créditos do fornecedor preservados.']],
     '/contato': ['Contato', ['Para falar com a equipe do Joga no Clique (joganoclique.top), use os canais oficiais do portal. Não envie senhas ou dados sensíveis.', 'Se você é desenvolvedor ou detentor de direitos e quer tratar de um jogo do catálogo, identifique o jogo e a sua relação com ele na mensagem.']],
-    '/privacidade': ['Política de Privacidade', ['Coletamos apenas os dados necessários para operar o portal. Sem entrar, favoritos, histórico e estatísticas ficam no seu navegador.', 'Quando o Google Analytics for conectado, com o seu consentimento, dados de audiência serão tratados conforme a política do Google. Anúncios dentro dos jogos são de responsabilidade do fornecedor do jogo (GameMonetize) e de suas redes.', 'Você pode recusar cookies não essenciais no banner de consentimento e limpar os dados locais nas configurações do navegador.', ...(accountsEnabled ? ['Ao criar uma conta opcional, o Firebase processa seu e-mail e sua autenticação. Seu apelido, favoritos, jogos recentes e estatísticas do portal são armazenados para sincronização. As pesquisas e o progresso interno dos jogos não fazem parte da sincronização.', 'Você pode excluir a conta e seus dados sincronizados em Meu perfil.'] : [])]],
+    '/privacidade': ['Política de Privacidade', ['Coletamos apenas os dados necessários para operar o portal. Favoritos, histórico e cliques de jogo desta prévia ficam no seu navegador (localStorage).', 'Quando o Google Analytics for conectado, com o seu consentimento, dados de audiência serão tratados conforme a política do Google. Anúncios dentro dos jogos são de responsabilidade do fornecedor do jogo (GameMonetize) e de suas redes.', 'Você pode recusar cookies não essenciais no banner de consentimento e limpar os dados locais nas configurações do navegador.']],
     '/cookies': ['Política de Cookies', ['Usamos armazenamento local para favoritos, jogos recentes e sua escolha de consentimento. Cookies de audiência e publicidade só são ativados após consentimento e quando os serviços correspondentes estiverem conectados.', 'Jogos incorporados de terceiros podem definir os próprios cookies conforme as políticas do fornecedor.']],
     '/direitos-autorais': ['Direitos Autorais', ['Os jogos exibidos no Joga no Clique pertencem aos seus respectivos desenvolvedores e são incorporados por embed oficial da GameMonetize, com anúncios e créditos do fornecedor preservados. O portal não hospeda nem redistribui os arquivos dos jogos.', 'A marca Joga no Clique, o logotipo e os textos originais do portal pertencem ao seu proprietário. Nomes de jogos e marcas de terceiros citados no catálogo pertencem aos seus detentores e são usados apenas para identificar os jogos.', 'Se você é detentor de direitos e acredita que algum conteúdo viola seus direitos, entre em contato identificando o jogo e a sua relação com ele para análise e remoção, se cabível.']],
     '/termos': ['Termos de Uso', ['Ao usar o Joga no Clique, você concorda em jogar apenas para fins pessoais e não comerciais, sem tentar copiar, redistribuir ou contornar anúncios e proteções dos jogos.', 'Os jogos pertencem aos seus desenvolvedores e são disponibilizados por embed oficial. A disponibilidade de cada jogo pode mudar sem aviso.']],
   }
-  const [title, paras] = pages[path]
+  const isShare = path === '/compartilhar'
+  const [title, paras] = isShare
+    ? ['Compartilhe o Joga no Clique', ['Conhece alguém que adora jogar? Envie o Joga no Clique: jogos online grátis, sem baixar, no celular ou no computador. Clicou, jogou, se divertiu.']]
+    : pages[path]
+  const [copied, setCopied] = useState(false)
   useEffect(() => setMeta(title + ' — Joga no Clique', paras[0].slice(0, 200), path), [path])
+  const shareText = '🎮 Joga no Clique — jogos online grátis, sem baixar! Corrida, futebol, ação, maquiagem e muito mais, no celular ou no computador. Clicou, jogou, se divertiu: ' + SITE_URL
   return (
     <article className="max-w-3xl">
       <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight mb-5">{title}</h1>
       {paras.map((p, i) => <p key={i} className="text-slate-300 mb-4 leading-relaxed">{p}</p>)}
+      {isShare && (
+        <section className="rounded-[22px] bg-[#141B2D] border border-white/[.08] p-5 mt-6">
+          <h2 className="font-extrabold text-lg mb-2">Texto pronto para enviar</h2>
+          <p className="rounded-2xl bg-white/[.04] border border-white/10 p-4 text-slate-200 leading-relaxed">{shareText}</p>
+          <div className="flex flex-wrap gap-2 mt-4">
+            <a className="inline-flex items-center gap-2 rounded-full bg-[#25d366] text-black px-5 py-2.5 font-extrabold text-sm hover:brightness-110 transition"
+              target="_blank" rel="noreferrer" onClick={() => track('compartilhamento', { metodo: 'whatsapp_portal' })}
+              href={`https://wa.me/?text=${encodeURIComponent(shareText)}`}>
+              <MessageCircle className="w-4 h-4" /> Enviar no WhatsApp
+            </a>
+            <button className="inline-flex items-center gap-2 rounded-full bg-white/[.06] border border-white/10 hover:border-violet-400/50 px-5 py-2.5 font-bold text-sm transition-colors"
+              onClick={() => { navigator.clipboard?.writeText(shareText); setCopied(true); track('compartilhamento', { metodo: 'copiar_texto_portal' }) }}>
+              {copied ? <Check className="w-4 h-4 text-[#22E6A0]" /> : <Link2 className="w-4 h-4" />}
+              {copied ? 'Texto copiado' : 'Copiar texto'}
+            </button>
+            <Link to="/categoria/melhores-jogos" className="inline-flex items-center gap-2 rounded-full bg-[#7C3AED] px-5 py-2.5 font-extrabold text-sm hover:brightness-110 transition">
+              <Crown className="w-4 h-4" /> Ver a Seleção da casa
+            </Link>
+          </div>
+        </section>
+      )}
     </article>
   )
 }
