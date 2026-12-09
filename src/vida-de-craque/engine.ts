@@ -1,3 +1,4 @@
+import { createSeasonReport, newMilestones, type SeasonReport, type CareerAward, type CareerMilestone } from './progression.ts'
 import { createFixture, matchResult, matchPoints, playMoment, type Fixture, type Result, type MatchChoice } from './matches.ts'
 import { CLUBS, STARTER_CLUB_IDS, clubById } from './clubs.ts'
 export type Mode = 'rapido' | 'carreira' | 'lenda'
@@ -39,7 +40,7 @@ export type Market = { season: number; summary: SeasonSummary; offers: Offer[] }
 export type Career = {
   version: 1; name: string; position: string; shirtName?: string; dominantFoot?: Foot; shirtNumber?: number; mode: Mode; seed: number; age: number;
   year: number; phase: number; club: string; level: number; squadRole?: SquadRole; coachTrust?: number; pendingRoleDecision?: boolean; roleDecisions?: number; pendingFixture?: Fixture; matchHistory?: Result[]; leaguePoints?: number; clubId?: string; monthlySalary?: number; pendingMarket?: Market; seasonHistory?: SeasonSummary[]; stats: Record<Stat, number>;
-  money: number; goals: number; assists: number; trophies: number; injuries: number;
+  money: number; goals: number; assists: number; trophies: number; injuries: number; seasonReports?: SeasonReport[]; awards?: CareerAward[]; milestones?: CareerMilestone[]; nationalCaps?: number; postCareer?: string; nationality?: string;
   fame: number; completed: boolean; legacy: string; history: Log[]
 }
 export const MODES: { id: Mode; name: string; detail: string; steps: number }[] = [
@@ -85,10 +86,10 @@ export const EVENTS: Event[] = [
     C('Pedir avaliação médica','Priorizar saúde e recuperação',{fisico:2,disciplina:4},-1800),
     C('Jogar mesmo assim','Arriscar o corpo pela vitória',{reputacao:3,fisico:-7},0,0.35),
     C('Negociar menos minutos','Gerenciar a carga',{mental:4,fisico:1},0,0.08)]},
-  { id:'transferencia',title:'Uma proposta de outro clube',story:'Um novo escudo pode abrir portas — ou fechar outras.',minAge:19,choices:[
-    C('Aceitar o desafio','Buscar uma liga mais forte',{talento:3,reputacao:3,familia:-3},42000,0.11),
-    C('Ficar e virar referência','Construir uma história local',{reputacao:6,familia:4},9000),
-    C('Negociar com paciência','Esperar o momento certo',{mental:5,disciplina:2},15000)]},
+  { id:'transferencia',title:'Rumores do mercado',story:'Seu empresário comenta sondagens. As propostas oficiais chegam no fim da temporada.',minAge:19,choices:[
+    C('Focar no clube atual','Deixar o desempenho falar por você',{talento:3,reputacao:3,familia:2}),
+    C('Declarar amor à camisa','Aproximar-se da torcida',{reputacao:6,familia:3}),
+    C('Manter opções abertas','Preparar possíveis negociações',{mental:5,disciplina:2})]},
   { id:'selecao',title:'Sonho de seleção',story:'Uma convocação parece possível. A pressão aumenta.',minAge:20,choices:[
     C('Trabalhar em silêncio','Deixar o desempenho falar',{disciplina:6,talento:3}),
     C('Aparecer nas redes','Elevar visibilidade e pressão',{reputacao:4,mental:-4},3000),
@@ -125,8 +126,68 @@ export const EVENTS: Event[] = [
     C('Estudar para ser técnico','Transmitir conhecimento',{mental:6,disciplina:4},-8000),
     C('Abrir um projeto social','Transformar vidas pelo futebol',{familia:6,reputacao:7},-17000),
     C('Investir e descansar','Cuidar da própria estabilidade',{familia:5,mental:4},-3000)]},
+  { id:'primeiro-contrato',title:'O primeiro contrato profissional',story:'A diretoria quer apostar em você. Existe um contrato básico e outro com metas ousadas.',minAge:17,maxAge:21,choices:[
+    C('Aceitar e aprender','Estabilidade para crescer com calma',{disciplina:4,mental:4},8000),
+    C('Negociar bônus por desempenho','Mais ambição, mais cobrança',{reputacao:4,mental:-2},14000,0.12),
+    C('Pedir uma avaliação técnica','Focar no planejamento da carreira',{talento:4,mental:3})]},
+  { id:'sub-20',title:'A chance de subir ao Sub-20',story:'Você se destacou nos treinos, mas o próximo elenco exige maturidade.',minAge:16,maxAge:19,choices:[
+    C('Aceitar o desafio','Disputar espaço entre atletas mais velhos',{talento:5,mental:3,fisico:-2},0,0.08),
+    C('Amadurecer na base','Construir consistência',{disciplina:5,fisico:3}),
+    C('Pedir orientação ao técnico','Entender o que precisa melhorar',{mental:5,reputacao:2})]},
+  { id:'vestiario',title:'O vestiário está dividido',story:'Dois jogadores discutiram depois de uma derrota. O grupo precisa reagir.',minAge:17,choices:[
+    C('Mediar a conversa','Construir uma liderança equilibrada',{mental:5,reputacao:4}),
+    C('Ficar longe da briga','Preservar a concentração',{disciplina:3,reputacao:-1}),
+    C('Escolher um lado','Ganhar aliados e criar atritos',{reputacao:-4,mental:-2},0,0.10)]},
+  { id:'preparador',title:'Seu físico pede atenção',story:'A comissão oferece um plano individual de condicionamento.',minAge:17,choices:[
+    C('Seguir o plano completo','Evoluir com acompanhamento',{fisico:6,disciplina:3},-1800),
+    C('Preferir treino de velocidade','Ganhar explosão',{fisico:4,talento:2},0,0.10),
+    C('Descansar antes de acelerar','Evitar excesso de carga',{fisico:3,mental:4})]},
+  { id:'educacao-financeira',title:'O primeiro grande contrato',story:'Seu salário aumentou. Uma decisão de hoje pode afetar toda a vida.',minAge:20,choices:[
+    C('Montar uma reserva','Planejar gastos e preservar patrimônio',{mental:6,disciplina:3},-2500),
+    C('Investir na própria formação','Ampliar as possibilidades futuras',{mental:6,reputacao:2},-4000),
+    C('Aumentar o padrão de vida','Aproveitar a fase boa',{familia:-2,reputacao:2},-16000)]},
+  { id:'torcida',title:'A torcida cobra resultados',story:'Uma sequência de jogos difíceis gerou críticas nas redes.',minAge:18,choices:[
+    C('Responder em campo','Trabalhar e manter a cabeça fria',{disciplina:4,mental:5}),
+    C('Fazer um pedido de desculpas','Reconhecer a fase ruim',{reputacao:4,mental:2}),
+    C('Rebater as críticas','Transformar pressão em conflito',{reputacao:-6,mental:-4},0,0.08)]},
+  { id:'emprestimo',title:'Uma oportunidade de ganhar minutos',story:'O treinador diz que você precisa de rodagem antes de ser titular. Ainda não é uma proposta formal.',minAge:18,maxAge:26,choices:[
+    C('Mostrar disposição para aprender','Elevar confiança com paciência',{disciplina:6,mental:3}),
+    C('Exigir minutos imediatos','Pressionar o treinador',{reputacao:-3,mental:-2},0,0.11),
+    C('Fortalecer a parte técnica','Trabalhar para merecer espaço',{talento:6,fisico:2})]},
+  { id:'saudade',title:'Saudade de casa',story:'A rotina profissional está afastando você de pessoas importantes.',minAge:18,choices:[
+    C('Organizar visitas','Preservar os laços familiares',{familia:7,mental:3},-1800),
+    C('Conversar com amigos','Recuperar o equilíbrio emocional',{familia:4,mental:4}),
+    C('Ignorar e trabalhar','Sacrificar o descanso por resultados',{talento:4,familia:-6,mental:-3})]},
+  { id:'derby',title:'Semana do clássico',story:'A rivalidade deixa o ambiente carregado e o treinador quer disciplina.',minAge:18,choices:[
+    C('Trabalhar a concentração','Lidar com a pressão',{mental:5,disciplina:4}),
+    C('Provocar o rival','Ganhar holofotes e criar tensão',{reputacao:2,mental:-5},0,0.18),
+    C('Liderar os mais jovens','Transmitir calma ao grupo',{reputacao:5,mental:4})]},
+  { id:'recuperacao',title:'Volta após uma lesão',story:'Você está liberado, mas ainda falta recuperar confiança.',minAge:19,choices:[
+    C('Seguir a recuperação gradual','Priorizar saúde no longo prazo',{fisico:5,disciplina:4},-1200),
+    C('Treinar com intensidade','Recuperar o ritmo mais rápido',{talento:4,fisico:1},0,0.20),
+    C('Buscar apoio psicológico','Cuidar da confiança e do foco',{mental:7,disciplina:2},-2000)]},
+  { id:'selecionador',title:'Observadores da seleção',story:'Seu nome apareceu entre os jogadores acompanhados pela comissão.',minAge:20,choices:[
+    C('Manter a rotina','Valorizar consistência',{disciplina:6,mental:3}),
+    C('Buscar protagonismo','Tentar decidir os jogos',{talento:4,reputacao:3},0,0.12),
+    C('Evitar entrevistas','Diminuir as distrações',{mental:5,reputacao:-1})]},
+  { id:'formacao',title:'Curso para a vida depois do futebol',story:'Um programa de formação permite aprender algo além do gramado.',minAge:26,choices:[
+    C('Estudar gestão esportiva','Abrir portas para liderar clubes',{mental:7,disciplina:3},-4000),
+    C('Estudar comunicação','Construir uma segunda carreira',{mental:5,reputacao:4},-3000),
+    C('Deixar para depois','Priorizar a carreira atual',{talento:3,fisico:1})]},
+  { id:'capitania',title:'Uma conversa sobre liderança',story:'Os veteranos querem passar a responsabilidade para você.',minAge:25,choices:[
+    C('Aceitar ser referência','Ajudar a orientar o elenco',{reputacao:6,mental:4}),
+    C('Liderar pelo exemplo','Agir sem buscar a faixa',{disciplina:6,talento:2}),
+    C('Evitar o peso da liderança','Focar em suas partidas',{mental:2,reputacao:-3})]},
+  { id:'aposentadoria-precoce',title:'O corpo começa a cobrar',story:'A temporada longa traz um dilema: ainda vale buscar cada jogo?',minAge:30,choices:[
+    C('Reduzir minutos','Priorizar longevidade',{fisico:4,mental:4}),
+    C('Buscar um último grande contrato','Apostar em mais uma temporada de destaque',{reputacao:4,fisico:-4},17000,0.15),
+    C('Planejar o futuro da família','Preparar a transição',{familia:6,mental:5})]},
+  { id:'instituto',title:'Devolver algo à comunidade',story:'Uma escolinha da sua cidade pede ajuda para comprar equipamentos.',minAge:23,choices:[
+    C('Apoiar com recursos','Investir em jovens talentos',{familia:5,reputacao:6},-6500),
+    C('Participar dos treinos','Compartilhar conhecimento',{mental:5,reputacao:4}),
+    C('Adiar o projeto','Preservar o tempo e os ganhos',{disciplina:2,reputacao:-2})]},
 ]
-export function createCareer(name: string, position: string, mode: Mode, seed = Math.floor(Math.random() * 4294967295), shirtName = '', dominantFoot: Foot = 'Direita', shirtNumber = 10, starterClubId?: string): Career {
+export function createCareer(name: string, position: string, mode: Mode, seed = Math.floor(Math.random() * 4294967295), shirtName = '', dominantFoot: Foot = 'Direita', shirtNumber = 10, starterClubId?: string, nationality = 'Brasil'): Career {
   const safe = name.trim().replace(/[<>]/g, '').slice(0, 32) || 'Craque'
   const info = positionInfo(position)
   const foot = FEET.includes(dominantFoot) ? dominantFoot : 'Direita'
@@ -141,7 +202,7 @@ export function createCareer(name: string, position: string, mode: Mode, seed = 
     mode, seed: seed >>> 0, age: 15, year: 0, phase: 0,
     club: starter.name, clubId: starter.id,
     level: starter.tier, monthlySalary: starter.salary,
-    seasonHistory: [], matchHistory: [], leaguePoints: 0,
+    seasonHistory: [], matchHistory: [], leaguePoints: 0, seasonReports: [], awards: [], milestones: [], nationalCaps: 0, nationality: nationality.slice(0,40),
     squadRole: 'reserva', coachTrust: 28, pendingRoleDecision: true, roleDecisions: 0,
     stats: { talento: 48 + info.talent + footBonus, fisico: 50 + info.physical,
       mental: 45 + info.mental, reputacao: 20, familia: 65, disciplina: 50 + info.discipline },
@@ -339,6 +400,23 @@ export function decide(c: Career, index: number): Career {
     next.completed=false
     next.pendingFixture=createFixture(next.seed,summary.season,next.club,next.level,next.clubId)
     const simulated=finishAutomaticMatch(next)
+    const finalSummary=simulated.seasonHistory?.at(-1)
+    if(finalSummary){
+      const report=createSeasonReport(simulated,finalSummary)
+      const earned=report.competitions.filter(x=>x.champion && x.name!==clubById(simulated.clubId||'')?.league).length
+      const freshMilestones=newMilestones(simulated,finalSummary,report)
+      simulated.trophies+=earned
+      simulated.seasonReports=[...(simulated.seasonReports||[]),report].slice(-17)
+      simulated.awards=[...(simulated.awards||[]),...report.awards.map(title=>({season:report.season,title}))].slice(-120)
+      simulated.milestones=[...(simulated.milestones||[]),...freshMilestones].slice(-120)
+      simulated.nationalCaps=(simulated.nationalCaps||0)+(report.calledUp?1:0)
+      simulated.fame+=earned*7+report.awards.length*3
+      if(report.calledUp)simulated.stats.reputacao=clamp(simulated.stats.reputacao+4)
+      if(earned>0||report.awards.length>0){
+        simulated.history=[...simulated.history,{age:report.age,title:'Destaques da temporada',choice:report.headline,
+          outcome:[...report.competitions.filter(x=>x.champion).map(x=>'Título: '+x.name),...report.awards].join(' · ')}].slice(-120)
+      }
+    }
     if(retiring){
       simulated.pendingMarket=undefined
       simulated.completed=true
@@ -358,6 +436,12 @@ export function validCareer(v: unknown): v is Career {
     (c.mode==='rapido'||c.mode==='carreira'||c.mode==='lenda')&&typeof c.phase==='number'&&Number.isInteger(c.phase)&&c.phase>=0&&c.phase<=totalSteps(c as Career)&&
     typeof c.age==='number'&&typeof c.money==='number'&&Number.isFinite(c.money)&&!!c.stats&&stats.every(k=>Number.isFinite(c.stats?.[k])&&c.stats![k]>=0&&c.stats![k]<=100)&&Array.isArray(c.history)&&c.history.length<=120&&
     (c.pendingMarket===undefined||validMarket(c.pendingMarket))&&
+    (c.seasonReports===undefined||(Array.isArray(c.seasonReports)&&c.seasonReports.length<=17))&&
+    (c.awards===undefined||(Array.isArray(c.awards)&&c.awards.length<=120))&&
+    (c.milestones===undefined||(Array.isArray(c.milestones)&&c.milestones.length<=120))&&
+    (c.nationalCaps===undefined||(Number.isInteger(c.nationalCaps)&&c.nationalCaps>=0&&c.nationalCaps<=17))&&
+    (c.postCareer===undefined||(typeof c.postCareer==='string'&&c.postCareer.length<=60))&&
+    (c.nationality===undefined||(typeof c.nationality==='string'&&c.nationality.length<=40))&&
     (c.pendingRoleDecision===undefined||typeof c.pendingRoleDecision==='boolean')&&
     (c.squadRole===undefined||(['reserva','disputa','titular'] as string[]).includes(c.squadRole))&&
     (c.coachTrust===undefined||(Number.isInteger(c.coachTrust)&&c.coachTrust>=0&&c.coachTrust<=100))&&
