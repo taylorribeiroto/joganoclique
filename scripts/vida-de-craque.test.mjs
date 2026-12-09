@@ -928,3 +928,18 @@ test('save antigo sem arquivo de noticias continua valido',()=>{
  delete c.newsArchive
  assert.ok(validCareer(c))
 })
+
+test('patrocínios, polêmicas e titularidade têm arte distinta por opção',async()=>{
+ const {choicePhoto,newsPhoto,rolePhoto}=await import('../src/vida-de-craque/career-visuals.ts')
+ const cases={
+  patrocinio:['gear-campo-norte','drink-pulso-iso','contract-linha-onze','drink-alto-giro','contract-declined'],
+  'polemica-drogas':['press-room','training-drill','private-support'],
+  'polemica-apostas':['press-room','training-drill','club-integrity'],
+ }
+ for(const [id,scenes] of Object.entries(cases)){
+  const event=EVENTS.find(e=>e.id===id)
+  assert.deepEqual(event.choices.map((choice,i)=>choicePhoto(event,choice,i)),scenes)
+  assert.deepEqual(event.choices.map(choice=>newsPhoto({eventId:id,choice:choice.label,headline:event.title})),scenes)
+ }
+ assert.deepEqual(['reserva','disputar','titular'].map(rolePhoto),['bench','training-drill','coach-talk'])
+})

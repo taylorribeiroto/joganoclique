@@ -1,0 +1,57 @@
+import type { CareerVisual, Choice, Event, NewsOutcome, RoleChoice } from './engine'
+
+export const editorialPhotos = [
+ 'gear-campo-norte','drink-pulso-iso','contract-linha-onze','drink-alto-giro','contract-declined',
+ 'bench','training-drill','coach-talk','press-room','private-support','club-integrity','night-social',
+] as const
+export type PhotoScene=CareerVisual|typeof editorialPhotos[number]
+
+export function sponsorPhoto(name?:string):PhotoScene {
+ switch(name){
+  case 'Campo Norte': return 'gear-campo-norte'
+  case 'Pulso Iso': return 'drink-pulso-iso'
+  case 'Linha Onze': return 'contract-linha-onze'
+  case 'Alto Giro': return 'drink-alto-giro'
+  case undefined: return 'contract-declined'
+  default:return 'career'
+ }
+}
+export function rolePhoto(role:RoleChoice):PhotoScene{
+ return role==='reserva'?'bench':role==='disputar'?'training-drill':'coach-talk'
+}
+function incidentPhoto(id:string,label:string):PhotoScene|undefined{
+ if(!id.startsWith('polemica-'))return
+ if(label.startsWith('Defender'))return 'press-room'
+ if(label.startsWith('Não se envolver'))return 'training-drill'
+ return id==='polemica-apostas'?'club-integrity':'private-support'
+}
+export function choicePhoto(event:Pick<Event,'id'|'title'|'visual'>,choice:Pick<Choice,'label'|'visual'|'sponsor'>,index:number):PhotoScene{
+ const {id,title}=event
+ const label=choice.label
+ const action=label.toLowerCase()
+ const context=(id+' '+title).toLowerCase()
+ if(id==='patrocinio') return sponsorPhoto(choice.sponsor?.name??(label.startsWith('Recusar')?undefined:label))
+ const incident=incidentPhoto(id,label)
+ if(incident)return incident
+ if(id==='noitada')return /disciplinada/.test(action)?'rest':/farra/.test(action)?'night-social':'home'
+ if(choice.visual==='night')return 'night-social'
+ if(choice.visual)return choice.visual
+ if(/entrevista|imprensa|manifest|em público/.test(action))return 'press-room'
+ if(/descans|pausa|preservar|recuar/.test(action))return 'rest'
+ if(/trein|condicion|melhorar técnica/.test(action))return 'training-drill'
+ if(/fam[ií]lia|amigos|casa|saudade/.test(action+' '+context))return 'home'
+ if(/les[aã]o|recuper|joelho|médic|sa[uú]de/.test(context))return 'health'
+ if(/t[ií]tulo|cl[aá]ssico|sele[cç][aã]o|trof[eé]u/.test(context))return 'trophy'
+ if(/transfer|contrato|empres[aá]rio|patroc[ií]n/.test(context))return 'career'
+ if(/vesti[aá]rio|treinad|titular/.test(context))return 'coach-talk'
+ if(/mídia|torcida|reputa[cç][aã]o/.test(context))return 'press-room'
+ if(/festa|balada|noitada/.test(context))return index===0?'night-social':'rest'
+ return event.visual??(['training','career','rest'] as const)[index%3]
+}
+export function newsPhoto(news:NewsOutcome):PhotoScene{
+ if(news.injury||news.eventId==='lesao')return 'health'
+ if(news.eventId==='treinador'){
+  return rolePhoto(news.choice.startsWith('Aceitar')?'reserva':news.choice.startsWith('Brigar')?'disputar':'titular')
+ }
+ return choicePhoto({id:news.eventId,title:news.headline,visual:news.visual},{label:news.choice},0)
+}

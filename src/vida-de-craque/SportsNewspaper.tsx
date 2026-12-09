@@ -1,9 +1,10 @@
 import { withoutContractAmounts } from './career-copy'
 import { useState } from 'react'
 import { ChevronDown, Search } from 'lucide-react'
-import { QUICK_EVENTS, type CareerVisual, type Career, type NewsOutcome } from './engine'
+import { QUICK_EVENTS, type Career, type NewsOutcome } from './engine'
 import { CraqueCrest } from './CareerHub'
 import CareerPhoto from './CareerPhoto'
+import { newsPhoto, type PhotoScene } from './career-visuals'
 import './sports-newspaper.css'
 
 const categories=['Vida pessoal','Lesões','Polêmicas','Patrocínios','Mercado','Temporada','Bastidores'] as const
@@ -18,10 +19,10 @@ function newsCategory(eventId:string):Category {
  return 'Bastidores'
 }
 
-type Story={id:string;visual?:CareerVisual;headline:string;summary:string;age:number;club:string;category:Category;tone:'boa'|'ruim'|'mista'}
+type Story={id:string;visual?:PhotoScene;headline:string;summary:string;age:number;club:string;category:Category;tone:'boa'|'ruim'|'mista'}
 function articles(c:Career):Story[]{
  const decisions=(c.newsArchive||[]).slice().reverse().map((n:NewsOutcome):Story=>({
-  id:'n-'+n.id+'-'+n.choice,visual:n.injury?'health':n.visual,headline:n.headline,summary:withoutContractAmounts(n.summary)+' '+n.future,age:n.age,
+  id:'n-'+n.id+'-'+n.choice,visual:newsPhoto(n),headline:n.headline,summary:withoutContractAmounts(n.summary)+' '+n.future,age:n.age,
   club:n.club||c.seasonHistory?.find(x=>x.age===n.age)?.club||c.club,
   category:n.injury||n.eventId==='recuperacao'?'Lesões':newsCategory(n.eventId),tone:n.tone
  }))
@@ -79,7 +80,7 @@ export default function SportsNewspaper({career}:{career:Career}){
   <ol className="vc-newspaper-feed">
    {news.map((story,i)=><li key={story.id} className={'vc-newspaper-story '+(i===0?'lead ':'')+story.tone}>
     <article>
-     {i===0&&<div className="vc-newspaper-cover"><CareerPhoto scene={story.visual??(story.category==='Vida pessoal'?'home':story.category==='Lesões'?'health':'career')}/></div>}
+     {(i===0||expanded===story.id)&&<div className="vc-newspaper-cover"><CareerPhoto scene={story.visual??(story.category==='Vida pessoal'?'home':story.category==='Lesões'?'health':'career')}/></div>}
      <h3><button type="button" className="vc-newspaper-story-button" onClick={()=>setExpanded(x=>x===story.id?null:story.id)} aria-expanded={expanded===story.id}>
       <span className="vc-newspaper-story-copy"><small>{story.category} · {story.age} anos · {story.club}</small><strong>{story.headline}</strong></span>
       <ChevronDown size={15} aria-hidden="true"/>

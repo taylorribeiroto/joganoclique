@@ -1,24 +1,11 @@
-import type { CareerVisual, Choice, Event, Stat } from './engine'
+import type { Choice, Event, Stat } from './engine'
 import { ArrowUpRight, Activity, ShieldCheck, Sparkles, FileSignature, TrendingUp, TrendingDown, AlertTriangle } from 'lucide-react'
 import './decision-cards.css'
 import CareerPhoto from './CareerPhoto'
+import { choicePhoto, type PhotoScene } from './career-visuals'
 
 const labels:Record<Stat,string>={talento:'Técnica',fisico:'Físico',mental:'Mental',reputacao:'Imagem',familia:'Família',disciplina:'Disciplina'}
-export type Scene=CareerVisual
-function sceneFor(event:Event,choice:Choice,index:number):Scene{
- if(choice.visual)return choice.visual
- const s=(event.id+' '+event.title+' '+choice.label).toLowerCase()
- if(event.id.startsWith('polemica-'))return 'social'
- if(/les[aã]o|recuper|joelho|médic|f[ií]sic|sa[uú]de/.test(s))return 'health'
- if(/farra|festa|noitada|balada|noite/.test(s))return index===0?'night':index===1?'rest':'home'
- if(/patroc[ií]n|marca|entrevista|m[ií]dia|torcida/.test(s))return 'social'
- if(/fam[ií]lia|amigos|casa|saudade/.test(s))return 'home'
- if(/t[ií]tulo|cl[aá]ssico|sele[cç][aã]o|trof[eé]u/.test(s))return 'trophy'
- if(/transfer|contrato|empres[aá]rio|carreira/.test(s))return 'career'
- if(/descans|calma|recuar|pausa|equil[ií]brio/.test(s))return 'rest'
- if(/treino|t[eé]cnic|condicion|jog/.test(s))return index===1?'training':index===2?'rest':'training'
- return (['training','career','rest'] as const)[index%3]
-}
+export type Scene=PhotoScene
 export function DecisionPhoto({scene}:{scene:Scene}){
  return <div className="vc-choice-media"><CareerPhoto scene={scene}/></div>
 }
@@ -43,13 +30,16 @@ export default function DecisionCards({event,onSelect}:{event:Event;onSelect:(in
   {event.choices.map((choice,i)=>{
    const imageEffect=choice.effects.reputacao||0
    const sponsorTone=choice.sponsor?(imageEffect>0?'positive':'negative'):'neutral'
-   const scene=sceneFor(event,choice,i)
+   const scene=choicePhoto(event,choice,i)
    return <button type="button" className={'vc-story-choice '+(sponsorship?'vc-sponsor-option '+sponsorTone:'')} key={i} onClick={()=>onSelect(i)}>
     <div className="vc-story-choice-top"><strong>{choice.label}</strong><ArrowUpRight size={17}/></div>
     <div className="vc-story-choice-layout">
      {sponsorship?<div className="vc-sponsor-brand">
+      <CareerPhoto scene={scene}/>
+      <div className="vc-sponsor-brand-label">
       {choice.sponsor?<><span>{choice.sponsor.category}</span>
        <strong>{imageEffect>0?'Imagem em alta':'Risco de imagem'}</strong></>:<span>Sem novo contrato</span>}
+      </div>
      </div>:<DecisionPhoto scene={scene}/>}
      <div className="vc-story-choice-info">
       <p>{choice.description}</p>
