@@ -8,6 +8,7 @@ import { join } from 'node:path'
 const outDir = 'preview-dist'
 await build({
   configFile: false,
+  publicDir: false,
   plugins: [react(), tailwindcss()],
   base: './',
   build: {
@@ -24,7 +25,7 @@ await build({
   },
 })
 const files = readdirSync(outDir).map(f=>join(outDir,f))
-const jsFile=files.find(f=>f.endsWith('.js'))
+const jsFile=files.find(f=>f.endsWith('.iife.js'))
 const cssFile=files.find(f=>f.endsWith('.css'))
 if(!jsFile || !cssFile)throw Error('Bundle standalone incompleto')
 const js=readFileSync(jsFile,'utf8')
@@ -43,4 +44,4 @@ const html=`<!doctype html>
 <script>${js}</script></body></html>`
 mkdirSync('preview-dist',{recursive:true})
 writeFileSync('preview-dist/preview.html',html)
-console.log('Prévia HTML autônoma:',html.length,'bytes')
+console.log('Prévia HTML autônoma:',html.length,'bytes', 'JS:',js.length)
