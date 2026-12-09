@@ -22,7 +22,7 @@ function page(path, title, desc, body, jsonld, noindex = false, ogImage = null) 
       + `<meta property="og:site_name" content="Joga no Clique"/><meta property="og:locale" content="pt_BR"/>`
       + `<meta name="twitter:card" content="summary_large_image"/><meta name="twitter:title" content="${esc(title)}"/><meta name="twitter:description" content="${esc(desc)}"/>`
       + (ogImage ? `<meta name="twitter:image" content="${esc(ogImage)}"/>` : '')
-      + (ogImage ? `<meta property="og:image" content="${esc(ogImage)}"/><link rel="preload" as="image" href="${esc(ogImage)}" fetchpriority="high"/>` : '')
+      + (ogImage ? `<meta property="og:image" content="${esc(ogImage)}"/><meta property="og:image:alt" content="${esc(title)}"/><link rel="preload" as="image" href="${esc(ogImage)}" fetchpriority="high"/>` : '')
       + (noindex ? '<meta name="robots" content="noindex,nofollow"/>' : '<meta name="robots" content="index,follow"/>')
       + (jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld)}</script>` : '') + '</head>')
     .replace('<div id="root"></div>', `<div id="root">${body}</div>`)
@@ -69,8 +69,8 @@ let catsWithGames = 0
 for (const c of cats) {
   const list = games.filter(g => g.categories.includes(c.slug)).sort((a, b) => (a.editorRank ?? 9999) - (b.editorRank ?? 9999) || a.feedOrder - b.feedOrder)
   if (list.length) catsWithGames++
-  page('/categoria/' + c.slug + '/', `${c.label} Online Grátis — Joga no Clique`,
-    `${c.intro} Clicou, jogou, se divertiu.`.slice(0, 300),
+  page('/categoria/' + c.slug + '/', c.metaTitle || `${c.label} Online Grátis — Joga no Clique`,
+    (c.metaDescription || `${c.intro} Clicou, jogou, se divertiu.`).replace('{count}', String(list.length)).slice(0, 300),
     `<nav aria-label="Trilha"><a href="/">Início</a> &gt; <span>${esc(c.label)}</span></nav><h1>${esc(c.label)}</h1><p>${esc(c.intro)}</p>${list.length ? list.slice(0, 160).map(card).join('') : '<p>Novos jogos em breve.</p>'}`
     + (c.body?.length ? `<h2>${esc(anchor(c))} no Joga no Clique</h2>${c.body.map(p => `<p>${esc(p)}</p>`).join('')}` : '')
     + `<h2>Explore também</h2><nav>${exploreLinks([...(RELATED[c.slug] || []), ...cats.filter(x => x.collection && x.slug !== c.slug).map(x => x.slug)])}</nav>`,

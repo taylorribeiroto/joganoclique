@@ -39,7 +39,9 @@
   "editorRank": 2,
   "tipsPt": [
    "Olhe para onde quer ir, não para o obstáculo: o carro segue o seu olhar.",
-   "Domine primeiro o traçado devagar; velocidade vem depois de conhecer a pista."
+   "Domine primeiro o traçado devagar; velocidade vem depois de conhecer a pista.",
+   "Em telas sensíveis ao toque, faça toques curtos no volante para corrigir a trajetória sem girar demais.",
+   "Para jogar a dois no mesmo aparelho, combinem os lados do teclado/tela antes de começar para ninguém se atrapalhar."
   ],
   "faqPt": [
    {
@@ -53,6 +55,14 @@
    {
     "q": "Como jogo Rally Riot 08?",
     "a": "WASD ou setas para conduzir, Espaço para travão de mão, C para câmara, T para reiniciar e Esc para pausa. No celular, use os controles na tela."
+   },
+   {
+    "q": "Preciso baixar ou instalar Rally Riot 08?",
+    "a": "Não. Rally Riot 08 abre direto no navegador pelo Joga no Clique: toque em JOGAR AGORA e jogue sem baixar, sem instalar e sem cadastro."
+   },
+   {
+    "q": "Como volto a jogar Rally Riot 08 depois?",
+    "a": "Toque no coração para favoritar Rally Riot 08 ou volte pelo Histórico/Continue jogando: favoritos e jogos recentes ficam salvos neste aparelho. Ele também está em Jogos de Carros e na Seleção da casa (Escolha do editor nº 2)."
    }
   ]
  },
@@ -97,7 +107,9 @@
   "editorRank": 5,
   "tipsPt": [
    "Faça as curvas por fora e acelere na saída para não perder velocidade.",
-   "Use o freio de mão (quando houver) só nas curvas fechadas; frear demais custa tempo."
+   "Use o freio de mão (quando houver) só nas curvas fechadas; frear demais custa tempo.",
+   "Nas subidas, alivie o acelerador no topo para não empinar e perder o controle.",
+   "Use o botão de tela cheia do Joga no Clique para jogar com a imagem maior e sem distrações."
   ],
   "faqPt": [
    {
@@ -111,6 +123,14 @@
    {
     "q": "Como jogo MOTOCROSS 22 SUPER?",
     "a": "W ou seta para cima acelera, A/D inclinam a moto, S trava e Espaço ativa o boost. No celular, use os botões na tela."
+   },
+   {
+    "q": "Preciso baixar ou instalar MOTOCROSS 22 SUPER?",
+    "a": "Não. MOTOCROSS 22 SUPER abre direto no navegador pelo Joga no Clique: toque em JOGAR AGORA e jogue sem baixar, sem instalar e sem cadastro."
+   },
+   {
+    "q": "Como volto a jogar MOTOCROSS 22 SUPER depois?",
+    "a": "Toque no coração para favoritar MOTOCROSS 22 SUPER ou volte pelo Histórico/Continue jogando: favoritos e jogos recentes ficam salvos neste aparelho. Ele também está em Jogos de Motos e na Seleção da casa (Escolha do editor nº 5)."
    }
   ]
  },
@@ -153,7 +173,9 @@
   "editorRank": 16,
   "tipsPt": [
    "Olhe para onde quer ir, não para o obstáculo: o carro segue o seu olhar.",
-   "Domine primeiro o traçado devagar; velocidade vem depois de conhecer a pista."
+   "Domine primeiro o traçado devagar; velocidade vem depois de conhecer a pista.",
+   "Em telas sensíveis ao toque, faça toques curtos no volante para corrigir a trajetória sem girar demais.",
+   "Use o botão de tela cheia do Joga no Clique para jogar com a imagem maior e sem distrações."
   ],
   "faqPt": [
    {
@@ -167,6 +189,14 @@
    {
     "q": "Como jogo Car Driving Academy?",
     "a": "WASD ou setas direcionais para conduzir o carro."
+   },
+   {
+    "q": "Preciso baixar ou instalar Car Driving Academy?",
+    "a": "Não. Car Driving Academy abre direto no navegador pelo Joga no Clique: toque em JOGAR AGORA e jogue sem baixar, sem instalar e sem cadastro."
+   },
+   {
+    "q": "Como volto a jogar Car Driving Academy depois?",
+    "a": "Toque no coração para favoritar Car Driving Academy ou volte pelo Histórico/Continue jogando: favoritos e jogos recentes ficam salvos neste aparelho. Ele também está em Jogos de Carros e na Seleção da casa (Escolha do editor nº 16)."
    }
   ]
  },
@@ -217,7 +247,9 @@
   "editorRank": 1,
   "tipsPt": [
    "Mire nos cantos do gol: chutes no meio são os mais fáceis de defender.",
-   "Varie a força do chute para enganar o goleiro."
+   "Varie a força do chute para enganar o goleiro.",
+   "Treine primeiro a mira e a força em chutes simples antes de tentar jogadas difíceis.",
+   "No celular, vire o aparelho na horizontal e use a tela cheia do Joga no Clique para ver melhor e tocar com precisão."
   ],
   "faqPt": [
    {
@@ -231,6 +263,14 @@
    {
     "q": "Como jogo Goal Guard?",
     "a": "A/D ou setas movem, W/Espaço salta, S desliza e J/K mergulha para defender. No celular, use os controles na tela."
+   },
+   {
+    "q": "Preciso baixar ou instalar Goal Guard?",
+    "a": "Não. Goal Guard abre direto no navegador pelo Joga no Clique: toque em JOGAR AGORA e jogue sem baixar, sem instalar e sem cadastro."
+   },
+   {
+    "q": "Como volto a jogar Goal Guard depois?",
+    "a": "Toque no coração para favoritar Goal Guard ou volte pelo Histórico/Continue jogando: favoritos e jogos recentes ficam salvos neste aparelho. Ele também está em Jogos de Futebol e na Seleção da casa (Escolha do editor nº 1). É um jogo leve, indicado também para celular fraco e PC antigo."
    }
   ]
  },
@@ -279,7 +319,9 @@
   "editorRank": 3,
   "tipsPt": [
    "Mire nos cantos do gol: chutes no meio são os mais fáceis de defender.",
-   "Varie a força do chute para enganar o goleiro."
+   "Varie a força do chute para enganar o goleiro.",
+   "Treine primeiro a mira e a força em chutes simples antes de tentar jogadas difíceis.",
+   "Para jogar a dois no mesmo aparelho, combinem os lados do teclado/tela antes de começar para ninguém se atrapalhar."
   ],
   "faqPt": [
    {
@@ -293,6 +335,14 @@
    {
     "q": "Como jogo League of Football?",
     "a": "Jogador 1: WASD. Jogador 2: setas. No celular, use os botões na tela; toque para chutar e segure para carregar o chute."
+   },
+   {
+    "q": "Preciso baixar ou instalar League of Football?",
+    "a": "Não. League of Football abre direto no navegador pelo Joga no Clique: toque em JOGAR AGORA e jogue sem baixar, sem instalar e sem cadastro."
+   },
+   {
+    "q": "Como volto a jogar League of Football depois?",
+    "a": "Toque no coração para favoritar League of Football ou volte pelo Histórico/Continue jogando: favoritos e jogos recentes ficam salvos neste aparelho. Ele também está em Jogos de Futebol e na Seleção da casa (Escolha do editor nº 3). É um jogo leve, indicado também para celular fraco e PC antigo."
    }
   ]
  },
@@ -338,7 +388,9 @@
   "editorRank": 4,
   "tipsPt": [
    "Mire nos cantos do gol: chutes no meio são os mais fáceis de defender.",
-   "Varie a força do chute para enganar o goleiro."
+   "Varie a força do chute para enganar o goleiro.",
+   "Treine primeiro a mira e a força em chutes simples antes de tentar jogadas difíceis.",
+   "Use o botão de tela cheia do Joga no Clique para jogar com a imagem maior e sem distrações."
   ],
   "faqPt": [
    {
@@ -352,6 +404,14 @@
    {
     "q": "Como jogo Rocket Car Football Championship?",
     "a": "WASD ou setas conduzem, Shift usa boost e Espaço salta. No celular, use os controles na tela."
+   },
+   {
+    "q": "Preciso baixar ou instalar Rocket Car Football Championship?",
+    "a": "Não. Rocket Car Football Championship abre direto no navegador pelo Joga no Clique: toque em JOGAR AGORA e jogue sem baixar, sem instalar e sem cadastro."
+   },
+   {
+    "q": "Como volto a jogar Rocket Car Football Championship depois?",
+    "a": "Toque no coração para favoritar Rocket Car Football Championship ou volte pelo Histórico/Continue jogando: favoritos e jogos recentes ficam salvos neste aparelho. Ele também está em Jogos de Futebol e na Seleção da casa (Escolha do editor nº 4)."
    }
   ]
  },
@@ -977,7 +1037,9 @@
   "editorRank": 11,
   "tipsPt": [
    "Explore os cantos do mapa: itens úteis costumam estar fora do caminho principal.",
-   "Se travar numa fase, volte e procure o que ficou para trás."
+   "Se travar numa fase, volte e procure o que ficou para trás.",
+   "Preste atenção aos sinais visuais do cenário: eles costumam indicar o próximo passo.",
+   "Use o botão de tela cheia do Joga no Clique para jogar com a imagem maior e sem distrações."
   ],
   "faqPt": [
    {
@@ -991,6 +1053,14 @@
    {
     "q": "Como jogo Mahjong Tasty Pairs?",
     "a": "Use o teclado, o mouse ou os toques na tela, conforme as instruções exibidas dentro do próprio jogo. No celular ou tablet, toque nos controles na tela para jogar."
+   },
+   {
+    "q": "Preciso baixar ou instalar Mahjong Tasty Pairs?",
+    "a": "Não. Mahjong Tasty Pairs abre direto no navegador pelo Joga no Clique: toque em JOGAR AGORA e jogue sem baixar, sem instalar e sem cadastro."
+   },
+   {
+    "q": "Como volto a jogar Mahjong Tasty Pairs depois?",
+    "a": "Toque no coração para favoritar Mahjong Tasty Pairs ou volte pelo Histórico/Continue jogando: favoritos e jogos recentes ficam salvos neste aparelho. Ele também está em Jogos de Aventura e na Seleção da casa (Escolha do editor nº 11). É um jogo leve, indicado também para celular fraco e PC antigo."
    }
   ]
  },
@@ -1264,7 +1334,9 @@
   "editorRank": 13,
   "tipsPt": [
    "Não avance no impulso: observe o padrão dos inimigos antes de atacar.",
-   "Guarde os movimentos especiais para quando estiver cercado."
+   "Guarde os movimentos especiais para quando estiver cercado.",
+   "Use o cenário a seu favor e não fique parado em áreas abertas.",
+   "Use o botão de tela cheia do Joga no Clique para jogar com a imagem maior e sem distrações."
   ],
   "faqPt": [
    {
@@ -1278,6 +1350,14 @@
    {
     "q": "Como jogo MineCraft TowerDefense!?",
     "a": "Controles indicados pelo jogo: cliques do mouse. No celular ou tablet, use os controles na tela quando o jogo os mostrar. Siga também as instruções exibidas dentro do próprio jogo."
+   },
+   {
+    "q": "Preciso baixar ou instalar MineCraft TowerDefense!?",
+    "a": "Não. MineCraft TowerDefense! abre direto no navegador pelo Joga no Clique: toque em JOGAR AGORA e jogue sem baixar, sem instalar e sem cadastro."
+   },
+   {
+    "q": "Como volto a jogar MineCraft TowerDefense! depois?",
+    "a": "Toque no coração para favoritar MineCraft TowerDefense! ou volte pelo Histórico/Continue jogando: favoritos e jogos recentes ficam salvos neste aparelho. Ele também está em Jogos de Ação e na Seleção da casa (Escolha do editor nº 13). É um jogo leve, indicado também para celular fraco e PC antigo."
    }
   ]
  },
@@ -1320,7 +1400,9 @@
   "editorRank": 14,
   "tipsPt": [
    "Olhe para onde quer ir, não para o obstáculo: o carro segue o seu olhar.",
-   "Domine primeiro o traçado devagar; velocidade vem depois de conhecer a pista."
+   "Domine primeiro o traçado devagar; velocidade vem depois de conhecer a pista.",
+   "Em telas sensíveis ao toque, faça toques curtos no volante para corrigir a trajetória sem girar demais.",
+   "Use o botão de tela cheia do Joga no Clique para jogar com a imagem maior e sem distrações."
   ],
   "faqPt": [
    {
@@ -1334,6 +1416,14 @@
    {
     "q": "Como jogo TOP DRIFT RACING?",
     "a": "Controles indicados pelo jogo: toques e arrastar na tela. No celular ou tablet, use os controles na tela quando o jogo os mostrar. Siga também as instruções exibidas dentro do próprio jogo."
+   },
+   {
+    "q": "Preciso baixar ou instalar TOP DRIFT RACING?",
+    "a": "Não. TOP DRIFT RACING abre direto no navegador pelo Joga no Clique: toque em JOGAR AGORA e jogue sem baixar, sem instalar e sem cadastro."
+   },
+   {
+    "q": "Como volto a jogar TOP DRIFT RACING depois?",
+    "a": "Toque no coração para favoritar TOP DRIFT RACING ou volte pelo Histórico/Continue jogando: favoritos e jogos recentes ficam salvos neste aparelho. Ele também está em Jogos de Carros e na Seleção da casa (Escolha do editor nº 14)."
    }
   ]
  },
@@ -1383,7 +1473,9 @@
   "editorRank": 24,
   "tipsPt": [
    "Faça as curvas por fora e acelere na saída para não perder velocidade.",
-   "Use o freio de mão (quando houver) só nas curvas fechadas; frear demais custa tempo."
+   "Use o freio de mão (quando houver) só nas curvas fechadas; frear demais custa tempo.",
+   "Nas subidas, alivie o acelerador no topo para não empinar e perder o controle.",
+   "No celular, vire o aparelho na horizontal e use a tela cheia do Joga no Clique para ver melhor e tocar com precisão."
   ],
   "faqPt": [
    {
@@ -1397,6 +1489,14 @@
    {
     "q": "Como jogo Smoke man runner 2d?",
     "a": "Controles indicados pelo jogo: toques e arrastar na tela. No celular ou tablet, use os controles na tela quando o jogo os mostrar. Siga também as instruções exibidas dentro do próprio jogo."
+   },
+   {
+    "q": "Preciso baixar ou instalar Smoke man runner 2d?",
+    "a": "Não. Smoke man runner 2d abre direto no navegador pelo Joga no Clique: toque em JOGAR AGORA e jogue sem baixar, sem instalar e sem cadastro."
+   },
+   {
+    "q": "Como volto a jogar Smoke man runner 2d depois?",
+    "a": "Toque no coração para favoritar Smoke man runner 2d ou volte pelo Histórico/Continue jogando: favoritos e jogos recentes ficam salvos neste aparelho. Ele também está em Jogos de Motos e na Seleção da casa (Escolha do editor nº 24)."
    }
   ]
  },
@@ -1644,7 +1744,9 @@
   "editorRank": 27,
   "tipsPt": [
    "Olhe para onde quer ir, não para o obstáculo: o carro segue o seu olhar.",
-   "Domine primeiro o traçado devagar; velocidade vem depois de conhecer a pista."
+   "Domine primeiro o traçado devagar; velocidade vem depois de conhecer a pista.",
+   "Em telas sensíveis ao toque, faça toques curtos no volante para corrigir a trajetória sem girar demais.",
+   "No celular, vire o aparelho na horizontal e use a tela cheia do Joga no Clique para ver melhor e tocar com precisão."
   ],
   "faqPt": [
    {
@@ -1658,6 +1760,14 @@
    {
     "q": "Como jogo Magline Moto?",
     "a": "Controles indicados pelo jogo: teclas WASD, setas do teclado, barra de espaço, toques e arrastar na tela. No celular ou tablet, use os controles na tela quando o jogo os mostrar. Siga também as instruções exibidas dentro do próprio jogo."
+   },
+   {
+    "q": "Preciso baixar ou instalar Magline Moto?",
+    "a": "Não. Magline Moto abre direto no navegador pelo Joga no Clique: toque em JOGAR AGORA e jogue sem baixar, sem instalar e sem cadastro."
+   },
+   {
+    "q": "Como volto a jogar Magline Moto depois?",
+    "a": "Toque no coração para favoritar Magline Moto ou volte pelo Histórico/Continue jogando: favoritos e jogos recentes ficam salvos neste aparelho. Ele também está em Jogos de Carros e na Seleção da casa (Escolha do editor nº 27). É um jogo leve, indicado também para celular fraco e PC antigo."
    }
   ]
  },
@@ -1819,7 +1929,9 @@
   "editorRank": 15,
   "tipsPt": [
    "Explore os cantos do mapa: itens úteis costumam estar fora do caminho principal.",
-   "Se travar numa fase, volte e procure o que ficou para trás."
+   "Se travar numa fase, volte e procure o que ficou para trás.",
+   "Preste atenção aos sinais visuais do cenário: eles costumam indicar o próximo passo.",
+   "Use o botão de tela cheia do Joga no Clique para jogar com a imagem maior e sem distrações."
   ],
   "faqPt": [
    {
@@ -1833,6 +1945,14 @@
    {
     "q": "Como jogo Klondike Solitaire Game?",
     "a": "Controles indicados pelo jogo: mouse, cliques do mouse. No celular ou tablet, use os controles na tela quando o jogo os mostrar. Siga também as instruções exibidas dentro do próprio jogo."
+   },
+   {
+    "q": "Preciso baixar ou instalar Klondike Solitaire Game?",
+    "a": "Não. Klondike Solitaire Game abre direto no navegador pelo Joga no Clique: toque em JOGAR AGORA e jogue sem baixar, sem instalar e sem cadastro."
+   },
+   {
+    "q": "Como volto a jogar Klondike Solitaire Game depois?",
+    "a": "Toque no coração para favoritar Klondike Solitaire Game ou volte pelo Histórico/Continue jogando: favoritos e jogos recentes ficam salvos neste aparelho. Ele também está em Jogos de Aventura e na Seleção da casa (Escolha do editor nº 15). É um jogo leve, indicado também para celular fraco e PC antigo."
    }
   ]
  },
@@ -2495,7 +2615,9 @@
   "editorRank": 22,
   "tipsPt": [
    "Olhe para onde quer ir, não para o obstáculo: o carro segue o seu olhar.",
-   "Domine primeiro o traçado devagar; velocidade vem depois de conhecer a pista."
+   "Domine primeiro o traçado devagar; velocidade vem depois de conhecer a pista.",
+   "Em telas sensíveis ao toque, faça toques curtos no volante para corrigir a trajetória sem girar demais.",
+   "No celular, vire o aparelho na horizontal e use a tela cheia do Joga no Clique para ver melhor e tocar com precisão."
   ],
   "faqPt": [
    {
@@ -2509,6 +2631,14 @@
    {
     "q": "Como jogo Warehouse Wobble 3D?",
     "a": "Controles indicados pelo jogo: setas do teclado, barra de espaço. No celular ou tablet, use os controles na tela quando o jogo os mostrar. Siga também as instruções exibidas dentro do próprio jogo."
+   },
+   {
+    "q": "Preciso baixar ou instalar Warehouse Wobble 3D?",
+    "a": "Não. Warehouse Wobble 3D abre direto no navegador pelo Joga no Clique: toque em JOGAR AGORA e jogue sem baixar, sem instalar e sem cadastro."
+   },
+   {
+    "q": "Como volto a jogar Warehouse Wobble 3D depois?",
+    "a": "Toque no coração para favoritar Warehouse Wobble 3D ou volte pelo Histórico/Continue jogando: favoritos e jogos recentes ficam salvos neste aparelho. Ele também está em Jogos de Carros e na Seleção da casa (Escolha do editor nº 22)."
    }
   ]
  },
@@ -2630,7 +2760,9 @@
   "editorRank": 6,
   "tipsPt": [
    "Mire nos cantos do gol: chutes no meio são os mais fáceis de defender.",
-   "Varie a força do chute para enganar o goleiro."
+   "Varie a força do chute para enganar o goleiro.",
+   "Treine primeiro a mira e a força em chutes simples antes de tentar jogadas difíceis.",
+   "Para jogar a dois no mesmo aparelho, combinem os lados do teclado/tela antes de começar para ninguém se atrapalhar."
   ],
   "faqPt": [
    {
@@ -2644,6 +2776,14 @@
    {
     "q": "Como jogo Fifa World Cup 2021 : Free Kick?",
     "a": "Controles indicados pelo jogo: mouse. No celular ou tablet, use os controles na tela quando o jogo os mostrar. Siga também as instruções exibidas dentro do próprio jogo."
+   },
+   {
+    "q": "Preciso baixar ou instalar Fifa World Cup 2021 : Free Kick?",
+    "a": "Não. Fifa World Cup 2021 : Free Kick abre direto no navegador pelo Joga no Clique: toque em JOGAR AGORA e jogue sem baixar, sem instalar e sem cadastro."
+   },
+   {
+    "q": "Como volto a jogar Fifa World Cup 2021 : Free Kick depois?",
+    "a": "Toque no coração para favoritar Fifa World Cup 2021 : Free Kick ou volte pelo Histórico/Continue jogando: favoritos e jogos recentes ficam salvos neste aparelho. Ele também está em Jogos de Futebol e na Seleção da casa (Escolha do editor nº 6)."
    }
   ]
  },
@@ -3506,7 +3646,9 @@
   "editorRank": 9,
   "tipsPt": [
    "Explore os cantos do mapa: itens úteis costumam estar fora do caminho principal.",
-   "Se travar numa fase, volte e procure o que ficou para trás."
+   "Se travar numa fase, volte e procure o que ficou para trás.",
+   "Preste atenção aos sinais visuais do cenário: eles costumam indicar o próximo passo.",
+   "Para jogar a dois no mesmo aparelho, combinem os lados do teclado/tela antes de começar para ninguém se atrapalhar."
   ],
   "faqPt": [
    {
@@ -3520,6 +3662,14 @@
    {
     "q": "Como jogo Sonic Hidden Diamonds Game?",
     "a": "Controles indicados pelo jogo: mouse, toques e arrastar na tela. No celular ou tablet, use os controles na tela quando o jogo os mostrar. Siga também as instruções exibidas dentro do próprio jogo."
+   },
+   {
+    "q": "Preciso baixar ou instalar Sonic Hidden Diamonds Game?",
+    "a": "Não. Sonic Hidden Diamonds Game abre direto no navegador pelo Joga no Clique: toque em JOGAR AGORA e jogue sem baixar, sem instalar e sem cadastro."
+   },
+   {
+    "q": "Como volto a jogar Sonic Hidden Diamonds Game depois?",
+    "a": "Toque no coração para favoritar Sonic Hidden Diamonds Game ou volte pelo Histórico/Continue jogando: favoritos e jogos recentes ficam salvos neste aparelho. Ele também está em Jogos de Aventura e na Seleção da casa (Escolha do editor nº 9)."
    }
   ]
  },
@@ -3985,7 +4135,9 @@
   "editorRank": 47,
   "tipsPt": [
    "Olhe para onde quer ir, não para o obstáculo: o carro segue o seu olhar.",
-   "Domine primeiro o traçado devagar; velocidade vem depois de conhecer a pista."
+   "Domine primeiro o traçado devagar; velocidade vem depois de conhecer a pista.",
+   "Em telas sensíveis ao toque, faça toques curtos no volante para corrigir a trajetória sem girar demais.",
+   "No celular, vire o aparelho na horizontal e use a tela cheia do Joga no Clique para ver melhor e tocar com precisão."
   ],
   "faqPt": [
    {
@@ -3999,6 +4151,14 @@
    {
     "q": "Como jogo Moto Rush Highway Rider?",
     "a": "Controles indicados pelo jogo: barra de espaço. No celular ou tablet, use os controles na tela quando o jogo os mostrar. Siga também as instruções exibidas dentro do próprio jogo."
+   },
+   {
+    "q": "Preciso baixar ou instalar Moto Rush Highway Rider?",
+    "a": "Não. Moto Rush Highway Rider abre direto no navegador pelo Joga no Clique: toque em JOGAR AGORA e jogue sem baixar, sem instalar e sem cadastro."
+   },
+   {
+    "q": "Como volto a jogar Moto Rush Highway Rider depois?",
+    "a": "Toque no coração para favoritar Moto Rush Highway Rider ou volte pelo Histórico/Continue jogando: favoritos e jogos recentes ficam salvos neste aparelho. Ele também está em Jogos de Carros e na Seleção da casa (Escolha do editor nº 47)."
    }
   ]
  },
@@ -4323,7 +4483,9 @@
   "editorRank": 12,
   "tipsPt": [
    "Explore os cantos do mapa: itens úteis costumam estar fora do caminho principal.",
-   "Se travar numa fase, volte e procure o que ficou para trás."
+   "Se travar numa fase, volte e procure o que ficou para trás.",
+   "Preste atenção aos sinais visuais do cenário: eles costumam indicar o próximo passo.",
+   "Para jogar a dois no mesmo aparelho, combinem os lados do teclado/tela antes de começar para ninguém se atrapalhar."
   ],
   "faqPt": [
    {
@@ -4337,6 +4499,14 @@
    {
     "q": "Como jogo Mario Vs Luigi?",
     "a": "Controles indicados pelo jogo: toques e arrastar na tela. No celular ou tablet, use os controles na tela quando o jogo os mostrar. Siga também as instruções exibidas dentro do próprio jogo."
+   },
+   {
+    "q": "Preciso baixar ou instalar Mario Vs Luigi?",
+    "a": "Não. Mario Vs Luigi abre direto no navegador pelo Joga no Clique: toque em JOGAR AGORA e jogue sem baixar, sem instalar e sem cadastro."
+   },
+   {
+    "q": "Como volto a jogar Mario Vs Luigi depois?",
+    "a": "Toque no coração para favoritar Mario Vs Luigi ou volte pelo Histórico/Continue jogando: favoritos e jogos recentes ficam salvos neste aparelho. Ele também está em Jogos de Aventura e na Seleção da casa (Escolha do editor nº 12)."
    }
   ]
  },
@@ -4916,7 +5086,9 @@
   "editorRank": 8,
   "tipsPt": [
    "Não avance no impulso: observe o padrão dos inimigos antes de atacar.",
-   "Guarde os movimentos especiais para quando estiver cercado."
+   "Guarde os movimentos especiais para quando estiver cercado.",
+   "Use o cenário a seu favor e não fique parado em áreas abertas.",
+   "Para jogar a dois no mesmo aparelho, combinem os lados do teclado/tela antes de começar para ninguém se atrapalhar."
   ],
   "faqPt": [
    {
@@ -4930,6 +5102,14 @@
    {
     "q": "Como jogo Snake 2048: Cube Merge?",
     "a": "Controles indicados pelo jogo: mouse. No celular ou tablet, use os controles na tela quando o jogo os mostrar. Siga também as instruções exibidas dentro do próprio jogo."
+   },
+   {
+    "q": "Preciso baixar ou instalar Snake 2048: Cube Merge?",
+    "a": "Não. Snake 2048: Cube Merge abre direto no navegador pelo Joga no Clique: toque em JOGAR AGORA e jogue sem baixar, sem instalar e sem cadastro."
+   },
+   {
+    "q": "Como volto a jogar Snake 2048: Cube Merge depois?",
+    "a": "Toque no coração para favoritar Snake 2048: Cube Merge ou volte pelo Histórico/Continue jogando: favoritos e jogos recentes ficam salvos neste aparelho. Ele também está em Jogos de Ação e na Seleção da casa (Escolha do editor nº 8)."
    }
   ]
  },
@@ -4985,7 +5165,9 @@
   "editorRank": 50,
   "tipsPt": [
    "Olhe para onde quer ir, não para o obstáculo: o carro segue o seu olhar.",
-   "Domine primeiro o traçado devagar; velocidade vem depois de conhecer a pista."
+   "Domine primeiro o traçado devagar; velocidade vem depois de conhecer a pista.",
+   "Em telas sensíveis ao toque, faça toques curtos no volante para corrigir a trajetória sem girar demais.",
+   "No celular, vire o aparelho na horizontal e use a tela cheia do Joga no Clique para ver melhor e tocar com precisão."
   ],
   "faqPt": [
    {
@@ -4999,6 +5181,14 @@
    {
     "q": "Como jogo Trail Clash?",
     "a": "Controles indicados pelo jogo: setas do teclado, barra de espaço, toques e arrastar na tela. No celular ou tablet, use os controles na tela quando o jogo os mostrar. Siga também as instruções exibidas dentro do próprio jogo."
+   },
+   {
+    "q": "Preciso baixar ou instalar Trail Clash?",
+    "a": "Não. Trail Clash abre direto no navegador pelo Joga no Clique: toque em JOGAR AGORA e jogue sem baixar, sem instalar e sem cadastro."
+   },
+   {
+    "q": "Como volto a jogar Trail Clash depois?",
+    "a": "Toque no coração para favoritar Trail Clash ou volte pelo Histórico/Continue jogando: favoritos e jogos recentes ficam salvos neste aparelho. Ele também está em Jogos de Carros e na Seleção da casa (Escolha do editor nº 50)."
    }
   ]
  },
@@ -6881,7 +7071,9 @@
   "editorRank": 7,
   "tipsPt": [
    "Não avance no impulso: observe o padrão dos inimigos antes de atacar.",
-   "Guarde os movimentos especiais para quando estiver cercado."
+   "Guarde os movimentos especiais para quando estiver cercado.",
+   "Use o cenário a seu favor e não fique parado em áreas abertas.",
+   "Use o botão de tela cheia do Joga no Clique para jogar com a imagem maior e sem distrações."
   ],
   "faqPt": [
    {
@@ -6895,6 +7087,14 @@
    {
     "q": "Como jogo Plants Vs Zombies: Merge Defense?",
     "a": "Controles indicados pelo jogo: mouse, cliques do mouse, toques e arrastar na tela. No celular ou tablet, use os controles na tela quando o jogo os mostrar. Siga também as instruções exibidas dentro do próprio jogo."
+   },
+   {
+    "q": "Preciso baixar ou instalar Plants Vs Zombies: Merge Defense?",
+    "a": "Não. Plants Vs Zombies: Merge Defense abre direto no navegador pelo Joga no Clique: toque em JOGAR AGORA e jogue sem baixar, sem instalar e sem cadastro."
+   },
+   {
+    "q": "Como volto a jogar Plants Vs Zombies: Merge Defense depois?",
+    "a": "Toque no coração para favoritar Plants Vs Zombies: Merge Defense ou volte pelo Histórico/Continue jogando: favoritos e jogos recentes ficam salvos neste aparelho. Ele também está em Jogos de Ação e na Seleção da casa (Escolha do editor nº 7)."
    }
   ]
  },
@@ -8470,7 +8670,9 @@
   "editorRank": 19,
   "tipsPt": [
    "Olhe para onde quer ir, não para o obstáculo: o carro segue o seu olhar.",
-   "Domine primeiro o traçado devagar; velocidade vem depois de conhecer a pista."
+   "Domine primeiro o traçado devagar; velocidade vem depois de conhecer a pista.",
+   "Em telas sensíveis ao toque, faça toques curtos no volante para corrigir a trajetória sem girar demais.",
+   "No celular, vire o aparelho na horizontal e use a tela cheia do Joga no Clique para ver melhor e tocar com precisão."
   ],
   "faqPt": [
    {
@@ -8484,6 +8686,14 @@
    {
     "q": "Como jogo Fall Beans 2023?",
     "a": "Controles indicados pelo jogo: setas do teclado, barra de espaço. No celular ou tablet, use os controles na tela quando o jogo os mostrar. Siga também as instruções exibidas dentro do próprio jogo."
+   },
+   {
+    "q": "Preciso baixar ou instalar Fall Beans 2023?",
+    "a": "Não. Fall Beans 2023 abre direto no navegador pelo Joga no Clique: toque em JOGAR AGORA e jogue sem baixar, sem instalar e sem cadastro."
+   },
+   {
+    "q": "Como volto a jogar Fall Beans 2023 depois?",
+    "a": "Toque no coração para favoritar Fall Beans 2023 ou volte pelo Histórico/Continue jogando: favoritos e jogos recentes ficam salvos neste aparelho. Ele também está em Jogos de Carros e na Seleção da casa (Escolha do editor nº 19)."
    }
   ]
  },
@@ -10075,7 +10285,9 @@
   "editorRank": 10,
   "tipsPt": [
    "Não avance no impulso: observe o padrão dos inimigos antes de atacar.",
-   "Guarde os movimentos especiais para quando estiver cercado."
+   "Guarde os movimentos especiais para quando estiver cercado.",
+   "Use o cenário a seu favor e não fique parado em áreas abertas.",
+   "Use o botão de tela cheia do Joga no Clique para jogar com a imagem maior e sem distrações."
   ],
   "faqPt": [
    {
@@ -10089,6 +10301,14 @@
    {
     "q": "Como jogo Stickman Archero Fight?",
     "a": "Controles indicados pelo jogo: mouse. No celular ou tablet, use os controles na tela quando o jogo os mostrar. Siga também as instruções exibidas dentro do próprio jogo."
+   },
+   {
+    "q": "Preciso baixar ou instalar Stickman Archero Fight?",
+    "a": "Não. Stickman Archero Fight abre direto no navegador pelo Joga no Clique: toque em JOGAR AGORA e jogue sem baixar, sem instalar e sem cadastro."
+   },
+   {
+    "q": "Como volto a jogar Stickman Archero Fight depois?",
+    "a": "Toque no coração para favoritar Stickman Archero Fight ou volte pelo Histórico/Continue jogando: favoritos e jogos recentes ficam salvos neste aparelho. Ele também está em Jogos de Ação e na Seleção da casa (Escolha do editor nº 10). É um jogo leve, indicado também para celular fraco e PC antigo."
    }
   ]
  },
@@ -10700,7 +10920,9 @@
   "editorRank": 33,
   "tipsPt": [
    "Olhe para onde quer ir, não para o obstáculo: o carro segue o seu olhar.",
-   "Domine primeiro o traçado devagar; velocidade vem depois de conhecer a pista."
+   "Domine primeiro o traçado devagar; velocidade vem depois de conhecer a pista.",
+   "Em telas sensíveis ao toque, faça toques curtos no volante para corrigir a trajetória sem girar demais.",
+   "No celular, vire o aparelho na horizontal e use a tela cheia do Joga no Clique para ver melhor e tocar com precisão."
   ],
   "faqPt": [
    {
@@ -10714,6 +10936,14 @@
    {
     "q": "Como jogo Hilltop Hustle?",
     "a": "Controles indicados pelo jogo: setas do teclado. No celular ou tablet, use os controles na tela quando o jogo os mostrar. Siga também as instruções exibidas dentro do próprio jogo."
+   },
+   {
+    "q": "Preciso baixar ou instalar Hilltop Hustle?",
+    "a": "Não. Hilltop Hustle abre direto no navegador pelo Joga no Clique: toque em JOGAR AGORA e jogue sem baixar, sem instalar e sem cadastro."
+   },
+   {
+    "q": "Como volto a jogar Hilltop Hustle depois?",
+    "a": "Toque no coração para favoritar Hilltop Hustle ou volte pelo Histórico/Continue jogando: favoritos e jogos recentes ficam salvos neste aparelho. Ele também está em Jogos de Carros e na Seleção da casa (Escolha do editor nº 33). É um jogo leve, indicado também para celular fraco e PC antigo."
    }
   ]
  },
@@ -11166,7 +11396,9 @@
   "editorRank": 26,
   "tipsPt": [
    "Não avance no impulso: observe o padrão dos inimigos antes de atacar.",
-   "Guarde os movimentos especiais para quando estiver cercado."
+   "Guarde os movimentos especiais para quando estiver cercado.",
+   "Use o cenário a seu favor e não fique parado em áreas abertas.",
+   "No celular, vire o aparelho na horizontal e use a tela cheia do Joga no Clique para ver melhor e tocar com precisão."
   ],
   "faqPt": [
    {
@@ -11180,6 +11412,14 @@
    {
     "q": "Como jogo Fight zombies?",
     "a": "Controles indicados pelo jogo: teclado. No celular ou tablet, use os controles na tela quando o jogo os mostrar. Siga também as instruções exibidas dentro do próprio jogo."
+   },
+   {
+    "q": "Preciso baixar ou instalar Fight zombies?",
+    "a": "Não. Fight zombies abre direto no navegador pelo Joga no Clique: toque em JOGAR AGORA e jogue sem baixar, sem instalar e sem cadastro."
+   },
+   {
+    "q": "Como volto a jogar Fight zombies depois?",
+    "a": "Toque no coração para favoritar Fight zombies ou volte pelo Histórico/Continue jogando: favoritos e jogos recentes ficam salvos neste aparelho. Ele também está em Jogos de Ação e na Seleção da casa (Escolha do editor nº 26)."
    }
   ]
  },
@@ -11263,7 +11503,9 @@
   "editorRank": 39,
   "tipsPt": [
    "Olhe para onde quer ir, não para o obstáculo: o carro segue o seu olhar.",
-   "Domine primeiro o traçado devagar; velocidade vem depois de conhecer a pista."
+   "Domine primeiro o traçado devagar; velocidade vem depois de conhecer a pista.",
+   "Em telas sensíveis ao toque, faça toques curtos no volante para corrigir a trajetória sem girar demais.",
+   "No celular, vire o aparelho na horizontal e use a tela cheia do Joga no Clique para ver melhor e tocar com precisão."
   ],
   "faqPt": [
    {
@@ -11277,6 +11519,14 @@
    {
     "q": "Como jogo Track Rotate?",
     "a": "Controles indicados pelo jogo: mouse, toques e arrastar na tela. No celular ou tablet, use os controles na tela quando o jogo os mostrar. Siga também as instruções exibidas dentro do próprio jogo."
+   },
+   {
+    "q": "Preciso baixar ou instalar Track Rotate?",
+    "a": "Não. Track Rotate abre direto no navegador pelo Joga no Clique: toque em JOGAR AGORA e jogue sem baixar, sem instalar e sem cadastro."
+   },
+   {
+    "q": "Como volto a jogar Track Rotate depois?",
+    "a": "Toque no coração para favoritar Track Rotate ou volte pelo Histórico/Continue jogando: favoritos e jogos recentes ficam salvos neste aparelho. Ele também está em Jogos de Carros e na Seleção da casa (Escolha do editor nº 39)."
    }
   ]
  },
@@ -15842,7 +16092,9 @@
   "editorRank": 18,
   "tipsPt": [
    "Defenda a base antes de atacar: perder cedo custa a partida inteira.",
-   "Invista em recursos no início para ter vantagem no fim."
+   "Invista em recursos no início para ter vantagem no fim.",
+   "Observe o adversário antes de gastar todos os recursos de uma vez.",
+   "Para jogar a dois no mesmo aparelho, combinem os lados do teclado/tela antes de começar para ninguém se atrapalhar."
   ],
   "faqPt": [
    {
@@ -15856,6 +16108,14 @@
    {
     "q": "Como jogo Chess Master King?",
     "a": "Use o teclado, o mouse ou os toques na tela, conforme as instruções exibidas dentro do próprio jogo. No celular ou tablet, toque nos controles na tela para jogar."
+   },
+   {
+    "q": "Preciso baixar ou instalar Chess Master King?",
+    "a": "Não. Chess Master King abre direto no navegador pelo Joga no Clique: toque em JOGAR AGORA e jogue sem baixar, sem instalar e sem cadastro."
+   },
+   {
+    "q": "Como volto a jogar Chess Master King depois?",
+    "a": "Toque no coração para favoritar Chess Master King ou volte pelo Histórico/Continue jogando: favoritos e jogos recentes ficam salvos neste aparelho. Ele também está em Jogos de Estratégia e na Seleção da casa (Escolha do editor nº 18)."
    }
   ]
  },
@@ -16162,7 +16422,9 @@
   "editorRank": 17,
   "tipsPt": [
    "Explore os cantos do mapa: itens úteis costumam estar fora do caminho principal.",
-   "Se travar numa fase, volte e procure o que ficou para trás."
+   "Se travar numa fase, volte e procure o que ficou para trás.",
+   "Preste atenção aos sinais visuais do cenário: eles costumam indicar o próximo passo.",
+   "Use o botão de tela cheia do Joga no Clique para jogar com a imagem maior e sem distrações."
   ],
   "faqPt": [
    {
@@ -16176,6 +16438,14 @@
    {
     "q": "Como jogo Paper Minecraft?",
     "a": "Controles indicados pelo jogo: setas do teclado, barra de espaço. No celular ou tablet, use os controles na tela quando o jogo os mostrar. Siga também as instruções exibidas dentro do próprio jogo."
+   },
+   {
+    "q": "Preciso baixar ou instalar Paper Minecraft?",
+    "a": "Não. Paper Minecraft abre direto no navegador pelo Joga no Clique: toque em JOGAR AGORA e jogue sem baixar, sem instalar e sem cadastro."
+   },
+   {
+    "q": "Como volto a jogar Paper Minecraft depois?",
+    "a": "Toque no coração para favoritar Paper Minecraft ou volte pelo Histórico/Continue jogando: favoritos e jogos recentes ficam salvos neste aparelho. Ele também está em Jogos de Aventura e na Seleção da casa (Escolha do editor nº 17). É um jogo leve, indicado também para celular fraco e PC antigo."
    }
   ]
  },
@@ -35728,7 +35998,9 @@
   "editorRank": 21,
   "tipsPt": [
    "Monte o look por camadas: roupa, sapato, cabelo e acessórios por último.",
-   "Teste combinações diferentes antes de finalizar o visual."
+   "Teste combinações diferentes antes de finalizar o visual.",
+   "Escolha uma peça principal e monte o resto do look em volta dela.",
+   "No celular, vire o aparelho na horizontal e use a tela cheia do Joga no Clique para ver melhor e tocar com precisão."
   ],
   "faqPt": [
    {
@@ -35742,6 +36014,14 @@
    {
     "q": "Como jogo Stickman Bike?",
     "a": "Use o teclado, o mouse ou os toques na tela, conforme as instruções exibidas dentro do próprio jogo. No celular ou tablet, toque nos controles na tela para jogar."
+   },
+   {
+    "q": "Preciso baixar ou instalar Stickman Bike?",
+    "a": "Não. Stickman Bike abre direto no navegador pelo Joga no Clique: toque em JOGAR AGORA e jogue sem baixar, sem instalar e sem cadastro."
+   },
+   {
+    "q": "Como volto a jogar Stickman Bike depois?",
+    "a": "Toque no coração para favoritar Stickman Bike ou volte pelo Histórico/Continue jogando: favoritos e jogos recentes ficam salvos neste aparelho. Ele também está em Jogos de Moda e na Seleção da casa (Escolha do editor nº 21). É um jogo leve, indicado também para celular fraco e PC antigo."
    }
   ]
  },
@@ -35797,7 +36077,9 @@
   "editorRank": 37,
   "tipsPt": [
    "Mire nos cantos do gol: chutes no meio são os mais fáceis de defender.",
-   "Varie a força do chute para enganar o goleiro."
+   "Varie a força do chute para enganar o goleiro.",
+   "Treine primeiro a mira e a força em chutes simples antes de tentar jogadas difíceis.",
+   "Para jogar a dois no mesmo aparelho, combinem os lados do teclado/tela antes de começar para ninguém se atrapalhar."
   ],
   "faqPt": [
    {
@@ -35811,6 +36093,14 @@
    {
     "q": "Como jogo Heroes Head Ball?",
     "a": "Controles indicados pelo jogo: teclas WASD, setas do teclado, toques, deslizar e arrastar na tela. No celular ou tablet, use os controles na tela quando o jogo os mostrar. Siga também as instruções exibidas dentro do próprio jogo."
+   },
+   {
+    "q": "Preciso baixar ou instalar Heroes Head Ball?",
+    "a": "Não. Heroes Head Ball abre direto no navegador pelo Joga no Clique: toque em JOGAR AGORA e jogue sem baixar, sem instalar e sem cadastro."
+   },
+   {
+    "q": "Como volto a jogar Heroes Head Ball depois?",
+    "a": "Toque no coração para favoritar Heroes Head Ball ou volte pelo Histórico/Continue jogando: favoritos e jogos recentes ficam salvos neste aparelho. Ele também está em Jogos de Futebol e na Seleção da casa (Escolha do editor nº 37). É um jogo leve, indicado também para celular fraco e PC antigo."
    }
   ]
  },
@@ -40404,7 +40694,9 @@
   "editorRank": 34,
   "tipsPt": [
    "Mire nos cantos do gol: chutes no meio são os mais fáceis de defender.",
-   "Varie a força do chute para enganar o goleiro."
+   "Varie a força do chute para enganar o goleiro.",
+   "Treine primeiro a mira e a força em chutes simples antes de tentar jogadas difíceis.",
+   "No celular, vire o aparelho na horizontal e use a tela cheia do Joga no Clique para ver melhor e tocar com precisão."
   ],
   "faqPt": [
    {
@@ -40418,6 +40710,14 @@
    {
     "q": "Como jogo Football Legends Sliding Puzzle?",
     "a": "Controles indicados pelo jogo: mouse, cliques do mouse, toques, deslizar e arrastar na tela. No celular ou tablet, use os controles na tela quando o jogo os mostrar. Siga também as instruções exibidas dentro do próprio jogo."
+   },
+   {
+    "q": "Preciso baixar ou instalar Football Legends Sliding Puzzle?",
+    "a": "Não. Football Legends Sliding Puzzle abre direto no navegador pelo Joga no Clique: toque em JOGAR AGORA e jogue sem baixar, sem instalar e sem cadastro."
+   },
+   {
+    "q": "Como volto a jogar Football Legends Sliding Puzzle depois?",
+    "a": "Toque no coração para favoritar Football Legends Sliding Puzzle ou volte pelo Histórico/Continue jogando: favoritos e jogos recentes ficam salvos neste aparelho. Ele também está em Jogos de Futebol e na Seleção da casa (Escolha do editor nº 34)."
    }
   ]
  },
@@ -42059,7 +42359,9 @@
   "editorRank": 40,
   "tipsPt": [
    "Olhe para onde quer ir, não para o obstáculo: o carro segue o seu olhar.",
-   "Domine primeiro o traçado devagar; velocidade vem depois de conhecer a pista."
+   "Domine primeiro o traçado devagar; velocidade vem depois de conhecer a pista.",
+   "Em telas sensíveis ao toque, faça toques curtos no volante para corrigir a trajetória sem girar demais.",
+   "No celular, vire o aparelho na horizontal e use a tela cheia do Joga no Clique para ver melhor e tocar com precisão."
   ],
   "faqPt": [
    {
@@ -42073,6 +42375,14 @@
    {
     "q": "Como jogo Zombie Drift: Steel Rage?",
     "a": "Controles indicados pelo jogo: barra de espaço, mouse, toques, deslizar e arrastar na tela. No celular ou tablet, use os controles na tela quando o jogo os mostrar. Siga também as instruções exibidas dentro do próprio jogo."
+   },
+   {
+    "q": "Preciso baixar ou instalar Zombie Drift: Steel Rage?",
+    "a": "Não. Zombie Drift: Steel Rage abre direto no navegador pelo Joga no Clique: toque em JOGAR AGORA e jogue sem baixar, sem instalar e sem cadastro."
+   },
+   {
+    "q": "Como volto a jogar Zombie Drift: Steel Rage depois?",
+    "a": "Toque no coração para favoritar Zombie Drift: Steel Rage ou volte pelo Histórico/Continue jogando: favoritos e jogos recentes ficam salvos neste aparelho. Ele também está em Jogos de Carros e na Seleção da casa (Escolha do editor nº 40)."
    }
   ]
  },
@@ -46724,7 +47034,9 @@
   "editorRank": 35,
   "tipsPt": [
    "Olhe para onde quer ir, não para o obstáculo: o carro segue o seu olhar.",
-   "Domine primeiro o traçado devagar; velocidade vem depois de conhecer a pista."
+   "Domine primeiro o traçado devagar; velocidade vem depois de conhecer a pista.",
+   "Em telas sensíveis ao toque, faça toques curtos no volante para corrigir a trajetória sem girar demais.",
+   "No celular, vire o aparelho na horizontal e use a tela cheia do Joga no Clique para ver melhor e tocar com precisão."
   ],
   "faqPt": [
    {
@@ -46738,6 +47050,14 @@
    {
     "q": "Como jogo Only Up! Parkour?",
     "a": "Controles indicados pelo jogo: teclas WASD, barra de espaço. No celular ou tablet, use os controles na tela quando o jogo os mostrar. Siga também as instruções exibidas dentro do próprio jogo."
+   },
+   {
+    "q": "Preciso baixar ou instalar Only Up! Parkour?",
+    "a": "Não. Only Up! Parkour abre direto no navegador pelo Joga no Clique: toque em JOGAR AGORA e jogue sem baixar, sem instalar e sem cadastro."
+   },
+   {
+    "q": "Como volto a jogar Only Up! Parkour depois?",
+    "a": "Toque no coração para favoritar Only Up! Parkour ou volte pelo Histórico/Continue jogando: favoritos e jogos recentes ficam salvos neste aparelho. Ele também está em Jogos de Carros e na Seleção da casa (Escolha do editor nº 35)."
    }
   ]
  },
@@ -47524,7 +47844,9 @@
   "editorRank": 23,
   "tipsPt": [
    "Olhe para onde quer ir, não para o obstáculo: o carro segue o seu olhar.",
-   "Domine primeiro o traçado devagar; velocidade vem depois de conhecer a pista."
+   "Domine primeiro o traçado devagar; velocidade vem depois de conhecer a pista.",
+   "Em telas sensíveis ao toque, faça toques curtos no volante para corrigir a trajetória sem girar demais.",
+   "No celular, vire o aparelho na horizontal e use a tela cheia do Joga no Clique para ver melhor e tocar com precisão."
   ],
   "faqPt": [
    {
@@ -47538,6 +47860,14 @@
    {
     "q": "Como jogo Garbage Sanitation Truck?",
     "a": "Controles indicados pelo jogo: teclas WASD. No celular ou tablet, use os controles na tela quando o jogo os mostrar. Siga também as instruções exibidas dentro do próprio jogo."
+   },
+   {
+    "q": "Preciso baixar ou instalar Garbage Sanitation Truck?",
+    "a": "Não. Garbage Sanitation Truck abre direto no navegador pelo Joga no Clique: toque em JOGAR AGORA e jogue sem baixar, sem instalar e sem cadastro."
+   },
+   {
+    "q": "Como volto a jogar Garbage Sanitation Truck depois?",
+    "a": "Toque no coração para favoritar Garbage Sanitation Truck ou volte pelo Histórico/Continue jogando: favoritos e jogos recentes ficam salvos neste aparelho. Ele também está em Jogos de Carros e na Seleção da casa (Escolha do editor nº 23)."
    }
   ]
  },
@@ -49388,7 +49718,9 @@
   "editorRank": 38,
   "tipsPt": [
    "Explore os cantos do mapa: itens úteis costumam estar fora do caminho principal.",
-   "Se travar numa fase, volte e procure o que ficou para trás."
+   "Se travar numa fase, volte e procure o que ficou para trás.",
+   "Preste atenção aos sinais visuais do cenário: eles costumam indicar o próximo passo.",
+   "No celular, vire o aparelho na horizontal e use a tela cheia do Joga no Clique para ver melhor e tocar com precisão."
   ],
   "faqPt": [
    {
@@ -49402,6 +49734,14 @@
    {
     "q": "Como jogo Scary Huggy Playtime?",
     "a": "Controles indicados pelo jogo: mouse, toques, deslizar e arrastar na tela. No celular ou tablet, use os controles na tela quando o jogo os mostrar. Siga também as instruções exibidas dentro do próprio jogo."
+   },
+   {
+    "q": "Preciso baixar ou instalar Scary Huggy Playtime?",
+    "a": "Não. Scary Huggy Playtime abre direto no navegador pelo Joga no Clique: toque em JOGAR AGORA e jogue sem baixar, sem instalar e sem cadastro."
+   },
+   {
+    "q": "Como volto a jogar Scary Huggy Playtime depois?",
+    "a": "Toque no coração para favoritar Scary Huggy Playtime ou volte pelo Histórico/Continue jogando: favoritos e jogos recentes ficam salvos neste aparelho. Ele também está em Jogos de Aventura e na Seleção da casa (Escolha do editor nº 38)."
    }
   ]
  },
@@ -50447,7 +50787,9 @@
   "editorRank": 32,
   "tipsPt": [
    "Monte o look por camadas: roupa, sapato, cabelo e acessórios por último.",
-   "Teste combinações diferentes antes de finalizar o visual."
+   "Teste combinações diferentes antes de finalizar o visual.",
+   "Escolha uma peça principal e monte o resto do look em volta dela.",
+   "No celular, vire o aparelho na horizontal e use a tela cheia do Joga no Clique para ver melhor e tocar com precisão."
   ],
   "faqPt": [
    {
@@ -50461,6 +50803,14 @@
    {
     "q": "Como jogo Car Best Parking?",
     "a": "Controles indicados pelo jogo: teclado. No celular ou tablet, use os controles na tela quando o jogo os mostrar. Siga também as instruções exibidas dentro do próprio jogo."
+   },
+   {
+    "q": "Preciso baixar ou instalar Car Best Parking?",
+    "a": "Não. Car Best Parking abre direto no navegador pelo Joga no Clique: toque em JOGAR AGORA e jogue sem baixar, sem instalar e sem cadastro."
+   },
+   {
+    "q": "Como volto a jogar Car Best Parking depois?",
+    "a": "Toque no coração para favoritar Car Best Parking ou volte pelo Histórico/Continue jogando: favoritos e jogos recentes ficam salvos neste aparelho. Ele também está em Jogos de Moda e na Seleção da casa (Escolha do editor nº 32)."
    }
   ]
  },
@@ -51670,7 +52020,9 @@
   "editorRank": 28,
   "tipsPt": [
    "Olhe para onde quer ir, não para o obstáculo: o carro segue o seu olhar.",
-   "Domine primeiro o traçado devagar; velocidade vem depois de conhecer a pista."
+   "Domine primeiro o traçado devagar; velocidade vem depois de conhecer a pista.",
+   "Em telas sensíveis ao toque, faça toques curtos no volante para corrigir a trajetória sem girar demais.",
+   "No celular, vire o aparelho na horizontal e use a tela cheia do Joga no Clique para ver melhor e tocar com precisão."
   ],
   "faqPt": [
    {
@@ -51684,6 +52036,14 @@
    {
     "q": "Como jogo Heavy Crane Simulator Online?",
     "a": "Controles indicados pelo jogo: teclas WASD, setas do teclado. No celular ou tablet, use os controles na tela quando o jogo os mostrar. Siga também as instruções exibidas dentro do próprio jogo."
+   },
+   {
+    "q": "Preciso baixar ou instalar Heavy Crane Simulator Online?",
+    "a": "Não. Heavy Crane Simulator Online abre direto no navegador pelo Joga no Clique: toque em JOGAR AGORA e jogue sem baixar, sem instalar e sem cadastro."
+   },
+   {
+    "q": "Como volto a jogar Heavy Crane Simulator Online depois?",
+    "a": "Toque no coração para favoritar Heavy Crane Simulator Online ou volte pelo Histórico/Continue jogando: favoritos e jogos recentes ficam salvos neste aparelho. Ele também está em Jogos de Carros e na Seleção da casa (Escolha do editor nº 28)."
    }
   ]
  },
@@ -52765,7 +53125,9 @@
   "editorRank": 49,
   "tipsPt": [
    "Olhe para onde quer ir, não para o obstáculo: o carro segue o seu olhar.",
-   "Domine primeiro o traçado devagar; velocidade vem depois de conhecer a pista."
+   "Domine primeiro o traçado devagar; velocidade vem depois de conhecer a pista.",
+   "Em telas sensíveis ao toque, faça toques curtos no volante para corrigir a trajetória sem girar demais.",
+   "No celular, vire o aparelho na horizontal e use a tela cheia do Joga no Clique para ver melhor e tocar com precisão."
   ],
   "faqPt": [
    {
@@ -52779,6 +53141,14 @@
    {
     "q": "Como jogo War Truck Weapon Transport?",
     "a": "Controles indicados pelo jogo: teclas WASD. No celular ou tablet, use os controles na tela quando o jogo os mostrar. Siga também as instruções exibidas dentro do próprio jogo."
+   },
+   {
+    "q": "Preciso baixar ou instalar War Truck Weapon Transport?",
+    "a": "Não. War Truck Weapon Transport abre direto no navegador pelo Joga no Clique: toque em JOGAR AGORA e jogue sem baixar, sem instalar e sem cadastro."
+   },
+   {
+    "q": "Como volto a jogar War Truck Weapon Transport depois?",
+    "a": "Toque no coração para favoritar War Truck Weapon Transport ou volte pelo Histórico/Continue jogando: favoritos e jogos recentes ficam salvos neste aparelho. Ele também está em Jogos de Carros e na Seleção da casa (Escolha do editor nº 49)."
    }
   ]
  },
@@ -53555,7 +53925,9 @@
   "editorRank": 29,
   "tipsPt": [
    "Olhe para onde quer ir, não para o obstáculo: o carro segue o seu olhar.",
-   "Domine primeiro o traçado devagar; velocidade vem depois de conhecer a pista."
+   "Domine primeiro o traçado devagar; velocidade vem depois de conhecer a pista.",
+   "Em telas sensíveis ao toque, faça toques curtos no volante para corrigir a trajetória sem girar demais.",
+   "No celular, vire o aparelho na horizontal e use a tela cheia do Joga no Clique para ver melhor e tocar com precisão."
   ],
   "faqPt": [
    {
@@ -53569,6 +53941,14 @@
    {
     "q": "Como jogo Monster Truck Wheels 2?",
     "a": "Controles indicados pelo jogo: setas do teclado, toques, deslizar e arrastar na tela. No celular ou tablet, use os controles na tela quando o jogo os mostrar. Siga também as instruções exibidas dentro do próprio jogo."
+   },
+   {
+    "q": "Preciso baixar ou instalar Monster Truck Wheels 2?",
+    "a": "Não. Monster Truck Wheels 2 abre direto no navegador pelo Joga no Clique: toque em JOGAR AGORA e jogue sem baixar, sem instalar e sem cadastro."
+   },
+   {
+    "q": "Como volto a jogar Monster Truck Wheels 2 depois?",
+    "a": "Toque no coração para favoritar Monster Truck Wheels 2 ou volte pelo Histórico/Continue jogando: favoritos e jogos recentes ficam salvos neste aparelho. Ele também está em Jogos de Carros e na Seleção da casa (Escolha do editor nº 29). É um jogo leve, indicado também para celular fraco e PC antigo."
    }
   ]
  },
@@ -55777,7 +56157,9 @@
   "editorRank": 41,
   "tipsPt": [
    "Não avance no impulso: observe o padrão dos inimigos antes de atacar.",
-   "Guarde os movimentos especiais para quando estiver cercado."
+   "Guarde os movimentos especiais para quando estiver cercado.",
+   "Use o cenário a seu favor e não fique parado em áreas abertas.",
+   "No celular, vire o aparelho na horizontal e use a tela cheia do Joga no Clique para ver melhor e tocar com precisão."
   ],
   "faqPt": [
    {
@@ -55791,6 +56173,14 @@
    {
     "q": "Como jogo Halloween Games?",
     "a": "Controles indicados pelo jogo: cliques do mouse, toques, deslizar e arrastar na tela. No celular ou tablet, use os controles na tela quando o jogo os mostrar. Siga também as instruções exibidas dentro do próprio jogo."
+   },
+   {
+    "q": "Preciso baixar ou instalar Halloween Games?",
+    "a": "Não. Halloween Games abre direto no navegador pelo Joga no Clique: toque em JOGAR AGORA e jogue sem baixar, sem instalar e sem cadastro."
+   },
+   {
+    "q": "Como volto a jogar Halloween Games depois?",
+    "a": "Toque no coração para favoritar Halloween Games ou volte pelo Histórico/Continue jogando: favoritos e jogos recentes ficam salvos neste aparelho. Ele também está em Jogos de Ação e na Seleção da casa (Escolha do editor nº 41). É um jogo leve, indicado também para celular fraco e PC antigo."
    }
   ]
  },
@@ -57971,7 +58361,9 @@
   "editorRank": 43,
   "tipsPt": [
    "Olhe para onde quer ir, não para o obstáculo: o carro segue o seu olhar.",
-   "Domine primeiro o traçado devagar; velocidade vem depois de conhecer a pista."
+   "Domine primeiro o traçado devagar; velocidade vem depois de conhecer a pista.",
+   "Em telas sensíveis ao toque, faça toques curtos no volante para corrigir a trajetória sem girar demais.",
+   "No celular, vire o aparelho na horizontal e use a tela cheia do Joga no Clique para ver melhor e tocar com precisão."
   ],
   "faqPt": [
    {
@@ -57985,6 +58377,14 @@
    {
     "q": "Como jogo Monster Truck Wheels Winter?",
     "a": "Controles indicados pelo jogo: setas do teclado, toques, deslizar e arrastar na tela. No celular ou tablet, use os controles na tela quando o jogo os mostrar. Siga também as instruções exibidas dentro do próprio jogo."
+   },
+   {
+    "q": "Preciso baixar ou instalar Monster Truck Wheels Winter?",
+    "a": "Não. Monster Truck Wheels Winter abre direto no navegador pelo Joga no Clique: toque em JOGAR AGORA e jogue sem baixar, sem instalar e sem cadastro."
+   },
+   {
+    "q": "Como volto a jogar Monster Truck Wheels Winter depois?",
+    "a": "Toque no coração para favoritar Monster Truck Wheels Winter ou volte pelo Histórico/Continue jogando: favoritos e jogos recentes ficam salvos neste aparelho. Ele também está em Jogos de Carros e na Seleção da casa (Escolha do editor nº 43). É um jogo leve, indicado também para celular fraco e PC antigo."
    }
   ]
  },
@@ -62527,7 +62927,9 @@
   "editorRank": 45,
   "tipsPt": [
    "Mire nos cantos do gol: chutes no meio são os mais fáceis de defender.",
-   "Varie a força do chute para enganar o goleiro."
+   "Varie a força do chute para enganar o goleiro.",
+   "Treine primeiro a mira e a força em chutes simples antes de tentar jogadas difíceis.",
+   "No celular, vire o aparelho na horizontal e use a tela cheia do Joga no Clique para ver melhor e tocar com precisão."
   ],
   "faqPt": [
    {
@@ -62541,6 +62943,14 @@
    {
     "q": "Como jogo Squad Goals: Soccer 3D?",
     "a": "Controles indicados pelo jogo: teclas WASD, setas do teclado, barra de espaço, mouse, cliques do mouse, toques, deslizar e arrastar na tela. No celular ou tablet, use os controles na tela quando o jogo os mostrar. Siga também as instruções exibidas dentro do próprio jogo."
+   },
+   {
+    "q": "Preciso baixar ou instalar Squad Goals: Soccer 3D?",
+    "a": "Não. Squad Goals: Soccer 3D abre direto no navegador pelo Joga no Clique: toque em JOGAR AGORA e jogue sem baixar, sem instalar e sem cadastro."
+   },
+   {
+    "q": "Como volto a jogar Squad Goals: Soccer 3D depois?",
+    "a": "Toque no coração para favoritar Squad Goals: Soccer 3D ou volte pelo Histórico/Continue jogando: favoritos e jogos recentes ficam salvos neste aparelho. Ele também está em Jogos de Futebol e na Seleção da casa (Escolha do editor nº 45)."
    }
   ]
  },
@@ -64657,7 +65067,9 @@
   "editorRank": 44,
   "tipsPt": [
    "Não avance no impulso: observe o padrão dos inimigos antes de atacar.",
-   "Guarde os movimentos especiais para quando estiver cercado."
+   "Guarde os movimentos especiais para quando estiver cercado.",
+   "Use o cenário a seu favor e não fique parado em áreas abertas.",
+   "No celular, vire o aparelho na horizontal e use a tela cheia do Joga no Clique para ver melhor e tocar com precisão."
   ],
   "faqPt": [
    {
@@ -64671,6 +65083,14 @@
    {
     "q": "Como jogo The Pain of Nextbot?",
     "a": "Use o teclado, o mouse ou os toques na tela, conforme as instruções exibidas dentro do próprio jogo. No celular ou tablet, toque nos controles na tela para jogar."
+   },
+   {
+    "q": "Preciso baixar ou instalar The Pain of Nextbot?",
+    "a": "Não. The Pain of Nextbot abre direto no navegador pelo Joga no Clique: toque em JOGAR AGORA e jogue sem baixar, sem instalar e sem cadastro."
+   },
+   {
+    "q": "Como volto a jogar The Pain of Nextbot depois?",
+    "a": "Toque no coração para favoritar The Pain of Nextbot ou volte pelo Histórico/Continue jogando: favoritos e jogos recentes ficam salvos neste aparelho. Ele também está em Jogos de Ação e na Seleção da casa (Escolha do editor nº 44)."
    }
   ]
  },
@@ -65586,7 +66006,9 @@
   "editorRank": 46,
   "tipsPt": [
    "Não avance no impulso: observe o padrão dos inimigos antes de atacar.",
-   "Guarde os movimentos especiais para quando estiver cercado."
+   "Guarde os movimentos especiais para quando estiver cercado.",
+   "Use o cenário a seu favor e não fique parado em áreas abertas.",
+   "No celular, vire o aparelho na horizontal e use a tela cheia do Joga no Clique para ver melhor e tocar com precisão."
   ],
   "faqPt": [
    {
@@ -65600,6 +66022,14 @@
    {
     "q": "Como jogo Doomsday shooter?",
     "a": "Controles indicados pelo jogo: teclas WASD, barra de espaço, mouse. No celular ou tablet, use os controles na tela quando o jogo os mostrar. Siga também as instruções exibidas dentro do próprio jogo."
+   },
+   {
+    "q": "Preciso baixar ou instalar Doomsday shooter?",
+    "a": "Não. Doomsday shooter abre direto no navegador pelo Joga no Clique: toque em JOGAR AGORA e jogue sem baixar, sem instalar e sem cadastro."
+   },
+   {
+    "q": "Como volto a jogar Doomsday shooter depois?",
+    "a": "Toque no coração para favoritar Doomsday shooter ou volte pelo Histórico/Continue jogando: favoritos e jogos recentes ficam salvos neste aparelho. Ele também está em Jogos de Ação e na Seleção da casa (Escolha do editor nº 46)."
    }
   ]
  },
@@ -66323,7 +66753,9 @@
   "editorRank": 25,
   "tipsPt": [
    "Olhe para onde quer ir, não para o obstáculo: o carro segue o seu olhar.",
-   "Domine primeiro o traçado devagar; velocidade vem depois de conhecer a pista."
+   "Domine primeiro o traçado devagar; velocidade vem depois de conhecer a pista.",
+   "Em telas sensíveis ao toque, faça toques curtos no volante para corrigir a trajetória sem girar demais.",
+   "No celular, vire o aparelho na horizontal e use a tela cheia do Joga no Clique para ver melhor e tocar com precisão."
   ],
   "faqPt": [
    {
@@ -66337,6 +66769,14 @@
    {
     "q": "Como jogo Monster Truck Wheels?",
     "a": "Controles indicados pelo jogo: setas do teclado, toques, deslizar e arrastar na tela. No celular ou tablet, use os controles na tela quando o jogo os mostrar. Siga também as instruções exibidas dentro do próprio jogo."
+   },
+   {
+    "q": "Preciso baixar ou instalar Monster Truck Wheels?",
+    "a": "Não. Monster Truck Wheels abre direto no navegador pelo Joga no Clique: toque em JOGAR AGORA e jogue sem baixar, sem instalar e sem cadastro."
+   },
+   {
+    "q": "Como volto a jogar Monster Truck Wheels depois?",
+    "a": "Toque no coração para favoritar Monster Truck Wheels ou volte pelo Histórico/Continue jogando: favoritos e jogos recentes ficam salvos neste aparelho. Ele também está em Jogos de Carros e na Seleção da casa (Escolha do editor nº 25)."
    }
   ]
  },
@@ -78511,7 +78951,9 @@
   "editorRank": 30,
   "tipsPt": [
    "Olhe para onde quer ir, não para o obstáculo: o carro segue o seu olhar.",
-   "Domine primeiro o traçado devagar; velocidade vem depois de conhecer a pista."
+   "Domine primeiro o traçado devagar; velocidade vem depois de conhecer a pista.",
+   "Em telas sensíveis ao toque, faça toques curtos no volante para corrigir a trajetória sem girar demais.",
+   "No celular, vire o aparelho na horizontal e use a tela cheia do Joga no Clique para ver melhor e tocar com precisão."
   ],
   "faqPt": [
    {
@@ -78525,6 +78967,14 @@
    {
     "q": "Como jogo Perfect Parking 3D!?",
     "a": "Controles indicados pelo jogo: mouse. No celular ou tablet, use os controles na tela quando o jogo os mostrar. Siga também as instruções exibidas dentro do próprio jogo."
+   },
+   {
+    "q": "Preciso baixar ou instalar Perfect Parking 3D!?",
+    "a": "Não. Perfect Parking 3D! abre direto no navegador pelo Joga no Clique: toque em JOGAR AGORA e jogue sem baixar, sem instalar e sem cadastro."
+   },
+   {
+    "q": "Como volto a jogar Perfect Parking 3D! depois?",
+    "a": "Toque no coração para favoritar Perfect Parking 3D! ou volte pelo Histórico/Continue jogando: favoritos e jogos recentes ficam salvos neste aparelho. Ele também está em Jogos de Carros e na Seleção da casa (Escolha do editor nº 30). É um jogo leve, indicado também para celular fraco e PC antigo."
    }
   ]
  },
@@ -78950,7 +79400,9 @@
   "editorRank": 20,
   "tipsPt": [
    "Não avance no impulso: observe o padrão dos inimigos antes de atacar.",
-   "Guarde os movimentos especiais para quando estiver cercado."
+   "Guarde os movimentos especiais para quando estiver cercado.",
+   "Domine o tempo (timing) do movimento antes de tentar jogadas arriscadas.",
+   "No celular, vire o aparelho na horizontal e use a tela cheia do Joga no Clique para ver melhor e tocar com precisão."
   ],
   "faqPt": [
    {
@@ -78964,6 +79416,14 @@
    {
     "q": "Como jogo Zombies Golf Grenades?",
     "a": "Use o teclado, o mouse ou os toques na tela, conforme as instruções exibidas dentro do próprio jogo. No celular ou tablet, toque nos controles na tela para jogar."
+   },
+   {
+    "q": "Preciso baixar ou instalar Zombies Golf Grenades?",
+    "a": "Não. Zombies Golf Grenades abre direto no navegador pelo Joga no Clique: toque em JOGAR AGORA e jogue sem baixar, sem instalar e sem cadastro."
+   },
+   {
+    "q": "Como volto a jogar Zombies Golf Grenades depois?",
+    "a": "Toque no coração para favoritar Zombies Golf Grenades ou volte pelo Histórico/Continue jogando: favoritos e jogos recentes ficam salvos neste aparelho. Ele também está em Jogos de Esportes e na Seleção da casa (Escolha do editor nº 20)."
    }
   ]
  },
@@ -81504,7 +81964,9 @@
   "editorRank": 31,
   "tipsPt": [
    "Não avance no impulso: observe o padrão dos inimigos antes de atacar.",
-   "Guarde os movimentos especiais para quando estiver cercado."
+   "Guarde os movimentos especiais para quando estiver cercado.",
+   "Domine o tempo (timing) do movimento antes de tentar jogadas arriscadas.",
+   "No celular, vire o aparelho na horizontal e use a tela cheia do Joga no Clique para ver melhor e tocar com precisão."
   ],
   "faqPt": [
    {
@@ -81518,6 +81980,14 @@
    {
     "q": "Como jogo Make It Fly war for kids!?",
     "a": "Controles indicados pelo jogo: toques, deslizar e arrastar na tela. No celular ou tablet, use os controles na tela quando o jogo os mostrar. Siga também as instruções exibidas dentro do próprio jogo."
+   },
+   {
+    "q": "Preciso baixar ou instalar Make It Fly war for kids!?",
+    "a": "Não. Make It Fly war for kids! abre direto no navegador pelo Joga no Clique: toque em JOGAR AGORA e jogue sem baixar, sem instalar e sem cadastro."
+   },
+   {
+    "q": "Como volto a jogar Make It Fly war for kids! depois?",
+    "a": "Toque no coração para favoritar Make It Fly war for kids! ou volte pelo Histórico/Continue jogando: favoritos e jogos recentes ficam salvos neste aparelho. Ele também está em Jogos de Esportes e na Seleção da casa (Escolha do editor nº 31)."
    }
   ]
  },
@@ -89495,7 +89965,9 @@
   "editorRank": 36,
   "tipsPt": [
    "Mire nos cantos do gol: chutes no meio são os mais fáceis de defender.",
-   "Varie a força do chute para enganar o goleiro."
+   "Varie a força do chute para enganar o goleiro.",
+   "Treine primeiro a mira e a força em chutes simples antes de tentar jogadas difíceis.",
+   "No celular, vire o aparelho na horizontal e use a tela cheia do Joga no Clique para ver melhor e tocar com precisão."
   ],
   "faqPt": [
    {
@@ -89509,6 +89981,14 @@
    {
     "q": "Como jogo Bubble Shooter Golden Football?",
     "a": "Controles indicados pelo jogo: mouse, toques, deslizar e arrastar na tela. No celular ou tablet, use os controles na tela quando o jogo os mostrar. Siga também as instruções exibidas dentro do próprio jogo."
+   },
+   {
+    "q": "Preciso baixar ou instalar Bubble Shooter Golden Football?",
+    "a": "Não. Bubble Shooter Golden Football abre direto no navegador pelo Joga no Clique: toque em JOGAR AGORA e jogue sem baixar, sem instalar e sem cadastro."
+   },
+   {
+    "q": "Como volto a jogar Bubble Shooter Golden Football depois?",
+    "a": "Toque no coração para favoritar Bubble Shooter Golden Football ou volte pelo Histórico/Continue jogando: favoritos e jogos recentes ficam salvos neste aparelho. Ele também está em Jogos de Futebol e na Seleção da casa (Escolha do editor nº 36)."
    }
   ]
  },
@@ -92099,7 +92579,9 @@
   "editorRank": 42,
   "tipsPt": [
    "Mire nos cantos do gol: chutes no meio são os mais fáceis de defender.",
-   "Varie a força do chute para enganar o goleiro."
+   "Varie a força do chute para enganar o goleiro.",
+   "Treine primeiro a mira e a força em chutes simples antes de tentar jogadas difíceis.",
+   "No celular, vire o aparelho na horizontal e use a tela cheia do Joga no Clique para ver melhor e tocar com precisão."
   ],
   "faqPt": [
    {
@@ -92113,6 +92595,14 @@
    {
     "q": "Como jogo Toon Cup 2021?",
     "a": "Use o teclado, o mouse ou os toques na tela, conforme as instruções exibidas dentro do próprio jogo. No celular ou tablet, toque nos controles na tela para jogar."
+   },
+   {
+    "q": "Preciso baixar ou instalar Toon Cup 2021?",
+    "a": "Não. Toon Cup 2021 abre direto no navegador pelo Joga no Clique: toque em JOGAR AGORA e jogue sem baixar, sem instalar e sem cadastro."
+   },
+   {
+    "q": "Como volto a jogar Toon Cup 2021 depois?",
+    "a": "Toque no coração para favoritar Toon Cup 2021 ou volte pelo Histórico/Continue jogando: favoritos e jogos recentes ficam salvos neste aparelho. Ele também está em Jogos de Futebol e na Seleção da casa (Escolha do editor nº 42)."
    }
   ]
  },
@@ -92564,7 +93054,9 @@
   "editorRank": 48,
   "tipsPt": [
    "Olhe para onde quer ir, não para o obstáculo: o carro segue o seu olhar.",
-   "Domine primeiro o traçado devagar; velocidade vem depois de conhecer a pista."
+   "Domine primeiro o traçado devagar; velocidade vem depois de conhecer a pista.",
+   "Em telas sensíveis ao toque, faça toques curtos no volante para corrigir a trajetória sem girar demais.",
+   "No celular, vire o aparelho na horizontal e use a tela cheia do Joga no Clique para ver melhor e tocar com precisão."
   ],
   "faqPt": [
    {
@@ -92578,6 +93070,14 @@
    {
     "q": "Como jogo Thrilling Snow Motor?",
     "a": "Controles indicados pelo jogo: teclas WASD. No celular ou tablet, use os controles na tela quando o jogo os mostrar. Siga também as instruções exibidas dentro do próprio jogo."
+   },
+   {
+    "q": "Preciso baixar ou instalar Thrilling Snow Motor?",
+    "a": "Não. Thrilling Snow Motor abre direto no navegador pelo Joga no Clique: toque em JOGAR AGORA e jogue sem baixar, sem instalar e sem cadastro."
+   },
+   {
+    "q": "Como volto a jogar Thrilling Snow Motor depois?",
+    "a": "Toque no coração para favoritar Thrilling Snow Motor ou volte pelo Histórico/Continue jogando: favoritos e jogos recentes ficam salvos neste aparelho. Ele também está em Jogos de Carros e na Seleção da casa (Escolha do editor nº 48)."
    }
   ]
  },
