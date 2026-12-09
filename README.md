@@ -192,27 +192,27 @@ na entrada (união de favoritos, stats somadas/máximas, nome mais recente).
 Só ativar com projeto real e chaves públicas (anon key + RLS); nunca
 service_role no cliente. Até lá, nenhuma conta falsa é oferecida.
 
-## Conta opcional do jogador
+## Curadoria Top Portal (Seleção da casa)
 
-Sem configuração de Firebase, todas as páginas continuam públicas e o perfil de
-visitante continua local. A conta sincroniza apelido, favoritos, jogos recentes
-e estatísticas do portal, não pesquisas nem saves/fases dos jogos incorporados.
+`npm run curate:top` (`scripts/curate-top-portal.mjs`, reproduzível):
+pontua os jogos com critérios editoriais transparentes (destaques/famosos,
+descrição e controles completos, mobile declarado, resolução, título
+legível, categorias fortes; penalidade por repetição de género) e elege o
+**Top 200 — Escolhas do editor** (`editorRank`, coleção
+`/categoria/melhores-jogos/`). Não é ranking de audiência/popularidade:
+não temos dados por jogo. A home lidera com a seleção, o Jogo do Dia sai
+dela e categorias/secções ordenam curados primeiro. Jogos fora do Top 200
+mantêm URL e continuam no catálogo — só saem dos destaques.
 
-Ativação (projeto Firebase dedicado, sem usar dados dos outros sites):
-1. Registre um app Web, habilite Email/Senha no Authentication, use política de
-   senha com mínimo de 8 caracteres e configure o domínio `joganoclique.top`
-   nos domínios autorizados de Auth. Confirme o fluxo de e-mail no próprio site.
-2. Crie Cloud Firestore e publique o arquivo `firestore.rules` antes de ligar o
-   cadastro. As regras não permitem listar perfis e exigem que o e-mail do dono
-   esteja confirmado. Nunca use modo de teste aberto em produção.
-3. Configure a variável pública do workflow `JNC_FIREBASE_PUBLIC_CONFIG` com o
-   JSON do app Web, sem chaves privadas ou contas de serviço. Faça o deploy e
-   confira dois usuários isolados, recuperação e exclusão antes da divulgação.
-4. Para testes locais, inicie os emuladores Auth e Firestore com
-   `firebase emulators:start --project demo-joga-no-clique` e rode
-   `VITE_FIREBASE_EMULATOR=true npm run dev`. Não configure as portas do emulador
-   em produção.
+Coleções de cauda longa (só com ≥12 jogos reais por título/tags/categorias):
+sinuca, mahjong, paciência, obby, tiro 3D, futebol 2 jogadores, dois
+jogadores no mesmo teclado (WASD+setas nas instruções), vestir, princesa,
+colorir, cozinhar e jogos leves (top 200 leves por pontuação). Xadrez (3),
+damas (4) e cobrinha (11) ficaram de fora por não atingirem o mínimo.
 
-Partidas são sincronizadas a cada minuto enquanto o jogo estiver aberto e ao
-sair da tela. Se o navegador estiver offline, o perfil na nuvem mostra falha de
-sincronização e permite tentar novamente; não promete salvamento offline.
+Top 200 ganham dicas por género e FAQ curta (derivadas de
+categoria/controles do feed, sem mecânicas inventadas) com JSON-LD FAQPage.
+
+Retenção local no perfil: conquistas, sequência diária, Jogo do Dia
+registado, desafio semanal e ranking pessoal — tudo de dados reais do
+aparelho (`playDays`/`dailyGameDays` no perfil, poda de 90 dias).
