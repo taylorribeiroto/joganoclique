@@ -151,7 +151,7 @@ export default function CareerSetup(props:Props){
       <p>Você será reserva aos {props.startAge} anos. Seu clube inicial terá nível de dificuldade {selectedClub?clubDifficulty(selectedClub).difficulty.toLowerCase():'variável'}. Faça escolhas, dispute seu lugar e acompanhe as temporadas simuladas automaticamente.</p>
       <h4>Ritmo da carreira</h4><div className="vc-mode-choices" role="radiogroup" aria-label="Modo de carreira">
        {MODES.map(m=><button type="button" role="radio" aria-checked={props.mode===m.id} className={props.mode===m.id?'chosen':''} key={m.id} onClick={()=>props.setMode(m.id)}>
-         <strong>{m.name}</strong><span>{m.steps} decisões</span></button>)}
+         <strong>{m.name}</strong><span>até {m.steps+6} escolhas</span></button>)}
       </div>
     </div>
   </div>}

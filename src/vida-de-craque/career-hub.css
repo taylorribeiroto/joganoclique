@@ -146,3 +146,27 @@
  .vida-craque-shell .vc-compact-main{padding:13px!important}
  .vida-craque-shell .vc-compact-main .vc-story-heading{font-size:24px}
 }
+
+/* Menos blocos e destaque no que faz a carreira acontecer. */
+.vida-craque-shell.vc-compact-shell{max-width:900px!important;padding:10px 12px 42px!important}
+.vida-craque-shell .vc-compact-game-grid{grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);gap:10px}
+.vida-craque-shell .vc-compact-stats{gap:5px!important;margin-bottom:9px!important}
+.vida-craque-shell .vc-compact-stats .vc-metric{min-height:64px;padding:8px 10px!important}
+.vida-craque-shell .vc-compact-stats .vc-metric-icon{display:none}
+.vida-craque-shell .vc-compact-stats .vc-metric-label{font-size:9px}
+.vida-craque-shell .vc-compact-stats .vc-metric-value{font-size:12px}
+.vida-craque-shell .vc-hero-playing{padding:10px 14px!important;margin-bottom:9px!important}
+.vida-craque-shell .vc-hero-playing .vc-hero-title{font-size:25px}
+.vida-craque-shell .vc-compact-main{padding:14px!important}
+.vida-craque-shell .vc-compact-main .vc-story-heading{font-size:clamp(21px,2.5vw,27px)}
+.vida-craque-shell .vc-compact-main .vc-compact-choices .vc-choice{padding:11px 13px!important;min-height:62px}
+.vida-craque-shell .vc-compact-main .vc-compact-choices .vc-choice .font-extrabold{font-size:13px}
+.vida-craque-shell .vc-status-strip{display:flex;align-items:center;gap:7px;padding:8px 10px;margin:6px 0;border:1px solid #70ebba35;background:#10503b36;border-radius:9px;color:#baf8db;font-size:11px}
+.vida-craque-shell .vc-injury-strip{border-color:#f3b56a59;background:#62431a39;color:#f7d29a}
+.vida-craque-shell .vc-hub-market-hero{padding:11px}
+.vida-craque-shell .vc-hub-market-hero h2{font-size:21px}
+.vida-craque-shell .vc-hub-player-card{padding:9px}
+.vida-craque-shell .vc-hub-offer{min-height:145px;padding:8px 6px}
+.vida-craque-shell .vc-hub-offer-salary{font-size:11px;opacity:.8}
+.vida-craque-shell .vc-hub-offer-tier{font-size:9px}
+@media(max-width:850px){.vida-craque-shell .vc-compact-game-grid{grid-template-columns:1fr}}

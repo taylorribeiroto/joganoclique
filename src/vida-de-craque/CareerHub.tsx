@@ -52,7 +52,7 @@ export function MarketBoard({career,onAccept}:{career:Career;onAccept:(id:string
      <strong className="vc-hub-offer-name">{offer.club}</strong>
      <small className="vc-hub-offer-location">{offer.league} · {offer.country}</small>
      <span className="vc-hub-offer-tier">{rank(offer.level)} · Nível {offer.level}/6</span>
-     <span className="vc-hub-offer-salary">{formatMoney(offer.salary)}<small>/mês</small></span>
+     <span className="vc-hub-offer-salary">{offer.level>=5?'Disputa intensa':offer.level>=3?'Disputa equilibrada':'Mais chances de jogar'}</span>
    </button>)}
   </div>
   <div className="vc-hub-comparison" aria-live="polite">
@@ -60,7 +60,7 @@ export function MarketBoard({career,onAccept}:{career:Career;onAccept:(id:string
     <div className="vc-hub-comparison-grid">
      <div><small>Salário mensal</small><strong>{formatMoney(selected.salary)}</strong></div>
      <div><small>Luvas do contrato</small><strong>{formatMoney(selected.bonus)}</strong></div>
-     <div><small>Concorrência estimada</small><strong>{selected.level>=5?'Alta':selected.level>=3?'Média':'Menor'}</strong></div>
+     <div><small>Chance de jogar</small><strong>{selected.level>=5?'Mais difícil':selected.level>=3?'Equilibrada':'Mais fácil'}</strong></div>
     </div>
     <p className="vc-hub-comparison-note">{selected.isStay?'Permanecer mantém sua trajetória no clube e facilita a continuidade com o treinador.':'Mudar para '+selected.club+' traz um novo ambiente: você precisará ganhar a confiança do treinador novamente.'} {clubDifficulty(clubById(selected.id)||{id:selected.id,name:selected.club,country:selected.country,league:selected.league,tier:selected.level,salary:selected.salary}).description}.</p>
     <button className="vc-hub-accept" type="button" onClick={()=>onAccept(selected.id)}><Check size={18}/> Confirmar: {selected.isStay?'permanecer no clube':'assinar com '+selected.club}<ArrowRight size={17}/></button>
