@@ -450,6 +450,72 @@ export function resolveFixture(c:Career,choice:MatchChoice):Career {
  * Simula os lances de forma local, automaticamente, sem botões de futebol.
  * Mantém o algoritmo de placar e o resultado já utilizado nas carreiras antigas.
  */
+export const MAX_RETIREMENT_AGE=40
+const MAX_SEASONS=24
+export function retireCareer(c:Career):Career{
+ if(c.completed||c.age<30||c.pendingFixture)throw Error('Aposentadoria disponível a partir dos 30 anos, entre temporadas')
+ const history=[...c.history,{age:c.age,title:'Aposentadoria',choice:'Encerrar a carreira',outcome:'O jogador decidiu pendurar as chuteiras.'}].slice(-120)
+ const next={...c,completed:true,pendingMarket:undefined,pendingNews:undefined,history,retirementReason:'Decisão do jogador'}
+ return {...next,legacy:outcome(next)}
+}
+export function updateMarketValue(c:Career,summary:SeasonSummary,leagueStatus?:string):Career{
+ const current=Math.max(5000,c.marketValue||Math.max(5000,(c.monthlySalary||2500)*72))
+ const age=summary.age
+ const contributions=(summary.goals+summary.assists)/Math.max(1,summary.matches)
+ const growth=.065+Math.min(.18,contributions*.18)+Math.min(.06,summary.matches*.003)
+   +(summary.champion?.06:0)-(c.injurySeasons? .13:0)-(leagueStatus==='Rebaixado'?.13:0)
+   -(age>=30?(age-29)*.036:0)-(c.stats.disciplina<36?.05:0)
+ const nextValue=Math.max(5000,Math.round(current*Math.max(.62,Math.min(1.4,1+growth))))
+ return {...c,marketValue:nextValue,valueHistory:[...(c.valueHistory||[]),{season:summary.season,age:summary.age,club:summary.club,value:nextValue}].slice(-MAX_SEASONS)}
+}
+function returnFromLoan(c:Career,summary:SeasonSummary):Career{
+ if(!c.loanParentClub||!c.loanUntilSeason||summary.season<c.loanUntilSeason)return c
+ const old=c.club,parent=c.loanParentClub,parentId=c.loanParentClubId
+ const known=clubById(parentId||'')
+ return {...c,club:parent,clubId:parentId,level:known?.tier||c.level,loanParentClub:undefined,loanParentClubId:undefined,loanUntilSeason:undefined,
+    coachTrust:clamp((c.coachTrust||42)-6),squadRole:'disputa',
+    history:[...c.history,{age:c.age,title:'Fim do empréstimo',choice:'Retornar ao clube de origem',outcome:'Após defender '+old+', você voltou ao '+parent+'.'}].slice(-120)}
+}
+/** A fase veterana simula uma temporada por vez, até aposentadoria voluntária ou aos 40. */
+export function continueVeteran(c:Career):Career{
+ if(c.completed||!c.veteranExtension||c.phase<totalSteps(c)||c.pendingMarket||c.pendingNews||c.pendingFixture)throw Error('Continue após resolver suas pendências')
+ if(c.age>=MAX_RETIREMENT_AGE)return {...retireCareer(c),retirementReason:'Limite de idade'}
+ const season=c.year+1
+ if(season>MAX_SEASONS)return {...retireCareer({...c,age:40}),retirementReason:'Limite de idade'}
+ const age=c.age
+ const stats={...c.stats,fisico:clamp(c.stats.fisico-3),mental:clamp(c.stats.mental+1)}
+ const physical=stats.fisico-(c.injurySeasons?10:0)
+ const performance=Math.max(.2,Math.min(.98,(stats.talento*.32+physical*.23+stats.mental*.24+stats.disciplina*.21)/100))
+ const randomizer=random(c.seed^Math.imul(season,0x66891))
+ const available=c.squadRole==='titular'?1:c.squadRole==='reserva'?.35:.68
+ const matches=Math.max(0,Math.round((18+performance*14)*available*(c.injurySeasons?.65:1)))
+ const profile=positionInfo(c.position)
+ const goals=Math.max(0,Math.round(matches*profile.goals*performance))
+ const assists=Math.max(0,Math.round(matches*profile.assists*performance))
+ const champion=performance>.67&&randomizer()<.22
+ const summary:SeasonSummary={season,age,club:c.club,matches,goals,assists,champion,salary:(c.monthlySalary||2500)*12}
+ let next:Career={...c,year:season,age:age+1,stats,goals:c.goals+goals,assists:c.assists+assists,
+    money:c.money+summary.salary,trophies:c.trophies+(champion?1:0),
+    injurySeasons:Math.max(0,(c.injurySeasons||0)-1),seasonHistory:[...(c.seasonHistory||[]),summary].slice(-MAX_SEASONS)}
+ next.pendingFixture=createFixture(next.seed,season,next.club,next.level,next.clubId)
+ next=finishAutomaticMatch(next)
+ const finalSummary=next.seasonHistory?.at(-1)
+ if(!finalSummary)throw Error('Resumo da temporada ausente')
+ const report=createSeasonReport(next,finalSummary)
+ next=updateMarketValue(next,finalSummary,report.leagueStatus)
+ next.seasonReports=[...(next.seasonReports||[]),{...report,marketValue:next.marketValue}].slice(-MAX_SEASONS)
+ next.awards=[...(next.awards||[]),...report.awards.map(title=>({season,title}))].slice(-120)
+ next.nationalCaps=(next.nationalCaps||0)+(report.calledUp?1:0)
+ const earned=report.competitions.filter(x=>x.champion&&!finalSummary.champion).length
+ next.trophies+=earned
+ if(report.leagueStatus==='Rebaixado')next.level=Math.max(1,next.level-1)
+ next=returnFromLoan(next,finalSummary)
+ next.history=[...next.history,{age:finalSummary.age,title:'Fim de temporada',choice:report.leagueStatus||'Permaneceu',
+   outcome:'Seu valor de mercado agora é R$ '+(next.marketValue||0).toLocaleString('pt-BR')+'.'}].slice(-120)
+ if(next.age>=MAX_RETIREMENT_AGE){next.completed=true;next.pendingMarket=undefined;next.retirementReason='Limite de idade';next.legacy=outcome(next)}
+ else if(season%2===0)next.pendingMarket=generateMarket(next,finalSummary)
+ return next
+}
 export function finishAutomaticMatch(c:Career):Career {
   let next=c
   while(next.pendingFixture && !next.completed){
@@ -536,7 +602,8 @@ export function decide(c: Career, index: number): Career {
       const earned=report.competitions.filter(x=>x.champion && x.name!==clubById(simulated.clubId||'')?.league).length
       const freshMilestones=newMilestones(simulated,finalSummary,report)
       simulated.trophies+=earned
-      simulated.seasonReports=[...(simulated.seasonReports||[]),report].slice(-17)
+      Object.assign(simulated,updateMarketValue(simulated,finalSummary,report.leagueStatus))
+      simulated.seasonReports=[...(simulated.seasonReports||[]),{...report,marketValue:simulated.marketValue}].slice(-MAX_SEASONS)
       simulated.awards=[...(simulated.awards||[]),...report.awards.map(title=>({season:report.season,title}))].slice(-120)
       simulated.milestones=[...(simulated.milestones||[]),...freshMilestones].slice(-120)
       simulated.nationalCaps=(simulated.nationalCaps||0)+(report.calledUp?1:0)
@@ -547,11 +614,18 @@ export function decide(c: Career, index: number): Career {
           outcome:[...report.competitions.filter(x=>x.champion).map(x=>'Título: '+x.name),...report.awards].join(' · ')}].slice(-120)
       }
     }
+    if(finalSummary?.season&&simulated.seasonReports?.at(-1)?.leagueStatus==='Rebaixado')simulated.level=Math.max(1,simulated.level-1)
+    if(finalSummary)Object.assign(simulated,returnFromLoan(simulated,finalSummary))
     if(retiring){
-      simulated.pendingMarket=undefined
-      simulated.completed=true
       simulated.age=(simulated.startAge??15)+18
-      simulated.legacy=outcome(simulated)
+      if(c.veteranExtension){
+        simulated.completed=false
+        if(finalSummary)simulated.pendingMarket=generateMarket(simulated,finalSummary)
+      }else{
+        simulated.pendingMarket=undefined
+        simulated.completed=true
+        simulated.legacy=outcome(simulated)
+      }
     }
     return simulated
   }
@@ -577,10 +651,16 @@ export function validCareer(v: unknown): v is Career {
       typeof c.pendingNews.summary==='string'&&c.pendingNews.summary.length<650&&
       typeof c.pendingNews.future==='string'&&c.pendingNews.future.length<350&&
       Array.isArray(c.pendingNews.impacts)&&c.pendingNews.impacts.length<=6))&&
-    (c.seasonReports===undefined||(Array.isArray(c.seasonReports)&&c.seasonReports.length<=17))&&
+    (c.seasonReports===undefined||(Array.isArray(c.seasonReports)&&c.seasonReports.length<=MAX_SEASONS))&&
+    (c.marketValue===undefined||(Number.isFinite(c.marketValue)&&c.marketValue>=0&&c.marketValue<=1e12))&&
+    (c.valueHistory===undefined||(Array.isArray(c.valueHistory)&&c.valueHistory.length<=MAX_SEASONS&&c.valueHistory.every(x=>Number.isFinite(x.value)&&x.value>=0)))&&
+    (c.veteranExtension===undefined||typeof c.veteranExtension==='boolean')&&
+    (c.loanParentClub===undefined||(typeof c.loanParentClub==='string'&&c.loanParentClub.length<=80))&&
+    (c.loanParentClubId===undefined||(typeof c.loanParentClubId==='string'&&c.loanParentClubId.length<=40))&&
+    (c.loanUntilSeason===undefined||(Number.isInteger(c.loanUntilSeason)&&c.loanUntilSeason>=0&&c.loanUntilSeason<=MAX_SEASONS))&&
     (c.awards===undefined||(Array.isArray(c.awards)&&c.awards.length<=120))&&
     (c.milestones===undefined||(Array.isArray(c.milestones)&&c.milestones.length<=120))&&
-    (c.nationalCaps===undefined||(Number.isInteger(c.nationalCaps)&&c.nationalCaps>=0&&c.nationalCaps<=17))&&
+    (c.nationalCaps===undefined||(Number.isInteger(c.nationalCaps)&&c.nationalCaps>=0&&c.nationalCaps<=MAX_SEASONS))&&
     (c.postCareer===undefined||(typeof c.postCareer==='string'&&c.postCareer.length<=60))&&
     (c.nationality===undefined||(typeof c.nationality==='string'&&c.nationality.length<=40))&&
     (c.pendingRoleDecision===undefined||typeof c.pendingRoleDecision==='boolean')&&
@@ -588,9 +668,9 @@ export function validCareer(v: unknown): v is Career {
     (c.coachTrust===undefined||(Number.isInteger(c.coachTrust)&&c.coachTrust>=0&&c.coachTrust<=100))&&
     (c.roleDecisions===undefined||(Number.isInteger(c.roleDecisions)&&c.roleDecisions>=0&&c.roleDecisions<=40))&&
     (c.pendingFixture===undefined||validFixture(c.pendingFixture))&&
-    (c.matchHistory===undefined||(Array.isArray(c.matchHistory)&&c.matchHistory.length<=17))&&
+    (c.matchHistory===undefined||(Array.isArray(c.matchHistory)&&c.matchHistory.length<=MAX_SEASONS))&&
     (c.leaguePoints===undefined||(Number.isInteger(c.leaguePoints)&&c.leaguePoints>=0&&c.leaguePoints<=51))&&
-    (c.seasonHistory===undefined||(Array.isArray(c.seasonHistory)&&c.seasonHistory.length<=17))&&
+    (c.seasonHistory===undefined||(Array.isArray(c.seasonHistory)&&c.seasonHistory.length<=MAX_SEASONS))&&
     (c.clubId===undefined||(typeof c.clubId==='string'&&c.clubId.length<=40))&&
     (c.monthlySalary===undefined||(Number.isFinite(c.monthlySalary)&&c.monthlySalary>=0&&c.monthlySalary<=10000000))&&
     (c.shirtName===undefined||(typeof c.shirtName==='string'&&c.shirtName.length<=18))&&
@@ -601,7 +681,7 @@ export function validCareer(v: unknown): v is Career {
 function validMarket(m:unknown):m is Market {
   if(!m||typeof m!=='object')return false
   const v=m as Partial<Market>
-  return Number.isInteger(v.season)&&v.season!>=1&&v.season!<=17&&
+  return Number.isInteger(v.season)&&v.season!>=1&&v.season!<=MAX_SEASONS&&
     Array.isArray(v.offers)&&v.offers.length>=2&&v.offers.length<=5&&
     v.offers.some(o=>o.id==='stay')&&v.offers.every(o=>
       typeof o.id==='string'&&o.id.length<=40&&typeof o.club==='string'&&o.club.length<=80&&
@@ -612,7 +692,7 @@ function validMarket(m:unknown):m is Market {
 function validFixture(f:unknown): f is Fixture {
   if(!f || typeof f !== 'object')return false
   const x=f as Partial<Fixture>
-  return Number.isInteger(x.season)&&x.season!>=1&&x.season!<=17&&
+  return Number.isInteger(x.season)&&x.season!>=1&&x.season!<=MAX_SEASONS&&
     Number.isInteger(x.moment)&&x.moment!>=0&&x.moment!<=3&&
     Number.isInteger(x.scoreUs)&&x.scoreUs!>=0&&x.scoreUs!<=9&&
     Number.isInteger(x.scoreThem)&&x.scoreThem!>=0&&x.scoreThem!<=9&&
