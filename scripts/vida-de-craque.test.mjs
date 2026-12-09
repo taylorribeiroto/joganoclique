@@ -15,7 +15,7 @@ test('toda modalidade chega à aposentadoria com escolhas válidas',()=>{
   let turns=0
   while(!c.completed){
    while(c.pendingFixture)c=resolveFixture(c,['atacar','equilibrar','segurar'][c.pendingFixture.moment])
-   if(c.pendingMarket) c=resolveMarket(c,c.pendingMarket.offers[turns%5].id)
+   if(c.pendingMarket) c=resolveMarket(c,c.pendingMarket.offers[turns%c.pendingMarket.offers.length].id)
    c=ready(c)
    const ev=currentEvent(c)
    assert.ok(ev.choices.length>=2)
@@ -303,7 +303,7 @@ test('resultado automatico nao exige tatica; transfere e segue a carreira',()=>{
   let c=createCareer('Base','Meia central','rapido',432)
   const decisions=[]
   for(let i=0;i<18;i++){
-    if(c.pendingMarket)c=resolveMarket(c,c.pendingMarket.offers[i%5].id)
+    if(c.pendingMarket)c=resolveMarket(c,c.pendingMarket.offers[i%c.pendingMarket.offers.length].id)
     c=ready(c)
     assert.equal(c.pendingFixture,undefined)
     decisions.push(c.phase)
@@ -321,7 +321,7 @@ test('base, sub-20, profissional e veterano têm relatórios de temporada consis
     let c=rawCareer('Atleta Teste','Volante',mode.id,9090,'CAMISA','Direita',8,'santos','Brasil')
     c=resolveRoleDecision(c,'disputar')
     for (let i=0;i<MODES.find(m=>m.id===mode.id).steps;i++){
-      if(c.pendingMarket)c=resolveMarket(c,c.pendingMarket.offers[i%5].id)
+      if(c.pendingMarket)c=resolveMarket(c,c.pendingMarket.offers[i%c.pendingMarket.offers.length].id)
       if(c.pendingRoleDecision)c=resolveRoleDecision(c,'disputar')
       c=decide(c,i%currentEvent(c).choices.length)
       assert.ok(validCareer(c))
