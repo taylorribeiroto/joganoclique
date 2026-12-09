@@ -1,115 +1,103 @@
 import { useEffect, useState } from 'react'
-import { ArrowRight, Check, ChevronDown, CircleDollarSign, Clock3, Crown, Medal, Shield, Sparkles, Trophy, TrendingUp } from 'lucide-react'
+import { ArrowRight, Check, ChevronDown, Clock3, Coins, Medal, Sparkles, Trophy } from 'lucide-react'
 import type { Career, Offer } from './engine'
-import { clubById, clubDifficulty } from './clubs'
 import './career-hub.css'
 
-const formatMoney=(value:number)=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0}).format(value)
-const rank=(value:number)=>value<=2?'Formação':value<=4?'Competitivo':'Elite'
-function ClubShield({name,level}:{name:string;level:number}){
- return <span className={'vc-hub-shield vc-hub-shield-'+(level>=5?'elite':level>=3?'mid':'basic')} aria-hidden="true">
-  <Shield size={49} strokeWidth={1.25}/><b>{name.split(' ').filter(Boolean).slice(0,2).map(s=>s[0]).join('').toUpperCase()}</b>
- </span>
+const money=(n:number)=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0}).format(n)
+const initials=(name:string)=>name.split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase()
+const colors=['#47d9b1','#7ba8f7','#edbf77','#e9928d','#b8a1e8','#8fd7df'] as const
+function tone(name:string){let n=0;for(const c of name)n=(n*31+c.charCodeAt(0))>>>0;return colors[n%colors.length]}
+
+/** Escudo ilustrativo próprio: não utiliza marcas nem imagens oficiais. */
+export function CraqueCrest({name,size=42}:{name:string;size?:number}){
+ const accent=tone(name)
+ return <svg width={size} height={size} viewBox="0 0 52 58" role="img" aria-label={'Escudo ilustrativo de '+name} className="vc-crest" style={{flexShrink:0}}>
+  <path d="M26 2 48 9v20c0 13-10 21-22 27C14 50 4 42 4 29V9Z" fill="#142c37" stroke={accent} strokeWidth="2.7"/>
+  <path d="M9 14h34M9 20h34" stroke={accent} opacity=".34" strokeWidth="2"/>
+  <path d="M26 47c-10-5-17-12-17-20" fill="none" stroke={accent} opacity=".5" strokeWidth="1"/>
+  <text x="26" y="34" textAnchor="middle" fontFamily="Arial, sans-serif" fontSize="17" fill="#f2fff9" fontWeight="800">{initials(name)}</text>
+ </svg>
 }
+const opportunity=(level:number)=>level>=5?'Disputa alta':level>=3?'Disputa média':'Mais minutos'
 export function MarketBoard({career,onAccept}:{career:Career;onAccept:(id:string)=>void}){
  const market=career.pendingMarket!
  const [chosen,setChosen]=useState<string|null>(null)
+ useEffect(()=>setChosen(null),[market.season])
  const selected=market.offers.find(o=>o.id===chosen)
- const season=career.seasonReports?.at(-1)
- const overall=Math.round((career.stats.talento*.36+career.stats.fisico*.20+career.stats.mental*.18+career.stats.disciplina*.14+career.stats.reputacao*.12))
- const ordered=[...market.offers.filter(o=>!o.isStay),...market.offers.filter(o=>o.isStay)]
- return <div className="vc-hub-board" aria-label="Mercado de transferências interativo">
-  <div className="vc-hub-market-hero">
-   <span className="vc-hub-kicker"><Sparkles size={14}/> TEMPORADA {market.season} CONCLUÍDA</span>
-   <h2>Seu futuro está em jogo.</h2>
-   <p>Você terminou mais uma temporada. Conheça suas propostas, compare oportunidades e decida o próximo capítulo.</p>
+ const report=career.seasonReports?.at(-1)
+ const overall=Math.round(career.stats.talento*.36+career.stats.fisico*.20+career.stats.mental*.18+career.stats.disciplina*.14+career.stats.reputacao*.12)
+ const ordered=[...market.offers.filter(x=>!x.isStay),...market.offers.filter(x=>x.isStay)]
+ return <div className="vc-market" aria-label="Janela de transferências">
+  <header className="vc-market-heading"><span className="vc-hub-kicker"><Sparkles size={14}/> TEMPORADA {market.season} CONCLUÍDA</span>
+   <h2>Escolha seu próximo clube</h2></header>
+  <div className="vc-market-summary" aria-label="Resumo da temporada">
+   <span className="vc-market-overall"><small>GERAL</small><strong>{overall}</strong></span>
+   <CraqueCrest name={career.club} size={46}/>
+   <div className="vc-market-identity"><strong>{career.club}</strong><span>{career.age} anos · {career.position} · {career.squadRole==='titular'?'Titular':career.squadRole==='reserva'?'Reserva':'Disputando vaga'}</span></div>
   </div>
-  <div className="vc-hub-player-card">
-   <span className="vc-hub-overall"><small>GERAL</small><strong>{overall}</strong></span>
-   <div className="vc-hub-player-info">
-    <span className="vc-hub-kicker">SEU CLUBE ATUAL</span>
-    <strong>{career.club}</strong>
-    <span>{career.age} anos · {career.position} · {career.squadRole==='titular'?'Titular':career.squadRole==='disputa'?'Brigando pela vaga':'Reserva'}</span>
-   </div>
-   <ClubShield name={career.club} level={career.level}/>
+  <div className="vc-market-season" aria-label="Estatísticas da última temporada">
+   <span><strong>{market.summary.matches}</strong> jogos</span><span><strong>{market.summary.goals}</strong> gols</span>
+   <span><strong>{market.summary.assists}</strong> assistências</span><span><strong>{report?report.averageRating.toFixed(1):'—'}</strong> nota</span>
   </div>
-  <div className="vc-hub-season-metrics" aria-label="Estatísticas da temporada">
-   {[
-    ['JOGOS',market.summary.matches],
-    ['GOLS',market.summary.goals],
-    ['ASSIST.',market.summary.assists],
-    ['NOTA',season?season.averageRating.toFixed(1):'—'],
-   ].map(([label,value])=><div key={label}><small>{label}</small><strong>{value}</strong></div>)}
-  </div>
-  {season&&<div className="vc-hub-season-news"><Trophy size={18}/><span>{season.headline}</span></div>}
-  <div className="vc-hub-offer-title"><div><span className="vc-hub-kicker">JANELA DE TRANSFERÊNCIAS</span><h3>Qual camisa você vai vestir?</h3><p>Selecione uma proposta e confira os detalhes antes de decidir.</p></div><span className="vc-hub-offer-count">5 OPÇÕES</span></div>
-  <div className="vc-hub-offer-grid" role="group" aria-label="Escolha sua próxima equipe">
+  {report&&<p className="vc-market-news"><Trophy size={15}/>{report.headline}</p>}
+  <div className="vc-market-offers-head"><h3>Propostas de clubes</h3><span>{ordered.length} opções</span></div>
+  <div className="vc-market-offers" role="group" aria-label="Cinco propostas de clubes">
    {ordered.map((offer:Offer)=><button type="button" key={offer.id} aria-pressed={chosen===offer.id}
-      className={'vc-hub-offer '+(chosen===offer.id?'selected ':'')+(offer.isStay?'stay':'')}
-      onClick={()=>setChosen(offer.id)}>
-     <span className="vc-hub-offer-top">{offer.isStay?'RENOVAR / FICAR':'ASSINAR CONTRATO'}{chosen===offer.id&&<Check size={17}/>}</span>
-     <ClubShield name={offer.club} level={offer.level}/>
-     <strong className="vc-hub-offer-name">{offer.club}</strong>
-     <small className="vc-hub-offer-location">{offer.league} · {offer.country}</small>
-     <span className="vc-hub-offer-tier">{rank(offer.level)} · Nível {offer.level}/6</span>
-     <span className="vc-hub-offer-salary">{offer.level>=5?'Disputa intensa':offer.level>=3?'Disputa equilibrada':'Mais chances de jogar'}</span>
-   </button>)}
+     onClick={()=>setChosen(offer.id)} className={'vc-market-offer '+(chosen===offer.id?'is-picked ':'')+(offer.isStay?'is-stay':'')}>
+     <CraqueCrest name={offer.club} size={39}/>
+     <span className="vc-market-offer-info"><strong>{offer.club}</strong><small>{offer.league} · {offer.country}</small></span>
+     <span className="vc-market-opportunity">{offer.isStay?'Permanecer':opportunity(offer.level)}</span>
+     {chosen===offer.id?<Check size={18} className="vc-market-check"/>:<ArrowRight size={16} className="vc-market-arrow"/>}
+    </button>)}
   </div>
-  <div className="vc-hub-comparison" aria-live="polite">
-   {selected?<><div className="vc-hub-comparison-header"><span>PROPOSTA SELECIONADA</span><strong>{selected.club}</strong></div>
-    <div className="vc-hub-comparison-grid">
-     <div><small>Salário mensal</small><strong>{formatMoney(selected.salary)}</strong></div>
-     <div><small>Luvas do contrato</small><strong>{formatMoney(selected.bonus)}</strong></div>
-     <div><small>Chance de jogar</small><strong>{selected.level>=5?'Mais difícil':selected.level>=3?'Equilibrada':'Mais fácil'}</strong></div>
-    </div>
-    <p className="vc-hub-comparison-note">{selected.isStay?'Permanecer mantém sua trajetória no clube e facilita a continuidade com o treinador.':'Mudar para '+selected.club+' traz um novo ambiente: você precisará ganhar a confiança do treinador novamente.'} {clubDifficulty(clubById(selected.id)||{id:selected.id,name:selected.club,country:selected.country,league:selected.league,tier:selected.level,salary:selected.salary}).description}.</p>
-    <button className="vc-hub-accept" type="button" onClick={()=>onAccept(selected.id)}><Check size={18}/> Confirmar: {selected.isStay?'permanecer no clube':'assinar com '+selected.club}<ArrowRight size={17}/></button>
-   </>:<p><CircleDollarSign size={19}/> Toque em um dos cinco clubes para ver o salário, o nível de dificuldade e confirmar sua decisão.</p>}
-  </div>
-  <p className="vc-hub-disclaimer">Simulação fictícia e independente. Os nomes dos clubes são referências; escudos são artes próprias, sem parceria oficial.</p>
+  {selected?<section className="vc-market-picked" aria-live="polite">
+   <div className="vc-market-picked-heading"><strong>Seu próximo passo: {selected.club}</strong><span>{selected.isStay?'Renovação':'Transferência'}</span></div>
+   <p>{selected.isStay?'Você mantém a relação com o treinador.':'Um clube novo significa disputar espaço novamente.'} {opportunity(selected.level)}.</p>
+   <details className="vc-market-finances"><summary><Coins size={14}/> Ver valores do contrato</summary><p>Salário mensal: {money(selected.salary)} · Luvas: {money(selected.bonus)}</p></details>
+   <button type="button" className="vc-market-confirm" onClick={()=>onAccept(selected.id)}><Check size={17}/> {selected.isStay?'Confirmar permanência':'Assinar com '+selected.club}</button>
+  </section>:<p className="vc-market-hint">Selecione um clube para comparar a oportunidade e confirmar.</p>}
+  <p className="vc-market-disclaimer">Clubes reais como referência. Escudos ilustrativos próprios; nenhuma parceria oficial.</p>
  </div>
 }
 export function CareerTimeline({career}:{career:Career}){
  const base=career.startAge??15
  const end=base+18
  const [allYears,setAllYears]=useState(false)
- const ages=Array.from({length:end-base+1},(_,i)=>base+i)
-   .filter(age=>allYears||(age>=Math.max(base,career.age-3)&&age<=Math.min(end,career.age+5)))
- const [expanded,setExpanded]=useState<number|null>(career.age)
- useEffect(()=>{setExpanded(career.age)},[career.age])
- return <section className="vc-hub-timeline" aria-label="Linha do tempo da carreira">
-   <div className="vc-hub-timeline-heading"><span className="vc-hub-kicker"><Clock3 size={14}/> LINHA DO TEMPO</span><h2>Sua história, ano a ano.</h2><p>Idades, clubes, evolução e decisões. Selecione um ano para abrir os detalhes.</p></div>
-   <div className="vc-hub-timeline-labels" aria-hidden="true"><span>IDADE</span><span>CLUBE / TEMPORADA</span><span>NOTA</span></div>
-   <div className="vc-hub-timeline-track">
-   {ages.map((age,i)=>{
+ const [expanded,setExpanded]=useState<number|null>(null)
+ useEffect(()=>setExpanded(null),[career.age])
+ const ages=Array.from({length:end-base+1},(_,i)=>base+i).filter(age=>allYears||(age>=Math.max(base,career.age-3)&&age<=Math.min(end,career.age+4)))
+ return <section className="vc-timeline" aria-label="Linha do tempo da carreira">
+  <header className="vc-timeline-head"><div><span className="vc-hub-kicker"><Clock3 size={14}/> CARREIRA</span><h2>Linha do tempo</h2></div><span className="vc-timeline-progress">{career.seasonHistory?.length||0}/17 temporadas</span></header>
+  <div className="vc-timeline-labels"><span>IDADE</span><span>CLUBE</span><span>NOTA</span></div>
+  <ol className="vc-timeline-years">
+   {ages.map(age=>{
     const report=career.seasonReports?.find(r=>r.age===age)
     const events=career.history.filter(h=>h.age===age)
-    const markers=career.milestones?.filter(m=>m.age===age).slice(0,2)||[]
-    const isNow=age===career.age
-    const done=age<career.age || !!report
+    const milestones=career.milestones?.filter(m=>m.age===age)||[]
+    const now=age===career.age
+    const past=age<career.age||!!report
     const open=expanded===age
-    return <div className={'vc-hub-year '+(isNow?'current ':'')+(done?'done ':'')+(open?'open':'')} key={age}>
-     <button type="button" className="vc-hub-year-button" onClick={()=>setExpanded(open?null:age)}
-       aria-expanded={open} aria-controls={'vc-hub-year-'+i}>
-       <span className="vc-hub-year-age">{age}</span>
-       <span className="vc-hub-year-indicator">{markers.length?<Medal size={13}/>:done?<Check size={12}/>:i===0?<Sparkles size={12}/>:null}</span>
-       <span className="vc-hub-year-main"><strong>{report?report.club:isNow?career.club:done?'Temporada disputada':'O futuro será escrito...'}</strong>
-        <small>{report?report.stage+' · Nota '+report.averageRating.toFixed(1):isNow?'Escolhas em andamento':done?'Clique para rever':'Ainda não jogado'}</small></span>
-       {report&&<span className="vc-hub-year-rating">{report.averageRating.toFixed(1)}</span>}
-       <ChevronDown className="vc-hub-year-arrow" size={15}/>
-     </button>
-     {open&&<div id={'vc-hub-year-'+i} className="vc-hub-year-details">
-       {report?<><div className="vc-hub-year-stats"><span>{report.minutes} min</span><span>{report.competitions.filter(x=>x.champion).length} títulos</span><span>{report.calledUp?'Convocado':'Sem convocação'}</span></div>
-        <p>{report.headline}</p>
-        {report.awards.length>0&&<p className="vc-hub-year-awards"><Crown size={13}/> {report.awards.join(' · ')}</p>}
-       </>:<p>{isNow?'Seu próximo passo depende das escolhas de agora.':'Continue a carreira para desbloquear essa temporada.'}</p>}
-       {markers.map((m,j)=><p className="vc-hub-year-milestone" key={j}><Trophy size={13}/>{m.title}: {m.detail}</p>)}
-       {events.length>0&&<details><summary>Ver {events.length} decisões e acontecimentos</summary><ol>{events.slice(-7).map((h,j)=><li key={j}><b>{h.title}</b><br/>{h.choice}</li>)}</ol></details>}
-     </div>}
-    </div>
+    const club=report?.club||((now)?career.club:null)
+    return <li key={age} className={'vc-timeline-year '+(now?'is-current ':'')+(past?'is-past':'')}>
+      <button type="button" aria-expanded={open} onClick={()=>setExpanded(open?null:age)} className="vc-timeline-row">
+       <span className="vc-timeline-age">{age}</span>
+       <span className="vc-timeline-club">
+        {club?<CraqueCrest name={club} size={29}/>:<span className="vc-timeline-empty-crest">·</span>}
+        <span className="vc-timeline-club-name"><strong>{club||'A definir'}</strong><small>{report?.stage||(now?'Temporada atual':past?'Histórico':'Futuro')}</small></span>
+       </span>
+       <span className="vc-timeline-note">{report?report.averageRating.toFixed(1):now?'—':'·'}</span>
+       <ChevronDown size={14} className={'vc-timeline-toggle '+(open?'is-open':'')}/>
+      </button>
+      {open&&<div className="vc-timeline-detail">
+       {report?<><strong>{report.headline}</strong><p>{report.minutes} minutos · {report.competitions.filter(x=>x.champion).length} títulos {report.calledUp?'· Convocado para a seleção':''}</p></>:
+        <p>{now?'As decisões de agora definem seu futuro.':'Continue sua carreira para preencher esta temporada.'}</p>}
+       {milestones.map((m,i)=><p key={i} className="vc-timeline-milestone"><Medal size={13}/>{m.title}: {m.detail}</p>)}
+       {events.length>0&&<details><summary>{events.length} decisões registradas</summary><ul>{events.slice(-5).map((e,i)=><li key={i}><strong>{e.title}:</strong> {e.choice}</li>)}</ul></details>}
+      </div>}
+     </li>
    })}
-   </div>
-   <button type="button" className="vc-hub-show-all" aria-expanded={allYears} onClick={()=>setAllYears(v=>!v)}>{allYears?'Mostrar anos próximos':'Ver a linha do tempo completa'} <ChevronDown size={15}/></button>
-   <div className="vc-hub-timeline-footer"><TrendingUp size={16}/> <span>{career.seasonHistory?.length||0} temporadas concluídas · {career.trophies} títulos</span></div>
+  </ol>
+  <button type="button" className="vc-timeline-more" onClick={()=>setAllYears(v=>!v)} aria-expanded={allYears}>{allYears?'Mostrar anos próximos':'Mostrar todos os anos'}<ChevronDown size={15}/></button>
+  <p className="vc-timeline-foot"><Trophy size={14}/>{career.trophies} títulos na carreira</p>
  </section>
 }
