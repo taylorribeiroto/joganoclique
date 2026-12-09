@@ -388,7 +388,7 @@ export function decide(c: Career, index: number): Career {
   const lifestyle=e.id==='noitada'?(index===1?'farra':index===0?'disciplinada':'equilibrada'):(c.nightlife??'equilibrada')
   const sponsor=e.id==='patrocinio'?(index===0?'Marca esportiva':index===1?'Marca polêmica':undefined):c.sponsor
   // Lesões têm consequências reais nas temporadas seguintes, não apenas no diário.
-  const injury=risk && r()<.55 || (e.id==='lesao'&&index===1)
+  const injury=(risk && r()<.55) || (e.id==='lesao'&&index===1) || (crossed && lifestyle==='farra' && r()<.09)
   const injurySeasons=injury?2:Math.max(0,(c.injurySeasons??0)-(crossed?1:0))
   const physicalPenalty=injurySeasons>0?Math.min(16,injurySeasons*7):0
   const nightPenalty=lifestyle==='farra'?9:lifestyle==='disciplinada'?-3:0
