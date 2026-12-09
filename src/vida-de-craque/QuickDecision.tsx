@@ -4,6 +4,7 @@ import type { Event } from './engine'
 import './quick-decision.css'
 import { EffectTags } from './DecisionCards'
 import CareerPhoto from './CareerPhoto'
+import { choicePhoto } from './career-visuals'
 
 const LIMIT=12
 export default function QuickDecision({event,onSelect}:{event:Event;onSelect:(index:number)=>void}){
@@ -29,6 +30,7 @@ export default function QuickDecision({event,onSelect}:{event:Event;onSelect:(in
   <h2>{event.title}</h2><p>{event.story}</p>
   <div className="vc-quick-actions">
    {event.choices.map((choice,i)=><button type="button" key={choice.label} onClick={()=>choose(i)}>
+    <span className="vc-choice-thumb"><CareerPhoto scene={choicePhoto(event,choice,i)}/></span>
     <span><strong>{choice.label}</strong><small>{choice.description}</small></span><ArrowUpRight size={16}/>
     <EffectTags choice={choice}/>
    </button>)}

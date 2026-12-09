@@ -7,6 +7,8 @@ import CareerSetup from './CareerSetup'
 import CareerDashboard from './CareerDashboard'
 import { CareerTimeline, CraqueCrest, MarketBoard } from './CareerHub'
 import DecisionCards from './DecisionCards'
+import CareerPhoto from './CareerPhoto'
+import { rolePhoto } from './career-visuals'
 import QuickDecision from './QuickDecision'
 import ConsequenceNews from './ConsequenceNews'
 import CareerRecap from './CareerRecap'
@@ -154,8 +156,9 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
   <p className="text-slate-300 text-sm mb-4">Sua história continua. Escolha o próximo capítulo para registrar seu legado.</p>
   <div className="grid sm:grid-cols-2 gap-3">
     {POST_CAREERS.map(x=><button type="button" key={x.id} onClick={()=>setCareer(prev=>prev?choosePostCareer(prev,x.id):prev)}
-      className="rounded-xl border border-white/15 bg-[#091a27] p-3 text-left hover:border-emerald-400/50">
-      <strong className="text-sm block">{x.title}</strong><span className="text-xs text-slate-400 block mt-1">{x.description}</span>
+      className="vc-role-option rounded-xl border border-white/15 bg-[#091a27] p-3 text-left hover:border-emerald-400/50">
+      <span className="vc-choice-thumb"><CareerPhoto scene={x.id==='tecnico'?'coach-talk':x.id==='base'?'training-drill':x.id==='comentarista'?'press-room':'home'}/></span>
+      <span><strong className="text-sm block">{x.title}</strong><span className="text-xs text-slate-400 block mt-1">{x.description}</span></span>
     </button>)}
   </div>
 </div>}
@@ -174,9 +177,12 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
             <div className="space-y-3">
               {ROLE_CHOICES.map(choice=><button type="button" key={choice.id}
                 onClick={()=>setCareer(prev=>prev?resolveRoleDecision(prev,choice.id):prev)}
-                className="vc-choice w-full min-h-20 text-left p-4">
+                className="vc-choice vc-role-option w-full min-h-20 text-left p-4">
+                <span className="vc-choice-thumb"><CareerPhoto scene={rolePhoto(choice.id)}/></span>
+                <span>
                 <strong className="block text-base text-white">{choice.label}</strong>
                 <span className="block text-sm text-slate-400 mt-1">{choice.description}</span>
+                </span>
               </button>)}
             </div>
           </div>

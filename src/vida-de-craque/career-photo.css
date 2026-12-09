@@ -35,3 +35,26 @@
   background-image:url('/vida-de-craque-media/representantes.webp');
   background-position:left bottom;
 }
+
+.vida-craque-shell .vc-career-photo > img {
+  position:absolute; inset:0; display:block; width:100%; height:100%; object-fit:cover;
+}
+.vida-craque-shell .vc-choice-thumb {
+  display:block; width:64px; height:64px; flex:none;
+}
+.vida-craque-shell .vc-role-option {
+  display:grid; grid-template-columns:auto minmax(0,1fr); gap:12px; align-items:center;
+}
+.vida-craque-shell .vc-quick-actions button:has(> .vc-choice-thumb) {
+  grid-template-columns:auto minmax(0,1fr) auto;
+}
+.vida-craque-shell .vc-quick-actions .vc-choice-thumb { width:50px; height:50px }
+.vida-craque-shell .vc-contract-photo { height:78px; margin:0 0 9px; overflow:hidden; border-radius:8px }
+@media(max-width:420px) {
+  .vida-craque-shell .vc-choice-thumb { width:52px; height:52px }
+  .vida-craque-shell .vc-role-option { gap:9px }
+}
+
+.vida-craque-shell .vc-mode-choices button .vc-mode-thumb {
+  display:block; height:clamp(37px,10vw,66px); margin:0 0 6px;
+}

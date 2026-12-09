@@ -4,6 +4,7 @@ import { COUNTRIES, leaguesForCountry, clubsForLeague, clubDifficulty, MIXED_BRA
 import { FEET, MODES, POSITIONS, AGENT_OPTIONS, initialPlayerStats, playerOverall, shirtLabel, type Foot, type Mode, type AgentType } from './engine'
 import { CraqueCrest } from './CareerHub'
 import PlayerJersey from './PlayerJersey'
+import CareerPhoto from './CareerPhoto'
 import './career-setup.css'
 
 type Props = {
@@ -197,6 +198,7 @@ export default function CareerSetup(props:Props){
       <p>Representante <strong>{AGENT_OPTIONS.find(x=>x.id===props.agent)?.name}</strong></p>
       <h4>Ritmo da carreira</h4><div className="vc-mode-choices" role="radiogroup" aria-label="Modo de carreira">
        {MODES.map(m=><button type="button" role="radio" aria-checked={props.mode===m.id} className={props.mode===m.id?'chosen':''} key={m.id} onClick={()=>props.setMode(m.id)}>
+         <span className="vc-mode-thumb"><CareerPhoto scene={m.id==='rapido'?'training-drill':m.id==='carreira'?'career':'trophy'}/></span>
          <strong>{m.name}</strong><span>até {m.steps+6} escolhas</span></button>)}
       </div>
     </div>
