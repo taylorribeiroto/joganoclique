@@ -1,3 +1,4 @@
+import MobileOptionPager from './MobileOptionPager'
 import { useEffect, useState } from 'react'
 import { ArrowRight, Check, ChevronDown, ChevronRight, Clock3, Medal, Trophy } from 'lucide-react'
 import { MAX_RETIREMENT_AGE, careerMarketValue, offerDuration, playerOverall, roleName, type Career, type Offer } from './engine'
@@ -55,7 +56,7 @@ export function MarketBoard({career,onAccept,onRetire}:{career:Career;onAccept:(
   </div>
   {report&&<p className="vc-market-news"><Trophy size={15}/>{report.headline}</p>}
   <div className="vc-market-offers-head"><h3>Propostas de clubes</h3><span>{ordered.length} opções</span></div>
-  <div className="vc-market-offers" role="group" aria-label="Propostas de clubes">
+  <MobileOptionPager key={market.season} className="vc-market-offers" role="group" aria-label="Propostas de clubes">
    {ordered.map(offer=><div key={offer.id} className={'vc-market-offer-line '+(chosen===offer.id?'is-picked ':'')+(offer.isStay?'is-stay':'')}>
     <button type="button" aria-expanded={chosen===offer.id} onClick={()=>setChosen(chosen===offer.id?null:offer.id)} className="vc-market-offer">
      <CraqueCrest name={offer.club} size={39}/>
@@ -78,7 +79,7 @@ export function MarketBoard({career,onAccept,onRetire}:{career:Career;onAccept:(
      </button>
     </section>}
    </div>)}
-  </div>
+  </MobileOptionPager>
   {onRetire&&career.age>=30&&<button type="button" className="vc-retire-option" onClick={onRetire}>Encerrar a carreira agora · {career.age} anos</button>}
  </div>
 }

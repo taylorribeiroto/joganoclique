@@ -1,3 +1,4 @@
+import MobileOptionPager from './MobileOptionPager'
 import { useEffect, useRef, useState } from 'react'
 import { Clock3, Zap, ArrowUpRight } from 'lucide-react'
 import type { Event } from './engine'
@@ -27,12 +28,12 @@ export default function QuickDecision({event,onSelect}:{event:Event;onSelect:(in
   <div className="vc-quick-timer" role="progressbar" aria-label="Tempo restante para escolher" aria-valuemin={0} aria-valuemax={LIMIT} aria-valuenow={seconds}><div style={{width:(seconds/LIMIT*100)+'%'}}/></div>
   <div className="vc-quick-visual"><CareerPhoto scene={event.visual??'night'}/></div>
   <h2>{event.title}</h2><p>{event.story}</p>
-  <div className="vc-quick-actions">
+  <MobileOptionPager key={event.id} className="vc-quick-actions" aria-label="Opções da decisão rápida">
    {event.choices.map((choice,i)=><button type="button" key={choice.label} onClick={()=>choose(i)}>
     <span><strong>{choice.label}</strong><small>{choice.description}</small></span><ArrowUpRight size={16}/>
     <EffectTags choice={choice}/>
    </button>)}
-  </div>
+  </MobileOptionPager>
   <small>Se o tempo acabar, você recusa o convite e prioriza o jogo.</small>
  </section>
 }
