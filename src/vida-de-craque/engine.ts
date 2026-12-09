@@ -312,7 +312,7 @@ export function resolveMarket(c:Career,offerId:string):Career {
   stats.reputacao=clamp(stats.reputacao+(stay?3:2))
   stats.familia=clamp(stats.familia+(stay?3:-2))
   stats.mental=clamp(stats.mental+(stay?2:-1))
-  const trust=stay?clamp((c.coachTrust??45)+5):clamp(Math.max(20,(c.coachTrust??45)*.62))
+  const trust=stay?clamp((c.coachTrust??45)+5):clamp(Math.max(18,(c.coachTrust??45)*.62+(c.level-offer.level)*5))
   return {...c,club:offer.club,clubId:stay?c.clubId:offer.id,level:offer.level,
     monthlySalary:offer.salary,money:c.money+offer.bonus,stats,pendingMarket:undefined,
     squadRole:roleFromTrust(trust),coachTrust:trust,pendingRoleDecision:c.decisionLimit===undefined,
