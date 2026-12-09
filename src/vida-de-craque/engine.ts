@@ -298,10 +298,10 @@ export function decide(c: Career, index: number): Career {
   if(injury) ns.fisico=clamp(ns.fisico-8)
   const availability=role==='titular'?1:role==='disputa'?.65:.27
   const matches=crossed?Math.max(2,Math.round((26*performance+(r()-.5)*8)*availability)):0
-  const role=positionInfo(c.position)
+  const positionRole=positionInfo(c.position)
   const footFactor=c.dominantFoot==='Ambidestro'?1.07:1
-  const goals=crossed?Math.max(0,Math.round(matches*role.goals*footFactor)):0
-  const assists=crossed?Math.max(0,Math.round(matches*role.assists*footFactor)):0
+  const goals=crossed?Math.max(0,Math.round(matches*positionRole.goals*footFactor)):0
+  const assists=crossed?Math.max(0,Math.round(matches*positionRole.assists*footFactor)):0
   const won=crossed && performance>.62 && r()<Math.max(.06,(performance-.42)*.6)
   const salary=crossed?Math.round((c.monthlySalary||2500)*12):0
   const money=Math.max(0,c.money+(choice.money ?? 0)+salary)
