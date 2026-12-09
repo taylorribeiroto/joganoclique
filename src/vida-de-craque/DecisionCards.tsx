@@ -1,4 +1,3 @@
-import MobileOptionPager from './MobileOptionPager'
 import type { CareerVisual, Choice, Event, Stat } from './engine'
 import { ArrowUpRight, Activity, ShieldCheck, Sparkles, FileSignature, TrendingUp, TrendingDown, AlertTriangle } from 'lucide-react'
 import './decision-cards.css'
@@ -40,7 +39,7 @@ export function EffectTags({choice}:{choice:Choice}){
 }
 export default function DecisionCards({event,onSelect}:{event:Event;onSelect:(index:number)=>void}){
  const sponsorship=event.id==='patrocinio'
- return <MobileOptionPager key={event.id} className={'vc-story-choices '+(sponsorship?'vc-sponsor-choices':'')} aria-label="Escolha como agir">
+ return <div className={'vc-story-choices '+(sponsorship?'vc-sponsor-choices':'')} aria-label="Escolha como agir">
   {event.choices.map((choice,i)=>{
    const imageEffect=choice.effects.reputacao||0
    const sponsorTone=choice.sponsor?(imageEffect>0?'positive':'negative'):'neutral'
@@ -60,5 +59,5 @@ export default function DecisionCards({event,onSelect}:{event:Event;onSelect:(in
     <span className="vc-story-choice-action">{sponsorship?<FileSignature size={13}/>:<Activity size={13}/>} {sponsorship?(choice.sponsor?'Assinar contrato':'Recusar patrocínio'):'Escolher caminho'} <Sparkles size={13}/></span>
    </button>
   })}
- </MobileOptionPager>
+ </div>
 }
