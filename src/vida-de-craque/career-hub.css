@@ -83,3 +83,66 @@
 @media(min-width:640px){.vida-craque-shell .vc-hub-offer-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:420px){.vida-craque-shell .vc-hub-season-metrics strong{font-size:20px}.vida-craque-shell .vc-hub-comparison-grid{grid-template-columns:1fr}.vida-craque-shell .vc-hub-offer{min-height:182px}.vida-craque-shell .vc-hub-player-card{gap:7px;padding:10px}.vida-craque-shell .vc-hub-shield{width:50px;height:52px}}
 @media(prefers-reduced-motion:reduce){.vida-craque-shell .vc-hub-offer,.vida-craque-shell .vc-hub-year-arrow{transition:none}.vida-craque-shell .vc-hub-offer:hover{transform:none}}
+
+/* Layout compacto de simulador: painel de jogo e timeline lado a lado. */
+.vida-craque-shell.vc-compact-shell{max-width:1010px!important;padding:14px 17px 50px!important;background:#10131b;border-color:#ffffff18}
+.vida-craque-shell .vc-compact-game-grid{display:grid;grid-template-columns:minmax(0,1.04fr) minmax(0,.96fr);align-items:start;gap:13px}
+.vida-craque-shell .vc-compact-main{padding:clamp(15px,2vw,22px)!important;border-radius:17px!important;background:#171923!important;min-width:0}
+.vida-craque-shell .vc-compact-aside{min-width:0;display:flex;flex-direction:column;gap:12px}
+.vida-craque-shell .vc-compact-stats{gap:7px!important;margin-bottom:12px!important}
+.vida-craque-shell .vc-compact-stats .vc-metric{min-height:78px;padding:10px 12px!important;border-radius:12px!important;background:#191d27!important}
+.vida-craque-shell .vc-compact-stats .vc-metric-icon{width:22px;height:22px;border-radius:7px}
+.vida-craque-shell .vc-compact-stats .vc-metric-icon svg{width:14px;height:14px}
+.vida-craque-shell .vc-compact-stats .vc-metric-label{font-size:10px;margin-top:0}
+.vida-craque-shell .vc-compact-stats .vc-metric-value{font-size:13px}
+.vida-craque-shell .vc-hero-playing{margin-bottom:12px!important;background:linear-gradient(110deg,#18232b,#121923)!important;min-height:0!important;padding:15px 19px!important;border-radius:14px!important}
+.vida-craque-shell .vc-hero-playing .vc-hero-title{font-size:clamp(23px,3vw,30px);margin-top:5px}
+.vida-craque-shell .vc-hero-playing .vc-hero-kicker{padding:4px 9px;font-size:9px}
+.vida-craque-shell .vc-hero-playing .vc-hero-football{font-size:88px;opacity:.05}
+.vida-craque-shell .vc-compact-main .vc-story-heading{font-size:clamp(23px,2.5vw,29px)}
+.vida-craque-shell .vc-compact-main .vc-progress{margin-bottom:19px!important}
+.vida-craque-shell .vc-compact-main .vc-choice{min-height:70px;padding:13px!important}
+.vida-craque-shell .vc-hub-timeline{padding:13px 10px;border-radius:17px;background:#181921}
+.vida-craque-shell .vc-hub-timeline-heading{padding:4px 7px 11px}
+.vida-craque-shell .vc-hub-timeline-heading h2{font-size:18px}
+.vida-craque-shell .vc-hub-timeline-labels{display:grid;grid-template-columns:52px 1fr 35px;gap:8px;padding:8px 12px;border-bottom:1px solid #ffffff18;font-weight:900;font-size:9px;letter-spacing:.08em;color:#85939c}
+.vida-craque-shell .vc-hub-timeline-labels span:last-child{text-align:right}
+.vida-craque-shell .vc-hub-timeline-track{max-height:530px;overflow-y:auto}
+.vida-craque-shell .vc-hub-year-button{min-height:48px;padding:7px 5px}
+.vida-craque-shell .vc-hub-year.current .vc-hub-year-button{background:#21362f;border:1px solid #74e4b746}
+.vida-craque-shell .vc-hub-year.current .vc-hub-year-age{background:#4ad4a2;color:#0c2b20}
+.vida-craque-shell .vc-hub-year-main strong{font-size:12px}
+.vida-craque-shell .vc-hub-year-main small{font-size:10px}
+.vida-craque-shell .vc-hub-show-all{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;padding:11px;border:1px solid #ffffff1c;border-radius:9px;margin-top:10px;font-size:11px;font-weight:850;color:#9ef2c7}
+.vida-craque-shell .vc-hub-show-all:hover{background:#56f5bb12}
+.vida-craque-shell .vc-hub-show-all[aria-expanded="true"] svg{transform:rotate(180deg)}
+.vida-craque-shell .vc-extra-details{border-radius:12px;border:1px solid #ffffff25;background:#181c27}
+.vida-craque-shell .vc-extra-details>summary{display:flex;align-items:center;gap:8px;padding:13px;cursor:pointer;color:#d0eee1;font-size:12px;font-weight:850;list-style:none}
+.vida-craque-shell .vc-extra-details>summary::-webkit-details-marker{display:none}
+.vida-craque-shell .vc-extra-details>summary svg:last-child{margin-left:auto;transition:transform .2s}
+.vida-craque-shell .vc-extra-details[open]>summary svg:last-child{transform:rotate(90deg)}
+.vida-craque-shell .vc-extra-details-body{display:flex;flex-direction:column;gap:12px;padding:12px}
+.vida-craque-shell .vc-extra-details-body>section{max-width:100%}
+.vida-craque-shell .vc-hub-market-hero{padding:15px;border-radius:12px}
+.vida-craque-shell .vc-hub-market-hero h2{font-size:25px}
+.vida-craque-shell .vc-hub-board{gap:12px}
+.vida-craque-shell .vc-hub-player-card{padding:10px}
+.vida-craque-shell .vc-hub-overall{min-width:52px;min-height:57px}
+.vida-craque-shell .vc-hub-overall strong{font-size:27px}
+.vida-craque-shell .vc-hub-offer-title h3{font-size:20px}
+.vida-craque-shell .vc-hub-offer{min-height:168px;padding:10px 7px}
+.vida-craque-shell .vc-hub-offer .vc-hub-shield{transform:scale(.7);margin:-9px 0}
+.vida-craque-shell .vc-hub-offer-name{font-size:12px}
+.vida-craque-shell .vc-hub-offer-salary{font-size:12px}
+@media(max-width:850px){
+ .vida-craque-shell .vc-compact-game-grid{grid-template-columns:1fr}
+ .vida-craque-shell .vc-compact-aside{display:grid;grid-template-columns:1fr}
+ .vida-craque-shell .vc-hub-timeline-track{max-height:415px}
+}
+@media(max-width:600px){
+ .vida-craque-shell.vc-compact-shell{padding:10px!important;padding-bottom:50px!important}
+ .vida-craque-shell .vc-compact-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .vida-craque-shell .vc-hub-offer-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .vida-craque-shell .vc-compact-main{padding:13px!important}
+ .vida-craque-shell .vc-compact-main .vc-story-heading{font-size:24px}
+}
