@@ -30,7 +30,6 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch --orphan "${PREVIEW_BRANCH}"
-          git rm -r --cached . > /dev/null
           git clean -fdx > /dev/null
           cp "${RUNNER_TEMP}/vida-de-craque-preview.html" preview.html
           git add preview.html
