@@ -71,7 +71,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  const steps=career?totalSteps(career):0
  const event=career&&!career.completed&&!career.pendingMarket&&!career.pendingFixture?currentEvent(career):null
  const stats=career?.stats
- return <main className="vida-craque-shell w-full max-w-6xl mx-auto pb-20 text-slate-100" aria-label="Vida de Craque">
+ return <main className="vida-craque-shell vc-compact-shell w-full max-w-6xl mx-auto pb-20 text-slate-100" aria-label="Vida de Craque">
    <button type="button" onClick={goHome} className="flex items-center gap-2 text-sm text-slate-300 hover:text-white mb-5 min-h-11"><ArrowLeft size={18}/> Voltar ao Joga no Clique</button>
    <header className={career?"vc-hero vc-hero-playing mb-6":"vc-hero mb-6"}>
      <div className="relative z-10"><span className="vc-hero-kicker"><Trophy size={14}/> SIMULADOR DE VIDA NO FUTEBOL</span>
@@ -93,7 +93,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
      setStarterClubId={setStarterClubId}
      mode={mode} setMode={setMode} onStart={start}
    /> : <>
-      <section className="grid grid-cols-2 xl:grid-cols-5 gap-3 mb-5" aria-label="Dados da carreira">
+      <section className="vc-compact-stats grid grid-cols-2 xl:grid-cols-5 gap-3 mb-5" aria-label="Dados da carreira">
         {[
           {label:'Temporada',value:`${career.age} anos`,icon:<BookOpen size={18}/>},
           {label:'Clube',value:career.club,icon:<ShieldCheck size={18}/>},
@@ -102,8 +102,8 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
           {label:'Elenco',value:roleName(career.squadRole),icon:<Award size={18}/>}
         ].map(x=><div key={x.label} className="vc-panel vc-metric"><div className="vc-metric-icon">{x.icon}</div><div className="vc-metric-label">{x.label}</div><div className="vc-metric-value">{x.value}</div></div>)}
       </section>
-      <div className="grid lg:grid-cols-[minmax(0,1.5fr)_minmax(280px,1fr)] gap-5">
-        <section className="vc-panel vc-main-panel">
+      <div className="vc-compact-game-grid">
+        <section className="vc-panel vc-main-panel vc-compact-main">
           <div className="flex justify-between gap-3 items-center mb-3 text-sm text-slate-300"><span className="font-extrabold">{career.name} · {career.position} · {roleName(career.squadRole)}</span><span>{career.phase}/{steps} escolhas</span></div>
           <div className="vc-progress mb-8" role="progressbar" aria-label="Progresso da carreira" aria-valuenow={career.phase} aria-valuemin={0} aria-valuemax={steps}><div className="h-full bg-[#22E6A0] rounded-full" style={{width:(100*career.phase/steps)+'%'}}/></div>
           {career.completed ? <div className="text-center py-7"><Award size={56} className="mx-auto text-amber-300"/><p className="mt-4 text-xs font-black text-emerald-300 tracking-widest">FIM DE CARREIRA • LEGADO DEFINIDO</p><h2 className="text-3xl sm:text-4xl font-black mt-3">{career.legacy}</h2><p className="mt-4 text-slate-300">{career.name} encerrou a carreira com {career.goals} gols, {career.assists} assistências e {career.trophies} títulos. A trajetória foi escrita por {career.phase} escolhas.</p>{!career.postCareer&&<div className="mt-7 text-left rounded-2xl border border-emerald-400/25 bg-emerald-400/[.06] p-4">
@@ -148,14 +148,19 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
           </div>
           {historyOpen&&<ol className="mt-5 space-y-3 max-h-[380px] overflow-auto" aria-label="Diário de decisões">{[...career.history].reverse().map((h,i)=><li key={i} className="border-l-2 border-emerald-400/50 pl-3 text-sm"><span className="text-slate-400">{h.age} anos · {h.title}</span><strong className="block">{h.choice}</strong><span className="text-emerald-200">{h.outcome}</span></li>)}</ol>}
         </section>
-        <aside className="space-y-5">
-          <CareerIdentity career={career}/>
+        <aside className="vc-compact-aside">
           <CareerTimeline career={career}/>
-          <CareerDashboard career={career}/>
-          <MatchHistory matches={career.matchHistory||[]}/>
-          <section className="vc-panel p-5"><h2 className="text-lg font-black flex items-center gap-2 mb-4"><Sparkles size={19} className="text-emerald-300"/> Atributos</h2><div className="grid grid-cols-2 gap-3">{stats&& (Object.keys(statNames) as Stat[]).map(s=><StatCard key={s} title={statNames[s]} value={stats[s]} color={colors[s]}/>)}</div></section>
-          <section className="vc-panel p-5"><h2 className="text-lg font-black flex items-center gap-2 mb-3"><Trophy className="text-amber-300" size={20}/> Números da carreira</h2><div className="grid grid-cols-2 gap-y-4 text-sm"><div><span className="text-slate-400 block">Gols</span><strong className="text-2xl">{career.goals}</strong></div><div><span className="text-slate-400 block">Assistências</span><strong className="text-2xl">{career.assists}</strong></div><div><span className="text-slate-400 block">Lesões</span><strong className="text-2xl">{career.injuries}</strong></div><div><span className="text-slate-400 block">Fama</span><strong className="text-2xl">{career.fame}</strong></div></div></section>
-          <div className="vc-bottom-note flex gap-2 px-1"><Heart size={16} className="shrink-0"/> Simulação independente: referências a clubes reais não indicam parceria. Sem compras ou conexão obrigatória.</div>
+          <details className="vc-extra-details" aria-label="Mais informações do atleta">
+            <summary><Sparkles size={17}/> Ficha completa, atributos e conquistas <ChevronRight size={17}/></summary>
+            <div className="vc-extra-details-body">
+              <CareerIdentity career={career}/>
+              <CareerDashboard career={career}/>
+              <MatchHistory matches={career.matchHistory||[]}/>
+              <section className="vc-panel p-5"><h2 className="text-lg font-black flex items-center gap-2 mb-4"><Sparkles size={19} className="text-emerald-300"/> Atributos</h2><div className="grid grid-cols-2 gap-3">{stats&& (Object.keys(statNames) as Stat[]).map(s=><StatCard key={s} title={statNames[s]} value={stats[s]} color={colors[s]}/>)}</div></section>
+              <section className="vc-panel p-5"><h2 className="text-lg font-black flex items-center gap-2 mb-3"><Trophy className="text-amber-300" size={20}/> Números da carreira</h2><div className="grid grid-cols-2 gap-y-4 text-sm"><div><span className="text-slate-400 block">Gols</span><strong className="text-2xl">{career.goals}</strong></div><div><span className="text-slate-400 block">Assistências</span><strong className="text-2xl">{career.assists}</strong></div><div><span className="text-slate-400 block">Lesões</span><strong className="text-2xl">{career.injuries}</strong></div><div><span className="text-slate-400 block">Fama</span><strong className="text-2xl">{career.fame}</strong></div></div></section>
+            </div>
+          </details>
+          <div className="vc-bottom-note flex gap-2 px-1"><Heart size={16} className="shrink-0"/> Simulação independente. Clubes reais são apenas referências e não indicam parceria.</div>
         </aside>
       </div>
     </>}
