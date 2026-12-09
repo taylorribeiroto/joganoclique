@@ -71,11 +71,19 @@ const guideGames = (guide, n = 24) => {
 const guideLinks = guides.map(g => `<a href="/guias/${g.slug}/">${esc(g.title)}</a>`).join(' ')
 page('/', 'Joga no Clique — Jogos Online Grátis Sem Baixar',
   'Jogue jogos online grátis sem baixar no Joga no Clique: corrida, futebol, ação, aventura, maquiagem e a Seleção da casa com as Escolhas do editor. Clicou, jogou, se divertiu.',
-  `<h1>Jogos online grátis, sem baixar</h1><p><strong>Joga no Clique</strong> — portal brasileiro de jogos online gratuitos. Clicou, jogou, se divertiu: sem baixar, sem instalar e sem cadastro, no celular ou no computador.</p><h2>Melhores jogos — Seleção da casa</h2><p>Escolhas do editor: curadoria de qualidade, não ranking de audiência.</p><h2>Guias de jogos</h2><nav><a href="/guias/">Todos os guias</a> ${guideLinks}</nav><h2>Jogos online grátis por categoria</h2><nav>${exploreLinks(PRIORITY)}</nav><nav>${catLinks}</nav>${curated.slice(0, 120).map(card).join('')}`,
+  `<h1>Jogos online grátis, sem baixar</h1><p><strong>Joga no Clique</strong> — portal brasileiro de jogos online gratuitos. Clicou, jogou, se divertiu: sem baixar, sem instalar e sem cadastro, no celular ou no computador.</p><h2>Vida de Craque: jogo de carreira de futebol</h2><p><a href="/vida-de-craque/">Jogar Vida de Craque gratuitamente</a></p><h2>Melhores jogos — Seleção da casa</h2><p>Escolhas do editor: curadoria de qualidade, não ranking de audiência.</p><h2>Guias de jogos</h2><nav><a href="/guias/">Todos os guias</a> ${guideLinks}</nav><h2>Jogos online grátis por categoria</h2><nav>${exploreLinks(PRIORITY)}</nav><nav>${catLinks}</nav>${curated.slice(0, 120).map(card).join('')}`,
   { '@context': 'https://schema.org', '@graph': [
     { '@type': 'WebSite', name: 'Joga no Clique', url: SITE + '/', slogan: 'Clicou, jogou, se divertiu.', inLanguage: 'pt-BR' },
     { '@type': 'Organization', name: 'Joga no Clique', url: SITE + '/', slogan: 'Clicou, jogou, se divertiu.', logo: SITE + '/icon-512.png' },
   ] }, false, curated[0]?.thumbUrl)
+// Página própria indexável, sem alterar o catálogo de embeds existente.
+page('/vida-de-craque/', 'Vida de Craque — Simulador de Carreira de Futebol Grátis | Joga no Clique',
+  'Vida de Craque: jogo gratuito de escolhas no futebol. Comece na base, negocie contratos, administre a fama e construa um legado. Sem cadastro ou download.',
+  '<nav aria-label="Trilha"><a href="/">Início</a> &gt; Vida de Craque</nav><h1>Vida de Craque — Cada escolha escreve sua história</h1><p>Simulador original de carreira de futebol, grátis e sem cadastro. Crie seu jogador, escolha entre três modos de carreira, tome decisões sobre treinamento, família, contratos e futuro, e chegue à aposentadoria com um legado único.</p><p><a href="/vida-de-craque/">Jogar Vida de Craque agora</a></p><p><a href="/categoria/futebol/">Mais jogos de futebol</a></p>',
+  { '@context': 'https://schema.org', '@graph': [
+    { '@type': 'VideoGame', name: 'Vida de Craque', url: SITE + '/vida-de-craque/', description: 'Jogo original de escolhas e simulação de carreira de futebol, gratuito no navegador.', inLanguage: 'pt-BR', isAccessibleForFree: true, gamePlatform: ['Web browser','Mobile'], genre: ['Simulação','Esporte','Escolhas'] },
+    breadcrumb([['Início', '/'], ['Vida de Craque','/vida-de-craque/']]),
+  ] })
 let catsWithGames = 0
 for (const c of cats) {
   const list = games.filter(g => g.categories.includes(c.slug)).sort((a, b) => (a.editorRank ?? 9999) - (b.editorRank ?? 9999) || a.feedOrder - b.feedOrder)
