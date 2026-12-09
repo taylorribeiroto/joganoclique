@@ -104,3 +104,19 @@
 .vida-craque-shell .vc-market-inline-sign:hover,.vida-craque-shell .vc-market-inline-sign:focus-visible{background:#a2f5c7;color:#08281a}
 .vida-craque-shell .vc-market-side-hint{font-size:11px;color:#ade8cc}
 @media(max-width:430px){.vida-craque-shell .vc-market-inline-sign{flex-basis:52px}.vida-craque-shell .vc-market-opportunity{display:none}}
+
+/* Status esportivo, valor de mercado e aposentadoria. */
+.vida-craque-shell .vc-season-status{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 11px;border-radius:10px;background:#223949;border:1px solid #94c0d455;font-size:12px;color:#d9f1e9}
+.vida-craque-shell .vc-season-status strong{font-weight:950}.vida-craque-shell .vc-season-status span{color:#b8cacf;font-size:10px}
+.vida-craque-shell .vc-market-valuation{display:flex;gap:7px;align-items:center;flex-wrap:wrap;padding:9px 12px;border-radius:10px;background:#202a35;border:1px solid #ffffff2c;font-size:11px;color:#cbd8d6}
+.vida-craque-shell .vc-market-valuation strong{font-size:17px;font-weight:950;color:#fff;margin-left:auto}
+.vida-craque-shell .vc-market-valuation small{flex-basis:100%;font-size:11px}
+.vida-craque-shell .vc-value-up{color:#88efbb}.vida-craque-shell .vc-value-down{color:#ffb1ab}
+.vida-craque-shell .vc-retire-option{width:100%;min-height:42px;padding:10px;border-radius:10px;border:1px solid #e9b37e88;background:#623d2847;color:#fbe3c5;font-size:12px;font-weight:850}
+.vida-craque-shell .vc-retire-option:hover{background:#7a4d3359}
+.vida-craque-shell .vc-veteran-panel{background:#202e39;border:1px solid #9dd7bc5d;border-radius:13px;padding:18px}
+.vida-craque-shell .vc-veteran-panel h2{font-size:24px;font-weight:950;margin-bottom:8px}
+.vida-craque-shell .vc-veteran-panel p{font-size:13px;color:#d3dfd9;line-height:1.5;margin-bottom:12px}
+.vida-craque-shell .vc-veteran-actions{display:flex;flex-wrap:wrap;gap:10px}
+.vida-craque-shell .vc-veteran-actions button{flex:1;min-width:150px;padding:12px;border-radius:10px;font-size:13px;font-weight:950;background:#93f4c6;color:#093426}
+.vida-craque-shell .vc-veteran-actions button:last-child{background:#553d37;color:#ffdcc7;border:1px solid #d29e7a}
