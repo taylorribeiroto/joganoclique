@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ArrowLeft, Award, BookOpen, ChevronRight, Coins, Heart, RotateCcw, ShieldCheck, Sparkles, Trophy, Zap } from 'lucide-react'
-import { createCareer, currentEvent, decide, MODES, SAVE_KEY, totalSteps, validCareer, type Career, type Mode, type Stat } from './engine'
+import { createCareer, currentEvent, decide, FEET, MODES, POSITIONS, SAVE_KEY, totalSteps, validCareer, type Career, type Foot, type Mode, type Stat } from './engine'
+import { CareerIdentity, StadiumScene } from './StadiumScene'
 const statNames: Record<Stat,string> = {talento:'Técnica',fisico:'Físico',mental:'Mental',reputacao:'Reputação',familia:'Família',disciplina:'Disciplina'}
 const colors: Record<Stat,string>={talento:'#22e6a0',fisico:'#38bdf8',mental:'#c084fc',reputacao:'#fbbf24',familia:'#fb7185',disciplina:'#a3e635'}
 const money=(n:number)=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0}).format(n)
@@ -9,7 +10,10 @@ function StatCard({title,value,color}:{title:string;value:number;color:string}){
 export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  const [career,setCareer]=useState<Career|null>(readSave)
  const [name,setName]=useState('')
- const [position,setPosition]=useState('Atacante')
+ const [position,setPosition]=useState('Centroavante')
+ const [shirtName,setShirtName]=useState('')
+ const [shirtNumber,setShirtNumber]=useState(10)
+ const [foot,setFoot]=useState<Foot>('Direita')
  const [mode,setMode]=useState<Mode>('rapido')
  const [confirmReset,setConfirmReset]=useState(false)
  const [historyOpen,setHistoryOpen]=useState(false)
@@ -32,7 +36,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
    canonical.href=new URL('vida-de-craque/',import.meta.env.VITE_SITE_URL || 'https://joganoclique.top/').href
  },[])
  useEffect(()=>{try{if(career)localStorage.setItem(SAVE_KEY,JSON.stringify(career));else localStorage.removeItem(SAVE_KEY)}catch{/* private browsing or storage quota */}},[career])
- const start=()=>{setCareer(createCareer(name,position,mode));setConfirmReset(false)}
+ const start=()=>{setCareer(createCareer(name,position,mode,undefined,shirtName,foot,shirtNumber));setConfirmReset(false)}
  const reset=()=>{setCareer(null);setConfirmReset(false);setHistoryOpen(false)}
  const steps=career?totalSteps(career):0
  const event=career&&!career.completed?currentEvent(career):null
@@ -46,21 +50,50 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
      <p className="max-w-xl mt-4 text-sm text-slate-300 leading-relaxed">Da base à aposentadoria: talento abre portas, mas suas decisões constroem o legado. Uma carreira diferente a cada partida.</p></div>
      <div aria-hidden="true" className="absolute right-[-40px] top-[-50px] text-[210px] opacity-[.09] select-none">⚽</div>
    </header>
-   {!career ? <div className="grid lg:grid-cols-[1fr_1.2fr] gap-5">
-    <section className="rounded-2xl border border-white/10 bg-[#141b2d] p-5 sm:p-7">
-      <h2 className="text-2xl font-black mb-1">Crie seu jogador</h2><p className="text-slate-400 text-sm mb-6">Sem conta. Sem custo. Progresso neste aparelho.</p>
-      <label className="block text-sm font-bold mb-2" htmlFor="craque-name">Nome do craque</label>
-      <input id="craque-name" maxLength={32} autoComplete="off" value={name} onChange={e=>setName(e.target.value)} placeholder="Como seu craque será chamado?" className="w-full min-h-12 bg-[#0a1120] border border-white/20 rounded-xl px-4 mb-5 outline-none focus:border-emerald-400"/>
-      <label className="block text-sm font-bold mb-2" htmlFor="craque-position">Posição</label>
-      <select id="craque-position" value={position} onChange={e=>setPosition(e.target.value)} className="w-full min-h-12 bg-[#0a1120] border border-white/20 rounded-xl px-4 mb-5">
-        {['Atacante','Meia','Defensor','Goleiro'].map(p=><option key={p}>{p}</option>)}
-      </select>
-      <div className="flex gap-2 text-sm text-slate-400"><ShieldCheck size={18} className="shrink-0 text-[#22E6A0]"/> Os dados ficam somente neste navegador. Não enviamos seu nome para servidores.</div>
-    </section>
-    <section className="rounded-2xl border border-white/10 bg-[#141b2d] p-5 sm:p-7"><h2 className="text-2xl font-black mb-5">Escolha seu ritmo</h2>
-    <div className="space-y-3" role="radiogroup" aria-label="Modo de jogo">{MODES.map(m=><button key={m.id} role="radio" aria-checked={mode===m.id} onClick={()=>setMode(m.id)} className={`w-full min-h-20 flex items-center justify-between text-left gap-4 p-4 rounded-xl border transition-colors ${mode===m.id?'bg-emerald-400/10 border-[#22E6A0]':'border-white/10 bg-white/[.03] hover:border-white/30'}`}><span><strong className="block text-lg">{m.name}</strong><span className="text-slate-400 text-sm">{m.detail} · {m.steps} decisões</span></span><span className={`w-5 h-5 rounded-full border-2 shrink-0 ${mode===m.id?'border-[#22E6A0] bg-[#22E6A0]':'border-white/40'}`}/></button>)}</div>
-    <button onClick={start} className="mt-6 w-full bg-[#22E6A0] hover:bg-emerald-300 text-[#08130f] font-black rounded-xl min-h-14 text-lg inline-flex items-center justify-center gap-2">Começar minha história <ChevronRight/></button>
-    </section></div> : <>
+   {!career ? <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] gap-5 items-start">
+     <div className="lg:sticky lg:top-5">
+       <StadiumScene name={name} shirtName={shirtName} shirtNumber={shirtNumber} position={position} foot={foot}/>
+       <p className="text-xs text-center text-slate-500 mt-2">Seu uniforme muda instantaneamente enquanto você cria o craque.</p>
+     </div>
+     <section className="rounded-2xl border border-white/10 bg-[#101b2c] p-5 sm:p-7 shadow-xl shadow-black/20">
+       <p className="text-xs text-emerald-300 font-black tracking-widest mb-2">CENTRO DE CRIAÇÃO</p>
+       <h2 className="text-2xl sm:text-3xl font-black mb-1">Monte seu craque</h2>
+       <p className="text-slate-400 text-sm mb-6">Defina sua identidade no gramado. Sem cadastro, grátis e com progresso salvo neste aparelho.</p>
+       <div className="grid sm:grid-cols-2 gap-x-3">
+         <div className="mb-4">
+           <label className="block text-sm font-bold mb-2" htmlFor="craque-name">Nome do jogador</label>
+           <input id="craque-name" maxLength={32} autoComplete="off" value={name} onChange={e=>setName(e.target.value)} placeholder="Ex.: Gabriel Silva" className="w-full min-h-12 bg-[#081321] border border-white/20 rounded-xl px-4 outline-none focus:border-emerald-400"/>
+         </div>
+         <div className="mb-4">
+           <label className="block text-sm font-bold mb-2" htmlFor="craque-shirt">Nome na camisa</label>
+           <input id="craque-shirt" maxLength={18} autoComplete="off" value={shirtName} onChange={e=>setShirtName(e.target.value)} placeholder="Ex.: GABRIEL 10" className="w-full min-h-12 bg-[#081321] border border-white/20 rounded-xl px-4 outline-none focus:border-emerald-400"/>
+         </div>
+       </div>
+       <div className="grid sm:grid-cols-[minmax(0,1fr)_100px] gap-x-3">
+         <div className="mb-4">
+           <label className="block text-sm font-bold mb-2" htmlFor="craque-position">Sua posição</label>
+           <select id="craque-position" value={position} onChange={e=>setPosition(e.target.value)} className="w-full min-h-12 bg-[#081321] border border-white/20 rounded-xl px-4">
+             {['Defesa','Meio-campo','Ataque'].map(group=><optgroup key={group} label={group}>{POSITIONS.filter(p=>p.group===group).map(p=><option key={p.name} value={p.name}>{p.name}</option>)}</optgroup>)}
+           </select>
+         </div>
+         <div className="mb-4">
+           <label className="block text-sm font-bold mb-2" htmlFor="craque-number">Camisa nº</label>
+           <input id="craque-number" type="number" inputMode="numeric" min={1} max={99} value={shirtNumber} onChange={e=>setShirtNumber(Math.min(99,Math.max(1,Math.round(Number(e.target.value))||1)))} className="w-full min-h-12 bg-[#081321] border border-white/20 rounded-xl px-3 outline-none focus:border-emerald-400"/>
+         </div>
+       </div>
+       <label className="block text-sm font-bold mb-2" id="craque-foot-label">Perna dominante</label>
+       <div role="radiogroup" aria-labelledby="craque-foot-label" className="grid grid-cols-3 gap-2 mb-6">
+         {FEET.map(v=><button type="button" role="radio" aria-checked={foot===v} key={v} onClick={()=>setFoot(v)} className={'rounded-xl min-h-12 border px-2 py-2 text-xs sm:text-sm font-extrabold transition-colors '+(foot===v?'bg-[#22E6A0] text-[#081b17] border-[#22E6A0]':'bg-white/5 text-slate-200 border-white/15 hover:border-emerald-300')}>{v}</button>)}
+       </div>
+       <h3 className="text-lg font-black mb-3">Escolha a duração</h3>
+       <div className="grid sm:grid-cols-3 gap-2" role="radiogroup" aria-label="Modo de jogo">
+         {MODES.map(m=><button type="button" key={m.id} role="radio" aria-checked={mode===m.id} onClick={()=>setMode(m.id)} className={'craque-mode-card rounded-xl border p-3 min-h-24 text-left '+(mode===m.id?'bg-[#1d554b] border-[#22E6A0] text-white':'bg-white/[.04] border-white/15 hover:border-white/35')}><strong className="block text-sm font-black">{m.name}</strong><span className="block text-xs text-slate-300 mt-1">{m.steps} escolhas</span></button>)}
+       </div>
+       <p className="text-xs text-slate-400 mt-3">{MODES.find(m=>m.id===mode)?.detail}</p>
+       <button type="button" onClick={start} className="mt-6 w-full bg-[#22E6A0] hover:bg-emerald-300 text-[#08130f] font-black rounded-xl min-h-14 text-lg inline-flex items-center justify-center gap-2">Entrar em campo <ChevronRight/></button>
+       <p className="mt-4 text-xs text-slate-500 flex gap-2 items-center"><ShieldCheck size={16} className="shrink-0"/> Sem compras ou servidores de jogo; suas escolhas continuam privadas neste navegador.</p>
+     </section>
+   </div> : <>
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5" aria-label="Dados da carreira">
         {[
           {label:'Temporada',value:`${career.age} anos`,icon:<BookOpen size={18}/>},
@@ -85,6 +118,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
           {historyOpen&&<ol className="mt-5 space-y-3 max-h-[380px] overflow-auto" aria-label="Diário de decisões">{[...career.history].reverse().map((h,i)=><li key={i} className="border-l-2 border-emerald-400/50 pl-3 text-sm"><span className="text-slate-400">{h.age} anos · {h.title}</span><strong className="block">{h.choice}</strong><span className="text-emerald-200">{h.outcome}</span></li>)}</ol>}
         </section>
         <aside className="space-y-5">
+          <CareerIdentity career={career}/>
           <section className="rounded-2xl border border-white/10 bg-[#141b2d] p-5"><h2 className="text-lg font-black flex items-center gap-2 mb-4"><Sparkles size={19} className="text-emerald-300"/> Atributos</h2><div className="grid grid-cols-2 gap-3">{stats&& (Object.keys(statNames) as Stat[]).map(s=><StatCard key={s} title={statNames[s]} value={stats[s]} color={colors[s]}/>)}</div></section>
           <section className="rounded-2xl border border-white/10 bg-[#141b2d] p-5"><h2 className="text-lg font-black flex items-center gap-2 mb-3"><Trophy className="text-amber-300" size={20}/> Números da carreira</h2><div className="grid grid-cols-2 gap-y-4 text-sm"><div><span className="text-slate-400 block">Gols</span><strong className="text-2xl">{career.goals}</strong></div><div><span className="text-slate-400 block">Assistências</span><strong className="text-2xl">{career.assists}</strong></div><div><span className="text-slate-400 block">Lesões</span><strong className="text-2xl">{career.injuries}</strong></div><div><span className="text-slate-400 block">Fama</span><strong className="text-2xl">{career.fame}</strong></div></div></section>
           <div className="text-xs flex gap-2 text-slate-400 px-1"><Heart size={16} className="shrink-0"/> Jogo fictício. Clubes e acontecimentos inventados. Nenhuma compra ou conexão obrigatória.</div>
