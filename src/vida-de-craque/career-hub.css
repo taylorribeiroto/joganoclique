@@ -1,0 +1,85 @@
+/* Career Hub — interface narrativa própria; CSS totalmente restrito ao Vida de Craque. */
+.vida-craque-shell .vc-hub-board{display:flex;flex-direction:column;gap:17px}
+.vida-craque-shell .vc-hub-kicker{display:inline-flex;align-items:center;gap:7px;font-size:10px;font-weight:900;letter-spacing:.15em;color:#85e9bf}
+.vida-craque-shell .vc-hub-market-hero{border-radius:18px;padding:22px;background:radial-gradient(circle at right top,#27635066,transparent 65%),linear-gradient(125deg,#153d3b,#131e30);border:1px solid #81f5c638}
+.vida-craque-shell .vc-hub-market-hero h2{font-size:clamp(25px,3vw,36px);font-weight:950;letter-spacing:-.055em;line-height:1.12;margin-top:10px}
+.vida-craque-shell .vc-hub-market-hero p{font-size:13px;color:#b5cac6;margin-top:10px;line-height:1.65}
+.vida-craque-shell .vc-hub-player-card{display:flex;align-items:center;gap:14px;border-radius:16px;background:linear-gradient(110deg,#193c36,#182132);border:1px solid #79e6b84f;padding:14px}
+.vida-craque-shell .vc-hub-overall{min-width:61px;min-height:73px;border-radius:14px;background:linear-gradient(150deg,#f8ba51,#92501c);box-shadow:inset 0 1px #ffe7ad99,0 9px 20px #0004;display:flex;align-items:center;justify-content:center;flex-direction:column;color:#fff}
+.vida-craque-shell .vc-hub-overall small{font-size:10px;font-weight:900}.vida-craque-shell .vc-hub-overall strong{font-size:32px;font-weight:950;line-height:1.1}
+.vida-craque-shell .vc-hub-player-info{display:flex;flex-direction:column;min-width:0;gap:3px;flex:1}
+.vida-craque-shell .vc-hub-player-info>strong{font-size:clamp(16px,2vw,23px);font-weight:950;line-height:1.2}
+.vida-craque-shell .vc-hub-player-info>span:last-child{font-size:11px;color:#b5cdc8}
+.vida-craque-shell .vc-hub-shield{position:relative;display:inline-flex;align-items:center;justify-content:center;width:60px;height:61px;color:#5de7b4;flex:0 0 auto;filter:drop-shadow(0 7px 8px #0005)}
+.vida-craque-shell .vc-hub-shield svg{position:absolute;inset:0;margin:auto;stroke:currentColor;fill:#133d34}
+.vida-craque-shell .vc-hub-shield b{position:relative;z-index:1;font-size:14px;letter-spacing:-.03em;color:#f0fff7}
+.vida-craque-shell .vc-hub-shield-mid{color:#a5c3e7}.vida-craque-shell .vc-hub-shield-mid svg{fill:#24394c}
+.vida-craque-shell .vc-hub-shield-elite{color:#f2d693}.vida-craque-shell .vc-hub-shield-elite svg{fill:#4d3826}
+.vida-craque-shell .vc-hub-season-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.vida-craque-shell .vc-hub-season-metrics>div{padding:13px 8px;text-align:center;border-radius:12px;border:1px solid #ffffff18;background:#0d222e}
+.vida-craque-shell .vc-hub-season-metrics small{display:block;color:#94b0b6;letter-spacing:.1em;font-size:10px;font-weight:900}
+.vida-craque-shell .vc-hub-season-metrics strong{display:block;font-size:26px;font-weight:950;margin-top:2px}
+.vida-craque-shell .vc-hub-season-news{display:flex;align-items:center;gap:10px;border:1px solid #f3c66b36;background:#cf9f3211;padding:13px;border-radius:12px;color:#f8e1a2;font-size:12px}
+.vida-craque-shell .vc-hub-season-news svg{flex-shrink:0}
+.vida-craque-shell .vc-hub-offer-title{display:flex;align-items:end;justify-content:space-between;gap:12px;margin-top:5px}
+.vida-craque-shell .vc-hub-offer-title h3{font-size:23px;font-weight:950;letter-spacing:-.045em;margin-top:7px}
+.vida-craque-shell .vc-hub-offer-title p{font-size:12px;color:#acc0c4;margin-top:4px}
+.vida-craque-shell .vc-hub-offer-count{font-size:10px;font-weight:900;padding:8px 10px;border-radius:20px;background:#1b4c3e;color:#a9f9d0;white-space:nowrap}
+.vida-craque-shell .vc-hub-offer-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.vida-craque-shell .vc-hub-offer{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:5px;min-width:0;padding:14px 9px;border:1px solid #ffffff22;background:linear-gradient(155deg,#182a30,#141e2b);border-radius:14px;text-align:center;min-height:198px;transition:transform .18s,border-color .18s,background .18s;position:relative}
+.vida-craque-shell .vc-hub-offer:hover{transform:translateY(-3px);border-color:#89efbd88;background:linear-gradient(150deg,#21463d,#172939)}
+.vida-craque-shell .vc-hub-offer.selected{border-color:#9af9c9;box-shadow:0 0 0 1px #8bffc777;background:linear-gradient(130deg,#235d49,#142d35)}
+.vida-craque-shell .vc-hub-offer.stay{background:linear-gradient(135deg,#123c33,#172831);border-color:#65cb9c7c}
+.vida-craque-shell .vc-hub-offer.stay.selected{background:#245645}
+.vida-craque-shell .vc-hub-offer-top{font-size:9px;color:#8af1bf;letter-spacing:.12em;font-weight:900;min-height:16px;display:flex;align-items:center;gap:5px}
+.vida-craque-shell .vc-hub-offer .vc-hub-shield{transform:scale(.84);margin:-3px 0}
+.vida-craque-shell .vc-hub-offer-name{font-size:13px;font-weight:950;line-height:1.25;overflow-wrap:anywhere}
+.vida-craque-shell .vc-hub-offer-location{font-size:10px;color:#a8bac2}
+.vida-craque-shell .vc-hub-offer-tier{font-size:10px;color:#ffd993;background:#f3d08013;border-radius:30px;padding:4px 9px;margin-top:3px}
+.vida-craque-shell .vc-hub-offer-salary{color:#87f4ba;font-size:14px;font-weight:950;margin-top:auto;padding-top:3px}
+.vida-craque-shell .vc-hub-offer-salary small{font-size:10px;color:#9ab5aa;font-weight:600}
+.vida-craque-shell .vc-hub-comparison{border:1px solid #8ae2b54a;background:radial-gradient(ellipse at right,#13493c44,transparent 65%),#0c252e;border-radius:15px;padding:17px}
+.vida-craque-shell .vc-hub-comparison>p{display:flex;align-items:flex-start;gap:10px;font-size:12px;line-height:1.65;color:#b1c7c3}
+.vida-craque-shell .vc-hub-comparison>p svg{color:#7febc1;flex-shrink:0}
+.vida-craque-shell .vc-hub-comparison-header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.vida-craque-shell .vc-hub-comparison-header span{font-size:10px;color:#7ff0b9;font-weight:900;letter-spacing:.1em}
+.vida-craque-shell .vc-hub-comparison-header strong{font-size:16px;font-weight:950}
+.vida-craque-shell .vc-hub-comparison-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:15px}
+.vida-craque-shell .vc-hub-comparison-grid>div{border:1px solid #ffffff14;background:#ffffff08;padding:9px;border-radius:8px}
+.vida-craque-shell .vc-hub-comparison-grid small{display:block;color:#a8beba;font-size:10px}
+.vida-craque-shell .vc-hub-comparison-grid strong{display:block;font-size:12px;margin-top:3px}
+.vida-craque-shell .vc-hub-comparison .vc-hub-comparison-note{margin:12px 0;color:#b5d7ce;font-size:11px}
+.vida-craque-shell .vc-hub-accept{width:100%;display:flex;align-items:center;justify-content:center;gap:7px;background:linear-gradient(100deg,#91f7bc,#46e0a6);color:#08261c;font-size:13px;font-weight:950;min-height:49px;padding:10px;border-radius:11px;margin-top:12px}
+.vida-craque-shell .vc-hub-accept:hover{background:#c0ffe1}
+.vida-craque-shell .vc-hub-disclaimer{font-size:10px;color:#839da0;line-height:1.5}
+.vida-craque-shell .vc-hub-timeline{position:relative;overflow:hidden;border:1px solid #ffffff1b;background:linear-gradient(165deg,#151924,#0d1e29);border-radius:20px;padding:17px 13px}
+.vida-craque-shell .vc-hub-timeline-heading{padding:5px 7px 14px}
+.vida-craque-shell .vc-hub-timeline-heading h2{font-size:20px;font-weight:950;line-height:1.15;letter-spacing:-.04em;margin-top:8px}
+.vida-craque-shell .vc-hub-timeline-heading p{font-size:11px;color:#96adb5;margin-top:6px}
+.vida-craque-shell .vc-hub-timeline-track{position:relative;padding:2px 0;max-height:650px;overflow-y:auto}
+.vida-craque-shell .vc-hub-timeline-track:before{content:"";position:absolute;left:40px;top:28px;bottom:28px;width:2px;background:linear-gradient(#51dcb4,#ffffff28)}
+.vida-craque-shell .vc-hub-year{position:relative;padding:2px 0}
+.vida-craque-shell .vc-hub-year-button{width:100%;display:flex;align-items:center;text-align:left;gap:7px;padding:9px 5px;border-radius:9px;position:relative;z-index:1;min-height:56px}
+.vida-craque-shell .vc-hub-year-button:hover,.vida-craque-shell .vc-hub-year.current .vc-hub-year-button{background:#ffffff0b}
+.vida-craque-shell .vc-hub-year-age{display:grid;place-items:center;min-width:26px;padding:6px 3px;font-size:12px;font-weight:950;border-radius:7px;background:#263641;color:#abc6c7}
+.vida-craque-shell .vc-hub-year.current .vc-hub-year-age{background:#d8a14a;color:#291900}
+.vida-craque-shell .vc-hub-year-indicator{width:15px;height:15px;border:1px solid #587b77;border-radius:50%;background:#132d2a;display:grid;place-items:center;color:#b7f5d6;flex-shrink:0}
+.vida-craque-shell .vc-hub-year.done .vc-hub-year-indicator{background:#278864;border-color:#46c797}
+.vida-craque-shell .vc-hub-year-main{flex:1;min-width:0}
+.vida-craque-shell .vc-hub-year-main strong{display:block;font-size:11px;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vida-craque-shell .vc-hub-year-main small{display:block;font-size:10px;color:#819da4;margin-top:3px}
+.vida-craque-shell .vc-hub-year-rating{font-size:11px;font-weight:900;border-radius:8px;padding:6px;background:#ab7a3338;color:#f5c67a}
+.vida-craque-shell .vc-hub-year-arrow{color:#90aaad;flex-shrink:0;transition:transform .2s}
+.vida-craque-shell .vc-hub-year.open .vc-hub-year-arrow{transform:rotate(180deg)}
+.vida-craque-shell .vc-hub-year-details{position:relative;z-index:1;margin:0 5px 7px 50px;padding:12px;background:#152a33;border:1px solid #4b9b7b39;border-radius:10px;color:#d6e4e0;font-size:11px;line-height:1.55}
+.vida-craque-shell .vc-hub-year-details>p{margin-top:8px}
+.vida-craque-shell .vc-hub-year-stats{display:flex;flex-wrap:wrap;gap:5px}
+.vida-craque-shell .vc-hub-year-stats span{border:1px solid #ffffff17;background:#ffffff0a;padding:3px 6px;border-radius:6px;color:#a8e8cb;font-size:10px}
+.vida-craque-shell .vc-hub-year-details .vc-hub-year-awards,.vida-craque-shell .vc-hub-year-details .vc-hub-year-milestone{display:flex;align-items:flex-start;gap:6px;color:#f0d68e}
+.vida-craque-shell .vc-hub-year-details details{margin-top:10px}
+.vida-craque-shell .vc-hub-year-details summary{cursor:pointer;color:#7de9ba;font-weight:800}
+.vida-craque-shell .vc-hub-year-details li{padding-top:7px;color:#a9c0c0}
+.vida-craque-shell .vc-hub-timeline-footer{display:flex;gap:8px;align-items:center;font-size:11px;color:#78e5b4;border-top:1px solid #ffffff12;margin-top:10px;padding:13px 7px 0}
+@media(min-width:640px){.vida-craque-shell .vc-hub-offer-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:420px){.vida-craque-shell .vc-hub-season-metrics strong{font-size:20px}.vida-craque-shell .vc-hub-comparison-grid{grid-template-columns:1fr}.vida-craque-shell .vc-hub-offer{min-height:182px}.vida-craque-shell .vc-hub-player-card{gap:7px;padding:10px}.vida-craque-shell .vc-hub-shield{width:50px;height:52px}}
+@media(prefers-reduced-motion:reduce){.vida-craque-shell .vc-hub-offer,.vida-craque-shell .vc-hub-year-arrow{transition:none}.vida-craque-shell .vc-hub-offer:hover{transform:none}}

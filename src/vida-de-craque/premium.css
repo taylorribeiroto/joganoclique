@@ -81,3 +81,11 @@
   .vida-craque-shell .vc-choice,.vida-craque-shell .vc-offer,.vida-craque-shell .vc-club,.vida-craque-shell .vc-primary{transition:none}
   .vida-craque-shell .vc-choice:hover,.vida-craque-shell .vc-offer:hover,.vida-craque-shell .vc-club:hover,.vida-craque-shell .vc-primary:hover{transform:none}
 }
+
+/* Durante a carreira, dar prioridade ao simulador e aos clubes, não ao banner. */
+.vida-craque-shell .vc-hero-playing{min-height:unset;padding:21px 25px;border-radius:19px}
+.vida-craque-shell .vc-hero-playing .vc-hero-title{font-size:clamp(26px,3.4vw,43px);margin-top:9px}
+.vida-craque-shell .vc-hero-playing p.max-w-xl,.vida-craque-shell .vc-hero-playing .vc-step{display:none}
+.vida-craque-shell .vc-hero-playing p.text-lg{font-size:13px;margin-top:3px}
+.vida-craque-shell .vc-hero-playing .vc-hero-football{font-size:120px;right:4%;top:0}
+@media(max-width:640px){.vida-craque-shell .vc-hero-playing{min-height:unset;padding:18px}.vida-craque-shell .vc-hero-playing .vc-hero-title{font-size:30px}}
