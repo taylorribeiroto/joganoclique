@@ -6,6 +6,7 @@ import CareerSetup from './CareerSetup'
 import CareerDashboard from './CareerDashboard'
 import { CareerTimeline, MarketBoard } from './CareerHub'
 import DecisionCards from './DecisionCards'
+import SponsorshipDesk from './SponsorshipDesk'
 import { POST_CAREERS, choosePostCareer } from './progression'
 import { MatchHistory } from './MatchPanel'
 import { leaguesForCountry, starterFive } from './clubs'
@@ -152,6 +153,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
           {historyOpen&&<ol className="mt-5 space-y-3 max-h-[380px] overflow-auto" aria-label="Diário de decisões">{[...career.history].reverse().map((h,i)=><li key={i} className="border-l-2 border-emerald-400/50 pl-3 text-sm"><span className="text-slate-400">{h.age} anos · {h.title}</span><strong className="block">{h.choice}</strong><span className="text-emerald-200">{h.outcome}</span></li>)}</ol>}
         </section>
         <aside className="vc-compact-aside">
+          <SponsorshipDesk career={career} event={event}/>
           <CareerTimeline career={career}/>
           <details className="vc-extra-details" aria-label="Mais informações do atleta">
             <summary><Sparkles size={17}/> Ficha completa, atributos e conquistas <ChevronRight size={17}/></summary>
