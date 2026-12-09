@@ -1,7 +1,7 @@
 import { useMemo, useState, type Dispatch, type SetStateAction } from 'react'
 import { ArrowLeft, ArrowRight, Check, ChevronRight, RefreshCw, Search, ShieldCheck, Sparkles, Trophy } from 'lucide-react'
 import { COUNTRIES, leaguesForCountry, starterFive, clubsForLeague, clubById, clubDifficulty } from './clubs'
-import { FEET, MODES, POSITIONS, shirtLabel, type Foot, type Mode } from './engine'
+import { FEET, MODES, POSITIONS, AGENT_OPTIONS, shirtLabel, type Foot, type Mode, type AgentType } from './engine'
 import './career-setup.css'
 
 type Props = {
@@ -15,6 +15,7 @@ type Props = {
   startAge:16|17;setStartAge:Dispatch<SetStateAction<16|17>>
   selectCountry:(value:string)=>void;selectLeague:(value:string)=>void
   rotateFive:()=>void;setStarterClubId:Dispatch<SetStateAction<string>>
+  agent:AgentType;setAgent:Dispatch<SetStateAction<AgentType>>
   mode:Mode;setMode:Dispatch<SetStateAction<Mode>>
   onStart:()=>void
 }
@@ -67,13 +68,13 @@ export default function CareerSetup(props:Props){
  const selectedClub=currentClubs.find(c=>c.id===props.starterClubId)
  const displayName=shirtLabel(props.name,props.shirtName)
  const validIdentity=props.name.trim().length>0 && props.position.length>0
- const stages=['Identidade','Seu clube','Início de carreira']
+ const stages=['Identidade','Seu clube','Seu empresário','Início']
  return <section className="vc-create" aria-label="Crie seu jogador">
   <div className="vc-create-heading">
     <div><p className="vc-create-kicker"><Sparkles size={15}/> SUA JORNADA COMEÇA AQUI</p>
      <h2>Crie sua própria lenda</h2>
      <p>Personalize o atleta, escolha onde começar e escreva sua história no futebol.</p></div>
-    <div className="vc-create-current">ETAPA <strong>0{step+1}</strong> / 03</div>
+    <div className="vc-create-current">ETAPA <strong>0{step+1}</strong> / 04</div>
   </div>
   <nav aria-label="Etapas da criação" className="vc-create-steps">
    {stages.map((stage,i)=><button key={stage} type="button" disabled={i>step} onClick={()=>setStep(i)}
@@ -142,13 +143,28 @@ export default function CareerSetup(props:Props){
     </div>
     <div className="vc-base-info"><ShieldCheck size={18}/><span>Você começará aos <strong>{props.startAge} anos</strong> como reserva no <strong>{selectedClub?.name||'clube escolhido'}</strong>. {selectedClub?clubDifficulty(selectedClub).description+'. ':''}Os times mais fortes exigem mais confiança do treinador para conquistar espaço.</span></div>
   </div>}
-  {step===2&&<div className="vc-last-stage">
+  {step===2&&<section className="vc-agent-stage" aria-label="Escolha quem vai representar seu jogador">
+    <div className="vc-next-stage-intro"><span className="vc-create-kicker">AS PESSOAS POR TRÁS DO CRAQUE</span>
+      <h3>Quem vai cuidar da sua carreira?</h3>
+      <p>Seu representante interfere nas propostas, comissões, decisões familiares e notícias. Você pode trocar de empresário ao longo da carreira.</p>
+    </div>
+    <div className="vc-agent-grid" role="radiogroup" aria-label="Representante do atleta">
+     {AGENT_OPTIONS.map((option,i)=><button type="button" key={option.id} role="radio" aria-checked={props.agent===option.id}
+       className={'vc-agent-card '+(props.agent===option.id?'chosen':'')} onClick={()=>props.setAgent(option.id)}>
+       <span className="vc-agent-card-top"><span className="vc-agent-avatar">{['👨','👩','💼','🤝'][i]}</span><span><strong>{option.name}</strong><small>{option.description}</small></span>{props.agent===option.id&&<Check size={18}/>}</span>
+       <span className="vc-agent-effects"><em>✓ {option.benefit}</em><em>! {option.cost}</em></span>
+     </button>)}
+    </div>
+    <p className="vc-create-help">Não existe escolha perfeita: proteção familiar pode custar oportunidades, enquanto contatos importantes cobram comissões maiores.</p>
+   </section>}
+  {step===3&&<div className="vc-last-stage">
     <div className="vc-last-shirt"><Jersey name={displayName} number={props.shirtNumber}/></div>
     <div className="vc-last-content"><span className="vc-create-kicker">PRONTO PARA COMEÇAR?</span>
       <h3>{props.name.trim()||'Seu craque'}</h3>
       <p>{FLAGS[props.nationality]||'🌍'} {props.nationality} · {props.position} · Perna {props.foot.toLocaleLowerCase('pt-BR')}</p>
       <p>Clube de base: <strong>{clubById(props.starterClubId)?.name||selectedClub?.name}</strong> · Camisa {props.shirtNumber}</p>
       <p>Você será reserva aos {props.startAge} anos. Seu clube inicial terá nível de dificuldade {selectedClub?clubDifficulty(selectedClub).difficulty.toLowerCase():'variável'}. Faça escolhas, dispute seu lugar e acompanhe as temporadas simuladas automaticamente.</p>
+      <p>Representante: <strong>{AGENT_OPTIONS.find(x=>x.id===props.agent)?.name}</strong></p>
       <h4>Ritmo da carreira</h4><div className="vc-mode-choices" role="radiogroup" aria-label="Modo de carreira">
        {MODES.map(m=><button type="button" role="radio" aria-checked={props.mode===m.id} className={props.mode===m.id?'chosen':''} key={m.id} onClick={()=>props.setMode(m.id)}>
          <strong>{m.name}</strong><span>até {m.steps+6} escolhas</span></button>)}
@@ -159,7 +175,7 @@ export default function CareerSetup(props:Props){
     <p><ShieldCheck size={17}/> Sem cadastro, sem custo. Suas partidas são simuladas e seu progresso fica salvo neste navegador.</p>
     <div className="vc-create-actions">
      {step>0&&<button type="button" className="vc-create-back" onClick={()=>setStep(v=>v-1)}><ArrowLeft size={18}/> Voltar</button>}
-     {step<2?<button type="button" className="vc-create-next" disabled={step===0&&!validIdentity||step===1&&!selectedClub} onClick={()=>setStep(v=>v+1)}>
+     {step<3?<button type="button" className="vc-create-next" disabled={step===0&&!validIdentity||step===1&&!selectedClub} onClick={()=>setStep(v=>v+1)}>
        Continuar <ArrowRight size={18}/></button>:
        <button type="button" className="vc-create-next" onClick={props.onStart}><Trophy size={18}/> Começar carreira <ChevronRight size={18}/></button>}
     </div>
