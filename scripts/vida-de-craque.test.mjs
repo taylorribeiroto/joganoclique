@@ -6,7 +6,7 @@ import { CLUBS, STARTER_CLUB_IDS, COUNTRIES, leaguesForCountry, clubsForLeague, 
 const createCareer=(...args)=>resolveRoleDecision(rawCareer(...args),'disputar')
 const ready=(c)=>c.pendingRoleDecision?resolveRoleDecision(c,'disputar'):c
 test('três modos possuem durações crescentes',()=>{
- assert.deepEqual(MODES.map(m=>m.steps),[18,22,26])
+ assert.deepEqual(MODES.map(m=>m.steps),[17,19,22])
 })
 test('toda modalidade chega à aposentadoria com escolhas válidas',()=>{
  for(const mode of MODES){
@@ -26,7 +26,7 @@ test('toda modalidade chega à aposentadoria com escolhas válidas',()=>{
   }
   assert.equal(turns,mode.steps)
   assert.equal(c.age,34)
-  assert.ok(c.history.length>=Math.min(120,turns+32) && c.history.length<=120)
+  assert.ok(c.history.length>=Math.min(120,turns+17) && c.history.length<=120)
   assert.equal(c.matchHistory.length,17)
   assert.equal(c.seasonHistory.length,17)
   assert.ok(c.legacy)
@@ -108,7 +108,7 @@ test('posição modifica produção de gols sem destruir compatibilidade',()=>{
   assert.doesNotThrow(()=>decide(old,0))
 })
 
-test('a cada temporada existe janela com ficar ou trocar de clube',()=>{
+test('quatro janelas de transferências reduzem cliques em novas carreiras',()=>{
   for(const mode of MODES){
     let c=createCareer('Lateral','Lateral esquerdo',mode.id,192837)
     let seasons=0,offers=0,transfers=0
@@ -128,7 +128,7 @@ test('a cada temporada existe janela com ficar ou trocar de clube',()=>{
         assert.equal(c.club,market.offers[1].club)
         assert.equal(c.monthlySalary,market.offers[1].salary)
         assert.equal(c.pendingMarket,undefined)
-        assert.equal(c.pendingRoleDecision,true)
+        assert.equal(c.pendingRoleDecision,false)
         c=ready(c)
         offers++
         transfers++
@@ -139,8 +139,8 @@ test('a cada temporada existe janela com ficar ou trocar de clube',()=>{
       assert.ok(validCareer(c))
     }
     assert.equal(seasons,17)
-    assert.equal(offers,16)
-    assert.equal(transfers,16)
+    assert.equal(offers,4)
+    assert.equal(transfers,4)
     assert.equal(c.seasonHistory.length,17)
     assert.equal(c.age,34)
   }
@@ -181,9 +181,9 @@ test('temporada gera automaticamente resultados, liga, resumo e mercado',()=>{
   let c=createCareer('Teste','Volante','rapido',9876)
   while(!c.pendingMarket)c=decide(ready(c),0)
   assert.equal(c.pendingFixture,undefined)
-  assert.equal(c.matchHistory.length,1)
-  assert.equal(c.seasonHistory.length,1)
-  assert.equal(c.pendingMarket.summary.season,1)
+  assert.equal(c.matchHistory.length,3)
+  assert.equal(c.seasonHistory.length,3)
+  assert.equal(c.pendingMarket.summary.season,3)
   assert.equal(c.matchHistory[0].standings.length,7)
   assert.ok(c.matchHistory[0].standings.some(r=>r.club===c.club&&r.played>0))
   assert.ok(validCareer(c))
@@ -283,7 +283,7 @@ test('reserva, disputa e titularidade mudam confiança e minutos',()=>{
   }
   assert.ok(earnSeason(star).matches>earnSeason(bench).matches)
 })
-test('transferência de clube reinicia briga por vaga no novo elenco',()=>{
+test('transferência reduz confiança, mas não obriga repetição do diálogo',()=>{
   let c=createCareer('R','Meia central','rapido',991,'R','Direita',10,'santos')
   while(!c.pendingMarket){
     if(c.pendingFixture)c=resolveFixture(c,'equilibrar')
@@ -292,11 +292,9 @@ test('transferência de clube reinicia briga por vaga no novo elenco',()=>{
   const choice=c.pendingMarket.offers[1]
   c=resolveMarket(c,choice.id)
   assert.equal(c.club,choice.club)
-  assert.equal(c.pendingRoleDecision,true)
-  assert.equal(decide(c,0),c)
-  c=resolveRoleDecision(c,'disputar')
   assert.equal(c.pendingRoleDecision,false)
-  assert.equal(c.roleDecisions,2)
+  assert.equal(c.roleDecisions,1)
+  assert.ok(decide(c,0).phase>c.phase)
   assert.ok(validCareer(c))
 })
 
@@ -426,6 +424,7 @@ test('salvamentos antigos sem idade inicial ainda seguem de onde pararam',()=>{
  const old=rawCareer('Antigo','Volante','rapido',19)
  delete old.startAge
  old.age=15
+ delete old.decisionLimit
  old.coachTrust=28
  assert.ok(validCareer(old))
  const next=resolveRoleDecision(old,'disputar')
@@ -467,4 +466,32 @@ test('lesão pode afetar minutos por várias temporadas; patrocínio e estilo de
  assert.ok(c.history.some(h=>h.title==='A festa antes do jogo'))
  const decisionTitles=c.history.filter(h=>EVENTS.some(e=>e.title===h.title)).map(h=>h.title)
  assert.equal(new Set(decisionTitles).size,decisionTitles.length,'eventos devem variar')
+})
+
+test('o modo mais longo exige no máximo 28 escolhas obrigatórias',()=>{
+ for(const mode of MODES){
+   let c=rawCareer('J','Meia central',mode.id,4455)
+   c=resolveRoleDecision(c,'disputar')
+   let narrative=0,markets=0,role=1
+   while(!c.completed){
+     if(c.pendingMarket){markets++;c=resolveMarket(c,'stay')}
+     if(c.pendingRoleDecision){role++;c=resolveRoleDecision(c,'disputar')}
+     c=decide(c,0);narrative++
+   }
+   assert.equal(markets,4)
+   assert.equal(role,1)
+   assert.equal(narrative,mode.steps)
+   assert.ok(narrative+markets+role+1<30,'incluindo uma escolha de pós-carreira')
+ }
+})
+test('save antigo continua com mercado anual e diálogo de vestiário',()=>{
+ let c=rawCareer('Antigo','Volante','rapido',7878)
+ delete c.decisionLimit
+ c=resolveRoleDecision(c,'disputar')
+ while(!c.pendingMarket)c=decide(c,0)
+ assert.equal(c.pendingMarket.season,1)
+ c=resolveMarket(c,'stay')
+ assert.equal(c.pendingRoleDecision,true)
+ assert.equal(totalSteps(c),30)
+ assert.ok(validCareer(c))
 })
