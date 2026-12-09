@@ -316,3 +316,51 @@ test('resultado automatico nao exige tatica; transfere e segue a carreira',()=>{
   assert.ok(c.completed)
   assert.equal(decisions.length,30)
 })
+
+test('base, sub-20, profissional e veterano têm relatórios de temporada consistentes',()=>{
+  for (const mode of MODES){
+    let c=rawCareer('Atleta Teste','Volante',mode.id,9090,'CAMISA','Direita',8,'santos','Brasil')
+    c=resolveRoleDecision(c,'disputar')
+    for (let i=0;i<MODES.find(m=>m.id===mode.id).steps;i++){
+      if(c.pendingMarket)c=resolveMarket(c,c.pendingMarket.offers[i%5].id)
+      if(c.pendingRoleDecision)c=resolveRoleDecision(c,'disputar')
+      c=decide(c,i%3)
+      assert.ok(validCareer(c))
+      assert.equal(c.seasonReports?.length,c.seasonHistory?.length)
+    }
+    assert.equal(c.seasonReports.length,17)
+    assert.equal(c.seasonReports[0].stage,'Sub-17')
+    assert.ok(c.seasonReports.some(r=>r.stage==='Profissional'))
+    assert.ok(c.seasonReports.some(r=>r.stage==='Veterano'))
+    assert.ok(c.seasonReports.every(r=>r.averageRating>=5&&r.averageRating<=9.9))
+    assert.ok(c.seasonReports.every(r=>r.competitions.length>=2))
+    assert.equal(c.nationalCaps,c.seasonReports.filter(r=>r.calledUp).length)
+    assert.ok(c.milestones.some(m=>m.title==='Primeira temporada'))
+    assert.ok(c.milestones.some(m=>m.title==='Estreia profissional'))
+    assert.equal(c.nationality,'Brasil')
+    assert.equal(c.completed,true)
+  }
+})
+test('pós-carreira é uma escolha persistente e não pode repetir',async()=>{
+  const {choosePostCareer,careerBadges,POST_CAREERS}=await import('../src/vida-de-craque/progression.ts')
+  let c=createCareer('A','Centroavante','rapido',77,'A','Esquerda',9,'flamengo')
+  for(let i=0;i<30;i++){
+    if(c.pendingMarket)c=resolveMarket(c,'stay')
+    if(c.pendingRoleDecision)c=resolveRoleDecision(c,'disputar')
+    c=decide(c,0)
+  }
+  assert.equal(c.completed,true)
+  assert.equal(POST_CAREERS.length,4)
+  assert.throws(()=>choosePostCareer(c,'fake'),/inválida/)
+  c=choosePostCareer(c,'tecnico')
+  assert.equal(c.postCareer,'Tornar-se treinador')
+  assert.ok(validCareer(JSON.parse(JSON.stringify(c))))
+  assert.throws(()=>choosePostCareer(c,'base'),/indisponível/)
+  assert.ok(careerBadges(c).includes('Carreira encerrada'))
+})
+test('nacionalidade não é necessariamente o país do clube',()=>{
+ const c=rawCareer('Jogador','Meia central','rapido',92,'JOG','Direita',10,'porto','Argentina')
+ assert.equal(c.nationality,'Argentina')
+ assert.equal(c.club,'Porto')
+ assert.ok(validCareer(c))
+})
