@@ -21,7 +21,7 @@ test('toda modalidade chega à aposentadoria com escolhas válidas',()=>{
   }
   assert.equal(turns,mode.steps)
   assert.equal(c.age,33)
-  assert.equal(c.history.length,turns+32)
+  assert.equal(c.history.length,Math.min(120,turns+32))
   assert.equal(c.matchHistory.length,16)
   assert.equal(c.seasonHistory.length,17)
   assert.ok(c.legacy)
