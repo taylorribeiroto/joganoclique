@@ -1,5 +1,6 @@
+import { useState } from 'react'
 import type { Choice, Event, Stat } from './engine'
-import { ArrowUpRight, Activity, HeartPulse, ShieldCheck, Sparkles } from 'lucide-react'
+import { ArrowUpRight, Activity, HeartPulse, ShieldCheck, Sparkles, FileSignature, TrendingUp, TrendingDown, AlertTriangle } from 'lucide-react'
 import './decision-cards.css'
 
 const labels:Record<Stat,string>={talento:'Técnica',fisico:'Físico',mental:'Mental',reputacao:'Imagem',familia:'Família',disciplina:'Disciplina'}
@@ -8,6 +9,7 @@ function sceneFor(event:Event,choice:Choice,index:number):Scene{
  const s=(event.id+' '+event.title+' '+choice.label).toLowerCase()
  if(/les[aã]o|recuper|joelho|médic|f[ií]sic|sa[uú]de/.test(s))return 'health'
  if(/farra|festa|noitada|balada|noite/.test(s))return index===0?'night':index===1?'rest':'home'
+ if(event.id==='patrocinio')return index===0?'training':index===1?'social':'rest'
  if(/patroc[ií]n|marca|entrevista|m[ií]dia|torcida/.test(s))return 'social'
  if(/fam[ií]lia|amigos|casa|saudade/.test(s))return 'home'
  if(/t[ií]tulo|cl[aá]ssico|sele[cç][aã]o|trof[eé]u/.test(s))return 'trophy'
@@ -85,25 +87,52 @@ function Artwork({scene,index}:{scene:Scene;index:number}){
   </g>}
  </svg>
 }
+type Photo = {url:string;credit:string}
+const photos:Record<Scene,Photo>={
+ training:{url:'https://unsplash.com/photos/BZGIyawVX0s/download?force=true&w=640',credit:'Foto: Christopher Lemercier / Unsplash'},
+ social:{url:'https://unsplash.com/photos/NKpRyt8ABRw/download?force=true&w=640',credit:'Foto: Thiago Zanutigh / Unsplash'},
+ rest:{url:'https://unsplash.com/photos/3O11hhUlsBk/download?force=true&w=640',credit:'Foto: Matheus Protzen / Unsplash'},
+ career:{url:'https://unsplash.com/photos/Iz0Q3qtqvjU/download?force=true&w=640',credit:'Foto: Haim Charbit / Unsplash'},
+ health:{url:'https://unsplash.com/photos/3O11hhUlsBk/download?force=true&w=640',credit:'Foto: Matheus Protzen / Unsplash'},
+ night:{url:'https://unsplash.com/photos/NKpRyt8ABRw/download?force=true&w=640',credit:'Foto: Thiago Zanutigh / Unsplash'},
+ home:{url:'https://unsplash.com/photos/3O11hhUlsBk/download?force=true&w=640',credit:'Foto: Matheus Protzen / Unsplash'},
+ trophy:{url:'https://unsplash.com/photos/BZGIyawVX0s/download?force=true&w=640',credit:'Foto: Christopher Lemercier / Unsplash'},
+}
+function DecisionPhoto({scene,index}:{scene:Scene;index:number}){
+ const [error,setError]=useState(false)
+ const photo=photos[scene]
+ return <div className="vc-choice-media">
+  {!error&&<img className="vc-choice-photo" src={photo.url} alt="" loading="lazy" referrerPolicy="no-referrer" onError={()=>setError(true)}/>}
+  {error&&<Artwork scene={scene} index={index}/>}
+  {!error&&<span className="vc-choice-photo-credit">{photo.credit}</span>}
+ </div>
+}
 function EffectTags({choice}:{choice:Choice}){
- const effects=(Object.entries(choice.effects) as [Stat,number][]).filter(([,v])=>v!==0)
- const highlights=[...effects.filter(([,v])=>v>0),...effects.filter(([,v])=>v<0)].slice(0,2)
- return <div className="vc-story-tags">
-  {highlights.map(([k,v])=><span key={k} className={'vc-story-tag '+(v>0?'positive':'negative')}>{v>0?'+':''}{v} {labels[k]}</span>)}
-  {(choice.risk||0)>0&&<span className="vc-story-tag risk"><HeartPulse size={12}/> Risco</span>}
-  {highlights.length===0&&<span className="vc-story-tag neutral"><ShieldCheck size={12}/> Escolha pessoal</span>}
+ const effects=(Object.entries(choice.effects) as [Stat,number][]).filter(([,value])=>value!==0)
+ return <div className="vc-impact-list" aria-label="Impactos conhecidos da escolha">
+  {effects.map(([key,value])=><span key={key} className={'vc-impact '+(value>0?'positive':'negative')}>
+   {value>0?<TrendingUp size={13}/>:<TrendingDown size={13}/>}
+   <b>{value>0?'+':''}{value}</b> {labels[key]}</span>)}
+  {(choice.risk||0)>0&&<span className="vc-impact risk"><AlertTriangle size={13}/> Risco adicional</span>}
+  {effects.length===0&&<span className="vc-impact neutral"><ShieldCheck size={13}/> Sem alteração imediata</span>}
  </div>
 }
 export default function DecisionCards({event,onSelect}:{event:Event;onSelect:(index:number)=>void}){
- return <div className="vc-story-choices" aria-label="Escolha como agir">
+ const sponsorship=event.id==='patrocinio'
+ return <div className={'vc-story-choices '+(sponsorship?'vc-sponsor-choices':'')} aria-label="Escolha como agir">
   {event.choices.map((choice,i)=>{
    const scene=sceneFor(event,choice,i)
    return <button type="button" className="vc-story-choice" key={i} onClick={()=>onSelect(i)}>
     <div className="vc-story-choice-top"><strong>{choice.label}</strong><ArrowUpRight size={17}/></div>
-    <Artwork scene={scene} index={i}/>
-    <p>{choice.description}</p>
-    <EffectTags choice={choice}/>
-    <span className="vc-story-choice-action"><Activity size={13}/> Escolher caminho <Sparkles size={13}/></span>
+    <div className="vc-story-choice-layout">
+     <DecisionPhoto scene={scene} index={i}/>
+     <div className="vc-story-choice-info">
+      <p>{choice.description}</p>
+      <EffectTags choice={choice}/>
+      {sponsorship&&<span className="vc-sponsor-sign"><FileSignature size={14}/>{i===2?'Sem contrato':'Assinar contrato'}</span>}
+     </div>
+    </div>
+    <span className="vc-story-choice-action"><Activity size={13}/> {sponsorship?(i===2?'Continuar sem contrato':'Confirmar assinatura'):'Escolher caminho'} <Sparkles size={13}/></span>
    </button>
   })}
  </div>
