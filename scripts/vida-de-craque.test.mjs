@@ -2,7 +2,7 @@ import * as legacyFixtureModule from '../src/vida-de-craque/matches.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createCareer as engineCreateCareer, continueVeteran, retireCareer, updateMarketValue, currentEvent, quickMoment, QUICK_EVENTS, decide, acknowledgeNews, totalSteps, EVENTS, MODES, validCareer, outcome, FEET, POSITIONS, positionInfo, shirtLabel, finishAutomaticMatch, resolveFixture, resolveMarket, resolveRoleDecision, roleName, generateMarket, choiceHeadline, AGENT_OPTIONS, agentEvent } from '../src/vida-de-craque/engine.ts'
-import { CLUBS, STARTER_CLUB_IDS, COUNTRIES, leaguesForCountry, clubsForLeague, starterFive, clubDifficulty, clubById } from '../src/vida-de-craque/clubs.ts'
+import { CLUBS, STARTER_CLUB_IDS, COUNTRIES, leaguesForCountry, clubsForLeague, starterFive, clubDifficulty, clubById, MIXED_BRAZIL_LEAGUE } from '../src/vida-de-craque/clubs.ts'
 const rawCareer=(...args)=>({...engineCreateCareer(...args),veteranExtension:false})
 const createCareer=(...args)=>resolveRoleDecision(rawCareer(...args),'disputar')
 const ready=(c)=>c.pendingRoleDecision?resolveRoleDecision(c,'disputar'):c
@@ -243,7 +243,7 @@ test('jornada país, liga e cinco clubes funciona para todas as ligas',()=>{
       const five=starterFive(country,league,0)
       assert.equal(five.length,5)
       assert.equal(new Set(five.map(x=>x.id)).size,5)
-      assert.ok(five.every(x=>x.country===country&&x.league===league))
+      assert.ok(five.every(x=>x.country===country&&(league===MIXED_BRAZIL_LEAGUE?['Brasileirão','Série B'].includes(x.league):x.league===league)))
       for(const team of five){
         const c=rawCareer('Jogador','Volante','rapido',123,'X','Direita',8,team.id)
         assert.equal(c.club,team.name)
@@ -690,4 +690,39 @@ test('salvamentos antigos continuam válidos sem perfil de representante',()=>{
  delete c.agentConflicts
  assert.ok(validCareer(c))
  assert.equal(agentEvent(c),null)
+})
+
+test('sorteio misto de base inclui dois clubes de Serie B e tres de Serie A',()=>{
+ const a=starterFive('Brasil',MIXED_BRAZIL_LEAGUE,0,478)
+ const b=starterFive('Brasil',MIXED_BRAZIL_LEAGUE,0,478)
+ assert.deepEqual(a,b)
+ assert.equal(a.length,5)
+ assert.equal(new Set(a.map(x=>x.id)).size,5)
+ assert.equal(a.filter(x=>x.league==='Série B').length,2)
+ assert.equal(a.filter(x=>x.league==='Brasileirão').length,3)
+ for(const page of [1,2,3,4,5]){
+   const options=starterFive('Brasil',MIXED_BRAZIL_LEAGUE,page,478)
+   assert.equal(options.filter(x=>x.league==='Série B').length,2)
+   assert.equal(new Set(options.map(x=>x.id)).size,5)
+ }
+ assert.ok(leaguesForCountry('Brasil').includes('Série B'))
+ assert.ok(leaguesForCountry('Brasil').includes(MIXED_BRAZIL_LEAGUE))
+})
+test('noticias de escolhas e mercado ficam arquivadas mesmo apos continuar',()=>{
+ let c=resolveRoleDecision(engineCreateCareer('Jornal','Volante','rapido',3231),'disputar')
+ assert.equal(c.newsArchive?.length,1)
+ c=acknowledgeNews(c)
+ assert.equal(c.pendingNews,undefined)
+ c=decide(c,0)
+ assert.equal(c.newsArchive.length,2)
+ assert.equal(c.newsArchive.at(-1).choice,currentEvent({...c,phase:0}).choices[0].label)
+ const archiveSize=c.newsArchive.length
+ c=acknowledgeNews(c)
+ assert.equal(c.newsArchive.length,archiveSize)
+ assert.ok(validCareer(JSON.parse(JSON.stringify(c))))
+})
+test('save antigo sem arquivo de noticias continua valido',()=>{
+ const c=engineCreateCareer('Antigo','Goleiro','rapido',35)
+ delete c.newsArchive
+ assert.ok(validCareer(c))
 })
