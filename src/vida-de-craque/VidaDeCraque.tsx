@@ -3,6 +3,7 @@ import { ArrowLeft, Award, BookOpen, ChevronRight, Coins, Heart, RotateCcw, Shie
 import { createCareer, currentEvent, decide, FEET, MODES, POSITIONS, resolveFixture, resolveMarket, SAVE_KEY, totalSteps, validCareer, type Career, type Foot, type Mode, type Stat } from './engine'
 import { CareerIdentity, StadiumScene } from './StadiumScene'
 import { MatchPanel, MatchHistory } from './MatchPanel'
+import { CLUBS, STARTER_CLUB_IDS, clubById } from './clubs'
 const statNames: Record<Stat,string> = {talento:'Técnica',fisico:'Físico',mental:'Mental',reputacao:'Reputação',familia:'Família',disciplina:'Disciplina'}
 const colors: Record<Stat,string>={talento:'#22e6a0',fisico:'#38bdf8',mental:'#c084fc',reputacao:'#fbbf24',familia:'#fb7185',disciplina:'#a3e635'}
 const money=(n:number)=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0}).format(n)
@@ -12,6 +13,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  const [career,setCareer]=useState<Career|null>(readSave)
  const [name,setName]=useState('')
  const [position,setPosition]=useState('Centroavante')
+ const [starterClubId,setStarterClubId]=useState<string>(STARTER_CLUB_IDS[0])
  const [shirtName,setShirtName]=useState('')
  const [shirtNumber,setShirtNumber]=useState(10)
  const [foot,setFoot]=useState<Foot>('Direita')
@@ -37,7 +39,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
    canonical.href=new URL('vida-de-craque/',import.meta.env.VITE_SITE_URL || 'https://joganoclique.top/').href
  },[])
  useEffect(()=>{try{if(career)localStorage.setItem(SAVE_KEY,JSON.stringify(career));else localStorage.removeItem(SAVE_KEY)}catch{/* private browsing or storage quota */}},[career])
- const start=()=>{setCareer(createCareer(name,position,mode,undefined,shirtName,foot,shirtNumber));setConfirmReset(false)}
+ const start=()=>{setCareer(createCareer(name,position,mode,undefined,shirtName,foot,shirtNumber,starterClubId));setConfirmReset(false)}
  const reset=()=>{setCareer(null);setConfirmReset(false);setHistoryOpen(false)}
  const steps=career?totalSteps(career):0
  const event=career&&!career.completed&&!career.pendingMarket&&!career.pendingFixture?currentEvent(career):null
@@ -53,7 +55,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
    </header>
    {!career ? <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)] gap-5 items-start">
      <div className="lg:sticky lg:top-5">
-       <StadiumScene name={name} shirtName={shirtName} shirtNumber={shirtNumber} position={position} foot={foot}/>
+       <StadiumScene name={name} shirtName={shirtName} shirtNumber={shirtNumber} position={position} foot={foot} club={clubById(starterClubId)?.name || 'Clube de base'}/>
        <p className="text-xs text-center text-slate-500 mt-2">Seu uniforme muda instantaneamente enquanto você cria o craque.</p>
      </div>
      <section className="rounded-2xl border border-white/10 bg-[#101b2c] p-5 sm:p-7 shadow-xl shadow-black/20">
@@ -80,6 +82,18 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
          <div className="mb-4">
            <label className="block text-sm font-bold mb-2" htmlFor="craque-number">Camisa nº</label>
            <input id="craque-number" type="number" inputMode="numeric" min={1} max={99} value={shirtNumber} onChange={e=>setShirtNumber(Math.min(99,Math.max(1,Math.round(Number(e.target.value))||1)))} className="w-full min-h-12 bg-[#081321] border border-white/20 rounded-xl px-3 outline-none focus:border-emerald-400"/>
+         </div>
+       </div>
+       <div className="mb-5">
+         <label className="block text-sm font-bold mb-2" htmlFor="craque-starter-club">Clube onde começa na base</label>
+         <select id="craque-starter-club" value={starterClubId} onChange={e=>setStarterClubId(e.target.value)}
+           className="w-full min-h-12 bg-[#081321] border border-emerald-400/40 rounded-xl px-4 outline-none focus:border-emerald-300">
+           {CLUBS.filter(club=>STARTER_CLUB_IDS.includes(club.id)).map(club=><option key={club.id} value={club.id}>{club.name} — Brasil</option>)}
+         </select>
+         <div className="mt-2 rounded-xl border border-emerald-400/20 bg-emerald-400/[.07] p-3 text-xs text-slate-300">
+           <strong className="block text-emerald-300 text-sm">{clubById(starterClubId)?.name} · Sub-17</strong>
+           Você começa aos 15 anos neste clube. Ele aparecerá no seu perfil, nos jogos e na sua primeira temporada.
+           No fim das temporadas, poderá permanecer ou receber propostas de outros times.
          </div>
        </div>
        <label className="block text-sm font-bold mb-2" id="craque-foot-label">Perna dominante</label>
