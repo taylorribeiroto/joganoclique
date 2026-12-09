@@ -127,7 +127,7 @@ export const EVENTS: Event[] = [
     C('Abrir um projeto social','Transformar vidas pelo futebol',{familia:6,reputacao:7},-17000),
     C('Investir e descansar','Cuidar da própria estabilidade',{familia:5,mental:4},-3000)]},
 ]
-export function createCareer(name: string, position: string, mode: Mode, seed = Math.floor(Math.random() * 4294967295), shirtName = '', dominantFoot: Foot = 'Direita', shirtNumber = 10, starterClubId?: string): Career {
+export function createCareer(name: string, position: string, mode: Mode, seed = Math.floor(Math.random() * 4294967295), shirtName = '', dominantFoot: Foot = 'Direita', shirtNumber = 10, starterClubId?: string, nationality = 'Brasil'): Career {
   const safe = name.trim().replace(/[<>]/g, '').slice(0, 32) || 'Craque'
   const info = positionInfo(position)
   const foot = FEET.includes(dominantFoot) ? dominantFoot : 'Direita'
@@ -142,7 +142,7 @@ export function createCareer(name: string, position: string, mode: Mode, seed = 
     mode, seed: seed >>> 0, age: 15, year: 0, phase: 0,
     club: starter.name, clubId: starter.id,
     level: starter.tier, monthlySalary: starter.salary,
-    seasonHistory: [], matchHistory: [], leaguePoints: 0, seasonReports: [], awards: [], milestones: [], nationalCaps: 0, nationality: 'Brasil',
+    seasonHistory: [], matchHistory: [], leaguePoints: 0, seasonReports: [], awards: [], milestones: [], nationalCaps: 0, nationality: nationality.slice(0,40),
     squadRole: 'reserva', coachTrust: 28, pendingRoleDecision: true, roleDecisions: 0,
     stats: { talento: 48 + info.talent + footBonus, fisico: 50 + info.physical,
       mental: 45 + info.mental, reputacao: 20, familia: 65, disciplina: 50 + info.discipline },
