@@ -5,6 +5,7 @@ import { CareerIdentity } from './StadiumScene'
 import CareerSetup from './CareerSetup'
 import CareerDashboard from './CareerDashboard'
 import { CareerTimeline, MarketBoard } from './CareerHub'
+import DecisionCards from './DecisionCards'
 import { POST_CAREERS, choosePostCareer } from './progression'
 import { MatchHistory } from './MatchPanel'
 import { leaguesForCountry, starterFive } from './clubs'
@@ -140,9 +141,9 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
           </div>
           :career.pendingFixture ? <p className="text-slate-300">Finalizando a simulação automática da temporada...</p>
           :career.pendingMarket ? <MarketBoard career={career} onAccept={id=>setCareer(prev=>prev?resolveMarket(prev,id):prev)}/>
-          :event&&<><div className="inline-flex gap-2 text-emerald-300 items-center text-xs font-black uppercase tracking-wide mb-3"><Zap size={16}/> {career.age} anos · Escolha {career.phase+1}/{steps}</div><h2 className="vc-story-heading">{event.title}</h2><p className="text-slate-300 mt-4 mb-7 text-base leading-relaxed">{event.story}</p>
-            <div className="vc-compact-choices space-y-2" aria-label="Suas escolhas">{event.choices.map((choice,i)=><button key={i} type="button" onClick={()=>setCareer(prev=>prev?decide(prev,i):prev)} className="vc-choice w-full text-left p-4 min-h-20 flex items-center justify-between gap-4"><span><span className="font-extrabold text-base block">{choice.label}</span><span className="text-xs text-slate-400 mt-1 block">{choice.description}</span></span><ChevronRight size={20} className="shrink-0 text-emerald-300"/></button>)}</div>
-            <p className="text-xs text-slate-500 mt-5">Escolhas podem trazer riscos ocultos e consequências acumuladas. A carreira é salva automaticamente.</p>
+          :event&&<><div className="inline-flex gap-2 text-emerald-300 items-center text-xs font-black uppercase tracking-wide mb-3"><Zap size={16}/> {career.age} anos · Escolha {career.phase+1}/{steps}</div><h2 className="vc-story-heading">{event.title}</h2><p className="vc-story-narrative">{event.story}</p>
+            <DecisionCards event={event} onSelect={i=>setCareer(prev=>prev?decide(prev,i):prev)}/>
+            <p className="text-xs text-slate-500 mt-5">Os efeitos mostrados são tendências; imprevistos ainda podem acontecer. Progresso salvo automaticamente.</p>
           </>}
           <div className="mt-8 pt-5 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
             <button onClick={()=>setHistoryOpen(v=>!v)} className="min-h-11 text-sm text-slate-200 hover:text-white font-bold inline-flex items-center gap-2"><BookOpen size={17}/>{historyOpen?'Ocultar':'Ver'} diário de carreira</button>
