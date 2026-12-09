@@ -6,7 +6,7 @@ import {
   Minimize, MonitorCog, MousePointerClick, PanelLeftClose, PanelLeftOpen, Play, Puzzle, Rocket, RotateCcw, Search, Share, Share2, Shapes, Shield, Shirt, Shuffle, Siren, Skull, Smartphone, Spade, SquarePlus, Trash2, Upload, UserRound,
   Sparkles, SquareParking, Star, Swords, Target, Tent, Tractor, Trophy, Truck, Users, Volleyball, X, Zap, type LucideIcon,
 } from 'lucide-react'
-import { categories, categoryLabel, FAMOUS_SLUGS, footballGuide, gamesIn, localDuo, isAllowedEmbed, loadCatalogDetails, loadCatalogIndex, SITE_URL, type Game, type GameDetail, type GameLight } from './catalog'
+import { categories, categoryLabel, FAMOUS_SLUGS, footballGuide, gamesIn, localDuo, mobilePicks, isAllowedEmbed, loadCatalogDetails, loadCatalogIndex, SITE_URL, type Game, type GameDetail, type GameLight } from './catalog'
 import { formatDuration, formatWhen, normalizeProfile, totalPlays, totalSeconds, type PlayerProfile } from './player'
 
 import { accountsEnabled, usePlayerAccount } from './use-player-account'
@@ -1029,11 +1029,15 @@ function CategoryPage({ slug, ...ctx }: Ctx) {
     const game = all.find(g => g.slug === entry.slug)
     return game ? [{ entry, game }] : []
   }) : []
-  const pinned = new Set(selected.map(({ entry }) => entry.slug))
-  const list = device === 'celular' ? all.filter(g => g.mobile)
+  const touchPicks = slug === 'jogos-para-celular' && device !== 'pc-fraco' ? mobilePicks.games.flatMap(entry => {
+    const game = all.find(g => g.slug === entry.slug)
+    return game ? [{ entry, game }] : []
+  }) : []
+  const pinned = new Set([...selected, ...touchPicks].map(({ entry }) => entry.slug))
+  const list = device === 'celular' ? all.filter(g => g.mobile && !pinned.has(g.slug))
     : device === 'pc-fraco' ? all.filter(g => g.light) : all.filter(g => !pinned.has(g.slug))
   useEffect(() => {
-    if (cat && ctx.catalogState === 'ready') setMeta(slug === 'dois-jogadores' ? 'Jogos para 2 Jogadores Online Grátis — Joga no Clique' : `${cat.label} Online Grátis — Joga no Clique`,
+    if (cat && ctx.catalogState === 'ready') setMeta(slug === 'jogos-para-celular' ? 'Jogos para Celular Grátis Sem Baixar — Joga no Clique' : slug === 'dois-jogadores' ? 'Jogos para 2 Jogadores Online Grátis — Joga no Clique' : `${cat.label} Online Grátis — Joga no Clique`,
       `${cat.intro} Clicou, jogou, se divertiu.`.slice(0, 300),
       '/categoria/' + slug, all.length === 0)
   }, [slug, all.length, ctx.catalogState])
@@ -1086,6 +1090,22 @@ function CategoryPage({ slug, ...ctx }: Ctx) {
           </ul>
         </section>
       )}
+      {touchPicks.length > 0 && (
+        <section aria-labelledby="jogos-de-toque" className="mb-6">
+          <h2 id="jogos-de-toque" className="scroll-mt-24 text-lg font-extrabold mb-2">{mobilePicks.title}</h2>
+          <p className="mb-3 text-sm text-slate-300 max-w-3xl">{mobilePicks.intro}</p>
+          <ul className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
+            {touchPicks.map(({ entry, game }) => (
+              <li key={game.slug} className="rounded-xl border border-violet-400/25 bg-[#141B2D] p-3.5">
+                <p className="text-xs font-bold text-violet-200">{entry.kind}</p>
+                <Link to={'/jogo/' + game.slug + '/'} className="font-extrabold text-[#22E6A0] hover:underline">{game.title}</Link>
+                <p className="text-sm text-slate-300 mt-1">{entry.touch}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {touchPicks.length > 0 && list.length > 0 && <h2 className="text-lg font-extrabold mb-3">Mais jogos para celular</h2>}
       {selected.length > 0 && list.length > 0 && <h2 className="text-lg font-extrabold mb-3">Mais jogos para dois</h2>}
       {list.length
         ? <>
@@ -1099,7 +1119,7 @@ function CategoryPage({ slug, ...ctx }: Ctx) {
               </div>
             )}
           </>
-        : ctx.catalogState !== 'loading' && selected.length === 0 && (
+        : ctx.catalogState !== 'loading' && selected.length === 0 && touchPicks.length === 0 && (
           <div className="rounded-[22px] bg-[#141B2D] border border-white/[.08] p-8 text-center">
             <p className="text-xl font-extrabold">{all.length ? 'Nenhum jogo neste filtro' : 'Novos jogos em breve'}</p>
             <p className="text-slate-400 mt-2">{all.length ? 'Tente o filtro “Todos”.' : 'Ainda não há jogos validados nesta categoria. Enquanto isso, veja os destaques da página inicial.'}</p>
@@ -1140,6 +1160,7 @@ function GamePage({ slug, ...ctx }: Ctx) {
   const light = (ctx.visible as GameLight[]).find(x => x.slug === slug)
   const customGame = (ctx.custom as Game[]).find(x => x.slug === slug)
   const localMode = localDuo.games.find(x => x.slug === slug)
+  const touchMode = mobilePicks.games.find(x => x.slug === slug)
   const [detailFailed, setDetailFailed] = useState(false)
   useEffect(() => {
     let active = true
@@ -1384,6 +1405,17 @@ function GamePage({ slug, ...ctx }: Ctx) {
                 <p className="text-xs text-slate-500 mt-2">Sem backend por enquanto: a denúncia fica registrada neste aparelho e visível no painel administrativo local.</p>
               </>}
         </div>
+      )}
+      {touchMode && (
+        <section className="mt-5 rounded-[24px] bg-[#141B2D] border border-violet-400/25 p-5 sm:p-6" aria-labelledby="controles-celular">
+          <h2 id="controles-celular" className="flex items-center gap-2 text-lg font-extrabold mb-2">
+            <Smartphone className="w-5 h-5 text-[#22E6A0]" aria-hidden="true" /> Como jogar no celular
+          </h2>
+          <p className="text-slate-200">{touchMode.touch}</p>
+          <Link to="/categoria/jogos-para-celular/" className="text-sm text-[#22E6A0] font-semibold hover:underline inline-block mt-2">
+            Mais jogos de toque para celular
+          </Link>
+        </section>
       )}
       <section className="mt-5 rounded-[24px] bg-[#141B2D] border border-white/[.08] p-5 sm:p-6" aria-labelledby="controles-pc">
         <h2 id="controles-pc" className="flex items-center gap-2 text-lg font-extrabold tracking-tight mb-2.5">

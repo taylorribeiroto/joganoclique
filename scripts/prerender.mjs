@@ -7,6 +7,8 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { getPcControls, pcControlFallback } from './pc-controls.mjs'
+const mobile = JSON.parse(readFileSync('src/data/mobile-picks.json', 'utf8'))
+const mobileBySlug = new Map(mobile.games.map(entry => [entry.slug, entry]))
 const duo = JSON.parse(readFileSync('src/data/local-duo.json', 'utf8'))
 const duoBySlug = new Map(duo.games.map(entry => [entry.slug, entry]))
 const football = JSON.parse(readFileSync('src/data/football.json', 'utf8'))
@@ -56,19 +58,25 @@ for (const c of cats) {
   const samePc = c.slug === 'dois-jogadores'
   const playable = new Map(list.map(game => [game.slug, game]))
   const local = samePc ? duo.games.filter(item => playable.has(item.slug)) : []
-  const shown = new Set(local.map(item => item.slug))
+  const phone = c.slug === 'jogos-para-celular' ? mobile.games.filter(item => playable.has(item.slug)) : []
+  const shown = new Set([...local, ...phone].map(item => item.slug))
+  const mobileBlock = phone.length
+    ? `<section aria-labelledby="jogos-de-toque"><h2 id="jogos-de-toque">${esc(mobile.title)}</h2><p>${esc(mobile.intro)}</p>${phone.map(entry => `<article><h3><a href="/jogo/${entry.slug}/">${esc(playable.get(entry.slug).title)}</a></h3><p>${esc(entry.kind)}</p><p>${esc(entry.touch)}</p></article>`).join('')}</section><h2>Mais jogos para celular</h2>`
+    : ''
   const duoBlock = local.length
     ? `<section aria-labelledby="mesmo-pc"><h2 id="mesmo-pc">${esc(duo.title)}</h2><p>${esc(duo.intro)}</p>${local.map(entry => `<article><h3><a href="/jogo/${entry.slug}/">${esc(playable.get(entry.slug).title)}</a></h3><p>${esc(entry.kind)}</p>${duoKeys(entry)}</article>`).join('')}</section><h2>Mais jogos para dois</h2>`
     : ''
-  const categoryTitle = samePc ? 'Jogos para 2 Jogadores Online Grátis — Joga no Clique' : `${c.label} Online Grátis — Joga no Clique`
+  const categoryTitle = phone.length ? 'Jogos para Celular Grátis Sem Baixar — Joga no Clique' : samePc ? 'Jogos para 2 Jogadores Online Grátis — Joga no Clique' : `${c.label} Online Grátis — Joga no Clique`
   page('/categoria/' + c.slug + '/', categoryTitle,
     `${c.intro} Clicou, jogou, se divertiu.`.slice(0, 300),
-    `<h1>${esc(c.label)}</h1><p>${esc(c.intro)}</p>${guide}${duoBlock}${list.length ? list.filter(g => !shown.has(g.slug)).slice(0, 160).map(card).join('') : '<p>Novos jogos em breve.</p>'}`,
+    `<h1>${esc(c.label)}</h1><p>${esc(c.intro)}</p>${guide}${duoBlock}${mobileBlock}${list.length ? list.filter(g => !shown.has(g.slug)).slice(0, 160).map(card).join('') : '<p>Novos jogos em breve.</p>'}`,
     { '@context': 'https://schema.org', '@type': 'CollectionPage', name: c.label, url: SITE + '/categoria/' + c.slug + '/', description: c.intro },
     list.length === 0, list[0]?.thumbUrl)
 }
 for (const g of games) {
   const pc = pcBySlug[g.slug]
+  const mobileEntry = mobileBySlug.get(g.slug)
+  const phoneHelp = mobileEntry ? `<section><h2>Como jogar no celular</h2><p>${esc(mobileEntry.touch)}</p><a href="/categoria/jogos-para-celular/#jogos-de-toque">Mais jogos de toque para celular</a></section>` : ''
   const duoEntry = duoBySlug.get(g.slug)
   const samePcHelp = duoEntry ? `<section><h2>Como jogar em dupla no mesmo PC</h2>${duoKeys(duoEntry)}<a href="/categoria/dois-jogadores/#mesmo-pc">Mais jogos para dois no mesmo computador</a></section>` : ''
   const computerHelp = pc.description || (pc.labels.length
@@ -77,7 +85,7 @@ for (const g of games) {
   const similar = games.filter(x => x.slug !== g.slug && x.categories.some(c => g.categories.includes(c))).slice(0, 8)
   page('/jogo/' + g.slug + '/', `${g.title} — Jogar Online Grátis | Joga no Clique`,
     `Jogue ${g.title} online grátis sem baixar. ${g.descriptionPt}`.slice(0, 300),
-    `<h1>${esc(g.title)}</h1><img src="${g.thumbUrl}" alt="Imagem do jogo ${esc(g.title)}" width="512" height="384"/><p>${esc(g.descriptionPt)}</p><h2>Como jogar no computador</h2><p>${esc(computerHelp)}</p><h2>Instruções do jogo</h2><p>${esc(g.instructionsPt)}</p>${samePcHelp}`
+    `<h1>${esc(g.title)}</h1><img src="${g.thumbUrl}" alt="Imagem do jogo ${esc(g.title)}" width="512" height="384"/><p>${esc(g.descriptionPt)}</p><h2>Como jogar no computador</h2><p>${esc(computerHelp)}</p><h2>Instruções do jogo</h2><p>${esc(g.instructionsPt)}</p>${samePcHelp}${phoneHelp}`
     + `<nav>${g.categories.map(c => `<a href="/categoria/${c}/">${esc(cats.find(x => x.slug === c)?.label || c)}</a>`).join(' ')}</nav>`
     + `<h2>Jogos semelhantes</h2>${similar.map(card).join('')}`,
     { '@context': 'https://schema.org', '@type': 'VideoGame', name: g.title, url: SITE + '/jogo/' + g.slug + '/', image: g.thumbUrl, description: g.descriptionPt, genre: g.sourceCategory, gamePlatform: ['Web browser', 'Mobile'] },

@@ -1,0 +1,26 @@
+{
+  "title": "20 jogos de toque para celular",
+  "intro": "Jogue no navegador, sem instalar aplicativo. Nesta seleção, o fornecedor informa os controles de toque. Abra um jogo e veja como começar.",
+  "games": [
+    {"slug":"sweet-match-puzzle","kind":"Quebra-cabeça","touch":"Deslize doces vizinhos para combinar três ou mais."},
+    {"slug":"shoot-goal-soccer-game","kind":"Futebol","touch":"Arraste e solte a bola para chutar."},
+    {"slug":"jelly-runner-platform","kind":"Plataforma","touch":"Toque em qualquer ponto da tela para pular."},
+    {"slug":"english-checkers","kind":"Damas","touch":"Toque na peça e depois na casa de destino."},
+    {"slug":"snake-way","kind":"Raciocínio","touch":"Toque numa cobra para movê-la na direção da saída."},
+    {"slug":"crazy-bus-escape-runner","kind":"Corrida","touch":"Segure e arraste para a esquerda ou direita para desviar dos obstáculos."},
+    {"slug":"touch-drawn","kind":"Futebol","touch":"Deslize o dedo para desenhar o caminho do jogador até o gol."},
+    {"slug":"dinosaur-dig","kind":"Exploração","touch":"Use o toque para escavar e arraste as peças descobertas para montar o esqueleto."},
+    {"slug":"magline-moto","kind":"Moto","touch":"Use os botões na tela. O fornecedor recomenda jogar com o celular deitado."},
+    {"slug":"bubble-blast-3d-color-shooter","kind":"Cores e raciocínio","touch":"Toque nos atiradores da parte de baixo para colocá-los em ação."},
+    {"slug":"like-a-king","kind":"Estratégia","touch":"Toque numa casa vazia para colocar uma unidade e trace o caminho até o alvo."},
+    {"slug":"duo-water-and-fire","kind":"Plataforma","touch":"Use os controles na tela para mover e pular com os personagens."},
+    {"slug":"roll-rush-ice-cream-tycoon","kind":"Simulação","touch":"Arraste o dedo para andar; toque em aceitar ou recusar quando aparecer uma oferta."},
+    {"slug":"merge-bubble-number","kind":"Números","touch":"Toque na tela para controlar as peças e combine números."},
+    {"slug":"meme-tiles","kind":"Reflexo","touch":"Toque no lado esquerdo ou direito da tela."},
+    {"slug":"stick-legions","kind":"Aventura","touch":"Toque na tela para mover o personagem."},
+    {"slug":"kraken-seas","kind":"Navegação","touch":"Toque e arraste em qualquer lugar da tela para navegar."},
+    {"slug":"trail-clash","kind":"Bicicleta","touch":"Toque nos lados da tela para virar. Use os botões para pular e acelerar."},
+    {"slug":"capsulematch","kind":"Esporte","touch":"Toque à esquerda para controlar um jogador e à direita para controlar o outro."},
+    {"slug":"zarhold","kind":"Cartas","touch":"Toque numa carta, escolha o alvo e encerre o turno pelo botão na tela."}
+  ]
+}
