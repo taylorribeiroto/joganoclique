@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { ArrowLeft, Award, BookOpen, ChevronRight, Coins, Heart, RotateCcw, ShieldCheck, Sparkles, Trophy, Zap } from 'lucide-react'
-import { createCareer, currentEvent, decide, finishAutomaticMatch, resolveMarket, resolveRoleDecision, roleName, ROLE_CHOICES, SAVE_KEY, totalSteps, validCareer, type Career, type Foot, type Mode, type Stat } from './engine'
+import { createCareer, currentEvent, decide, acknowledgeNews, finishAutomaticMatch, resolveMarket, resolveRoleDecision, roleName, ROLE_CHOICES, SAVE_KEY, totalSteps, validCareer, type Career, type Foot, type Mode, type Stat } from './engine'
 import { CareerIdentity } from './StadiumScene'
 import CareerSetup from './CareerSetup'
 import CareerDashboard from './CareerDashboard'
 import { CareerTimeline, MarketBoard } from './CareerHub'
 import DecisionCards from './DecisionCards'
 import QuickDecision from './QuickDecision'
+import ConsequenceNews from './ConsequenceNews'
 import CareerRecap from './CareerRecap'
 import SponsorshipDesk from './SponsorshipDesk'
 import { POST_CAREERS, choosePostCareer } from './progression'
@@ -73,7 +74,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  }
  const reset=()=>{setCareer(null);setConfirmReset(false);setHistoryOpen(false)}
  const steps=career?totalSteps(career):0
- const event=career&&!career.completed&&!career.pendingMarket&&!career.pendingFixture?currentEvent(career):null
+ const event=career&&!career.completed&&!career.pendingNews&&!career.pendingMarket&&!career.pendingFixture&&!career.pendingRoleDecision?currentEvent(career):null
  const stats=career?.stats
  return <main className="vida-craque-shell vc-compact-shell w-full max-w-6xl mx-auto pb-20 text-slate-100" aria-label="Vida de Craque">
    <button type="button" onClick={goHome} className="flex items-center gap-2 text-sm text-slate-300 hover:text-white mb-5 min-h-11"><ArrowLeft size={18}/> Voltar ao Joga no Clique</button>
@@ -112,7 +113,8 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
           <div className="vc-progress mb-4" role="progressbar" aria-label="Progresso da carreira" aria-valuenow={career.phase} aria-valuemin={0} aria-valuemax={steps}><div className="h-full bg-[#22E6A0] rounded-full" style={{width:(100*career.phase/steps)+'%'}}/></div>
           {(career.injurySeasons||0)>0&&!career.completed&&<div className="vc-status-strip vc-injury-strip"><ShieldCheck size={15}/> Recuperando-se de lesão · menos jogos até melhorar o físico</div>}
           {career.sponsor&&!career.completed&&<div className="vc-status-strip"><Award size={15}/> Patrocínio: {career.sponsor}</div>}
-          {career.completed ? <div className="text-center py-7"><Award size={56} className="mx-auto text-amber-300"/><p className="mt-4 text-xs font-black text-emerald-300 tracking-widest">FIM DE CARREIRA • LEGADO DEFINIDO</p><h2 className="text-3xl sm:text-4xl font-black mt-3">{career.legacy}</h2><p className="mt-4 text-slate-300">{career.name} encerrou a carreira com {career.goals} gols, {career.assists} assistências e {career.trophies} títulos. A trajetória foi escrita por {career.phase} escolhas.</p>{!career.postCareer&&<div className="mt-7 text-left rounded-2xl border border-emerald-400/25 bg-emerald-400/[.06] p-4">
+          {career.pendingNews ? <ConsequenceNews news={career.pendingNews} onContinue={()=>setCareer(prev=>prev?acknowledgeNews(prev):prev)}/>
+           :career.completed ? <div className="text-center py-7"><Award size={56} className="mx-auto text-amber-300"/><p className="mt-4 text-xs font-black text-emerald-300 tracking-widest">FIM DE CARREIRA • LEGADO DEFINIDO</p><h2 className="text-3xl sm:text-4xl font-black mt-3">{career.legacy}</h2><p className="mt-4 text-slate-300">{career.name} encerrou a carreira com {career.goals} gols, {career.assists} assistências e {career.trophies} títulos. A trajetória foi escrita por {career.phase} escolhas.</p>{!career.postCareer&&<div className="mt-7 text-left rounded-2xl border border-emerald-400/25 bg-emerald-400/[.06] p-4">
   <h3 className="text-xl font-black mb-2">E depois da aposentadoria?</h3>
   <p className="text-slate-300 text-sm mb-4">Sua história continua. Escolha o próximo capítulo para registrar seu legado.</p>
   <div className="grid sm:grid-cols-2 gap-3">
