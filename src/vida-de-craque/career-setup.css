@@ -134,3 +134,30 @@
 .vida-craque-shell .vc-club-grid button[data-division="B"]{--club-accent:#69e3ff;--club-bg:#183c55}
 .vida-craque-shell .vc-club-grid button.chosen{background:linear-gradient(160deg,var(--club-bg),#162439);border-color:var(--club-accent);box-shadow:inset 0 0 0 1px var(--club-accent)}
 .vida-craque-shell .vc-club-league{color:var(--club-accent);font-size:11px;font-weight:900}
+
+.vida-craque-shell .vc-agent-card-top { align-items:center }
+.vida-craque-shell .vc-agent-avatar {
+  display:block;
+  width:clamp(64px,9vw,106px);
+  height:auto;
+  aspect-ratio:1;
+  border:1px solid #b4ffe270;
+  border-radius:10px;
+  background-image:url('/vida-de-craque-media/representantes.webp');
+  background-size:200% 200%;
+}
+.vida-craque-shell .vc-agent-avatar[data-agent="pai"]{background-position:left top}
+.vida-craque-shell .vc-agent-avatar[data-agent="mae"]{background-position:right top}
+.vida-craque-shell .vc-agent-avatar[data-agent="renomado"]{background-position:left bottom}
+.vida-craque-shell .vc-agent-avatar[data-agent="independente"]{background-position:right bottom}
+.vida-craque-shell .vc-agent-card-top strong {font-size:clamp(14px,2vw,18px)}
+.vida-craque-shell .vc-last-stage {background:radial-gradient(ellipse at 10% 55%,#26776270,transparent 50%),linear-gradient(130deg,#17293e,#111b2a)}
+.vida-craque-shell .vc-last-shirt {background:repeating-linear-gradient(115deg,transparent 0 45px,#b8ffdb0d 46px 47px,transparent 48px 88px)}
+.vida-craque-shell .vc-signing-header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.vida-craque-shell .vc-signing-header h3{overflow-wrap:anywhere;line-height:1}
+.vida-craque-shell .vc-start-overall{display:grid;place-items:center;min-width:94px;padding:9px;background:#133c33;border:1px solid #72e9ae99;border-radius:10px;color:#bcffbb}
+.vida-craque-shell .vc-start-overall span{font-size:10px;font-weight:800}
+.vida-craque-shell .vc-start-overall strong{font-size:35px;font-weight:950;line-height:1.15}
+.vida-craque-shell .vc-signing-club{display:flex;align-items:center;gap:10px;padding:10px;margin:12px 0;background:#0d1e2d;border-radius:10px;border:1px solid #a9ffd139}
+.vida-craque-shell .vc-signing-club strong,.vida-craque-shell .vc-signing-club small{display:block;overflow-wrap:anywhere}
+.vida-craque-shell .vc-signing-club small{font-size:11px;color:#b2cfcb}

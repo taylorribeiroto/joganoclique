@@ -11,7 +11,7 @@ function Trend({ current, previous, market = false }: { current: number; previou
   const delta = current - previous
   const Icon = delta > 0 ? TrendingUp : delta < 0 ? TrendingDown : Minus
   const tone = delta > 0 ? 'up' : delta < 0 ? 'down' : 'flat'
-  const magnitude = market && previous > 0 ? percentage.format(Math.abs(delta / previous)) : market ? money.format(Math.abs(delta)) : Math.abs(delta)+' pts'
+  const magnitude = market && previous > 0 ? percentage.format(Math.abs(delta / previous)) : market ? money.format(Math.abs(delta)) : Math.abs(delta)+(Math.abs(delta)===1?' ponto':' pontos')
   return <span className={'vc-rating-trend '+tone}>
     <Icon size={15} aria-hidden="true"/>
     {delta === 0 ? 'Estável' : (delta > 0 ? 'Subiu ' : 'Caiu ')+magnitude}

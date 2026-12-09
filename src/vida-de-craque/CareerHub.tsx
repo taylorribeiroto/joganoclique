@@ -1,15 +1,26 @@
 import { useEffect, useState } from 'react'
 import { ArrowRight, Check, ChevronDown, ChevronRight, Clock3, Medal, Trophy } from 'lucide-react'
-import { MAX_RETIREMENT_AGE, offerDuration, roleName, type Career, type Offer } from './engine'
+import { MAX_RETIREMENT_AGE, careerMarketValue, offerDuration, playerOverall, roleName, type Career, type Offer } from './engine'
 import './career-hub.css'
+import { CLUBS } from './clubs'
+import { CREST_COLUMNS, CREST_IDS, CREST_ROWS } from './crest-atlas'
 
 const money=(n:number)=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0}).format(n)
 const initials=(name:string)=>name.split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase()
 const colors=['#47d9b1','#7ba8f7','#edbf77','#e9928d','#b8a1e8','#8fd7df'] as const
 function tone(name:string){let n=0;for(const c of name)n=(n*31+c.charCodeAt(0))>>>0;return colors[n%colors.length]}
 
-/** Escudo ilustrativo próprio: não utiliza marcas nem imagens oficiais. */
+const clubIdsByName=new Map(CLUBS.map(club=>[club.name,club.id]))
+const crestById=new Map(CREST_IDS.map((id,index)=>[id,index]))
 export function CraqueCrest({name,size=42}:{name:string;size?:number}){
+ const id=clubIdsByName.get(name)
+ const tile=id===undefined?undefined:crestById.get(id)
+ if(tile!==undefined)return <span role="img" aria-label={'Escudo de '+name}
+  className="vc-crest vc-club-crest" style={{
+   width:size,height:size,flexShrink:0,
+   backgroundSize:(CREST_COLUMNS*100)+'% '+(CREST_ROWS*100)+'%',
+   backgroundPosition:(tile%CREST_COLUMNS)*100/(CREST_COLUMNS-1)+'% '+Math.floor(tile/CREST_COLUMNS)*100/(CREST_ROWS-1)+'%',
+  }}/>
  const accent=tone(name)
  return <svg width={size} height={size} viewBox="0 0 52 58" role="img" aria-label={'Escudo ilustrativo de '+name} className="vc-crest" style={{flexShrink:0}}>
   <path d="M26 2 48 9v20c0 13-10 21-22 27C14 50 4 42 4 29V9Z" fill="#142c37" stroke={accent} strokeWidth="2.7"/>
@@ -31,11 +42,13 @@ export function MarketBoard({career,onAccept,onRetire}:{career:Career;onAccept:(
    <h2>Janela de transferências</h2>
   </header>
   <div className="vc-market-summary" aria-label="Clube atual">
+   <span className="vc-market-overall"><small>Overall</small><strong>{playerOverall(career)}</strong></span>
    <CraqueCrest name={career.club} size={45}/>
    <div className="vc-market-identity"><strong>{career.club}</strong><span>{career.age} anos · {career.position} · {roleName(career.squadRole)}</span>
     {career.contractUntilSeason!==undefined&&<span>{career.contractUntilSeason>market.season?'Contrato até a temporada '+career.contractUntilSeason:'Contrato encerrado'}</span>}
    </div>
   </div>
+  <p className="vc-market-value">Valor de mercado <strong>{money(careerMarketValue(career))}</strong></p>
   <div className="vc-market-season" aria-label="Estatísticas da última temporada">
    <span><strong>{market.summary.matches}</strong> jogos</span><span><strong>{market.summary.goals}</strong> gols</span>
    <span><strong>{market.summary.assists}</strong> assistências</span><span><strong>{report?report.averageRating.toFixed(1):'—'}</strong> nota</span>
@@ -58,9 +71,6 @@ export function MarketBoard({career,onAccept,onRetire}:{career:Career;onAccept:(
      <dl className="vc-market-terms">
       <div><dt>Duração</dt><dd>{offerDuration(offer)===1?'1 temporada':offerDuration(offer)+' temporadas'}</dd></div>
       <div><dt>Papel previsto</dt><dd>{offer.projectedRole??(offer.isStay?roleName(career.squadRole):'Disputa por vaga')}</dd></div>
-      <div><dt>Salário mensal</dt><dd>{money(offer.salary)}</dd></div>
-      <div><dt>Luvas</dt><dd>{offer.bonus?money(offer.bonus):'Sem bônus'}</dd></div>
-      {offer.kind==='transfer'&&offer.fee!==undefined&&<div><dt>Taxa entre clubes</dt><dd>{offer.fee?money(offer.fee):'Sem taxa'}</dd></div>}
       {offer.kind==='loan'&&<div><dt>Fim do empréstimo</dt><dd>Retorno ao {career.club}</dd></div>}
      </dl>
      <button type="button" className="vc-market-confirm" onClick={()=>onAccept(offer.id)}>

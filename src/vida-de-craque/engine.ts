@@ -116,10 +116,10 @@ export const EVENTS: Event[] = [
     {...C('Defender o amigo em público','Pedir que o amigo seja ouvido antes de qualquer julgamento. A amizade ganha força, mas a torcida cobra sua postura.',{familia:6,reputacao:-9,mental:-2}),headline:'Atleta pede que amigo seja ouvido em caso de apostas'},
     {...C('Não se envolver','Recusar entrevistas e seguir a rotina. Seu amigo sente que ficou sozinho.',{disciplina:4,mental:2,familia:-5}),headline:'Atleta mantém distância do caso de apostas'},
     {...C('Conversar com a direção','Relatar somente o que você sabe à direção do clube. A postura fortalece sua imagem, mas desgasta a amizade.',{reputacao:6,disciplina:3,familia:-6}),headline:'Atleta conversa com a direção sobre caso de apostas'}]},
-  { id:'lesao',title:'Uma dor no joelho',story:'Você sente desconforto no aquecimento.',choices:[
-    C('Pedir avaliação médica','Priorizar saúde e recuperação',{fisico:2,disciplina:4},-1800),
-    C('Jogar mesmo assim','Arriscar o corpo pela vitória',{reputacao:3,fisico:-7},0,0.35),
-    C('Negociar menos minutos','Gerenciar a carga',{mental:4,fisico:1},0,0.08)]},
+  { id:'lesao',title:'Uma dor no joelho',story:'Você torceu o joelho no aquecimento. O departamento médico detectou uma lesão. Como vai lidar com a recuperação?',choices:[
+    C('Seguir a recuperação','Começar o tratamento do clube e reduzir o tempo de afastamento',{fisico:2,disciplina:4},-1800),
+    C('Forçar o retorno','Voltar antes da recuperação completa agrava a lesão',{reputacao:3,fisico:-7},0,0.35),
+    C('Voltar com minutos limitados','Combinar um retorno gradual com a comissão',{mental:4,fisico:1},0,0.08)]},
   { id:'transferencia',title:'Rumores do mercado',story:'Seu empresário comenta sondagens. As propostas oficiais chegam no fim da temporada.',minAge:19,choices:[
     C('Focar no clube atual','Deixar o desempenho falar por você',{talento:3,reputacao:3,familia:2}),
     C('Declarar amor à camisa','Aproximar-se da torcida',{reputacao:6,familia:3}),
@@ -176,7 +176,7 @@ export const EVENTS: Event[] = [
     C('Seguir o plano completo','Evoluir com acompanhamento',{fisico:6,disciplina:3},-1800),
     C('Preferir treino de velocidade','Ganhar explosão',{fisico:4,talento:2},0,0.10),
     C('Descansar antes de acelerar','Evitar excesso de carga',{fisico:3,mental:4})]},
-  { id:'educacao-financeira',title:'O primeiro grande contrato',story:'Seu salário aumentou. Uma decisão de hoje pode afetar toda a vida.',minAge:20,choices:[
+  { id:'educacao-financeira',title:'O primeiro grande contrato',story:'Você assinou um novo contrato. Uma decisão de hoje pode afetar toda a vida.',minAge:20,choices:[
     C('Montar uma reserva','Planejar gastos e preservar patrimônio',{mental:6,disciplina:3},-2500),
     C('Investir na própria formação','Ampliar as possibilidades futuras',{mental:6,reputacao:2},-4000),
     C('Aumentar o padrão de vida','Aproveitar a fase boa',{familia:-2,reputacao:2},-16000)]},
@@ -221,12 +221,17 @@ export const EVENTS: Event[] = [
     C('Participar dos treinos','Compartilhar conhecimento',{mental:5,reputacao:4}),
     C('Adiar o projeto','Preservar o tempo e os ganhos',{disciplina:2,reputacao:-2})]},
 ]
+export function initialPlayerStats(position:string,foot:Foot):Record<Stat,number> {
+ const info=positionInfo(position)
+ const footBonus=foot==='Ambidestro'?3:foot==='Esquerda'?2:0
+ return {talento:48+info.talent+footBonus,fisico:50+info.physical,mental:45+info.mental,
+   reputacao:20,familia:65,disciplina:50+info.discipline}
+}
 export function createCareer(name: string, position: string, mode: Mode, seed = Math.floor(Math.random() * 4294967295), shirtName = '', dominantFoot: Foot = 'Direita', shirtNumber = 10, starterClubId?: string, nationality = 'Brasil', startAge:16|17 = 16, agent:AgentType='independente'): Career {
   const safe = name.trim().replace(/[<>]/g, '').slice(0, 32) || 'Craque'
   const info = positionInfo(position)
   const agentId=AGENT_OPTIONS.some(x=>x.id===agent)?agent:'independente'
   const foot = FEET.includes(dominantFoot) ? dominantFoot : 'Direita'
-  const footBonus = foot === 'Ambidestro' ? 3 : foot === 'Esquerda' ? 2 : 0
   // A escolha é feita só ao criar a carreira. IDs desconhecidos não permitem clubes externos à base.
   const starterId = starterClubId && STARTER_CLUB_IDS.includes(starterClubId)
     ? starterClubId : STARTER_CLUB_IDS[(seed >>> 0) % STARTER_CLUB_IDS.length]
@@ -240,8 +245,7 @@ export function createCareer(name: string, position: string, mode: Mode, seed = 
     level: starter.tier, monthlySalary: starter.salary, contractUntilSeason:4,
     seasonHistory: [], matchHistory: [], leaguePoints: 0, seasonReports: [], awards: [], milestones: [], nationalCaps: 0, nationality: nationality.slice(0,40),
     squadRole: 'reserva', coachTrust: clubDifficulty(starter).initialTrust, pendingRoleDecision: true, roleDecisions: 0,
-    stats: { talento: 48 + info.talent + footBonus, fisico: 50 + info.physical,
-      mental: 45 + info.mental, reputacao: 20, familia: 65, disciplina: 50 + info.discipline },
+    stats: initialPlayerStats(position,foot),
     money: 0, goals: 0, assists: 0, trophies: 0, injuries: 0, marketValue:starter.salary*72, valueHistory:[],
     fame: 0, completed: false, legacy: '', history: [],
   }
@@ -293,8 +297,8 @@ function tradeoff(choice:Choice):Choice{
  return {...choice,effects}
 }
 export function choiceHeadline(e:Event,choice:Choice,injury:boolean):string{
- if(choice.headline)return choice.headline
- if(injury)return 'Preocupação no clube: atleta sofre lesão após decisão'
+ if(choice.headline&&!injury)return choice.headline
+ if(injury)return 'Departamento médico confirma lesão do atleta'
  if(e.id==='agente-publicidade')return choice===e.choices[0]?'Publicidade coloca o jogador nos holofotes':choice===e.choices[1]?'Atleta negocia com cautela e ganha respeito':'Jogador prefere ouvir comissão técnica antes de assinar'
  if(e.id==='agente-conflito')return choice===e.choices[0]?'Atleta renova confiança em seu representante':choice===e.choices[1]?'Empresário recebe ultimato por propostas melhores':'Jogador troca de empresário e abre novo capítulo'
  if(e.id==='patrocinio'){
@@ -315,18 +319,19 @@ export function choiceHeadline(e:Event,choice:Choice,injury:boolean):string{
  if(e.id==='familia')return 'Vida pessoal e futebol entram na balança'
  return e.title+': '+choice.label
 }
-function newsFor(c:Career,e:Event,choice:Choice,ns:Record<Stat,number>,injury:boolean,momentum:number):NewsOutcome{
+function newsFor(c:Career,e:Event,choice:Choice,ns:Record<Stat,number>,injury:boolean,momentum:number,injurySeasons:number):NewsOutcome{
  const impacts=(Object.keys(ns) as Stat[]).filter(k=>ns[k]!==c.stats[k]).map(stat=>({stat,direction:(ns[stat]>c.stats[stat]?'up':'down') as 'up'|'down'}))
  const ups=impacts.filter(x=>x.direction==='up').length,downs=impacts.filter(x=>x.direction==='down').length
  const sponsorImage=e.id==='patrocinio'?(choice.effects.reputacao||0):0
  const tone:NewsOutcome['tone']=injury||sponsorImage<0||(!ups&&downs)?'ruim':sponsorImage>0?'boa':downs?'mista':'boa'
- const future=injury?'A recuperação deve diminuir seus minutos nas próximas temporadas.':
+ const future=injury?(injurySeasons===1?'O jogador terá minutos reduzidos durante a próxima temporada.':
+   'A recuperação deve afetar os minutos nas próximas duas temporadas.'):
    e.quick&&choice===e.choices[0]?'A visibilidade aumentou, mas o desgaste pode atrapalhar sua próxima atuação.':
    momentum>=3?'O treinador nota sua postura; sua confiança e seu ritmo podem melhorar na próxima temporada.':
    momentum<=-3?'Sua decisão aumentou a pressão e pode custar espaço no elenco.':
    'A decisão influenciará seu rendimento e as próximas oportunidades.'
  const summary=choice.sponsor
-   ? c.name+' assinou com '+choice.sponsor.name+' por '+(choice.money??0).toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0})+'. '+choice.description
+   ? c.name+' assinou com '+choice.sponsor.name+'. '+choice.description
    : c.name+' optou por '+choice.label.toLocaleLowerCase('pt-BR')+'. '+choice.description
  return {id:c.seed+'-'+c.phase,age:c.age,eventId:e.id,club:c.club,choice:choice.label,headline:choiceHeadline(e,choice,injury),
  summary:injury?summary+' O clube confirmou o início da recuperação.':summary,
@@ -366,6 +371,7 @@ export function currentEvent(c: Career): Event {
   const featured=fresh.find(e=>
     (e.id==='patrocinio'&&c.year>=2)||
     (e.id==='polemica-drogas'&&c.year>=4)||
+    (e.id==='lesao'&&c.year>=5)||
     (e.id==='polemica-apostas'&&c.year>=8))
   if(featured)return {...featured,choices:featured.choices.map(tradeoff)}
   const pool=fresh.length?fresh:eligible
@@ -509,12 +515,9 @@ export function resolveMarket(c:Career,offerId:string):Career {
   const duration=offerDuration(offer)
   const contractUntilSeason=loan?Math.max(c.contractUntilSeason??0,market.season+1):market.season+duration
   const terms=loan?'Empréstimo por uma temporada.':duration+' temporada(s) de contrato.'
-  const transferFee=offer.kind==='transfer'&&offer.fee!==undefined
-    ? offer.fee>0?' Taxa entre clubes: '+offer.fee.toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0})+'.':' Transferência sem taxa.'
-    : ''
   const marketNews:NewsOutcome={id:c.seed+'-market-'+market.season,age:c.age,eventId:'transferencia',club:offer.club,choice:stay?'Ficar em '+c.club:loan?'Ir por empréstimo ao '+offer.club:'Assinar com '+offer.club,
     headline:stay?'Jogador renova e aposta na continuidade':loan?'Empréstimo confirmado: '+offer.club+' recebe o atleta':'Transferência confirmada: '+offer.club+' é o novo destino',
-    summary:(stay?'A torcida conhece a escolha. A continuidade fortalece a relação com o elenco.':loan?'O atleta jogará por uma temporada por empréstimo e depois retornará ao clube de origem.':'A mudança de clube abre oportunidades, mas exige adaptação a um novo treinador.')+' '+terms+transferFee+' A negociação foi conduzida por '+(AGENT_OPTIONS.find(x=>x.id===c.agent)?.name||'seu representante')+'.',
+    summary:(stay?'A torcida conhece a escolha. A continuidade fortalece a relação com o elenco.':loan?'O atleta jogará por uma temporada por empréstimo e depois retornará ao clube de origem.':'A mudança de clube abre oportunidades, mas exige adaptação a um novo treinador.')+' '+terms+' A negociação foi conduzida por '+(AGENT_OPTIONS.find(x=>x.id===c.agent)?.name||'seu representante')+'.',
     tone:'mista',
     impacts:(Object.keys(stats) as Stat[]).filter(k=>stats[k]!==c.stats[k]).map(stat=>({stat,direction:(stats[stat]>c.stats[stat]?'up':'down') as 'up'|'down'})),
     future:stay?'O entrosamento ajuda, mas ficar também significa abrir mão de novas experiências.':
@@ -529,8 +532,7 @@ export function resolveMarket(c:Career,offerId:string):Career {
     history:[...c.history,{
       age:c.age,title:'Mercado de transferências • temporada '+market.season,
       choice:stay?'Permanecer em '+c.club:loan?'Empréstimo para '+offer.club:'Assinar com '+offer.club,
-      outcome:'Comissão: R$ '+commission.toLocaleString('pt-BR')+' · Salário mensal: R$ '+offer.salary.toLocaleString('pt-BR')+
-        (offer.bonus?' · Luvas: R$ '+offer.bonus.toLocaleString('pt-BR'):'')+' · '+terms+transferFee,
+      outcome:terms+(offer.projectedRole?' Papel previsto no elenco: '+offer.projectedRole+'.':''),
     }].slice(-120)}
 }
 
@@ -674,8 +676,13 @@ export function decide(c: Career, index: number): Career {
   const lifestyle=e.id==='noitada'?(index===1?'farra':index===0?'disciplinada':'equilibrada'):(c.nightlife??'equilibrada')
   const sponsor=choice.sponsor?.name ?? c.sponsor
   // Lesões têm consequências reais nas temporadas seguintes, não apenas no diário.
-  const injury=(risk && r()<.55) || (e.id==='lesao'&&index===1) || (crossed && lifestyle==='farra' && r()<.09)
-  const injurySeasons=injury?2:Math.max(0,(c.injurySeasons??0)-(crossed?1:0))
+  const medicalEvent=e.id==='lesao'
+  const fatigueRisk=ns.fisico<45?.09:.035
+  const spontaneousInjury=crossed&&!c.injurySeasons&&r()<(lifestyle==='farra'?.15:fatigueRisk)
+  const injury=medicalEvent||(risk&&r()<.55)||spontaneousInjury
+  const recoveryLength=medicalEvent?(index===1?2:1):2
+  const injurySeasons=injury?Math.max(recoveryLength,c.injurySeasons||0):
+    Math.max(0,(c.injurySeasons??0)-(crossed?1:0))
   const physicalPenalty=injurySeasons>0?Math.min(16,injurySeasons*7):0
   const nightPenalty=lifestyle==='farra'?9:lifestyle==='disciplinada'?-3:0
   // Recompensa ou custo acumulado na próxima temporada, com redução gradual.
@@ -683,7 +690,7 @@ export function decide(c: Career, index: number): Career {
     (choice.effects.fisico||0)*.5+(choice.effects.reputacao||0)*.2))
   const momentum=clamp(Math.round((c.momentum||0)*.6)+choiceMomentum,-12,12)
   const performance=clamp(ns.talento*.37+Math.max(0,ns.fisico-physicalPenalty-nightPenalty)*.24+ns.mental*.19+ns.disciplina*.20+momentum*.9,0,100)/100
-  if(injury) ns.fisico=clamp(ns.fisico-8)
+  if(injury) ns.fisico=clamp(ns.fisico-(recoveryLength===1?6:12))
   // A condição física tende a cair no fim da carreira, em vez de crescer para sempre.
   if(crossed&&c.age>=30)ns.fisico=clamp(ns.fisico-2)
   if(crossed&&lifestyle==='farra')ns.disciplina=clamp(ns.disciplina-2)
@@ -710,7 +717,7 @@ export function decide(c: Career, index: number): Career {
     e.id==='noitada'?(lifestyle==='farra'?'A farra prejudica recuperação e disciplina nos próximos anos.':lifestyle==='disciplinada'?'Sua rotina de atleta ajuda o condicionamento.':'Você manteve um equilíbrio fora de campo.'):
     won?'Sua temporada terminou com um título!':crossed?`Temporada: ${goals} gols e ${assists} assistências.`:'A decisão influencia o futuro da carreira.'
   const history=[...c.history,{age:c.age,title:e.title,choice:choice.label,outcome:consequence}].slice(-120)
-  const pendingNews=newsFor(c,e,choice,ns,injury,momentum)
+  const pendingNews=newsFor(c,e,choice,ns,injury,momentum,injurySeasons)
   const agentTrust=clamp((c.agentTrust??55)+(e.id==='agente-publicidade'?(index===1?5:index===0?2:-3):e.id==='agente-conflito'?(index===0?7:index===1?-5:-20):0))
   const agentConflicts=Math.min(40,(c.agentConflicts||0)+(e.id==='agente-conflito'&&index!==0?1:0))
   const agent=e.id==='agente-conflito'&&index===2?'independente':c.agent

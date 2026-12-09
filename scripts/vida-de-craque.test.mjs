@@ -2,6 +2,7 @@ import * as legacyFixtureModule from '../src/vida-de-craque/matches.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createCareer as engineCreateCareer, continueVeteran, retireCareer, updateMarketValue, playerOverall, currentEvent, quickMoment, QUICK_EVENTS, decide, acknowledgeNews, totalSteps, EVENTS, MODES, validCareer, outcome, FEET, POSITIONS, positionInfo, shirtLabel, finishAutomaticMatch, resolveFixture, resolveMarket, resolveRoleDecision, roleName, generateMarket, choiceHeadline, AGENT_OPTIONS, agentEvent } from '../src/vida-de-craque/engine.ts'
+import { CREST_IDS } from '../src/vida-de-craque/crest-atlas.ts'
 import { CLUBS, STARTER_CLUB_IDS, COUNTRIES, leaguesForCountry, clubsForLeague, starterClubs, clubDifficulty, clubById, MIXED_BRAZIL_LEAGUE } from '../src/vida-de-craque/clubs.ts'
 const rawCareer=(...args)=>({...engineCreateCareer(...args),veteranExtension:false})
 const createCareer=(...args)=>resolveRoleDecision(rawCareer(...args),'disputar')
@@ -644,7 +645,9 @@ test('termos refletem vínculo ativo e taxa entre clubes não entra no caixa do 
  const signed=resolveMarket({...career,pendingMarket:market},offer.id)
  assert.equal(signed.contractUntilSeason,market.season+offer.seasons)
  assert.ok(signed.money-career.money<=offer.bonus)
- assert.match(signed.pendingNews.summary,/Taxa entre clubes/)
+ assert.match(signed.pendingNews.summary,/temporada\(s\) de contrato/)
+ assert.doesNotMatch(signed.pendingNews.summary,/R\$|salário/i)
+ assert.doesNotMatch(signed.history.at(-1).outcome,/R\$|salário/i)
  const expired=generateMarket({...career,contractUntilSeason:4},summary)
  assert.ok(expired.offers.filter(x=>x.kind==='transfer').every(x=>x.fee===0))
  assert.ok(validCareer(JSON.parse(JSON.stringify(signed))))
@@ -672,6 +675,28 @@ test('polêmicas publicam a reação escolhida e afetam apoio e imagem de formas
   assert.equal(avoid.newsArchive.at(-1).choice,'Não se envolver')
   history.push({age:scene.age,title:scene.title,choice:'Não se envolver',outcome:'Sem entrevista'})
  }
+})
+test('todos os clubes têm um escudo sem repetir posição no atlas',()=>{
+ assert.equal(new Set(CREST_IDS).size,CREST_IDS.length)
+ assert.deepEqual([...CREST_IDS].sort(),CLUBS.map(club=>club.id).sort())
+})
+test('lesão no joelho gera notícia e o retorno antecipado agrava a recuperação',()=>{
+ let career=resolveRoleDecision(engineCreateCareer('Craque','Volante','rapido',781,'','Direita',10,'santos'),'disputar')
+ while(currentEvent(career).id!=='lesao'){
+  if(career.pendingMarket)career=resolveMarket(career,'stay')
+  career=acknowledgeNews(career)
+  career=decide(career,0)
+  assert.ok(career.phase<totalSteps(career))
+ }
+ const ready={...career,injurySeasons:0,pendingMarket:undefined,pendingNews:undefined}
+ const therapy=decide(ready,0), early=decide(ready,1)
+ assert.equal(therapy.injuries,ready.injuries+1)
+ assert.equal(early.injuries,ready.injuries+1)
+ assert.equal(therapy.injurySeasons,1)
+ assert.equal(early.injurySeasons,2)
+ assert.ok(playerOverall(early)<playerOverall(therapy))
+ assert.ok(therapy.pendingNews.injury&&early.newsArchive.at(-1).injury)
+ assert.ok(validCareer(JSON.parse(JSON.stringify(therapy))))
 })
 test('valor de mercado sobe e cai com desempenho e rebaixamento',()=>{
  const c=engineCreateCareer('Atleta','Centroavante','rapido',38)

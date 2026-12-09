@@ -2,7 +2,6 @@ import { useState } from 'react'
 import type { Career } from './engine'
 import { careerBadges } from './progression'
 
-const money=(n:number)=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0}).format(n)
 type Tab='temporadas'|'trofeus'|'marcos'
 export default function CareerDashboard({career}:{career:Career}){
   const [tab,setTab]=useState<Tab>('temporadas')
@@ -51,7 +50,6 @@ export default function CareerDashboard({career}:{career:Career}){
     <div className="mt-4 pt-3 border-t border-white/10 text-xs text-slate-400">
       <span className="block">Nacionalidade: <strong className="text-white">{career.nationality||'Brasil'}</strong></span>
       <span className="block mt-1">Convocações: <strong className="text-white">{career.nationalCaps||0}</strong></span>
-      <span className="block mt-1">Patrimônio acumulado: <strong className="text-white">{money(career.money)}</strong></span>
       {career.postCareer&&<span className="block mt-1 text-emerald-300 font-bold">Pós-carreira: {career.postCareer}</span>}
     </div>
   </section>

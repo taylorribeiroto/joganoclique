@@ -1,8 +1,9 @@
 import { useMemo, useState, type Dispatch, type SetStateAction } from 'react'
 import { ArrowLeft, ArrowRight, Check, ChevronRight, RefreshCw, Search, ShieldCheck, Sparkles, Trophy } from 'lucide-react'
 import { COUNTRIES, leaguesForCountry, clubsForLeague, clubDifficulty, MIXED_BRAZIL_LEAGUE, type Club } from './clubs'
-import { FEET, MODES, POSITIONS, AGENT_OPTIONS, shirtLabel, type Foot, type Mode, type AgentType } from './engine'
+import { FEET, MODES, POSITIONS, AGENT_OPTIONS, initialPlayerStats, playerOverall, shirtLabel, type Foot, type Mode, type AgentType } from './engine'
 import { CraqueCrest } from './CareerHub'
+import PlayerJersey from './PlayerJersey'
 import './career-setup.css'
 
 type Props = {
@@ -38,29 +39,6 @@ const FIELD_POSITIONS=[
   {id:'Lateral direito',short:'LD',x:85,y:76},
   {id:'Goleiro',short:'GOL',x:50,y:94},
 ] as const
-function Jersey({name,number}:{name:string;number:number}){
- return <svg viewBox="0 0 320 370" role="img" aria-label={'Camisa de futebol número '+number+' com o nome '+name} className="vc-setup-shirt">
-  <defs>
-   <linearGradient id="vc-setup-white" x1="0" x2="1" y1="0" y2="1">
-    <stop offset="0" stopColor="#ffffff"/><stop offset=".58" stopColor="#e8f4f1"/><stop offset="1" stopColor="#a5c0bd"/>
-   </linearGradient>
-   <filter id="vc-setup-shadow"><feDropShadow dx="0" dy="18" stdDeviation="13" floodOpacity=".55"/></filter>
-  </defs>
-  <g filter="url(#vc-setup-shadow)">
-   <path d="M93 32 119 18 Q160 38 201 18 L227 32 282 72 312 154 255 180 220 129 226 347 Q162 366 94 347 L99 129 64 180 7 154 38 72Z" fill="url(#vc-setup-white)" stroke="#edf8f5" strokeWidth="2"/>
-   <path d="M93 32 38 72 7 154 64 180 99 129Z M227 32 282 72 312 154 255 180 220 129Z" fill="#d6e5e3" opacity=".75"/>
-   <path d="M119 18 Q160 67 201 18 L190 41 Q160 66 130 41Z" fill="#122b37"/>
-   <path d="M94 345 Q162 364 226 345" stroke="#234657" strokeWidth="9" fill="none" opacity=".9"/>
-   <path d="M48 74 23 149 M275 76 298 150" stroke="#3cbf9d" strokeWidth="6" opacity=".75"/>
-   <path d="M100 126 94 335 M220 126 226 335" stroke="#8da9a6" strokeWidth="2" opacity=".22"/>
-   <path d="M144 19 Q160 32 176 19" stroke="#8baca6" strokeWidth="4" fill="none"/>
-  </g>
-  <text x="160" y="153" fontSize="24" textAnchor="middle" fill="#112d32" fontFamily="Arial, sans-serif" fontWeight="900"
-   textLength={Math.min(194,Math.max(75,name.length*14))} lengthAdjust="spacingAndGlyphs">{name.toLocaleUpperCase('pt-BR')}</text>
-  <text x="160" y="280" fontSize="124" textAnchor="middle" fill="#112d32" fontFamily="Arial, sans-serif" fontWeight="900">{number}</text>
-  <text x="160" y="315" fontSize="11" textAnchor="middle" fill="#23544f" fontWeight="900" letterSpacing="4">VIDA DE CRAQUE</text>
- </svg>
-}
 export default function CareerSetup(props:Props){
  const [step,setStep]=useState(0)
  const [search,setSearch]=useState('')
@@ -85,7 +63,7 @@ export default function CareerSetup(props:Props){
   {step===0&&<div className="vc-create-columns">
    <div className="vc-create-card vc-create-identity">
      <div className="vc-create-card-heading"><span>01</span><h3>Identidade</h3></div>
-     <div className="vc-shirt-stage"><div className="vc-shirt-aura"/><Jersey name={displayName} number={props.shirtNumber}/><div className="vc-shirt-caption">SEU UNIFORME · VISUALIZAÇÃO AO VIVO</div></div>
+     <div className="vc-shirt-stage"><div className="vc-shirt-aura"/><PlayerJersey name={displayName} number={props.shirtNumber}/><div className="vc-shirt-caption">SEU UNIFORME · VISUALIZAÇÃO AO VIVO</div></div>
      <div className="vc-create-fields">
        <label htmlFor="vc-real-name">Nome do jogador</label>
        <input id="vc-real-name" maxLength={32} autoComplete="off" placeholder="Seu nome" value={props.name} onChange={e=>props.setName(e.target.value)}/>
@@ -153,22 +131,24 @@ export default function CareerSetup(props:Props){
       <p>Seu representante interfere nas propostas, comissões, decisões familiares e notícias. Você pode trocar de empresário ao longo da carreira.</p>
     </div>
     <div className="vc-agent-grid" role="radiogroup" aria-label="Representante do atleta">
-     {AGENT_OPTIONS.map((option,i)=><button type="button" key={option.id} role="radio" aria-checked={props.agent===option.id}
+     {AGENT_OPTIONS.map(option=><button type="button" key={option.id} role="radio" aria-checked={props.agent===option.id}
        className={'vc-agent-card '+(props.agent===option.id?'chosen':'')} onClick={()=>props.setAgent(option.id)}>
-       <span className="vc-agent-card-top"><span className="vc-agent-avatar">{['👨','👩','💼','🤝'][i]}</span><span><strong>{option.name}</strong><small>{option.description}</small></span>{props.agent===option.id&&<Check size={18}/>}</span>
+       <span className="vc-agent-card-top"><span className="vc-agent-avatar" data-agent={option.id} aria-hidden="true"/><span><strong>{option.name}</strong><small>{option.description}</small></span>{props.agent===option.id&&<Check size={18}/>}</span>
        <span className="vc-agent-effects"><em>✓ {option.benefit}</em><em>! {option.cost}</em></span>
      </button>)}
     </div>
-    <p className="vc-create-help">Não existe escolha perfeita: proteção familiar pode custar oportunidades, enquanto contatos importantes cobram comissões maiores.</p>
    </section>}
   {step===3&&<div className="vc-last-stage">
-    <div className="vc-last-shirt"><Jersey name={displayName} number={props.shirtNumber}/></div>
-    <div className="vc-last-content"><span className="vc-create-kicker">PRONTO PARA COMEÇAR?</span>
-      <h3>{props.name.trim()||'Seu craque'}</h3>
-      <p>{FLAGS[props.nationality]||'🌍'} {props.nationality} · {props.position} · Perna {props.foot.toLocaleLowerCase('pt-BR')}</p>
-      <p>Clube de base: <strong>{selectedClub?.name}</strong> · Camisa {props.shirtNumber}</p>
-      <p>Você será reserva aos {props.startAge} anos. Seu clube inicial terá nível de dificuldade {selectedClub?clubDifficulty(selectedClub).difficulty.toLowerCase():'variável'}. Faça escolhas, dispute seu lugar e acompanhe as temporadas simuladas automaticamente.</p>
-      <p>Representante: <strong>{AGENT_OPTIONS.find(x=>x.id===props.agent)?.name}</strong></p>
+    <div className="vc-last-shirt"><PlayerJersey name={displayName} number={props.shirtNumber}/></div>
+    <div className="vc-last-content">
+      <div className="vc-signing-header">
+       <div><span className="vc-create-kicker">Ficha de estreia</span><h3>{props.name.trim()||'Seu craque'}</h3>
+        <p>{FLAGS[props.nationality]||'🌍'} {props.nationality} · {props.position} · {props.startAge} anos</p></div>
+       <div className="vc-start-overall"><span>Overall inicial</span><strong>{playerOverall({stats:initialPlayerStats(props.position,props.foot)})}</strong></div>
+      </div>
+      {selectedClub&&<div className="vc-signing-club"><CraqueCrest name={selectedClub.name} size={43}/>
+       <span><strong>{selectedClub.name}</strong><small>Clube de base · Começa como reserva</small></span></div>}
+      <p>Representante <strong>{AGENT_OPTIONS.find(x=>x.id===props.agent)?.name}</strong></p>
       <h4>Ritmo da carreira</h4><div className="vc-mode-choices" role="radiogroup" aria-label="Modo de carreira">
        {MODES.map(m=><button type="button" role="radio" aria-checked={props.mode===m.id} className={props.mode===m.id?'chosen':''} key={m.id} onClick={()=>props.setMode(m.id)}>
          <strong>{m.name}</strong><span>até {m.steps+6} escolhas</span></button>)}

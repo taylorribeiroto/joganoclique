@@ -1,5 +1,6 @@
+import { withoutContractAmounts } from './career-copy'
 import { useEffect, useState } from 'react'
-import { ArrowLeft, Award, BookOpen, ChevronRight, Heart, RotateCcw, ShieldCheck, Sparkles, Trophy, Zap } from 'lucide-react'
+import { ArrowLeft, Award, BookOpen, ChevronRight, Heart, HeartPulse, RotateCcw, ShieldCheck, Sparkles, Trophy, Zap } from 'lucide-react'
 import { createCareer, currentEvent, decide, acknowledgeNews, finishAutomaticMatch, continueVeteran, retireCareer, resolveMarket, resolveRoleDecision, roleName, ROLE_CHOICES, SAVE_KEY, totalSteps, validCareer, type Career, type Foot, type Mode, type AgentType, type Stat } from './engine'
 import { CareerIdentity } from './StadiumScene'
 import CareerSetup from './CareerSetup'
@@ -109,7 +110,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
         {[
           {label:'Temporada',value:`${career.age} anos`,icon:<BookOpen size={18}/>},
           {label:'Clube',value:career.club,icon:<ShieldCheck size={18}/>},
-          {label:'Estilo',value:career.nightlife==='farra'?'Farra':career.nightlife==='disciplinada'?'Disciplinado':'Equilibrado',icon:<Heart size={18}/>},
+          {label:'Condição',value:career.injurySeasons?'Em recuperação':'Apto para jogar',icon:<HeartPulse size={18}/>},
           {label:'Elenco',value:roleName(career.squadRole),icon:<Award size={18}/>}
         ].map(x=><div key={x.label} className="vc-panel vc-metric"><div className="vc-metric-icon">{x.icon}</div><div className="vc-metric-label">{x.label}</div><div className="vc-metric-value">{x.value}</div></div>)}
       </section>
@@ -121,7 +122,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
            <span>{career.phase}/{steps}<small>decisões</small></span>
           </div>
           <div className="vc-progress mb-4" role="progressbar" aria-label="Progresso da carreira" aria-valuenow={career.phase} aria-valuemin={0} aria-valuemax={steps}><div className="h-full bg-[#22E6A0] rounded-full" style={{width:(100*career.phase/steps)+'%'}}/></div>
-          {(career.injurySeasons||0)>0&&!career.completed&&<div className="vc-status-strip vc-injury-strip"><ShieldCheck size={15}/> Recuperando-se de lesão · menos jogos até melhorar o físico</div>}
+          {(career.injurySeasons||0)>0&&!career.completed&&<div className="vc-status-strip vc-injury-strip"><HeartPulse size={16}/> Lesionado · {career.injurySeasons===1?'1 temporada':career.injurySeasons+' temporadas'} com minutos reduzidos</div>}
           {career.agent&&<div className="vc-status-strip"><ShieldCheck size={15}/> Representante: {career.agent==='pai'?'Meu pai':career.agent==='mae'?'Minha mãe':career.agent==='renomado'?'Empresário renomado':'Empresário independente'}</div>}
           {career.sponsor&&!career.completed&&<div className="vc-status-strip"><Award size={15}/> Patrocínio: {career.sponsor}</div>}
           {career.pendingNews ? <ConsequenceNews news={career.pendingNews} onContinue={()=>setCareer(prev=>prev?acknowledgeNews(prev):prev)}/>
@@ -168,7 +169,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
             <button onClick={()=>setHistoryOpen(v=>!v)} className="min-h-11 text-sm text-slate-200 hover:text-white font-bold inline-flex items-center gap-2"><BookOpen size={17}/>{historyOpen?'Ocultar':'Ver'} diário de carreira</button>
             {!confirmReset?<button onClick={()=>setConfirmReset(true)} className="min-h-11 text-sm text-rose-300 hover:text-rose-200 font-bold inline-flex items-center gap-2"><RotateCcw size={17}/> Recomeçar</button>:<div className="flex items-center gap-2"><span className="text-sm">Apagar progresso?</span><button onClick={reset} className="rounded-lg bg-rose-600 px-3 py-2 min-h-11 font-bold">Sim, apagar</button><button onClick={()=>setConfirmReset(false)} className="rounded-lg border border-white/20 px-3 py-2 min-h-11">Cancelar</button></div>}
           </div>
-          {historyOpen&&<ol className="mt-5 space-y-3 max-h-[380px] overflow-auto" aria-label="Diário de decisões">{[...career.history].reverse().map((h,i)=><li key={i} className="border-l-2 border-emerald-400/50 pl-3 text-sm"><span className="text-slate-400">{h.age} anos · {h.title}</span><strong className="block">{h.choice}</strong><span className="text-emerald-200">{h.outcome}</span></li>)}</ol>}
+          {historyOpen&&<ol className="mt-5 space-y-3 max-h-[380px] overflow-auto" aria-label="Diário de decisões">{[...career.history].reverse().map((h,i)=><li key={i} className="border-l-2 border-emerald-400/50 pl-3 text-sm"><span className="text-slate-400">{h.age} anos · {h.title}</span><strong className="block">{h.choice}</strong><span className="text-emerald-200">{withoutContractAmounts(h.outcome)}</span></li>)}</ol>}
         </section>
         <aside className="vc-compact-aside">
           <SportsNewspaper career={career}/>

@@ -1,3 +1,4 @@
+import { CraqueCrest } from './CareerHub'
 import type { Result } from './matches'
 import './match.css'
 
@@ -23,14 +24,14 @@ export function MatchHistory({matches}:{matches:Result[]}){
     <div className="rounded-xl bg-emerald-400/[.06] border border-emerald-400/20 p-3 mb-4">
       <span className="text-xs font-bold text-emerald-300">ÚLTIMA TEMPORADA SIMULADA · {latest.season}</span>
       <div className="flex justify-between gap-3 items-center mt-1">
-        <span className="text-sm text-slate-200">Contra {latest.opponent}</span>
+        <span className="flex items-center gap-2 text-sm text-slate-200"><CraqueCrest name={latest.opponent} size={26}/> Contra {latest.opponent}</span>
         <strong className="text-lg">{latest.scoreUs} × {latest.scoreThem}</strong>
       </div>
       <p className="text-xs text-slate-400 mt-1">{latest.points===3?'Vitória':latest.points===1?'Empate':'Derrota'} · {latest.playerGoals} gol(s) e {latest.playerAssists} assistência(s) do seu atleta neste confronto</p>
     </div>
     <h3 className="font-extrabold text-sm mb-3">Últimas temporadas</h3>
     <ol className="space-y-2">{[...matches].reverse().slice(0,5).map(m=><li key={m.season} className="flex justify-between items-center gap-3 border-b border-white/10 pb-2 text-xs">
-      <span className="text-slate-300">Temporada {m.season} · {m.opponent}</span>
+      <span className="flex items-center gap-2 text-slate-300"><CraqueCrest name={m.opponent} size={22}/> Temporada {m.season} · {m.opponent}</span>
       <strong className={m.points===3?'text-emerald-300':m.points===0?'text-rose-300':'text-amber-300'}>{m.scoreUs} × {m.scoreThem}</strong>
     </li>)}</ol>
   </section>

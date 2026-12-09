@@ -1,3 +1,4 @@
+import { withoutContractAmounts } from './career-copy'
 import { ArrowRight, HeartPulse, Newspaper, TrendingDown, TrendingUp, ShieldCheck } from 'lucide-react'
 import type { NewsOutcome, Stat } from './engine'
 import { DecisionPhoto, type Scene } from './DecisionCards'
@@ -19,7 +20,7 @@ export default function ConsequenceNews({news,onContinue}:{news:NewsOutcome;onCo
   <header className="vc-news-top"><span><Newspaper size={17}/> ÚLTIMAS DO FUTEBOL</span><span>{news.age} anos · REAÇÃO IMEDIATA</span></header>
   <h2>{news.headline}</h2>
   <div className="vc-news-photo"><DecisionPhoto scene={sceneForNews(news)} index={0}/></div>
-  <p className="vc-news-summary">{news.summary}</p>
+  <p className="vc-news-summary">{withoutContractAmounts(news.summary)}</p>
   <div className="vc-news-impact">
    <strong>O que mudou depois da decisão</strong>
    <div>{news.impacts.map(x=><span key={x.stat} className={x.direction==='up'?'good':'bad'}>

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { Choice, Event, Stat } from './engine'
-import { ArrowUpRight, Activity, Coins, ShieldCheck, Sparkles, FileSignature, TrendingUp, TrendingDown, AlertTriangle } from 'lucide-react'
+import { ArrowUpRight, Activity, ShieldCheck, Sparkles, FileSignature, TrendingUp, TrendingDown, AlertTriangle } from 'lucide-react'
 import './decision-cards.css'
 
 const labels:Record<Stat,string>={talento:'Técnica',fisico:'Físico',mental:'Mental',reputacao:'Imagem',familia:'Família',disciplina:'Disciplina'}
@@ -129,8 +129,7 @@ export default function DecisionCards({event,onSelect}:{event:Event;onSelect:(in
     <div className="vc-story-choice-layout">
      {sponsorship?<div className="vc-sponsor-brand">
       {choice.sponsor?<><span>{choice.sponsor.category}</span>
-       <strong><Coins size={16}/>{choice.money?.toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0})}</strong>
-       <small>Bônus de assinatura</small></>:<span>Sem novo contrato</span>}
+       <strong>{imageEffect>0?'Imagem em alta':'Risco de imagem'}</strong></>:<span>Sem novo contrato</span>}
      </div>:<DecisionPhoto scene={scene} index={i}/>}
      <div className="vc-story-choice-info">
       <p>{choice.description}</p>

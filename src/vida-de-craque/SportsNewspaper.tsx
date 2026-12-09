@@ -1,10 +1,11 @@
+import { withoutContractAmounts } from './career-copy'
 import { useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { QUICK_EVENTS, type Career, type NewsOutcome } from './engine'
 import { CraqueCrest } from './CareerHub'
 import './sports-newspaper.css'
 
-const categories=['Vida pessoal','Polêmicas','Patrocínios','Mercado','Temporada','Bastidores'] as const
+const categories=['Vida pessoal','Lesões','Polêmicas','Patrocínios','Mercado','Temporada','Bastidores'] as const
 type Category=typeof categories[number]
 const personalEvents=new Set(['noitada','familia','saudade','estudos','investimento','educacao-financeira','midia','instituto',...QUICK_EVENTS.map(event=>event.id)])
 
@@ -19,9 +20,9 @@ function newsCategory(eventId:string):Category {
 type Story={id:string;headline:string;summary:string;age:number;club:string;category:Category;tone:'boa'|'ruim'|'mista'}
 function articles(c:Career):Story[]{
  const decisions=(c.newsArchive||[]).slice().reverse().map((n:NewsOutcome):Story=>({
-  id:'n-'+n.id+'-'+n.choice,headline:n.headline,summary:n.summary+' '+n.future,age:n.age,
+  id:'n-'+n.id+'-'+n.choice,headline:n.headline,summary:withoutContractAmounts(n.summary)+' '+n.future,age:n.age,
   club:n.club||c.seasonHistory?.find(x=>x.age===n.age)?.club||c.club,
-  category:newsCategory(n.eventId),tone:n.tone
+  category:n.injury||n.eventId==='recuperacao'?'Lesões':newsCategory(n.eventId),tone:n.tone
  }))
  const seasons=(c.seasonReports||[]).map(r=>({
   id:'s-'+r.season,headline:r.leagueStatus==='Campeão'?r.club+' conquista o título!':
@@ -33,7 +34,7 @@ function articles(c:Career):Story[]{
  }))
  // Para saves antigos, usa notícias de fatos registrados sem inventar decisões.
  const fallback:Story[]=(c.history||[]).filter(h=>h.choice).slice(-8).reverse().map((h,i)=>({
-  id:'h-'+i+'-'+h.age,headline:h.title,summary:'Decisão: '+h.choice+'. '+h.outcome,
+  id:'h-'+i+'-'+h.age,headline:h.title,summary:'Decisão: '+h.choice+'. '+withoutContractAmounts(h.outcome),
   age:h.age,club:c.club,category:'Bastidores' as const,tone:'mista' as const
  }))
  const source=[...seasons,...(decisions.length?decisions:fallback)]

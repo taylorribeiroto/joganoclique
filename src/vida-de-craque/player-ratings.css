@@ -63,3 +63,10 @@
   .vida-craque-shell .vc-rating-image { grid-column:1/-1;display:grid;grid-template-columns:1fr auto;align-items:center }
   .vida-craque-shell .vc-rating-image meter { grid-column:1/-1 }
 }
+.vida-craque-shell .vc-rating-overall {
+  border-color:#9bfeb1;
+  background:radial-gradient(ellipse at 0 25%,#41895a75,transparent 85%),linear-gradient(145deg,#13503a,#142c2b);
+  box-shadow:inset 3px 0 #a5ffb2;
+}
+.vida-craque-shell .vc-rating-overall>strong{font-size:clamp(30px,5vw,50px);line-height:1}
+.vida-craque-shell .vc-injury-strip{display:flex;align-items:center;gap:8px;padding:8px 10px;margin-bottom:8px;border:1px solid #ef7994a0;border-radius:7px;background:#5b2639;color:#ffccd7;font-weight:850;font-size:12px}

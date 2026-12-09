@@ -1,5 +1,5 @@
 // Nomes geográficos e de clubes usados como referências factuais.
-// O jogo é independente, fictício e NÃO utiliza escudos ou uniformes oficiais.
+// Os escudos identificam os clubes. Uniformes e carreira são fictícios.
 export type Club = { id: string; name: string; country: string; league: string; tier: number; salary: number }
 export const CLUBS: Club[] = [
   { id:'santos',name:'Santos',country:'Brasil',league:'Brasileirão',tier:1,salary:2500 },
