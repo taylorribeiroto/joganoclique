@@ -23,6 +23,7 @@ const empty = (): PlayerProfile => ({
   version: 2, name: '', createdAt: now(), updatedAt: now(),
   favorites: [], recent: [], stats: {}, categoryPlays: {}, searches: [], playDays: {}, dailyGameDays: [],
 })
+export const newProfile = empty
 function read<T>(k: string, d: T): T {
   try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d } catch { return d }
 }
