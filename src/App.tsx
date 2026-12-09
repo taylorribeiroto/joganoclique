@@ -6,7 +6,7 @@ import {
   Minimize, MonitorCog, MousePointerClick, PanelLeftClose, PanelLeftOpen, Play, Puzzle, Rocket, RotateCcw, Search, Share, Share2, Shapes, Shield, Shirt, Shuffle, Siren, Skull, Smartphone, Spade, SquarePlus, Trash2, Upload, UserRound,
   Sparkles, SquareParking, Star, Swords, Target, Tent, Tractor, Trophy, Truck, Users, Volleyball, X, Zap, type LucideIcon,
 } from 'lucide-react'
-import { categories, categoryLabel, FAMOUS_SLUGS, footballGuide, gamesIn, localDuo, mobilePicks, isAllowedEmbed, loadCatalogDetails, loadCatalogIndex, SITE_URL, type Game, type GameDetail, type GameLight } from './catalog'
+import { categories, categoryLabel, FAMOUS_SLUGS, footballGuide, gamesIn, localDuo, mobilePicks, racingPicks, homeShortcuts, isAllowedEmbed, loadGameDetail, loadCatalogDetails, loadCatalogIndex, SITE_URL, type Game, type GameDetail, type GameLight } from './catalog'
 import { formatDuration, formatWhen, normalizeProfile, totalPlays, totalSeconds, type PlayerProfile } from './player'
 
 import { accountsEnabled, usePlayerAccount } from './use-player-account'
@@ -394,7 +394,7 @@ export default function App() {
   const gameMatch = path.match(/^\/jogo\/([\w-]+)\/?$/)
   const catMatch = path.match(/^\/categoria\/([\w-]+)\/?$/)
   if (path === '/admin') page = <Admin {...ctx} />
-  else if (gameMatch) page = <GamePage slug={gameMatch[1]} {...ctx} />
+  else if (gameMatch) page = <GamePage key={gameMatch[1]} slug={gameMatch[1]} {...ctx} />
   else if (catMatch) page = <CategoryPage slug={catMatch[1]} {...ctx} />
   else if (['/sobre', '/contato', '/privacidade', '/cookies', '/termos', '/direitos-autorais'].includes(path)) page = <StaticPage path={path} />
   else if (path === '/historico') page = <ListPage title="Histórico" icon="history" path="/historico"
@@ -911,6 +911,22 @@ function Home({ installBanner, ...ctx }: Ctx & { installBanner: React.ReactNode 
   return (
     <>
       <Hero games={v} ctx={ctx} />
+      <nav aria-label="Escolha o que jogar" className="mb-6">
+        <h2 className="text-lg sm:text-xl font-extrabold mb-2">Escolha o que jogar</h2>
+        <ul className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-2">
+          {homeShortcuts.map(item => {
+            const Icon = CATEGORY_ICONS[item.slug] || Gamepad2
+            return (
+              <li key={item.slug}>
+                <Link to={'/categoria/' + item.slug + '/'} className="h-full flex items-center gap-2 rounded-xl border border-white/10 bg-[#141B2D] px-2.5 py-3 hover:border-[#22E6A0] focus-visible:outline focus-visible:outline-[#22E6A0]">
+                  <Icon aria-hidden="true" className="w-5 h-5 shrink-0 text-[#22E6A0]" />
+                  <span><span className="block text-sm font-extrabold">{item.label}</span><span className="block text-xs text-slate-300">{item.tip}</span></span>
+                </Link>
+              </li>
+            )
+          })}
+        </ul>
+      </nav>
       {jogoDoDia && (
         <section className="mb-7" aria-label="Jogo do dia">
           <h2 className="flex items-center gap-2.5 text-lg sm:text-[22px] font-extrabold tracking-tight mb-2.5">
@@ -1024,6 +1040,15 @@ function CategoryPage({ slug, ...ctx }: Ctx) {
   const [device, setDevice] = useState<'todos' | 'celular' | 'pc-fraco'>('todos')
   useEffect(() => { setShow(60); setDevice('todos') }, [slug])
   const all = cat ? gamesIn(slug, ctx.visible as GameLight[]) : []
+  const race = slug === 'corrida'
+  const raceGroups = race && device === 'todos' ? racingPicks.groups.map(group => ({
+    ...group,
+    picks: group.games.flatMap(entry => {
+      const game = all.find(g => g.slug === entry.slug)
+      return game ? [{ game, tip: entry.tip }] : []
+    }),
+  })).filter(group => group.picks.length) : []
+
   const showLocalDuo = slug === 'dois-jogadores' && device === 'todos'
   const selected = showLocalDuo ? localDuo.games.flatMap(entry => {
     const game = all.find(g => g.slug === entry.slug)
@@ -1033,12 +1058,12 @@ function CategoryPage({ slug, ...ctx }: Ctx) {
     const game = all.find(g => g.slug === entry.slug)
     return game ? [{ entry, game }] : []
   }) : []
-  const pinned = new Set([...selected, ...touchPicks].map(({ entry }) => entry.slug))
+  const pinned = new Set([...selected, ...touchPicks].map(({ entry }) => entry.slug).concat(raceGroups.flatMap(group => group.picks.map(({ game }) => game.slug))))
   const list = device === 'celular' ? all.filter(g => g.mobile && !pinned.has(g.slug))
     : device === 'pc-fraco' ? all.filter(g => g.light) : all.filter(g => !pinned.has(g.slug))
   useEffect(() => {
-    if (cat && ctx.catalogState === 'ready') setMeta(slug === 'jogos-para-celular' ? 'Jogos para Celular Grátis Sem Baixar — Joga no Clique' : slug === 'dois-jogadores' ? 'Jogos para 2 Jogadores Online Grátis — Joga no Clique' : `${cat.label} Online Grátis — Joga no Clique`,
-      `${cat.intro} Clicou, jogou, se divertiu.`.slice(0, 300),
+    if (cat && ctx.catalogState === 'ready') setMeta(race ? racingPicks.title : slug === 'jogos-para-celular' ? 'Jogos para Celular Grátis Sem Baixar — Joga no Clique' : slug === 'dois-jogadores' ? 'Jogos para 2 Jogadores Online Grátis — Joga no Clique' : `${cat.label} Online Grátis — Joga no Clique`,
+      race ? racingPicks.intro : `${cat.intro} Clicou, jogou, se divertiu.`.slice(0, 300),
       '/categoria/' + slug, all.length === 0)
   }, [slug, all.length, ctx.catalogState])
   if (!cat) return <NotFound />
@@ -1056,7 +1081,7 @@ function CategoryPage({ slug, ...ctx }: Ctx) {
             <Icon className="w-5.5 h-5.5 text-[#22E6A0]" />
           </span>
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">{cat.label}</h1>
-          <p className="text-slate-300 mt-1.5 max-w-xl text-[15px]">{cat.intro}</p>
+          <p className="text-slate-300 mt-1.5 max-w-xl text-[15px]">{race ? racingPicks.intro : cat.intro}</p>
         </div>
       </header>
       {guide && (
@@ -1074,6 +1099,32 @@ function CategoryPage({ slug, ...ctx }: Ctx) {
           <button className={chip(device === 'celular')} onClick={() => { setDevice('celular'); setShow(60) }}>Celular</button>
           <button className={chip(device === 'pc-fraco')} onClick={() => { setDevice('pc-fraco'); setShow(60) }}>PC fraco</button>
         </div>
+      )}
+      {raceGroups.length > 0 && (
+        <section aria-labelledby="escolha-corrida" className="mb-6">
+          <h2 id="escolha-corrida" className="text-lg font-extrabold mb-2">Escolha sua corrida</h2>
+          <nav aria-label="Tipos de corrida" className="flex flex-wrap gap-2 mb-4">
+            {raceGroups.map(group => <a key={group.id} href={'#' + group.id} className="rounded-full border border-violet-400/35 px-3 py-2 text-sm font-bold text-violet-100 hover:border-[#22E6A0]">{group.title}</a>)}
+          </nav>
+          {raceGroups.map(group => (
+            <section key={group.id} aria-labelledby={group.id} className="mb-5">
+              <h3 id={group.id} className="scroll-mt-24 font-extrabold text-lg">{group.title}</h3>
+              <p className="text-sm text-slate-300 mb-2">{group.intro}</p>
+              <ul className="grid gap-2.5 md:grid-cols-3">
+                {group.picks.map(({ game, tip }) => (
+                  <li key={game.slug} className="rounded-xl border border-violet-400/25 bg-[#141B2D] p-3">
+                    <Link to={'/jogo/' + game.slug + '/'} className="flex gap-2 items-center font-extrabold text-[#22E6A0] hover:underline">
+                      <img src={game.thumbUrl} alt="" width="64" height="48" loading="lazy" className="w-16 rounded shrink-0 aspect-[4/3] object-cover" />
+                      {game.title}
+                    </Link>
+                    <p className="text-sm text-slate-300 mt-2">{tip}</p>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+          {list.length > 0 && <h2 className="font-extrabold text-lg mt-5">Mais jogos de corrida</h2>}
+        </section>
       )}
       {selected.length > 0 && (
         <section aria-labelledby="mesmo-pc" className="mb-6">
@@ -1161,18 +1212,32 @@ function GamePage({ slug, ...ctx }: Ctx) {
   const customGame = (ctx.custom as Game[]).find(x => x.slug === slug)
   const localMode = localDuo.games.find(x => x.slug === slug)
   const touchMode = mobilePicks.games.find(x => x.slug === slug)
-  const [detailFailed, setDetailFailed] = useState(false)
+  const [gameResult, setGameResult] = useState<{ slug: string; detail?: GameDetail }>()
+  const requestDetail = async (gameSlug: string) => {
+    try {
+      const detail = await loadGameDetail(gameSlug)
+      setGameResult({ slug: gameSlug, detail })
+      return detail
+    } catch {
+      setGameResult({ slug: gameSlug })
+      return undefined
+    }
+  }
   useEffect(() => {
+    if (!light || customGame) return
     let active = true
-    setDetailFailed(false)
-    ctx.ensureDetails().catch(() => { if (active) setDetailFailed(true) })
+    loadGameDetail(slug).then(
+      detail => { if (active) setGameResult({ slug, detail }) },
+      () => { if (active) setGameResult({ slug }) },
+    )
     return () => { active = false }
-  }, [slug])
-  const detail: GameDetail | undefined = ctx.details?.[slug] || (customGame ? {
+  }, [slug, Boolean(light), Boolean(customGame)])
+  const detailFailed = gameResult && gameResult.slug === slug && !gameResult.detail
+  const detail: GameDetail | undefined = (customGame ? {
     descriptionPt: customGame.descriptionPt, instructionsPt: customGame.instructionsPt,
     embedUrl: customGame.embedUrl, width: customGame.width, height: customGame.height,
     tags: customGame.tags, embedHttpStatus: 0, thumbHttpStatus: 0, validatedAt: '',
-  } : undefined)
+  } : gameResult && gameResult.slug === slug ? gameResult.detail : undefined)
   const g = light ? { ...light, descriptionPt: detail?.descriptionPt || '', instructionsPt: detail?.instructionsPt || '', embedUrl: detail?.embedUrl || '' } : undefined
   const [playing, setPlaying] = useState(false)
   const [starting, setStarting] = useState(false)
@@ -1261,12 +1326,11 @@ function GamePage({ slug, ...ctx }: Ctx) {
   const similar = (ctx.visible as GameLight[]).filter(x => x.slug !== g.slug && x.categories.some(c => g.categories.includes(c))).slice(0, 10)
   const shareUrl = SITE_URL + '/jogo/' + g.slug
   const start = async () => {
-    // details.json (embedUrl) carrega async: tocar antes de chegar NÃO é
-    // jogo indisponível — aguardar e só então decidir.
+    // Aguarde apenas os dados do jogo escolhido antes de abrir o iframe.
     let embedUrl = g.embedUrl
     if (!embedUrl) {
       setStarting(true)
-      try { embedUrl = (await ctx.ensureDetails())?.[slug]?.embedUrl || '' } catch { embedUrl = '' }
+      embedUrl = (await requestDetail(slug))?.embedUrl || ''
       setStarting(false)
     }
     if (!embedUrl || !isAllowedEmbed(embedUrl)) { setError(true); return }
@@ -1323,14 +1387,14 @@ function GamePage({ slug, ...ctx }: Ctx) {
             <img src={g.thumbUrl} alt={'Imagem do jogo ' + g.title} width="512" height="384" draggable={false}
               className="absolute inset-0 w-full h-full object-cover opacity-75 pointer-events-none select-none" />
             <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-transparent pointer-events-none" />
-            <button type="button" onClick={start} aria-label={'Jogar ' + g.title + ' agora'} aria-busy={starting}
+            <button type="button" onClick={start} disabled={starting} aria-label={'Jogar ' + g.title + ' agora'} aria-busy={starting}
               className="group absolute inset-0 z-10 grid place-items-center cursor-pointer touch-manipulation">
               <span className="text-center">
                 <span className="mx-auto grid place-items-center w-20 h-20 rounded-full bg-[#22E6A0] shadow-[0_18px_44px_-10px_rgba(34,230,160,.9)] group-hover:scale-110 transition-transform">
                   <Play className="w-9 h-9 text-black fill-black ml-1" />
                 </span>
-                <span className="block mt-4 text-xl font-extrabold tracking-tight">{starting ? 'CARREGANDO…' : 'JOGAR AGORA'}</span>
-                <span className="text-sm font-medium text-slate-300">Grátis • sem baixar</span>
+                <span className="inline-block rounded-full bg-[#22E6A0] text-slate-950 mt-3 px-5 py-2 text-base sm:text-xl font-extrabold tracking-tight">{starting ? 'CARREGANDO…' : 'JOGAR AGORA'}</span>
+                <span className="block text-sm font-medium text-white mt-1">Grátis • sem baixar</span>
               </span>
             </button>
           </>

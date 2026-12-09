@@ -1,0 +1,21 @@
+{
+  "title": "Jogos de Corrida Online Grátis: Carro, Moto e Drift | Joga no Clique",
+  "intro": "Escolha entre corrida de carro, motocross e drift. Jogue no navegador, sem baixar, e confira os controles indicados em cada jogo.",
+  "groups": [
+    {"id":"corrida-de-carro","title":"Corrida de carro","intro":"Ultrapasse o trânsito, dispute corridas de fórmula ou encare as curvas do rali.","games":[
+      {"slug":"mr-racer-car-racing","tip":"No computador: W ou ↑ acelera, A/D ou ←/→ viram e S ou ↓ freia."},
+      {"slug":"3d-formula-racing-pro-edition","tip":"No computador: jogador 1 usa WASD e Shift esquerdo para nitro. Na tela dividida, jogador 2 usa as setas e Enter para nitro."},
+      {"slug":"rally-race-pro-3-0-car-racing","tip":"No computador: use WASD ou as setas para dirigir e Espaço para o freio de mão."}
+    ]},
+    {"id":"corrida-de-moto","title":"Corrida de moto","intro":"Pilote em pistas de terra, passe por rampas e use o impulso nos trechos livres.","games":[
+      {"slug":"motocross-22-super","tip":"No computador: ↑ ou W acelera, A/D inclinam a moto e Espaço aciona o turbo. No celular: botão direito acelera, botões à esquerda inclinam."},
+      {"slug":"motocross-rush","tip":"No computador: ←/→ ou A/D dirigem e Espaço ativa o nitro. No celular, use os botões na tela."},
+      {"slug":"moto-racing-challenge-3d","tip":"Use o mouse no computador ou toque na tela no celular, conforme as indicações do jogo."}
+    ]},
+    {"id":"jogos-de-drift","title":"Jogos de drift","intro":"Derrape nas curvas: escolha entre o controle por toque e a direção pelo teclado.","games":[
+      {"slug":"top-drift-racing","tip":"Toque na tela para controlar o carro, conforme as instruções do jogo."},
+      {"slug":"drift-racing-racing","tip":"Toque para controlar o carro e veja até onde consegue avançar na pista."},
+      {"slug":"urban-car-drift-game","tip":"No computador: use WASD ou as setas para dirigir e o mouse para os menus."}
+    ]}
+  ]
+}

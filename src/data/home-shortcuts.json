@@ -1,0 +1,7 @@
+[
+  {"slug":"futebol","label":"Futebol","tip":"Partidas e chutes a gol"},
+  {"slug":"penaltis","label":"Pênaltis","tip":"Disputas de pênaltis"},
+  {"slug":"dois-jogadores","label":"Jogos para 2","tip":"Seleção para o mesmo PC"},
+  {"slug":"jogos-para-celular","label":"Jogos para celular","tip":"Seleção com controles de toque"},
+  {"slug":"corrida","label":"Corrida","tip":"Carro, moto e drift"}
+]

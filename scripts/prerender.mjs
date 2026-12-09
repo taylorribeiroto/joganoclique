@@ -7,6 +7,8 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { getPcControls, pcControlFallback } from './pc-controls.mjs'
+const racing = JSON.parse(readFileSync('src/data/racing-picks.json', 'utf8'))
+const shortcuts = JSON.parse(readFileSync('src/data/home-shortcuts.json', 'utf8'))
 const mobile = JSON.parse(readFileSync('src/data/mobile-picks.json', 'utf8'))
 const mobileBySlug = new Map(mobile.games.map(entry => [entry.slug, entry]))
 const duo = JSON.parse(readFileSync('src/data/local-duo.json', 'utf8'))
@@ -43,9 +45,12 @@ const card = g => `<article><a href="/jogo/${g.slug}/"><img src="${g.thumbUrl}" 
 const duoKeys = entry => `<p><strong>Jogador 1:</strong> ${esc(entry.players[0])}</p><p><strong>Jogador 2:</strong> ${esc(entry.players[1])}</p>`
 const catLinks = cats.filter(c => games.some(g => g.categories.includes(c.slug)))
   .map(c => `<a href="/categoria/${c.slug}/">${esc(c.label)}</a>`).join(' ')
+const homeShortcuts = '<nav aria-label="Escolha o que jogar"><h2>Escolha o que jogar</h2><ul>'
+  + shortcuts.map(item => `<li><a href="/categoria/${item.slug}/">${esc(item.label)}</a><p>${esc(item.tip)}</p></li>`).join('')
+  + '</ul></nav>'
 page('/', 'Joga no Clique — Jogos Online Grátis Sem Baixar',
   'Jogue jogos online grátis sem baixar: corrida, futebol, ação, aventura, jogos para celular e computador. Clicou, jogou, se divertiu.',
-  `<h1>Jogos online grátis, sem baixar</h1><p>Clicou, jogou, se divertiu.</p><nav>${catLinks}</nav>${games.slice(0, 120).map(card).join('')}`,
+  `<h1>Jogos online grátis, sem baixar</h1><p>Clicou, jogou, se divertiu.</p>${homeShortcuts}<nav>${catLinks}</nav>${games.slice(0, 120).map(card).join('')}`,
   { '@context': 'https://schema.org', '@type': 'WebSite', name: 'Joga no Clique', url: SITE + '/', slogan: 'Clicou, jogou, se divertiu.' })
 let catsWithGames = 0
 for (const c of cats) {
@@ -59,18 +64,26 @@ for (const c of cats) {
   const playable = new Map(list.map(game => [game.slug, game]))
   const local = samePc ? duo.games.filter(item => playable.has(item.slug)) : []
   const phone = c.slug === 'jogos-para-celular' ? mobile.games.filter(item => playable.has(item.slug)) : []
-  const shown = new Set([...local, ...phone].map(item => item.slug))
+  const race = c.slug === 'corrida'
+  const raceGroups = race ? racing.groups.map(group => ({
+    ...group, picks: group.games.filter(entry => playable.has(entry.slug)),
+  })).filter(group => group.picks.length) : []
+  const shown = new Set([...local, ...phone, ...raceGroups.flatMap(group => group.picks)].map(item => item.slug))
+  const raceBlock = raceGroups.length
+    ? `<section aria-labelledby="escolha-corrida"><h2 id="escolha-corrida">Escolha sua corrida</h2><nav aria-label="Tipos de corrida">${raceGroups.map(group => `<a href="#${group.id}">${esc(group.title)}</a>`).join(' ')}</nav>${raceGroups.map(group => `<section><h3 id="${group.id}">${esc(group.title)}</h3><p>${esc(group.intro)}</p><ul>${group.picks.map(entry => `<li><a href="/jogo/${entry.slug}/">${esc(playable.get(entry.slug).title)}</a><p>${esc(entry.tip)}</p></li>`).join('')}</ul></section>`).join('')}</section><h2>Mais jogos de corrida</h2>`
+    : ''
+  const intro = race ? racing.intro : c.intro
   const mobileBlock = phone.length
     ? `<section aria-labelledby="jogos-de-toque"><h2 id="jogos-de-toque">${esc(mobile.title)}</h2><p>${esc(mobile.intro)}</p>${phone.map(entry => `<article><h3><a href="/jogo/${entry.slug}/">${esc(playable.get(entry.slug).title)}</a></h3><p>${esc(entry.kind)}</p><p>${esc(entry.touch)}</p></article>`).join('')}</section><h2>Mais jogos para celular</h2>`
     : ''
   const duoBlock = local.length
     ? `<section aria-labelledby="mesmo-pc"><h2 id="mesmo-pc">${esc(duo.title)}</h2><p>${esc(duo.intro)}</p>${local.map(entry => `<article><h3><a href="/jogo/${entry.slug}/">${esc(playable.get(entry.slug).title)}</a></h3><p>${esc(entry.kind)}</p>${duoKeys(entry)}</article>`).join('')}</section><h2>Mais jogos para dois</h2>`
     : ''
-  const categoryTitle = phone.length ? 'Jogos para Celular Grátis Sem Baixar — Joga no Clique' : samePc ? 'Jogos para 2 Jogadores Online Grátis — Joga no Clique' : `${c.label} Online Grátis — Joga no Clique`
+  const categoryTitle = race ? racing.title : phone.length ? 'Jogos para Celular Grátis Sem Baixar — Joga no Clique' : samePc ? 'Jogos para 2 Jogadores Online Grátis — Joga no Clique' : `${c.label} Online Grátis — Joga no Clique`
   page('/categoria/' + c.slug + '/', categoryTitle,
-    `${c.intro} Clicou, jogou, se divertiu.`.slice(0, 300),
-    `<h1>${esc(c.label)}</h1><p>${esc(c.intro)}</p>${guide}${duoBlock}${mobileBlock}${list.length ? list.filter(g => !shown.has(g.slug)).slice(0, 160).map(card).join('') : '<p>Novos jogos em breve.</p>'}`,
-    { '@context': 'https://schema.org', '@type': 'CollectionPage', name: c.label, url: SITE + '/categoria/' + c.slug + '/', description: c.intro },
+    race ? intro : `${intro} Clicou, jogou, se divertiu.`.slice(0, 300),
+    `<h1>${esc(c.label)}</h1><p>${esc(intro)}</p>${raceBlock}${guide}${duoBlock}${mobileBlock}${list.length ? list.filter(g => !shown.has(g.slug)).slice(0, 160).map(card).join('') : '<p>Novos jogos em breve.</p>'}`,
+    { '@context': 'https://schema.org', '@type': 'CollectionPage', name: c.label, url: SITE + '/categoria/' + c.slug + '/', description: intro },
     list.length === 0, list[0]?.thumbUrl)
 }
 for (const g of games) {
@@ -119,13 +132,16 @@ writeFileSync('dist/data/index.json', JSON.stringify({
     mobile: isMobile(g), light: isLight(g),
   })),
 }))
-writeFileSync('dist/data/details.json', JSON.stringify({
-  games: Object.fromEntries(games.map(g => [g.slug, {
+mkdirSync('dist/data/game', { recursive: true })
+const details = Object.fromEntries(games.map(g => [g.slug, {
     descriptionPt: g.descriptionPt, instructionsPt: g.instructionsPt, embedUrl: g.embedUrl, pcControls: pcBySlug[g.slug],
     width: g.width, height: g.height, tags: g.tags,
     embedHttpStatus: g.embedHttpStatus, thumbHttpStatus: g.thumbHttpStatus, validatedAt: g.validatedAt,
-  }])),
-}))
+  }]))
+for (const [slug, detail] of Object.entries(details)) {
+  writeFileSync(join('dist/data/game', slug + '.json'), JSON.stringify(detail))
+}
+writeFileSync('dist/data/details.json', JSON.stringify({ games: details }))
 // Sitemap: um arquivo até 5000 URLs; acima disso, índice + partes.
 const urlset = list => `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${list.map(u => `<url><loc>${u}</loc></url>`).join('\n')}\n</urlset>\n`
 if (urls.length <= 5000) {

@@ -1,4 +1,6 @@
 import rawCategories from './data/categories.json'
+export { default as racingPicks } from './data/racing-picks.json'
+export { default as homeShortcuts } from './data/home-shortcuts.json'
 import football from './data/football.json'
 export { default as localDuo } from './data/local-duo.json'
 export { default as mobilePicks } from './data/mobile-picks.json'
@@ -86,4 +88,22 @@ export function loadCatalogDetails(): Promise<Record<string, GameDetail>> {
       .catch(e => { detailsPromise = null; throw e })
   }
   return detailsPromise
+}
+
+// A página pública pede somente os dados do título escolhido; o arquivo
+// completo continua disponível separadamente para o painel administrativo.
+const gameDetails = new Map<string, Promise<GameDetail>>()
+export function loadGameDetail(slug: string): Promise<GameDetail> {
+  const cached = gameDetails.get(slug)
+  if (cached) return cached
+  const entry = fetch(`${BASE}/data/game/${encodeURIComponent(slug)}.json`)
+    .then(async response => {
+      if (!response.ok) throw new Error('game ' + response.status)
+      const detail = await response.json() as GameDetail
+      if (!isAllowedEmbed(detail.embedUrl)) throw new Error('invalid game embed')
+      return detail
+    })
+    .catch(error => { gameDetails.delete(slug); throw error })
+  gameDetails.set(slug, entry)
+  return entry
 }
