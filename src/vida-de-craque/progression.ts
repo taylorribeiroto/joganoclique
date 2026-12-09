@@ -1,0 +1,114 @@
+import type { Career, SeasonSummary } from './engine'
+import { clubById } from './clubs.ts'
+
+export type CareerStage='Sub-17'|'Sub-20'|'Profissional'|'Veterano'
+export type CompetitionResult={name:string;result:string;champion:boolean}
+export type SeasonReport={
+  season:number;age:number;club:string;stage:CareerStage;minutes:number;
+  averageRating:number;competitions:CompetitionResult[];awards:string[];
+  calledUp:boolean;headline:string; squadRole:string;
+}
+export type CareerAward={season:number;title:string}
+export type CareerMilestone={season:number;age:number;title:string;detail:string}
+
+const clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(b,n))
+const toOne=(n:number)=>Math.round(n*10)/10
+function roll(seed:number,salt:string) {
+  let v=(seed^0x811c9dc5)>>>0
+  for (const c of salt)v=Math.imul(v^c.charCodeAt(0),16777619)>>>0
+  v+=0x6D2B79F5
+  let t=Math.imul(v^(v>>>15),v|1)
+  t^=t+Math.imul(t^(t>>>7),t|61)
+  return ((t^(t>>>14))>>>0)/4294967296
+}
+export function careerStage(age:number):CareerStage{
+  return age<=16?'Sub-17':age<=18?'Sub-20':age>=31?'Veterano':'Profissional'
+}
+export function nationalTournament(country:string):string{
+  return ({Brasil:'Copa Nacional',Argentina:'Copa Argentina',Portugal:'Taça de Portugal',
+    Inglaterra:'Copa da Inglaterra',Espanha:'Copa do Rei',Itália:'Copa Itália',
+    Alemanha:'Copa da Alemanha',França:'Copa da França','Países Baixos':'Copa dos Países Baixos'} as Record<string,string>)[country]||'Copa Nacional'
+}
+export function continentalTournament(country:string):string{
+  return country==='Brasil'||country==='Argentina'?'Copa Continental Sul-Americana':'Liga Continental Europeia'
+}
+export function createSeasonReport(c:Career,summary:SeasonSummary):SeasonReport{
+  const stage=careerStage(summary.age)
+  const team=clubById(c.clubId||'')
+  const country=team?.country||'Brasil'
+  const league=team?.league||'Liga Nacional'
+  const quality=clamp((c.stats.talento*.31+c.stats.fisico*.18+c.stats.mental*.20+
+    c.stats.disciplina*.15+c.stats.reputacao*.16)/100,0,1)
+  const role=c.squadRole||'disputa'
+  const minuteFactor=role==='titular'?82:role==='disputa'?48:19
+  const minutes=summary.matches*minuteFactor
+  const rating=toOne(clamp(5.1+quality*2.3+
+    Math.min(1.2,(summary.goals+summary.assists)/Math.max(1,summary.matches)*.65)+
+    (roll(c.seed,summary.season+'rating')-.5)*.7,5,9.9))
+  const leagueTitle=summary.champion
+  const cupWon=c.level>=2 && roll(c.seed,summary.season+'cup'+c.club)<clamp(.065+quality*.20+(c.level-2)*.014,0,.38)
+  const qualifiesContinental=c.level>=4&&summary.age>=18
+  const continentalWon=qualifiesContinental && roll(c.seed,summary.season+'continental'+c.club)<clamp((quality-.38)*.16+(c.level-4)*.018,.01,.16)
+  const comps:CompetitionResult[]=[
+    {name:league,result:leagueTitle?'Campeão':stage==='Sub-17'?'Desenvolvimento na base':'Temporada concluída',champion:leagueTitle},
+    {name:nationalTournament(country),result:cupWon?'Campeão':'Participação',champion:cupWon},
+  ]
+  if(qualifiesContinental)comps.push({name:continentalTournament(country),result:continentalWon?'Campeão':'Participação',champion:continentalWon})
+  const awards:string[]=[]
+  if(summary.matches>=13&&rating>=7.6&&summary.age>=17)awards.push('Destaque da temporada')
+  if(summary.goals>=16&&positionRoleGoals(c.position)>=.3)awards.push('Artilheiro da temporada')
+  if(summary.assists>=10)awards.push('Líder de assistências')
+  if(stage==='Sub-17'&&rating>=6.8)awards.push('Promessa da base')
+  const calledUp=summary.age>=19&&quality>=.70&&c.stats.reputacao>=45&&
+    roll(c.seed,summary.season+'national')<.18+Math.min(.5,(quality-.65)*1.8)
+  if(calledUp)awards.push('Convocação para a seleção')
+  let headline=''
+  if(stage==='Sub-17')headline=`Primeiros passos na base do ${c.club}. O futuro começa agora.`
+  else if(stage==='Sub-20')headline=`A transição para o profissional está cada vez mais próxima.`
+  else if(stage==='Veterano')headline=`Experiência e disciplina passam a valer tanto quanto a velocidade.`
+  else headline=`Mais uma temporada profissional, com ${summary.goals} gols e ${summary.assists} assistências.`
+  if(continentalWon)headline='Uma conquista continental inesquecível!'
+  else if(leagueTitle)headline='Seu clube conquistou o título da liga!'
+  else if(calledUp)headline='Seu nome apareceu na lista da seleção!'
+  return {season:summary.season,age:summary.age,club:summary.club,stage,minutes,
+    averageRating:rating,competitions:comps,awards,calledUp,headline,squadRole:role}
+}
+function positionRoleGoals(position:string){return /Atacante|Ponta|Centroavante|ofensivo/.test(position)?.5:.15}
+export function newMilestones(c:Career,summary:SeasonSummary,report:SeasonReport):CareerMilestone[]{
+  const result:CareerMilestone[]=[]
+  if(summary.season===1)result.push({season:summary.season,age:summary.age,title:'Primeira temporada',detail:`Estreia na base do ${summary.club}`})
+  if(report.stage==='Profissional'&&!(c.milestones||[]).some(x=>x.title==='Estreia profissional'))
+    result.push({season:summary.season,age:summary.age,title:'Estreia profissional',detail:'Seu primeiro ano como atleta profissional'})
+  for(const competition of report.competitions.filter(x=>x.champion))
+    result.push({season:summary.season,age:summary.age,title:'Campeão',detail:competition.name})
+  if(report.calledUp)result.push({season:summary.season,age:summary.age,title:'Seleção nacional',detail:'Primeira convocação ou retorno à seleção'})
+  for(const award of report.awards.filter(x=>x!=='Convocação para a seleção'))
+    result.push({season:summary.season,age:summary.age,title:'Prêmio individual',detail:award})
+  return result
+}
+export function careerBadges(c:Career):string[]{
+  const badges:string[]=[]
+  if(c.seasonHistory?.length)badges.push('Primeiro contrato')
+  if((c.seasonReports||[]).some(x=>x.stage==='Profissional'))badges.push('Profissional')
+  if((c.seasonReports||[]).some(x=>x.calledUp))badges.push('Seleção nacional')
+  if((c.awards||[]).length)badges.push('Premiado')
+  if(c.trophies>=3)badges.push('Colecionador de troféus')
+  if(c.trophies>=7)badges.push('Campeão histórico')
+  if(c.goals>=100)badges.push('100 gols')
+  if(c.money>=1000000)badges.push('Milionário')
+  if(c.completed)badges.push('Carreira encerrada')
+  return badges
+}
+export const POST_CAREERS=[
+  {id:'tecnico',title:'Tornar-se treinador',description:'Compartilhe sua experiência com a nova geração.'},
+  {id:'base',title:'Criar uma academia',description:'Invista no desenvolvimento de jovens atletas.'},
+  {id:'comentarista',title:'Virar comentarista',description:'Analise o futebol com quem já viveu o vestiário.'},
+  {id:'familia',title:'Aproveitar a vida',description:'Cuide da família e desfrute do patrimônio acumulado.'},
+] as const
+export function choosePostCareer(c:Career,id:string):Career{
+  if(!c.completed||c.postCareer)throw Error('Pós-carreira indisponível')
+  const option=POST_CAREERS.find(x=>x.id===id)
+  if(!option)throw Error('Escolha de pós-carreira inválida')
+  return {...c,postCareer:option.title,
+    history:[...c.history,{age:c.age,title:'Novo capítulo após a aposentadoria',choice:option.title,outcome:option.description}].slice(-120)}
+}
