@@ -72,11 +72,10 @@
 .vida-craque-shell .vc-clubs-heading{display:flex;align-items:center;justify-content:space-between;gap:15px;margin:26px 0 14px}
 .vida-craque-shell .vc-clubs-heading h4{font-size:18px;font-weight:900}
 .vida-craque-shell .vc-clubs-heading button{display:inline-flex;align-items:center;gap:7px;color:#75edb8;font-size:12px;padding:10px;border:1px solid #39735e;border-radius:10px}
-.vida-craque-shell .vc-club-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.vida-craque-shell .vc-club-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .vida-craque-shell .vc-club-grid button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:155px;padding:15px 9px;border-radius:14px;border:1px solid #343c41;background:#20232a;transition:transform .16s,border-color .16s}
 .vida-craque-shell .vc-club-grid button:hover{transform:translateY(-3px);border-color:#6ad9ad}
 .vida-craque-shell .vc-club-grid button.chosen{background:#173a31;border-color:#82f1bf;box-shadow:0 0 0 1px #79ffac38}
-.vida-craque-shell .vc-club-number{position:absolute;top:10px;left:10px;font-size:10px;color:#8b9fa6}
 .vida-craque-shell .vc-club-monogram{width:51px;height:53px;display:grid;place-items:center;border-radius:12px 12px 17px 17px;border:2px solid #629c85;color:#d2f7de;font-weight:950;letter-spacing:.06em;background:#154438}
 .vida-craque-shell .vc-club-grid strong{text-align:center;font-size:14px}
 .vida-craque-shell .vc-club-grid small{text-align:center;color:#99aaa8;font-size:10px}

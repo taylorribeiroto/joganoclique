@@ -1,6 +1,6 @@
 import { useMemo, useState, type Dispatch, type SetStateAction } from 'react'
 import { ArrowLeft, ArrowRight, Check, ChevronRight, RefreshCw, Search, ShieldCheck, Sparkles, Trophy } from 'lucide-react'
-import { COUNTRIES, leaguesForCountry, starterFive, clubsForLeague, clubById, clubDifficulty, MIXED_BRAZIL_LEAGUE } from './clubs'
+import { COUNTRIES, leaguesForCountry, clubsForLeague, clubDifficulty, MIXED_BRAZIL_LEAGUE, type Club } from './clubs'
 import { FEET, MODES, POSITIONS, AGENT_OPTIONS, shirtLabel, type Foot, type Mode, type AgentType } from './engine'
 import './career-setup.css'
 
@@ -11,10 +11,10 @@ type Props = {
   foot:Foot;setFoot:Dispatch<SetStateAction<Foot>>
   position:string;setPosition:Dispatch<SetStateAction<string>>
   nationality:string;setNationality:Dispatch<SetStateAction<string>>
-  country:string;league:string;clubPage:number;clubSeed:number;starterClubId:string
+  country:string;league:string;clubOptions:Club[];starterClubId:string
   startAge:16|17;setStartAge:Dispatch<SetStateAction<16|17>>
   selectCountry:(value:string)=>void;selectLeague:(value:string)=>void
-  rotateFive:()=>void;setStarterClubId:Dispatch<SetStateAction<string>>
+  rotateClubs:()=>void;setStarterClubId:Dispatch<SetStateAction<string>>
   agent:AgentType;setAgent:Dispatch<SetStateAction<AgentType>>
   mode:Mode;setMode:Dispatch<SetStateAction<Mode>>
   onStart:()=>void
@@ -64,7 +64,7 @@ export default function CareerSetup(props:Props){
  const [step,setStep]=useState(0)
  const [search,setSearch]=useState('')
  const countries=useMemo(()=>COUNTRIES.filter(c=>c.toLocaleLowerCase('pt-BR').includes(search.trim().toLocaleLowerCase('pt-BR'))),[search])
- const currentClubs=starterFive(props.country,props.league,props.clubPage,props.clubSeed)
+ const currentClubs=props.clubOptions
  const selectedClub=currentClubs.find(c=>c.id===props.starterClubId)
  const displayName=shirtLabel(props.name,props.shirtName)
  const validIdentity=props.name.trim().length>0 && props.position.length>0
@@ -123,7 +123,7 @@ export default function CareerSetup(props:Props){
    </div>
   </div>}
   {step===1&&<div className="vc-next-stage">
-    <div className="vc-next-stage-intro"><span className="vc-create-kicker">A PRIMEIRA OPORTUNIDADE</span><h3>Escolha onde sua carreira começa</h3><p>Escolha o país e a divisão ou sorteie clubes das Séries A e B do Brasil. Você começa na base.</p></div>
+    <div className="vc-next-stage-intro"><span className="vc-create-kicker">A PRIMEIRA OPORTUNIDADE</span><h3>Escolha onde sua carreira começa</h3><p>No Brasil, o sorteio começa pela Série B. Você também pode escolher outra divisão ou país.</p></div>
     <div className="vc-league-controls">
       <div><label htmlFor="vc-start-country">País do clube</label><select id="vc-start-country" value={props.country} onChange={e=>props.selectCountry(e.target.value)}>{COUNTRIES.map(c=><option key={c}>{c}</option>)}</select></div>
       <div><label htmlFor="vc-start-league">Liga</label><select id="vc-start-league" value={props.league} onChange={e=>props.selectLeague(e.target.value)}>{leaguesForCountry(props.country).map(l=><option key={l}>{l}</option>)}</select></div>
@@ -134,11 +134,11 @@ export default function CareerSetup(props:Props){
         {([16,17] as const).map(age=><button key={age} type="button" role="radio" aria-checked={props.startAge===age} className={props.startAge===age?'chosen':''} onClick={()=>props.setStartAge(age)}>{age} anos</button>)}
       </div>
     </div>
-    <div className="vc-clubs-heading"><div><h4>5 clubes sorteados para começar</h4><p>No sorteio misto, aparecem 2 clubes da Série B e 3 da Série A. Clubes menores facilitam conquistar minutos.</p></div>{clubsForLeague(props.country,props.league).length>5&&<button type="button" onClick={props.rotateFive}><RefreshCw size={16}/> Sortear outros 5</button>}</div>
+    <div className="vc-clubs-heading"><div><h4>{currentClubs.length} clubes sorteados para começar</h4><p>{props.league===MIXED_BRAZIL_LEAGUE?'O sorteio misto traz dois clubes de cada divisão.':'Escolha o clube onde você quer começar na base.'}</p></div>{clubsForLeague(props.country,props.league).length>currentClubs.length&&<button type="button" onClick={props.rotateClubs}><RefreshCw size={16}/> Sortear novamente</button>}</div>
     <div className="vc-club-grid" role="radiogroup" aria-label="Clube de base">
-      {currentClubs.map((club,i)=><button type="button" role="radio" aria-checked={props.starterClubId===club.id} className={props.starterClubId===club.id?'chosen':''} key={club.id} onClick={()=>props.setStarterClubId(club.id)}>
-        <span className="vc-club-number">0{i+1}</span><span className="vc-club-monogram">{club.name.slice(0,2).toLocaleUpperCase('pt-BR')}</span>
-        <strong>{club.name}</strong><small>{props.league===MIXED_BRAZIL_LEAGUE?club.league+' · ':''}{clubDifficulty(club).difficulty} · {clubDifficulty(club).description}</small>{props.starterClubId===club.id&&<Check className="vc-club-check" size={19}/>}
+      {currentClubs.map(club=><button type="button" role="radio" aria-checked={props.starterClubId===club.id} className={props.starterClubId===club.id?'chosen':''} key={club.id} onClick={()=>props.setStarterClubId(club.id)}>
+        <span className="vc-club-monogram">{club.name.slice(0,2).toLocaleUpperCase('pt-BR')}</span>
+        <strong>{club.name}</strong><small>{club.league} · {clubDifficulty(club).difficulty} · {clubDifficulty(club).description}</small>{props.starterClubId===club.id&&<Check className="vc-club-check" size={19}/>}
       </button>)}
     </div>
     <div className="vc-base-info"><ShieldCheck size={18}/><span>Você começará aos <strong>{props.startAge} anos</strong> como reserva no <strong>{selectedClub?.name||'clube escolhido'}</strong>. {selectedClub?clubDifficulty(selectedClub).description+'. ':''}Os times mais fortes exigem mais confiança do treinador para conquistar espaço.</span></div>
@@ -162,7 +162,7 @@ export default function CareerSetup(props:Props){
     <div className="vc-last-content"><span className="vc-create-kicker">PRONTO PARA COMEÇAR?</span>
       <h3>{props.name.trim()||'Seu craque'}</h3>
       <p>{FLAGS[props.nationality]||'🌍'} {props.nationality} · {props.position} · Perna {props.foot.toLocaleLowerCase('pt-BR')}</p>
-      <p>Clube de base: <strong>{clubById(props.starterClubId)?.name||selectedClub?.name}</strong> · Camisa {props.shirtNumber}</p>
+      <p>Clube de base: <strong>{selectedClub?.name}</strong> · Camisa {props.shirtNumber}</p>
       <p>Você será reserva aos {props.startAge} anos. Seu clube inicial terá nível de dificuldade {selectedClub?clubDifficulty(selectedClub).difficulty.toLowerCase():'variável'}. Faça escolhas, dispute seu lugar e acompanhe as temporadas simuladas automaticamente.</p>
       <p>Representante: <strong>{AGENT_OPTIONS.find(x=>x.id===props.agent)?.name}</strong></p>
       <h4>Ritmo da carreira</h4><div className="vc-mode-choices" role="radiogroup" aria-label="Modo de carreira">

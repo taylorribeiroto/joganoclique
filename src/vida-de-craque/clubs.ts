@@ -64,13 +64,17 @@ export const CLUBS: Club[] = [
 ]
 // Simulação independente: as divisões são categorias internas do jogo, não inscrições oficiais.
 export const COUNTRIES=[...new Set(CLUBS.map(club=>club.country))].sort((a,b)=>a.localeCompare(b,'pt-BR'))
+export const BRAZIL_STARTER_LEAGUE='Série B'
 export const MIXED_BRAZIL_LEAGUE='Séries A + B (sorteio)'
 export const leaguesForCountry=(country:string)=>[...(country==='Brasil'?[MIXED_BRAZIL_LEAGUE]:[]),...[...new Set(CLUBS.filter(club=>club.country===country).map(club=>club.league))].sort((a,b)=>a.localeCompare(b,'pt-BR'))]
 export const clubsForLeague=(country:string,league:string)=>CLUBS.filter(c=>c.country===country&&(league===MIXED_BRAZIL_LEAGUE&&(country==='Brasil')?(c.league==='Série B'||c.league==='Brasileirão'):c.league===league))
-// Sorteio local reproduzível dentro de cada rodada de cinco, sem repetir clubes.
-export const starterFive=(country:string,league:string,page=0,seed=0)=>{
+export const STARTER_OPTION_COUNT=4
+
+// Sorteio local reproduzível dentro de cada rodada, sem repetir clubes.
+export const starterClubs=(country:string,league:string,page=0,seed=0)=>{
   const pool=clubsForLeague(country,league)
-  if(pool.length<5)return []
+  if(pool.length===0)return []
+  const round=Math.max(0,Math.floor(page))
   let state=(seed>>>0)||0x9e3779b9
   for(const char of country+'|'+league)state=(Math.imul(state^char.charCodeAt(0),16777619))>>>0
   const shuffled=[...pool]
@@ -84,18 +88,16 @@ export const starterFive=(country:string,league:string,page=0,seed=0)=>{
   if(country==='Brasil'&&league===MIXED_BRAZIL_LEAGUE){
     const a=shuffled.filter(c=>c.league==='Brasileirão')
     const b=shuffled.filter(c=>c.league==='Série B')
-    const n=Math.max(0,Math.floor(page))
     const take=(arr:Club[],count:number,offset:number)=>Array.from({length:count},(_,i)=>arr[(offset+i)%arr.length])
-    const twoB=take(b,2,(n*2)%b.length)
-    const threeA=take(a,3,(n*3)%a.length)
-    const picks=[...twoB,...threeA]
-    let mix=(state^Math.imul(n+1,0x9e3779b1))>>>0
+    const picks=[...take(b,2,round*2),...take(a,2,round*2)]
+    let mix=(state^Math.imul(round+1,0x9e3779b1))>>>0
     for(let i=picks.length-1;i>0;i--){mix=(Math.imul(mix^mix>>>16,2246822507)+3266489909)>>>0
       const j=mix%(i+1);[picks[i],picks[j]]=[picks[j],picks[i]]}
     return picks
   }
-  const start=(Math.max(0,Math.floor(page))*5)%shuffled.length
-  return Array.from({length:5},(_,i)=>shuffled[(start+i)%shuffled.length])
+  const count=Math.min(STARTER_OPTION_COUNT,shuffled.length)
+  const start=(round*count)%shuffled.length
+  return Array.from({length:count},(_,i)=>shuffled[(start+i)%shuffled.length])
 }
 export const clubDifficulty=(club:Club)=>{
   const difficulty=club.tier<=2?'Fácil':club.tier<=4?'Intermediário':'Difícil'

@@ -6,7 +6,7 @@ import './sports-newspaper.css'
 
 type Story={id:string;headline:string;summary:string;age:number;club:string;category:'Bastidores'|'Mercado'|'Temporada';tone:'boa'|'ruim'|'mista'}
 function articles(c:Career):Story[]{
- const decisions=(c.newsArchive||[]).map((n:NewsOutcome):Story=>({
+ const decisions=(c.newsArchive||[]).slice().reverse().map((n:NewsOutcome):Story=>({
   id:'n-'+n.id+'-'+n.choice,headline:n.headline,summary:n.summary+' '+n.future,age:n.age,
   club:c.seasonHistory?.find(x=>x.age===n.age)?.club||c.club,
   category:n.eventId==='transferencia'?'Mercado':'Bastidores',tone:n.tone
@@ -20,7 +20,7 @@ function articles(c:Career):Story[]{
   tone:(r.leagueStatus==='Campeão'?'boa':r.leagueStatus==='Rebaixado'?'ruim':'mista') as Story['tone']
  }))
  // Para saves antigos, usa notícias de fatos registrados sem inventar decisões.
- const fallback:Story[]=(c.history||[]).filter(h=>h.choice).slice(-8).map((h,i)=>({
+ const fallback:Story[]=(c.history||[]).filter(h=>h.choice).slice(-8).reverse().map((h,i)=>({
   id:'h-'+i+'-'+h.age,headline:h.title,summary:'Decisão: '+h.choice+'. '+h.outcome,
   age:h.age,club:c.club,category:'Bastidores' as const,tone:'mista' as const
  }))
@@ -43,7 +43,7 @@ export default function SportsNewspaper({career}:{career:Career}){
    {(['Todas','Bastidores','Mercado','Temporada'] as const).map(f=>
     <button type="button" key={f} aria-pressed={filter===f} className={filter===f?'selected':''} onClick={()=>{setFilter(f);setMore(false);setExpanded(null)}}>{f}</button>)}
   </div>
-  {news.length===0?<p className="vc-newspaper-empty">As manchetes vão aparecer conforme sua carreira avançar.</p>:
+  {news.length===0?<p className="vc-newspaper-empty">{filter==='Todas'?'As manchetes vão aparecer conforme sua carreira avançar.':'Ainda não há manchetes nesta seção.'}</p>:
   <ol className="vc-newspaper-feed">
    {news.map((story,i)=><li key={story.id} className={'vc-newspaper-story '+(i===0?'lead ':'')+story.tone}>
     <button type="button" className="vc-newspaper-story-button" onClick={()=>setExpanded(x=>x===story.id?null:story.id)} aria-expanded={expanded===story.id}>
@@ -56,6 +56,6 @@ export default function SportsNewspaper({career}:{career:Career}){
   </ol>}
   {visible.length>4&&<button type="button" className="vc-newspaper-more" onClick={()=>setMore(v=>!v)}>{more?'Mostrar menos':'Ver mais manchetes'}<ChevronDown size={15}/></button>}
   <footer className="vc-newspaper-footer"><Trophy size={13}/><span>{career.trophies} títulos</span><TrendingUp size={13}/><span>{career.goals} gols</span><TrendingDown size={13}/><span>{career.injuries} lesões</span></footer>
-  <p className="vc-newspaper-disclaimer">Notícias fictícias geradas pelas escolhas e resultados do simulador. Não são notícias reais.</p>
+  <p className="vc-newspaper-disclaimer">Notícias fictícias da sua carreira.</p>
  </section>
 }

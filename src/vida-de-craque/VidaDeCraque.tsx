@@ -13,7 +13,7 @@ import SponsorshipDesk from './SponsorshipDesk'
 import SportsNewspaper from './SportsNewspaper'
 import { POST_CAREERS, choosePostCareer } from './progression'
 import { MatchHistory } from './MatchPanel'
-import { leaguesForCountry, starterFive, MIXED_BRAZIL_LEAGUE } from './clubs'
+import { leaguesForCountry, starterClubs, BRAZIL_STARTER_LEAGUE } from './clubs'
 import './premium.css'
 const statNames: Record<Stat,string> = {talento:'Técnica',fisico:'Físico',mental:'Mental',reputacao:'Reputação',familia:'Família',disciplina:'Disciplina'}
 const colors: Record<Stat,string>={talento:'#22e6a0',fisico:'#38bdf8',mental:'#c084fc',reputacao:'#fbbf24',familia:'#fb7185',disciplina:'#a3e635'}
@@ -25,7 +25,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  const [name,setName]=useState('')
  const [position,setPosition]=useState('Centroavante')
  const [country,setCountry]=useState('Brasil')
- const [league,setLeague]=useState(MIXED_BRAZIL_LEAGUE)
+ const [league,setLeague]=useState(BRAZIL_STARTER_LEAGUE)
  const [clubPage,setClubPage]=useState(0)
  const [clubSeed,setClubSeed]=useState(()=>Math.floor(Math.random()*4294967295))
  const [startAge,setStartAge]=useState<16|17>(16)
@@ -57,24 +57,26 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
    canonical.href=new URL('vida-de-craque/',import.meta.env.VITE_SITE_URL || 'https://joganoclique.top/').href
  },[])
  useEffect(()=>{try{if(career)localStorage.setItem(SAVE_KEY,JSON.stringify(career));else localStorage.removeItem(SAVE_KEY)}catch{/* private browsing or storage quota */}},[career])
- const fiveClubs=starterFive(country,league,clubPage,clubSeed)
- const selectedClub=fiveClubs.find(c=>c.id===starterClubId)||fiveClubs[0]
+ const clubOptions=starterClubs(country,league,clubPage,clubSeed)
+ const selectedClub=clubOptions.find(c=>c.id===starterClubId)||clubOptions[0]
  const selectCountry=(value:string)=>{
-   const firstLeague=leaguesForCountry(value)[0]
+   const firstLeague=value==='Brasil'?BRAZIL_STARTER_LEAGUE:leaguesForCountry(value)[0]
    setCountry(value);setLeague(firstLeague);setClubPage(0);setClubSeed(Math.floor(Math.random()*4294967295));setStarterClubId('')
  }
  const selectLeague=(value:string)=>{
    setLeague(value);setClubPage(0);setClubSeed(Math.floor(Math.random()*4294967295));setStarterClubId('')
  }
- const rotateFive=()=>{
-   const next=clubPage+1
-   setClubPage(next);setStarterClubId('')
+ const rotateClubs=()=>{
+   setClubPage(page=>page+1);setStarterClubId('')
  }
  const start=()=>{
    if(!selectedClub)return
    setCareer(createCareer(name,position,mode,undefined,shirtName,foot,shirtNumber,selectedClub.id,nationality,startAge,agent));setConfirmReset(false)
  }
- const reset=()=>{setCareer(null);setConfirmReset(false);setHistoryOpen(false)}
+ const reset=()=>{
+   setCareer(null);setConfirmReset(false);setHistoryOpen(false)
+   selectCountry('Brasil')
+ }
  const steps=career?totalSteps(career):0
  const event=career&&!career.completed&&!career.pendingNews&&!career.pendingMarket&&!career.pendingFixture&&!career.pendingRoleDecision&&career.phase<totalSteps(career)?currentEvent(career):null
  const stats=career?.stats
@@ -94,9 +96,9 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
      foot={foot} setFoot={setFoot}
      position={position} setPosition={setPosition}
      nationality={nationality} setNationality={setNationality}
-     country={country} league={league} clubPage={clubPage} clubSeed={clubSeed} starterClubId={selectedClub?.id||''}
+     country={country} league={league} clubOptions={clubOptions} starterClubId={selectedClub?.id||''}
      startAge={startAge} setStartAge={setStartAge}
-     selectCountry={selectCountry} selectLeague={selectLeague} rotateFive={rotateFive}
+     selectCountry={selectCountry} selectLeague={selectLeague} rotateClubs={rotateClubs}
      setStarterClubId={setStarterClubId}
      agent={agent} setAgent={setAgent}
      mode={mode} setMode={setMode} onStart={start}
@@ -164,8 +166,8 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
           {historyOpen&&<ol className="mt-5 space-y-3 max-h-[380px] overflow-auto" aria-label="Diário de decisões">{[...career.history].reverse().map((h,i)=><li key={i} className="border-l-2 border-emerald-400/50 pl-3 text-sm"><span className="text-slate-400">{h.age} anos · {h.title}</span><strong className="block">{h.choice}</strong><span className="text-emerald-200">{h.outcome}</span></li>)}</ol>}
         </section>
         <aside className="vc-compact-aside">
-          <SponsorshipDesk career={career} event={event}/>
           <SportsNewspaper career={career}/>
+          <SponsorshipDesk career={career} event={event}/>
           <CareerTimeline career={career}/>
           <details className="vc-extra-details" aria-label="Mais informações do atleta">
             <summary><Sparkles size={17}/> Ficha completa, atributos e conquistas <ChevronRight size={17}/></summary>

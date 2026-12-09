@@ -2,7 +2,7 @@ import * as legacyFixtureModule from '../src/vida-de-craque/matches.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createCareer as engineCreateCareer, continueVeteran, retireCareer, updateMarketValue, currentEvent, quickMoment, QUICK_EVENTS, decide, acknowledgeNews, totalSteps, EVENTS, MODES, validCareer, outcome, FEET, POSITIONS, positionInfo, shirtLabel, finishAutomaticMatch, resolveFixture, resolveMarket, resolveRoleDecision, roleName, generateMarket, choiceHeadline, AGENT_OPTIONS, agentEvent } from '../src/vida-de-craque/engine.ts'
-import { CLUBS, STARTER_CLUB_IDS, COUNTRIES, leaguesForCountry, clubsForLeague, starterFive, clubDifficulty, clubById, MIXED_BRAZIL_LEAGUE } from '../src/vida-de-craque/clubs.ts'
+import { CLUBS, STARTER_CLUB_IDS, COUNTRIES, leaguesForCountry, clubsForLeague, starterClubs, clubDifficulty, clubById, BRAZIL_STARTER_LEAGUE, MIXED_BRAZIL_LEAGUE } from '../src/vida-de-craque/clubs.ts'
 const rawCareer=(...args)=>({...engineCreateCareer(...args),veteranExtension:false})
 const createCareer=(...args)=>resolveRoleDecision(rawCareer(...args),'disputar')
 const ready=(c)=>c.pendingRoleDecision?resolveRoleDecision(c,'disputar'):c
@@ -232,19 +232,19 @@ test('clube inicial inválido utiliza fallback seguro e nenhuma escolha anterior
   assert.ok(validCareer(legacy))
 })
 
-test('jornada país, liga e cinco clubes funciona para todas as ligas',()=>{
+test('jornada país, liga e quatro clubes funciona para todas as ligas',()=>{
   assert.ok(COUNTRIES.length>=8)
   for(const country of COUNTRIES){
     const leagues=leaguesForCountry(country)
     assert.ok(leagues.length>=1)
     for(const league of leagues){
       const pool=clubsForLeague(country,league)
-      assert.ok(pool.length>=5, country+' '+league+' precisa de 5 clubes')
-      const five=starterFive(country,league,0)
-      assert.equal(five.length,5)
-      assert.equal(new Set(five.map(x=>x.id)).size,5)
-      assert.ok(five.every(x=>x.country===country&&(league===MIXED_BRAZIL_LEAGUE?['Brasileirão','Série B'].includes(x.league):x.league===league)))
-      for(const team of five){
+      assert.ok(pool.length>=4, country+' '+league+' precisa de 4 clubes')
+      const options=starterClubs(country,league,0)
+      assert.equal(options.length,4)
+      assert.equal(new Set(options.map(x=>x.id)).size,4)
+      assert.ok(options.every(x=>x.country===country&&(league===MIXED_BRAZIL_LEAGUE?['Brasileirão','Série B'].includes(x.league):x.league===league)))
+      for(const team of options){
         const c=rawCareer('Jogador','Volante','rapido',123,'X','Direita',8,team.id)
         assert.equal(c.club,team.name)
         assert.equal(c.clubId,team.id)
@@ -254,8 +254,8 @@ test('jornada país, liga e cinco clubes funciona para todas as ligas',()=>{
       }
     }
   }
-  assert.deepEqual(starterFive('Brasil','Brasileirão',1),starterFive('Brasil','Brasileirão',1))
-  assert.equal(starterFive('Brasil','Liga inexistente').length,0)
+  assert.deepEqual(starterClubs('Brasil','Brasileirão',1),starterClubs('Brasil','Brasileirão',1))
+  assert.equal(starterClubs('Brasil','Liga inexistente').length,0)
 })
 test('reserva, disputa e titularidade mudam confiança e minutos',()=>{
   const base=rawCareer('Teste','Ponta direita','rapido',451,'X','Esquerda',11,'flamengo')
@@ -392,20 +392,20 @@ test('idade inicial 16 ou 17 acompanha a carreira ate aposentadoria',()=>{
     assert.equal(c.seasonHistory.length,17)
   }
 })
-test('os cinco times iniciais sao aleatorios, sem repeticoes e sempre da liga escolhida',()=>{
+test('os quatro times iniciais sao aleatorios, sem repeticoes e sempre da liga escolhida',()=>{
   for(const country of COUNTRIES)for(const league of leaguesForCountry(country)){
     for(const seed of [1,12345,913]){
-      const five=starterFive(country,league,0,seed)
-      assert.equal(five.length,5)
-      assert.equal(new Set(five.map(c=>c.id)).size,5)
-      assert.ok(five.every(c=>c.country===country&&(league===MIXED_BRAZIL_LEAGUE?['Brasileirão','Série B'].includes(c.league):c.league===league)))
-      assert.deepEqual(five,starterFive(country,league,0,seed))
+      const options=starterClubs(country,league,0,seed)
+      assert.equal(options.length,4)
+      assert.equal(new Set(options.map(c=>c.id)).size,4)
+      assert.ok(options.every(c=>c.country===country&&(league===MIXED_BRAZIL_LEAGUE?['Brasileirão','Série B'].includes(c.league):c.league===league)))
+      assert.deepEqual(options,starterClubs(country,league,0,seed))
     }
   }
-  const first=starterFive('Brasil','Brasileirão',0,12345)
-  const second=starterFive('Brasil','Brasileirão',0,913)
+  const first=starterClubs('Brasil','Brasileirão',0,12345)
+  const second=starterClubs('Brasil','Brasileirão',0,913)
   assert.notDeepEqual(first.map(c=>c.id),second.map(c=>c.id))
-  const next=starterFive('Brasil','Brasileirão',1,12345)
+  const next=starterClubs('Brasil','Brasileirão',1,12345)
   assert.ok(next.every(c=>!first.some(x=>x.id===c.id)))
 })
 test('clubes menores oferecem uma oportunidade de titularidade inicial melhor',()=>{
@@ -692,20 +692,24 @@ test('salvamentos antigos continuam válidos sem perfil de representante',()=>{
  assert.equal(agentEvent(c),null)
 })
 
-test('sorteio misto de base inclui dois clubes de Serie B e tres de Serie A',()=>{
- const a=starterFive('Brasil',MIXED_BRAZIL_LEAGUE,0,478)
- const b=starterFive('Brasil',MIXED_BRAZIL_LEAGUE,0,478)
+test('sorteio misto de base inclui dois clubes de Serie B e dois de Serie A',()=>{
+ const a=starterClubs('Brasil',MIXED_BRAZIL_LEAGUE,0,478)
+ const b=starterClubs('Brasil',MIXED_BRAZIL_LEAGUE,0,478)
  assert.deepEqual(a,b)
- assert.equal(a.length,5)
- assert.equal(new Set(a.map(x=>x.id)).size,5)
+ assert.equal(a.length,4)
+ assert.equal(new Set(a.map(x=>x.id)).size,4)
  assert.equal(a.filter(x=>x.league==='Série B').length,2)
- assert.equal(a.filter(x=>x.league==='Brasileirão').length,3)
+ assert.equal(a.filter(x=>x.league==='Brasileirão').length,2)
  for(const page of [1,2,3,4,5]){
-   const options=starterFive('Brasil',MIXED_BRAZIL_LEAGUE,page,478)
+   const options=starterClubs('Brasil',MIXED_BRAZIL_LEAGUE,page,478)
    assert.equal(options.filter(x=>x.league==='Série B').length,2)
-   assert.equal(new Set(options.map(x=>x.id)).size,5)
+   assert.equal(new Set(options.map(x=>x.id)).size,4)
  }
- assert.ok(leaguesForCountry('Brasil').includes('Série B'))
+ const serieB=starterClubs('Brasil',BRAZIL_STARTER_LEAGUE,0,478)
+ const next=starterClubs('Brasil',BRAZIL_STARTER_LEAGUE,1,478)
+ assert.ok(serieB.every(club=>club.league==='Série B'))
+ assert.ok(next.some(club=>!serieB.some(previous=>previous.id===club.id)))
+ assert.ok(leaguesForCountry('Brasil').includes(BRAZIL_STARTER_LEAGUE))
  assert.ok(leaguesForCountry('Brasil').includes(MIXED_BRAZIL_LEAGUE))
 })
 test('noticias de escolhas e mercado ficam arquivadas mesmo apos continuar',()=>{
