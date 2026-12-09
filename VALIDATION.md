@@ -85,3 +85,19 @@ Build: 2.548 URLs prerenderizadas indexáveis (1 home + 41 categorias +
 (`scripts/audit-seo.mjs`) com títulos/descrições únicos, canonicals no
 domínio oficial e 0 links internos quebrados em 37.127 verificados.
 JS inicial ~99 KB gzip (catálogo preguiçoso em `dist/data/*.json`).
+
+## Expansão para 5000 jogos (2026-12-09)
+
+Via `scripts/expand-to-5000.mjs --target=5000` (feed oficial GameMonetize,
+pool de 21.970 jogos de 18 categorias, 19.468 candidatos novos):
+**+2.500 jogos novos validados**; 3.200 candidatos validados
+(embed + thumbnail HTTP), 3.149 válidos, 51 falharam e foram substituídos
+pela reserva validada. Sem duplicados de id, slug, thumbnail, embed ou
+título normalizado (auditoria `scripts/audit-catalog.mjs`: OK). Jogos
+existentes intocados: URLs, curadoria Top 200 e famosos preservados.
+Catálogo final: **5.000 jogos**, 54 categorias/coleções, todas com jogos.
+
+Performance: JS inicial inalterado (~116 KB gzip total); índice do
+catálogo em formato compacto v2 (tuplos + dicionário de categorias) em
+`dist/data/index.json`. Sitemap dividido automaticamente acima de 5.000
+URLs (índice + partes). Build: 5.062 URLs indexáveis.
