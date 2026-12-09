@@ -1,6 +1,7 @@
+import * as legacyFixtureModule from '../src/vida-de-craque/matches.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createCareer as rawCareer, currentEvent, decide, MODES, validCareer, outcome, FEET, POSITIONS, positionInfo, shirtLabel, resolveFixture, resolveMarket, resolveRoleDecision, roleName, generateMarket } from '../src/vida-de-craque/engine.ts'
+import { createCareer as rawCareer, currentEvent, decide, MODES, validCareer, outcome, FEET, POSITIONS, positionInfo, shirtLabel, finishAutomaticMatch, resolveFixture, resolveMarket, resolveRoleDecision, roleName, generateMarket } from '../src/vida-de-craque/engine.ts'
 import { CLUBS, STARTER_CLUB_IDS, COUNTRIES, leaguesForCountry, clubsForLeague, starterFive, clubById } from '../src/vida-de-craque/clubs.ts'
 const createCareer=(...args)=>resolveRoleDecision(rawCareer(...args),'disputar')
 const ready=(c)=>c.pendingRoleDecision?resolveRoleDecision(c,'disputar'):c
@@ -26,7 +27,7 @@ test('toda modalidade chega à aposentadoria com escolhas válidas',()=>{
   assert.equal(turns,mode.steps)
   assert.equal(c.age,33)
   assert.equal(c.history.length,Math.min(120,turns+49))
-  assert.equal(c.matchHistory.length,16)
+  assert.equal(c.matchHistory.length,17)
   assert.equal(c.seasonHistory.length,17)
   assert.ok(c.legacy)
   assert.equal(c.legacy,outcome(c))
@@ -112,16 +113,8 @@ test('a cada temporada existe janela com ficar ou trocar de clube',()=>{
     let c=createCareer('Lateral','Lateral esquerdo',mode.id,192837)
     let seasons=0,offers=0,transfers=0
     while(!c.completed){
-      if(c.pendingFixture){
-        const previous=c.pendingFixture
-        assert.equal(previous.moment,0)
-        assert.equal(decide(c,0),c,'não avançar durante partida')
-        for(let moment=0;moment<3;moment++){
-          c=resolveFixture(c,['atacar','equilibrar','segurar'][moment])
-        }
-        assert.equal(c.pendingFixture,undefined)
-        assert.equal(c.matchHistory.length,seasons)
-      }
+      assert.equal(c.pendingFixture,undefined,'temporada deve ser simulada sem partida manual')
+      assert.equal(c.matchHistory.length,seasons,'um resultado automatico por temporada')
       if(c.pendingMarket){
         const market=c.pendingMarket
         assert.equal(market.season,seasons)
@@ -184,25 +177,32 @@ test('mercado preserva escolhas reproduzíveis e saves anteriores',()=>{
   assert.equal(validCareer(legacy),true)
 })
 
-test('táticas de partida alteram placar e classificação sem sair do jogo',()=>{
-  const base=createCareer('Teste','Volante','rapido',9876)
-  let c=base
-  while(!c.pendingFixture)c=decide(c,0)
-  const initial=JSON.parse(JSON.stringify(c))
-  const run=(tactic)=>{
-    let x=initial
-    for(let i=0;i<3;i++)x=resolveFixture(x,tactic)
-    return x
-  }
-  const aggressive=run('atacar'), defensive=run('segurar')
-  assert.equal(aggressive.pendingFixture,undefined)
-  assert.ok(aggressive.pendingMarket)
-  assert.equal(aggressive.matchHistory.length,1)
-  assert.equal(aggressive.matchHistory[0].standings.length,7)
-  assert.ok(aggressive.matchHistory[0].standings.some(r=>r.club===aggressive.club&&r.played>0))
-  assert.notDeepEqual(aggressive.matchHistory[0].line,defensive.matchHistory[0].line)
-  assert.ok(validCareer(aggressive))
-  assert.throws(()=>resolveFixture(aggressive,'atacar'),/Não há partida/)
+test('temporada gera automaticamente resultados, liga, resumo e mercado',()=>{
+  let c=createCareer('Teste','Volante','rapido',9876)
+  while(!c.pendingMarket)c=decide(ready(c),0)
+  assert.equal(c.pendingFixture,undefined)
+  assert.equal(c.matchHistory.length,1)
+  assert.equal(c.seasonHistory.length,1)
+  assert.equal(c.pendingMarket.summary.season,1)
+  assert.equal(c.matchHistory[0].standings.length,7)
+  assert.ok(c.matchHistory[0].standings.some(r=>r.club===c.club&&r.played>0))
+  assert.ok(validCareer(c))
+  assert.throws(()=>resolveFixture(c,'atacar'),/Não há partida/)
+})
+test('save antigo em partida pendente é convertido sem exigir cliques',()=>{
+  let c=createCareer('Antigo','Meia','rapido',111)
+  while(!c.pendingMarket)c=decide(ready(c),0)
+  const finished=c.matchHistory[0]
+  const { createFixture }=legacyFixtureModule
+  const legacy={...c,pendingMarket:undefined,matchHistory:[],leaguePoints:0,
+    pendingFixture:createFixture(c.seed,1,c.club,c.level,c.clubId)}
+  assert.ok(validCareer(legacy))
+  const recovered=finishAutomaticMatch(legacy)
+  assert.equal(recovered.pendingFixture,undefined)
+  assert.equal(recovered.matchHistory.length,1)
+  assert.ok(recovered.pendingMarket)
+  assert.deepEqual(finishAutomaticMatch(recovered),recovered)
+  assert.ok(finished)
 })
 
 test('permite escolher qualquer clube de base e preserva identidade na carreira',()=>{
@@ -278,7 +278,7 @@ test('reserva, disputa e titularidade mudam confiança e minutos',()=>{
   // Uma mesma decisão gera números diferentes em função da posição no elenco.
   const earnSeason=c=>{
     let x=c
-    while(!x.pendingFixture&& !x.completed)x=decide(x,0)
+    while(x.seasonHistory.length===0&& !x.completed)x=decide(x,0)
     return x.seasonHistory.at(-1)
   }
   assert.ok(earnSeason(star).matches>earnSeason(bench).matches)
@@ -298,4 +298,21 @@ test('transferência de clube reinicia briga por vaga no novo elenco',()=>{
   assert.equal(c.pendingRoleDecision,false)
   assert.equal(c.roleDecisions,2)
   assert.ok(validCareer(c))
+})
+
+test('resultado automatico nao exige tatica; transfere e segue a carreira',()=>{
+  let c=createCareer('Base','Meia central','rapido',432)
+  const decisions=[]
+  for(let i=0;i<30;i++){
+    if(c.pendingMarket)c=resolveMarket(c,c.pendingMarket.offers[i%5].id)
+    c=ready(c)
+    assert.equal(c.pendingFixture,undefined)
+    decisions.push(c.phase)
+    c=decide(c,i%3)
+    assert.equal(c.pendingFixture,undefined)
+    assert.ok(validCareer(c))
+  }
+  assert.equal(c.matchHistory.length,17)
+  assert.ok(c.completed)
+  assert.equal(decisions.length,30)
 })
