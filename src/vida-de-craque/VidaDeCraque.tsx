@@ -84,8 +84,8 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  const event=career&&!career.completed&&!career.pendingNews&&!career.pendingMarket&&!career.pendingFixture&&!career.pendingRoleDecision&&career.phase<totalSteps(career)?currentEvent(career):null
  const stats=career?.stats
  const recovery=career?activeRecovery(career):undefined
- return <main className="vida-craque-shell vc-compact-shell w-full max-w-6xl mx-auto pb-20 text-slate-100" aria-label="Vida de Craque">
-   <button type="button" onClick={goHome} className="flex items-center gap-2 text-sm text-slate-300 hover:text-white mb-5 min-h-11"><ArrowLeft size={18}/> Voltar ao Joga no Clique</button>
+ return <main className={'vida-craque-shell vc-compact-shell w-full max-w-6xl mx-auto pb-20 text-slate-100'+(career?'':' vc-setup-shell')} aria-label="Vida de Craque">
+   <button id="vc-portal-back" type="button" onClick={goHome} className="flex items-center gap-2 text-sm text-slate-300 hover:text-white mb-5 min-h-11"><ArrowLeft size={18}/> Voltar ao Joga no Clique</button>
    {career?<PlayerProfile career={career}/>:<header className="vc-hero mb-6">
      <div className="relative z-10"><span className="vc-hero-kicker"><Trophy size={14}/> SIMULADOR DE VIDA NO FUTEBOL</span>
      <h1 className="vc-hero-title">VIDA DE <span className="text-[#22E6A0]">CRAQUE</span></h1>

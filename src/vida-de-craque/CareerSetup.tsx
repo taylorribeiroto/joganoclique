@@ -1,4 +1,4 @@
-import { useMemo, useState, type Dispatch, type SetStateAction } from 'react'
+import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { ArrowLeft, ArrowRight, Check, ChevronRight, RefreshCw, Search, ShieldCheck, Sparkles, Trophy } from 'lucide-react'
 import { COUNTRIES, leaguesForCountry, clubsForLeague, clubDifficulty, MIXED_BRAZIL_LEAGUE, type Club } from './clubs'
 import { FEET, MODES, POSITIONS, AGENT_OPTIONS, initialPlayerStats, playerOverall, shirtLabel, type Foot, type Mode, type AgentType } from './engine'
@@ -27,42 +27,85 @@ const FLAGS:Record<string,string>={
   'Alemanha':'🇩🇪','Países Baixos':'🇳🇱',
 }
 const FIELD_POSITIONS=[
-  {id:'Ponta esquerda',short:'PE',x:16,y:18},
-  {id:'Centroavante',short:'CA',x:50,y:12},
-  {id:'Segundo atacante',short:'SA',x:74,y:24},
-  {id:'Ponta direita',short:'PD',x:87,y:18},
-  {id:'Meia ofensivo',short:'MEI',x:50,y:35},
-  {id:'Meia central',short:'MC',x:27,y:49},
+  {id:'Ponta esquerda',short:'PE',x:19,y:20},
+  {id:'Centroavante',short:'CA',x:50,y:11},
+  {id:'Segundo atacante',short:'SA',x:72,y:35},
+  {id:'Ponta direita',short:'PD',x:81,y:20},
+  {id:'Meia ofensivo',short:'MEI',x:39,y:33},
+  {id:'Meia central',short:'MC',x:49,y:48},
   {id:'Volante',short:'VOL',x:50,y:62},
-  {id:'Lateral esquerdo',short:'LE',x:12,y:76},
-  {id:'Zagueiro',short:'ZAG',x:37,y:81},
-  {id:'Lateral direito',short:'LD',x:85,y:76},
-  {id:'Goleiro',short:'GOL',x:50,y:94},
+  {id:'Lateral esquerdo',short:'LE',x:18,y:70},
+  {id:'Zagueiro',short:'ZAG',x:50,y:77},
+  {id:'Lateral direito',short:'LD',x:82,y:70},
+  {id:'Goleiro',short:'GOL',x:50,y:92},
 ] as const
+const MOBILE_QUERY='(max-width: 690px)'
+const STAGES=[
+  {id:'identity',label:'Identidade'},{id:'position',label:'Posição em campo'},
+  {id:'club',label:'Seu clube'},{id:'agent',label:'Seu representante'},{id:'start',label:'Início'},
+] as const
+type Step=typeof STAGES[number]['id']
+
 export default function CareerSetup(props:Props){
- const [step,setStep]=useState(0)
+ const [step,setStep]=useState<Step>('identity')
+ const [mobile,setMobile]=useState(()=>typeof window!=='undefined'&&window.matchMedia(MOBILE_QUERY).matches)
+ const mobileHeading=useRef<HTMLHeadingElement>(null)
+ useEffect(()=>{
+  const query=window.matchMedia(MOBILE_QUERY)
+  const update=()=>setMobile(query.matches)
+  update()
+  query.addEventListener('change',update)
+  return ()=>query.removeEventListener('change',update)
+ },[])
+ const stages=mobile?STAGES:STAGES.filter(stage=>stage.id!=='position')
+ const activeStep=!mobile&&step==='position'?'identity':step
+ const stepIndex=stages.findIndex(stage=>stage.id===activeStep)
+ const goToStep=(next:Step)=>{
+  setStep(next)
+  if(mobile)requestAnimationFrame(()=>{
+   mobileHeading.current?.focus({preventScroll:true})
+   mobileHeading.current?.scrollIntoView({block:'start',behavior:'instant'})
+  })
+ }
  const [search,setSearch]=useState('')
  const countries=useMemo(()=>COUNTRIES.filter(c=>c.toLocaleLowerCase('pt-BR').includes(search.trim().toLocaleLowerCase('pt-BR'))),[search])
  const currentClubs=props.clubOptions
  const selectedClub=currentClubs.find(c=>c.id===props.starterClubId)
  const displayName=shirtLabel(props.name,props.shirtName)
- const validIdentity=props.name.trim().length>0 && props.position.length>0
- const stages=['Identidade','Seu clube','Seu empresário','Início']
+ const validIdentity=props.name.trim().length>0&&props.position.length>0
+ const initialOverall=playerOverall({stats:initialPlayerStats(props.position,props.foot)})
+ const position=FIELD_POSITIONS.find(item=>item.id===props.position)?.short
+ const positionCard=<div className="vc-create-card vc-create-position">
+   {!mobile&&<div className="vc-create-card-heading"><span>03</span><h3>Posição em campo</h3></div>}
+   <p className="vc-create-caption">Selecione onde você quer atuar.</p>
+   <div className="vc-tactical-pitch" role="radiogroup" aria-label="Posição no campo">
+    <div className="vc-pitch-midline"/><div className="vc-pitch-center"/><div className="vc-pitch-box top"/><div className="vc-pitch-box bottom"/>
+    {FIELD_POSITIONS.map(pos=><button key={pos.id} type="button" role="radio" aria-label={pos.id}
+     aria-checked={props.position===pos.id} className={'vc-pitch-point '+(props.position===pos.id?'chosen':'')}
+     style={{left:pos.x+'%',top:pos.y+'%'}} onClick={()=>props.setPosition(pos.id)}>{pos.short}</button>)}
+   </div>
+   <div className="vc-position-summary"><span>Posição escolhida</span><strong>{props.position}</strong></div>
+  </div>
  return <section className="vc-create" aria-label="Crie seu jogador">
+  {mobile?<div className="vc-mobile-step-heading">
+   <span>Criação do atleta · {stepIndex+1} de {stages.length}</span>
+   <h2 ref={mobileHeading} tabIndex={-1}>{stages[stepIndex].label}</h2>
+   <progress aria-label="Progresso da criação" value={stepIndex+1} max={stages.length}/>
+  </div>:<>
   <div className="vc-create-heading">
     <div><p className="vc-create-kicker"><Sparkles size={15}/> SUA JORNADA COMEÇA AQUI</p>
      <h2>Crie sua própria lenda</h2>
      <p>Personalize o atleta, escolha onde começar e escreva sua história no futebol.</p></div>
-    <div className="vc-create-current">ETAPA <strong>0{step+1}</strong> / 04</div>
+    <div className="vc-create-current">ETAPA <strong>0{stepIndex+1}</strong> / 04</div>
   </div>
   <nav aria-label="Etapas da criação" className="vc-create-steps">
-   {stages.map((stage,i)=><button key={stage} type="button" disabled={i>step} onClick={()=>setStep(i)}
-    className={i===step?'is-active':i<step?'is-done':''} aria-current={i===step?'step':undefined}>
-    <span className="vc-step-number">{i<step?<Check size={15}/>:i+1}</span><span>{stage}</span></button>)}
-  </nav>
-  {step===0&&<div className="vc-create-columns">
+   {stages.map((stage,i)=><button key={stage.id} type="button" disabled={i>stepIndex} onClick={()=>goToStep(stage.id)}
+    className={i===stepIndex?'is-active':i<stepIndex?'is-done':''} aria-current={i===stepIndex?'step':undefined}>
+    <span className="vc-step-number">{i<stepIndex?<Check size={15}/>:i+1}</span><span>{stage.label}</span></button>)}
+  </nav></>}
+  {activeStep==='identity'&&<div className="vc-create-columns">
    <div className="vc-create-card vc-create-identity">
-     <div className="vc-create-card-heading"><span>01</span><h3>Identidade</h3></div>
+     {!mobile&&<div className="vc-create-card-heading"><span>01</span><h3>Identidade</h3></div>}
      <div className="vc-shirt-stage"><div className="vc-shirt-aura"/><PlayerJersey name={displayName} number={props.shirtNumber}/><div className="vc-shirt-caption">SEU UNIFORME · VISUALIZAÇÃO AO VIVO</div></div>
      <div className="vc-create-fields">
        <label htmlFor="vc-real-name">Nome do jogador</label>
@@ -75,9 +118,15 @@ export default function CareerSetup(props:Props){
        <div className="vc-foot-options" role="radiogroup" aria-labelledby="vc-foot-label">
         {FEET.map(f=><button type="button" role="radio" aria-checked={props.foot===f} className={props.foot===f?'chosen':''} key={f} onClick={()=>props.setFoot(f)}>{f}</button>)}
        </div>
+       {mobile&&<div className="vc-mobile-nationality">
+        <label htmlFor="vc-mobile-nation">Nacionalidade</label>
+        <select id="vc-mobile-nation" value={props.nationality} onChange={e=>props.setNationality(e.target.value)}>
+         {COUNTRIES.map(country=><option key={country} value={country}>{FLAGS[country]} {country}</option>)}
+        </select>
+       </div>}
      </div>
    </div>
-   <div className="vc-create-card vc-create-nations">
+   {!mobile&&<><div className="vc-create-card vc-create-nations">
     <div className="vc-create-card-heading"><span>02</span><h3>Nacionalidade</h3></div>
     <label htmlFor="vc-nation-search" className="vc-visually-hidden">Pesquisar país</label>
     <div className="vc-country-search"><Search size={18}/><input id="vc-nation-search" type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Pesquisar país..."/></div>
@@ -89,20 +138,17 @@ export default function CareerSetup(props:Props){
     </div>
     <p className="vc-create-help">A nacionalidade define sua identidade. Você poderá escolher a liga de outro país na próxima etapa.</p>
    </div>
-   <div className="vc-create-card vc-create-position">
-    <div className="vc-create-card-heading"><span>03</span><h3>Posição em campo</h3></div>
-    <p className="vc-create-caption">Selecione onde você quer atuar.</p>
-    <div className="vc-tactical-pitch" role="radiogroup" aria-label="Posição no campo">
-     <div className="vc-pitch-line top"/><div className="vc-pitch-midline"/><div className="vc-pitch-center"/><div className="vc-pitch-box top"/><div className="vc-pitch-box bottom"/>
-     {FIELD_POSITIONS.map(pos=><button key={pos.id} type="button" role="radio" aria-label={pos.id}
-      aria-checked={props.position===pos.id} className={'vc-pitch-point '+(props.position===pos.id?'chosen':'')}
-      style={{left:pos.x+'%',top:pos.y+'%'}} onClick={()=>props.setPosition(pos.id)}>{pos.short}</button>)}
-    </div>
-    <div className="vc-position-summary"><span>POSIÇÃO ESCOLHIDA</span><strong>{props.position}</strong></div>
-   </div>
+   {positionCard}</>}
   </div>}
-  {step===1&&<div className="vc-next-stage">
-    <div className="vc-next-stage-intro"><span className="vc-create-kicker">A PRIMEIRA OPORTUNIDADE</span><h3>Escolha onde sua carreira começa</h3><p>O sorteio inicial mistura clubes das Séries A e B. Você também pode escolher outra liga ou país.</p></div>
+  {activeStep==='position'&&positionCard}
+  {activeStep==='club'&&<div className="vc-next-stage">
+    <div className="vc-next-stage-intro">{!mobile&&<h3>Escolha onde sua carreira começa</h3>}<p>O sorteio inicial mistura clubes das Séries A e B. Você também pode escolher outra liga ou país.</p></div>
+    {mobile&&<div className="vc-base-player" aria-label="Resumo do atleta">
+     <div className="vc-base-overall"><span>Overall</span><strong>{initialOverall}</strong></div>
+     <div className="vc-base-player-identity"><strong>{displayName}</strong>
+      <span>{FLAGS[props.nationality]} · #{props.shirtNumber} {position} · {props.startAge} anos</span>
+     </div>
+    </div>}
     <div className="vc-league-controls">
       <div><label htmlFor="vc-start-country">País do clube</label><select id="vc-start-country" value={props.country} onChange={e=>props.selectCountry(e.target.value)}>{COUNTRIES.map(c=><option key={c}>{c}</option>)}</select></div>
       <div><label htmlFor="vc-start-league">Liga</label><select id="vc-start-league" value={props.league} onChange={e=>props.selectLeague(e.target.value)}>{leaguesForCountry(props.country).map(l=><option key={l}>{l}</option>)}</select></div>
@@ -113,7 +159,7 @@ export default function CareerSetup(props:Props){
         {([16,17] as const).map(age=><button key={age} type="button" role="radio" aria-checked={props.startAge===age} className={props.startAge===age?'chosen':''} onClick={()=>props.setStartAge(age)}>{age} anos</button>)}
       </div>
     </div>
-    <div className="vc-clubs-heading"><div><h4>{currentClubs.length} clubes sorteados para começar</h4><p>{props.league===MIXED_BRAZIL_LEAGUE?'Dois clubes de cada divisão, de equipes modestas a clubes de maior prestígio.':'Escolha o clube onde você quer começar na base.'}</p></div>{clubsForLeague(props.country,props.league).length>currentClubs.length&&<button type="button" onClick={props.rotateClubs}><RefreshCw size={16}/> Sortear novamente</button>}</div>
+    <div className="vc-clubs-heading"><div><h4>{mobile?'Ofertas de base':currentClubs.length+' clubes sorteados para começar'}</h4><p>{props.league===MIXED_BRAZIL_LEAGUE?'Dois clubes de cada divisão, de equipes modestas a clubes de maior prestígio.':'Escolha o clube onde você quer começar na base.'}</p></div>{clubsForLeague(props.country,props.league).length>currentClubs.length&&<button type="button" onClick={props.rotateClubs}><RefreshCw size={16}/> Sortear novamente</button>}</div>
     <div className="vc-club-grid" role="radiogroup" aria-label="Clube de base">
       {currentClubs.map(club=><button type="button" role="radio" aria-checked={props.starterClubId===club.id} className={props.starterClubId===club.id?'chosen':''} data-division={club.country==='Brasil'?(club.league==='Série B'?'B':'A'):undefined} key={club.id} onClick={()=>props.setStarterClubId(club.id)}>
         <CraqueCrest name={club.name} size={52}/>
@@ -125,7 +171,7 @@ export default function CareerSetup(props:Props){
     </div>
     <div className="vc-base-info"><ShieldCheck size={18}/><span>Você começará aos <strong>{props.startAge} anos</strong> como reserva no <strong>{selectedClub?.name||'clube escolhido'}</strong>. {selectedClub?clubDifficulty(selectedClub).description+'. ':''}Os times mais fortes exigem mais confiança do treinador para conquistar espaço.</span></div>
   </div>}
-  {step===2&&<section className="vc-agent-stage" aria-label="Escolha quem vai representar seu jogador">
+  {activeStep==='agent'&&<section className="vc-agent-stage" aria-label="Escolha quem vai representar seu jogador">
     <div className="vc-next-stage-intro"><span className="vc-create-kicker">AS PESSOAS POR TRÁS DO CRAQUE</span>
       <h3>Quem vai cuidar da sua carreira?</h3>
       <p>Seu representante interfere nas propostas, comissões, decisões familiares e notícias. Você pode trocar de empresário ao longo da carreira.</p>
@@ -138,13 +184,13 @@ export default function CareerSetup(props:Props){
      </button>)}
     </div>
    </section>}
-  {step===3&&<div className="vc-last-stage">
+  {activeStep==='start'&&<div className="vc-last-stage">
     <div className="vc-last-shirt"><PlayerJersey name={displayName} number={props.shirtNumber}/></div>
     <div className="vc-last-content">
       <div className="vc-signing-header">
        <div><span className="vc-create-kicker">Ficha de estreia</span><h3>{props.name.trim()||'Seu craque'}</h3>
         <p>{FLAGS[props.nationality]||'🌍'} {props.nationality} · {props.position} · {props.startAge} anos</p></div>
-       <div className="vc-start-overall"><span>Overall inicial</span><strong>{playerOverall({stats:initialPlayerStats(props.position,props.foot)})}</strong></div>
+       <div className="vc-start-overall"><span>Overall inicial</span><strong>{initialOverall}</strong></div>
       </div>
       {selectedClub&&<div className="vc-signing-club"><CraqueCrest name={selectedClub.name} size={43}/>
        <span><strong>{selectedClub.name}</strong><small>Clube de base · Começa como reserva</small></span></div>}
@@ -158,9 +204,9 @@ export default function CareerSetup(props:Props){
   <footer className="vc-create-footer">
     <p><ShieldCheck size={17}/> Sem cadastro, sem custo. Suas partidas são simuladas e seu progresso fica salvo neste navegador.</p>
     <div className="vc-create-actions">
-     {step>0&&<button type="button" className="vc-create-back" onClick={()=>setStep(v=>v-1)}><ArrowLeft size={18}/> Voltar</button>}
-     {step<3?<button type="button" className="vc-create-next" disabled={step===0&&!validIdentity||step===1&&!selectedClub} onClick={()=>setStep(v=>v+1)}>
-       Continuar <ArrowRight size={18}/></button>:
+     {stepIndex>0&&<button type="button" className="vc-create-back" onClick={()=>goToStep(stages[stepIndex-1].id)}><ArrowLeft size={18}/> Voltar</button>}
+     {stepIndex<stages.length-1?<button type="button" className="vc-create-next" disabled={activeStep==='identity'&&!validIdentity||activeStep==='club'&&!selectedClub} onClick={()=>goToStep(stages[stepIndex+1].id)}>
+       {activeStep==='position'?'Confirmar posição':'Continuar'} <ArrowRight size={18}/></button>:
        <button type="button" className="vc-create-next" onClick={props.onStart}><Trophy size={18}/> Começar carreira <ChevronRight size={18}/></button>}
     </div>
   </footer>

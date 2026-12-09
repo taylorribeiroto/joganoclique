@@ -594,7 +594,7 @@ export default function App() {
               <Heart className={`w-4.5 h-4.5 ${favs.length ? 'text-pink-400 fill-pink-400' : 'text-slate-300'}`} /> Favoritos
             </Link>
           </div>
-          <div className="lg:hidden pb-3">
+          <div className={path==='/vida-de-craque'?'hidden min-[691px]:block lg:!hidden pb-3':'lg:hidden pb-3'}>
           <div className="relative w-full lg:max-w-xl lg:mx-auto lg:flex-1">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-slate-400 pointer-events-none" />
             <input ref={searchRefMobile} value={query} aria-label="Buscar jogos"
@@ -758,7 +758,7 @@ export default function App() {
       )}
 
       {!consent && (
-        <div style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 76px)' }} className="fixed lg:!bottom-3 inset-x-3 sm:left-auto sm:right-3 sm:max-w-md z-50 rounded-xl bg-[#141B2D]/97 border border-white/12 px-3.5 py-2.5 shadow-2xl shadow-black/60 rise">
+        <div style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 76px)' }} className="app-consent-banner fixed lg:!bottom-3 inset-x-3 sm:left-auto sm:right-3 sm:max-w-md z-50 rounded-xl bg-[#141B2D]/97 border border-white/12 px-3.5 py-2.5 shadow-2xl shadow-black/60 rise">
           <div className="flex items-center gap-3">
             <p className="flex-1 text-[13px] leading-snug text-slate-200">Cookies para melhorar a experiência e, com seu consentimento, medir audiência.{' '}
               <Link to="/cookies" className="underline text-[#22E6A0] font-semibold">Política de Cookies</Link></p>
