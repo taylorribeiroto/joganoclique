@@ -135,13 +135,19 @@ const isMobile = g => g.tags.some(t => ['mobile', 'android'].includes(t.toLowerC
 const isLight = g => (g.tags.some(t => ['2d', 'hypercasual', 'clicker', 'casual'].includes(t.toLowerCase()))
   || ['Hypercasual', 'Clicker'].includes(g.sourceCategory))
   && !g.tags.some(t => ['3d', '3d games', 'webgl', 'unity3d', 'unity'].includes(t.toLowerCase()))
+// Índice compacto v2 (tuplos + dicionário de categorias + só o hash da
+// thumb padrão GameMonetize): metade do peso em mobile com 5000 jogos.
+// feedOrder = posição no array. flags: 1 featured, 2 mobile, 4 light.
+const catIndex = new Map(cats.map((c, i) => [c.slug, i]))
 writeFileSync('dist/data/index.json', JSON.stringify({
-  games: games.map(g => ({
-    id: g.id, slug: g.slug, title: g.title, thumbUrl: g.thumbUrl, categories: g.categories,
-    featured: g.featured, feedOrder: g.feedOrder, sourceCategory: g.sourceCategory,
-    ...(g.editorRank ? { editorRank: g.editorRank } : {}),
-    mobile: isMobile(g), light: isLight(g),
-  })),
+  v: 2, cats: cats.map(c => c.slug),
+  games: games.map(g => [
+    g.id, g.slug, g.title,
+    g.thumbUrl.match(/^https:\/\/img\.gamemonetize\.com\/([a-z0-9]+)\/512x384\.jpg$/)?.[1] || g.thumbUrl,
+    g.categories.map(c => catIndex.get(c)),
+    (g.featured ? 1 : 0) | (isMobile(g) ? 2 : 0) | (isLight(g) ? 4 : 0),
+    g.editorRank || 0,
+  ]),
 }))
 writeFileSync('dist/data/details.json', JSON.stringify({
   games: Object.fromEntries(games.map(g => [g.slug, {
