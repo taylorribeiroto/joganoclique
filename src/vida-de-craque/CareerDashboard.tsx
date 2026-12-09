@@ -10,11 +10,11 @@ export default function CareerDashboard({career}:{career:Career}){
   const badges=careerBadges(career)
   const reports=career.seasonReports||[]
   const titles=reports.flatMap(r=>r.competitions.filter(c=>c.champion).map(c=>({season:r.season,name:c.name})))
-  return <section className="rounded-2xl border border-emerald-400/20 bg-[#101b2c] p-4 sm:p-5" aria-label="Central da carreira">
-    <p className="text-[10px] tracking-[.2em] font-black text-emerald-300">CENTRAL DO CRAQUE</p>
-    <h2 className="text-lg font-black mt-1">Sua história no futebol</h2>
+  return <section className="vc-panel p-4 sm:p-5" aria-label="Central da carreira">
+    <p className="vc-panel-eyebrow">CENTRAL DO CRAQUE</p>
+    <h2 className="text-xl font-black mt-2 tracking-tight">Sua história no futebol</h2>
     <p className="mt-2 text-xs text-slate-400">Categorias de base, conquistas, seleção e legado. Cada temporada conta.</p>
-    {latest?<div className="mt-4 rounded-xl bg-gradient-to-br from-emerald-900/40 to-indigo-950/45 border border-emerald-400/25 p-3">
+    {latest?<div className="mt-4 rounded-2xl bg-gradient-to-br from-emerald-900/40 to-indigo-950/45 border border-emerald-400/25 p-4">
       <span className="text-xs font-black text-emerald-300">TEMPORADA {latest.season} · {latest.stage}</span>
       <p className="font-extrabold mt-1 text-base">{latest.headline}</p>
       <div className="grid grid-cols-3 gap-2 mt-3">
