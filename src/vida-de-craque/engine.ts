@@ -1,3 +1,4 @@
+import { createSeasonReport, newMilestones, type SeasonReport, type CareerAward, type CareerMilestone } from './progression.ts'
 import { createFixture, matchResult, matchPoints, playMoment, type Fixture, type Result, type MatchChoice } from './matches.ts'
 import { CLUBS, STARTER_CLUB_IDS, clubById } from './clubs.ts'
 export type Mode = 'rapido' | 'carreira' | 'lenda'
@@ -39,7 +40,7 @@ export type Market = { season: number; summary: SeasonSummary; offers: Offer[] }
 export type Career = {
   version: 1; name: string; position: string; shirtName?: string; dominantFoot?: Foot; shirtNumber?: number; mode: Mode; seed: number; age: number;
   year: number; phase: number; club: string; level: number; squadRole?: SquadRole; coachTrust?: number; pendingRoleDecision?: boolean; roleDecisions?: number; pendingFixture?: Fixture; matchHistory?: Result[]; leaguePoints?: number; clubId?: string; monthlySalary?: number; pendingMarket?: Market; seasonHistory?: SeasonSummary[]; stats: Record<Stat, number>;
-  money: number; goals: number; assists: number; trophies: number; injuries: number;
+  money: number; goals: number; assists: number; trophies: number; injuries: number; seasonReports?: SeasonReport[]; awards?: CareerAward[]; milestones?: CareerMilestone[]; nationalCaps?: number; postCareer?: string; nationality?: string;
   fame: number; completed: boolean; legacy: string; history: Log[]
 }
 export const MODES: { id: Mode; name: string; detail: string; steps: number }[] = [
@@ -141,7 +142,7 @@ export function createCareer(name: string, position: string, mode: Mode, seed = 
     mode, seed: seed >>> 0, age: 15, year: 0, phase: 0,
     club: starter.name, clubId: starter.id,
     level: starter.tier, monthlySalary: starter.salary,
-    seasonHistory: [], matchHistory: [], leaguePoints: 0,
+    seasonHistory: [], matchHistory: [], leaguePoints: 0, seasonReports: [], awards: [], milestones: [], nationalCaps: 0, nationality: 'Brasil',
     squadRole: 'reserva', coachTrust: 28, pendingRoleDecision: true, roleDecisions: 0,
     stats: { talento: 48 + info.talent + footBonus, fisico: 50 + info.physical,
       mental: 45 + info.mental, reputacao: 20, familia: 65, disciplina: 50 + info.discipline },
@@ -339,6 +340,23 @@ export function decide(c: Career, index: number): Career {
     next.completed=false
     next.pendingFixture=createFixture(next.seed,summary.season,next.club,next.level,next.clubId)
     const simulated=finishAutomaticMatch(next)
+    const finalSummary=simulated.seasonHistory?.at(-1)
+    if(finalSummary){
+      const report=createSeasonReport(simulated,finalSummary)
+      const earned=report.competitions.filter(x=>x.champion && x.name!==clubById(simulated.clubId||'')?.league).length
+      const freshMilestones=newMilestones(simulated,finalSummary,report)
+      simulated.trophies+=earned
+      simulated.seasonReports=[...(simulated.seasonReports||[]),report].slice(-17)
+      simulated.awards=[...(simulated.awards||[]),...report.awards.map(title=>({season:report.season,title}))].slice(-120)
+      simulated.milestones=[...(simulated.milestones||[]),...freshMilestones].slice(-120)
+      simulated.nationalCaps=(simulated.nationalCaps||0)+(report.calledUp?1:0)
+      simulated.fame+=earned*7+report.awards.length*3
+      if(report.calledUp)simulated.stats.reputacao=clamp(simulated.stats.reputacao+4)
+      if(earned>0||report.awards.length>0){
+        simulated.history=[...simulated.history,{age:report.age,title:'Destaques da temporada',choice:report.headline,
+          outcome:[...report.competitions.filter(x=>x.champion).map(x=>'Título: '+x.name),...report.awards].join(' · ')}].slice(-120)
+      }
+    }
     if(retiring){
       simulated.pendingMarket=undefined
       simulated.completed=true
@@ -358,6 +376,12 @@ export function validCareer(v: unknown): v is Career {
     (c.mode==='rapido'||c.mode==='carreira'||c.mode==='lenda')&&typeof c.phase==='number'&&Number.isInteger(c.phase)&&c.phase>=0&&c.phase<=totalSteps(c as Career)&&
     typeof c.age==='number'&&typeof c.money==='number'&&Number.isFinite(c.money)&&!!c.stats&&stats.every(k=>Number.isFinite(c.stats?.[k])&&c.stats![k]>=0&&c.stats![k]<=100)&&Array.isArray(c.history)&&c.history.length<=120&&
     (c.pendingMarket===undefined||validMarket(c.pendingMarket))&&
+    (c.seasonReports===undefined||(Array.isArray(c.seasonReports)&&c.seasonReports.length<=17))&&
+    (c.awards===undefined||(Array.isArray(c.awards)&&c.awards.length<=120))&&
+    (c.milestones===undefined||(Array.isArray(c.milestones)&&c.milestones.length<=120))&&
+    (c.nationalCaps===undefined||(Number.isInteger(c.nationalCaps)&&c.nationalCaps>=0&&c.nationalCaps<=17))&&
+    (c.postCareer===undefined||(typeof c.postCareer==='string'&&c.postCareer.length<=60))&&
+    (c.nationality===undefined||(typeof c.nationality==='string'&&c.nationality.length<=40))&&
     (c.pendingRoleDecision===undefined||typeof c.pendingRoleDecision==='boolean')&&
     (c.squadRole===undefined||(['reserva','disputa','titular'] as string[]).includes(c.squadRole))&&
     (c.coachTrust===undefined||(Number.isInteger(c.coachTrust)&&c.coachTrust>=0&&c.coachTrust<=100))&&
