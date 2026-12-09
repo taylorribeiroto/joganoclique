@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { Choice, Event, Stat } from './engine'
-import { ArrowUpRight, Activity, HeartPulse, ShieldCheck, Sparkles, FileSignature, TrendingUp, TrendingDown, AlertTriangle } from 'lucide-react'
+import { ArrowUpRight, Activity, Coins, ShieldCheck, Sparkles, FileSignature, TrendingUp, TrendingDown, AlertTriangle } from 'lucide-react'
 import './decision-cards.css'
 
 const labels:Record<Stat,string>={talento:'Técnica',fisico:'Físico',mental:'Mental',reputacao:'Imagem',familia:'Família',disciplina:'Disciplina'}
@@ -9,7 +9,6 @@ function sceneFor(event:Event,choice:Choice,index:number):Scene{
  const s=(event.id+' '+event.title+' '+choice.label).toLowerCase()
  if(/les[aã]o|recuper|joelho|médic|f[ií]sic|sa[uú]de/.test(s))return 'health'
  if(/farra|festa|noitada|balada|noite/.test(s))return index===0?'night':index===1?'rest':'home'
- if(event.id==='patrocinio')return index===0?'training':index===1?'social':'rest'
  if(/patroc[ií]n|marca|entrevista|m[ií]dia|torcida/.test(s))return 'social'
  if(/fam[ií]lia|amigos|casa|saudade/.test(s))return 'home'
  if(/t[ií]tulo|cl[aá]ssico|sele[cç][aã]o|trof[eé]u/.test(s))return 'trophy'
@@ -121,18 +120,23 @@ export default function DecisionCards({event,onSelect}:{event:Event;onSelect:(in
  const sponsorship=event.id==='patrocinio'
  return <div className={'vc-story-choices '+(sponsorship?'vc-sponsor-choices':'')} aria-label="Escolha como agir">
   {event.choices.map((choice,i)=>{
+   const imageEffect=choice.effects.reputacao||0
+   const sponsorTone=choice.sponsor?(imageEffect>0?'positive':'negative'):'neutral'
    const scene=sceneFor(event,choice,i)
-   return <button type="button" className="vc-story-choice" key={i} onClick={()=>onSelect(i)}>
+   return <button type="button" className={'vc-story-choice '+(sponsorship?'vc-sponsor-option '+sponsorTone:'')} key={i} onClick={()=>onSelect(i)}>
     <div className="vc-story-choice-top"><strong>{choice.label}</strong><ArrowUpRight size={17}/></div>
     <div className="vc-story-choice-layout">
-     <DecisionPhoto scene={scene} index={i}/>
+     {sponsorship?<div className="vc-sponsor-brand">
+      {choice.sponsor?<><span>{choice.sponsor.category}</span>
+       <strong><Coins size={16}/>{choice.money?.toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0})}</strong>
+       <small>Bônus de assinatura</small></>:<span>Sem novo contrato</span>}
+     </div>:<DecisionPhoto scene={scene} index={i}/>}
      <div className="vc-story-choice-info">
       <p>{choice.description}</p>
       <EffectTags choice={choice}/>
-      {sponsorship&&<span className="vc-sponsor-sign"><FileSignature size={14}/>{i===2?'Sem contrato':'Assinar contrato'}</span>}
      </div>
     </div>
-    <span className="vc-story-choice-action"><Activity size={13}/> {sponsorship?(i===2?'Continuar sem contrato':'Confirmar assinatura'):'Escolher caminho'} <Sparkles size={13}/></span>
+    <span className="vc-story-choice-action">{sponsorship?<FileSignature size={13}/>:<Activity size={13}/>} {sponsorship?(choice.sponsor?'Assinar contrato':'Recusar patrocínio'):'Escolher caminho'} <Sparkles size={13}/></span>
    </button>
   })}
  </div>

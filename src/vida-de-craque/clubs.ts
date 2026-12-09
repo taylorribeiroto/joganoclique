@@ -64,7 +64,6 @@ export const CLUBS: Club[] = [
 ]
 // Simulação independente: as divisões são categorias internas do jogo, não inscrições oficiais.
 export const COUNTRIES=[...new Set(CLUBS.map(club=>club.country))].sort((a,b)=>a.localeCompare(b,'pt-BR'))
-export const BRAZIL_STARTER_LEAGUE='Série B'
 export const MIXED_BRAZIL_LEAGUE='Séries A + B (sorteio)'
 export const leaguesForCountry=(country:string)=>[...(country==='Brasil'?[MIXED_BRAZIL_LEAGUE]:[]),...[...new Set(CLUBS.filter(club=>club.country===country).map(club=>club.league))].sort((a,b)=>a.localeCompare(b,'pt-BR'))]
 export const clubsForLeague=(country:string,league:string)=>CLUBS.filter(c=>c.country===country&&(league===MIXED_BRAZIL_LEAGUE&&(country==='Brasil')?(c.league==='Série B'||c.league==='Brasileirão'):c.league===league))

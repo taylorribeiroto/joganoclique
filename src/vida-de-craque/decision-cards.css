@@ -20,7 +20,6 @@
 .vida-craque-shell .vc-impact.negative{color:#ffb7bd;background:#6a293e84}
 .vida-craque-shell .vc-impact.risk{color:#ffe1a3;background:#75532166}
 .vida-craque-shell .vc-impact.neutral{color:#c8e7f8;background:#254c6b66}
-.vida-craque-shell .vc-sponsor-sign{display:flex;align-items:center;gap:5px;padding:7px 8px;margin-top:4px;border:1px dashed #f7d58c78;border-radius:7px;background:#43392166;color:#ffe2a4;font-size:11px;font-weight:900}
 .vida-craque-shell .vc-story-choice-action{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:8px;margin-top:2px;border-top:1px solid #ffffff20;color:#a6f6ce;font-size:11px;font-weight:900}
 .vida-craque-shell .vc-story-narrative{margin:8px 0 13px!important;font-size:13px!important;line-height:1.5!important;color:#e0ebe6!important}
 .vida-craque-shell .vc-compact-main .vc-story-heading{font-size:clamp(21px,2.6vw,28px)}
@@ -28,3 +27,14 @@
 @media(max-width:460px){.vida-craque-shell .vc-story-choice-layout{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:7px}.vida-craque-shell .vc-story-choice{padding:9px}.vida-craque-shell .vc-story-choice-top strong{font-size:12px}.vida-craque-shell .vc-impact{font-size:10px;padding:4px 5px}.vida-craque-shell .vc-choice-photo-credit{font-size:6px}}
 @media(max-width:340px){.vida-craque-shell .vc-story-choice-layout{grid-template-columns:1fr}.vida-craque-shell .vc-choice-media{height:110px}.vida-craque-shell .vc-impact-list{flex-direction:row;flex-wrap:wrap}}
 @media(prefers-reduced-motion:reduce){.vida-craque-shell .vc-story-choice{transition:none}}
+
+.vida-craque-shell .vc-sponsor-option{--offer-accent:#c4c7ed;--offer-bg:#22283e}
+.vida-craque-shell .vc-sponsor-option.positive{--offer-accent:#84ffbf;--offer-bg:#133d31;border-color:#4cce8b82}
+.vida-craque-shell .vc-sponsor-option.negative{--offer-accent:#ffc0c5;--offer-bg:#54273d;border-color:#fc809585}
+.vida-craque-shell .vc-sponsor-option:hover,.vida-craque-shell .vc-sponsor-option:focus-visible{border-color:var(--offer-accent)}
+.vida-craque-shell .vc-sponsor-brand{display:flex;flex-direction:column;justify-content:center;gap:5px;min-width:0;padding:13px 10px;border-radius:8px;background:linear-gradient(145deg,var(--offer-bg),#141a30);color:var(--offer-accent)}
+.vida-craque-shell .vc-sponsor-brand span{font-size:11px;font-weight:800}
+.vida-craque-shell .vc-sponsor-brand strong{display:flex;align-items:center;gap:5px;font-size:clamp(13px,2vw,19px);font-weight:950}
+.vida-craque-shell .vc-sponsor-brand svg{flex-shrink:0}
+.vida-craque-shell .vc-sponsor-brand small{color:#e3e7f4;font-size:10px}
+.vida-craque-shell .vc-sponsor-option .vc-story-choice-action{color:var(--offer-accent)}

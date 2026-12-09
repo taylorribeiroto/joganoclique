@@ -89,3 +89,17 @@
 .vida-craque-shell .vc-hero-playing p.text-lg{font-size:13px;margin-top:3px}
 .vida-craque-shell .vc-hero-playing .vc-hero-football{font-size:120px;right:4%;top:0}
 @media(max-width:640px){.vida-craque-shell .vc-hero-playing{min-height:unset;padding:18px}.vida-craque-shell .vc-hero-playing .vc-hero-title{font-size:30px}}
+
+.vida-craque-shell .vc-hero {
+  background: radial-gradient(ellipse at 82% 17%,#3548b988,transparent 60%),
+    repeating-linear-gradient(112deg,transparent 0 55px,#91aaff0d 56px 57px,transparent 58px 115px),
+    linear-gradient(108deg,#163d51,#212550 62%,#372159);
+  border-color:#899cff70;
+}
+.vida-craque-shell .vc-progress > div {
+  background:linear-gradient(90deg,#4d82ff,#44d0ee 55%,#a3ffac);
+}
+.vida-craque-shell .vc-compact-stats { grid-template-columns:repeat(4,minmax(0,1fr)) }
+@media(max-width:600px) {
+  .vida-craque-shell .vc-compact-stats { grid-template-columns:repeat(2,minmax(0,1fr)) }
+}

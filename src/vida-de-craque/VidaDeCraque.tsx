@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, Award, BookOpen, ChevronRight, Coins, Heart, RotateCcw, ShieldCheck, Sparkles, Trophy, Zap } from 'lucide-react'
+import { ArrowLeft, Award, BookOpen, ChevronRight, Heart, RotateCcw, ShieldCheck, Sparkles, Trophy, Zap } from 'lucide-react'
 import { createCareer, currentEvent, decide, acknowledgeNews, finishAutomaticMatch, continueVeteran, retireCareer, resolveMarket, resolveRoleDecision, roleName, ROLE_CHOICES, SAVE_KEY, totalSteps, validCareer, type Career, type Foot, type Mode, type AgentType, type Stat } from './engine'
 import { CareerIdentity } from './StadiumScene'
 import CareerSetup from './CareerSetup'
@@ -11,9 +11,10 @@ import ConsequenceNews from './ConsequenceNews'
 import CareerRecap from './CareerRecap'
 import SponsorshipDesk from './SponsorshipDesk'
 import SportsNewspaper from './SportsNewspaper'
+import PlayerRatings from './PlayerRatings'
 import { POST_CAREERS, choosePostCareer } from './progression'
 import { MatchHistory } from './MatchPanel'
-import { leaguesForCountry, starterClubs, BRAZIL_STARTER_LEAGUE } from './clubs'
+import { leaguesForCountry, starterClubs, MIXED_BRAZIL_LEAGUE } from './clubs'
 import './premium.css'
 const statNames: Record<Stat,string> = {talento:'Técnica',fisico:'Físico',mental:'Mental',reputacao:'Reputação',familia:'Família',disciplina:'Disciplina'}
 const colors: Record<Stat,string>={talento:'#22e6a0',fisico:'#38bdf8',mental:'#c084fc',reputacao:'#fbbf24',familia:'#fb7185',disciplina:'#a3e635'}
@@ -25,7 +26,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  const [name,setName]=useState('')
  const [position,setPosition]=useState('Centroavante')
  const [country,setCountry]=useState('Brasil')
- const [league,setLeague]=useState(BRAZIL_STARTER_LEAGUE)
+ const [league,setLeague]=useState(MIXED_BRAZIL_LEAGUE)
  const [clubPage,setClubPage]=useState(0)
  const [clubSeed,setClubSeed]=useState(()=>Math.floor(Math.random()*4294967295))
  const [startAge,setStartAge]=useState<16|17>(16)
@@ -60,7 +61,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  const clubOptions=starterClubs(country,league,clubPage,clubSeed)
  const selectedClub=clubOptions.find(c=>c.id===starterClubId)||clubOptions[0]
  const selectCountry=(value:string)=>{
-   const firstLeague=value==='Brasil'?BRAZIL_STARTER_LEAGUE:leaguesForCountry(value)[0]
+   const firstLeague=value==='Brasil'?MIXED_BRAZIL_LEAGUE:leaguesForCountry(value)[0]
    setCountry(value);setLeague(firstLeague);setClubPage(0);setClubSeed(Math.floor(Math.random()*4294967295));setStarterClubId('')
  }
  const selectLeague=(value:string)=>{
@@ -103,12 +104,12 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
      agent={agent} setAgent={setAgent}
      mode={mode} setMode={setMode} onStart={start}
    /> : <>
-      <section className="vc-compact-stats grid grid-cols-2 xl:grid-cols-5 gap-3 mb-5" aria-label="Dados da carreira">
+      <PlayerRatings career={career}/>
+      <section className="vc-compact-stats grid grid-cols-2 gap-3 mb-5" aria-label="Dados da carreira">
         {[
           {label:'Temporada',value:`${career.age} anos`,icon:<BookOpen size={18}/>},
           {label:'Clube',value:career.club,icon:<ShieldCheck size={18}/>},
           {label:'Estilo',value:career.nightlife==='farra'?'Farra':career.nightlife==='disciplinada'?'Disciplinado':'Equilibrado',icon:<Heart size={18}/>},
-          {label:'Valor de mercado',value:new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL',notation:'compact',maximumFractionDigits:1}).format(career.marketValue||0),icon:<Coins size={18}/>},
           {label:'Elenco',value:roleName(career.squadRole),icon:<Award size={18}/>}
         ].map(x=><div key={x.label} className="vc-panel vc-metric"><div className="vc-metric-icon">{x.icon}</div><div className="vc-metric-label">{x.label}</div><div className="vc-metric-value">{x.value}</div></div>)}
       </section>

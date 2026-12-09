@@ -1,15 +1,26 @@
 import { useState } from 'react'
-import { ArrowUpRight, ChevronDown, Newspaper, Radio, Trophy, TrendingDown, TrendingUp } from 'lucide-react'
-import type { Career, NewsOutcome } from './engine'
+import { ArrowUpRight, ChevronDown, Newspaper } from 'lucide-react'
+import { QUICK_EVENTS, type Career, type NewsOutcome } from './engine'
 import { CraqueCrest } from './CareerHub'
 import './sports-newspaper.css'
 
-type Story={id:string;headline:string;summary:string;age:number;club:string;category:'Bastidores'|'Mercado'|'Temporada';tone:'boa'|'ruim'|'mista'}
+const categories=['Vida pessoal','Patrocínios','Mercado','Temporada','Bastidores'] as const
+type Category=typeof categories[number]
+const personalEvents=new Set(['noitada','familia','saudade','estudos','investimento','educacao-financeira','midia','instituto',...QUICK_EVENTS.map(event=>event.id)])
+
+function newsCategory(eventId:string):Category {
+ if(personalEvents.has(eventId))return 'Vida pessoal'
+ if(eventId==='patrocinio'||eventId==='agente-publicidade')return 'Patrocínios'
+ if(eventId==='transferencia')return 'Mercado'
+ return 'Bastidores'
+}
+
+type Story={id:string;headline:string;summary:string;age:number;club:string;category:Category;tone:'boa'|'ruim'|'mista'}
 function articles(c:Career):Story[]{
  const decisions=(c.newsArchive||[]).slice().reverse().map((n:NewsOutcome):Story=>({
   id:'n-'+n.id+'-'+n.choice,headline:n.headline,summary:n.summary+' '+n.future,age:n.age,
-  club:c.seasonHistory?.find(x=>x.age===n.age)?.club||c.club,
-  category:n.eventId==='transferencia'?'Mercado':'Bastidores',tone:n.tone
+  club:n.club||c.seasonHistory?.find(x=>x.age===n.age)?.club||c.club,
+  category:newsCategory(n.eventId),tone:n.tone
  }))
  const seasons=(c.seasonReports||[]).map(r=>({
   id:'s-'+r.season,headline:r.leagueStatus==='Campeão'?r.club+' conquista o título!':
@@ -25,10 +36,15 @@ function articles(c:Career):Story[]{
   age:h.age,club:c.club,category:'Bastidores' as const,tone:'mista' as const
  }))
  const source=[...seasons,...(decisions.length?decisions:fallback)]
+ const debut=c.seasonHistory?.[0]?.club ?? (c.year===0?c.club:undefined)
+ if(debut)source.push({id:'debut',age:c.startAge??c.seasonHistory?.[0]?.age??c.age,club:debut,
+  headline:c.name+' começa a carreira no '+debut,
+  summary:'O atleta chegou à base como reserva e vai disputar minutos com o elenco.',
+  category:'Bastidores',tone:'mista'})
  return source.sort((a,b)=>b.age-a.age||(b.id.startsWith('n-')?1:0)-(a.id.startsWith('n-')?1:0)).slice(0,28)
 }
 export default function SportsNewspaper({career}:{career:Career}){
- const [filter,setFilter]=useState<'Todas'|'Bastidores'|'Mercado'|'Temporada'>('Todas')
+ const [filter,setFilter]=useState<'Todas'|Category>('Todas')
  const [expanded,setExpanded]=useState<string|null>(null)
  const [more,setMore]=useState(false)
  const all=articles(career)
@@ -36,11 +52,11 @@ export default function SportsNewspaper({career}:{career:Career}){
  const news=more?visible:visible.slice(0,4)
  return <section className="vc-newspaper" aria-label="Jornal esportivo da carreira">
   <header className="vc-newspaper-header">
-   <div><span><Radio size={13}/> NOTICIÁRIO DA CARREIRA</span><h2><Newspaper size={21}/> Jornal do Craque</h2></div>
-   <span className="vc-newspaper-live">SIMULAÇÃO</span>
+   <Newspaper size={24} aria-hidden="true"/>
+   <div><h2>Jornal do Craque</h2><p>A carreira de {career.name}</p></div>
   </header>
   <div className="vc-newspaper-filters" aria-label="Filtrar notícias">
-   {(['Todas','Bastidores','Mercado','Temporada'] as const).map(f=>
+   {(['Todas',...categories] as const).map(f=>
     <button type="button" key={f} aria-pressed={filter===f} className={filter===f?'selected':''} onClick={()=>{setFilter(f);setMore(false);setExpanded(null)}}>{f}</button>)}
   </div>
   {news.length===0?<p className="vc-newspaper-empty">{filter==='Todas'?'As manchetes vão aparecer conforme sua carreira avançar.':'Ainda não há manchetes nesta seção.'}</p>:
@@ -55,7 +71,6 @@ export default function SportsNewspaper({career}:{career:Career}){
    </li>)}
   </ol>}
   {visible.length>4&&<button type="button" className="vc-newspaper-more" onClick={()=>setMore(v=>!v)}>{more?'Mostrar menos':'Ver mais manchetes'}<ChevronDown size={15}/></button>}
-  <footer className="vc-newspaper-footer"><Trophy size={13}/><span>{career.trophies} títulos</span><TrendingUp size={13}/><span>{career.goals} gols</span><TrendingDown size={13}/><span>{career.injuries} lesões</span></footer>
   <p className="vc-newspaper-disclaimer">Notícias fictícias da sua carreira.</p>
  </section>
 }

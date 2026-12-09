@@ -129,3 +129,11 @@
 .vida-craque-shell .vc-agent-effects em:last-child{color:#ffdda2;background:#a2792b32}
 @media(max-width:660px){.vida-craque-shell .vc-agent-stage{padding:15px 12px}.vida-craque-shell .vc-agent-grid{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.vida-craque-shell .vc-agent-card{transition:none}}
+
+.vida-craque-shell .vc-club-grid button{--club-accent:#b8afff;--club-bg:#2a234f;background:linear-gradient(160deg,var(--club-bg),#141b2f);border-color:color-mix(in srgb,var(--club-accent) 42%,transparent)}
+.vida-craque-shell .vc-club-grid button[data-division="A"]{--club-accent:#ffdc78;--club-bg:#443322}
+.vida-craque-shell .vc-club-grid button[data-division="B"]{--club-accent:#69e3ff;--club-bg:#183c55}
+.vida-craque-shell .vc-club-grid button.chosen{background:linear-gradient(160deg,var(--club-bg),#162439);border-color:var(--club-accent);box-shadow:inset 0 0 0 1px var(--club-accent)}
+.vida-craque-shell .vc-club-grid .vc-club-monogram{border-color:var(--club-accent);color:var(--club-accent);background:#0d1727}
+.vida-craque-shell .vc-club-league{color:var(--club-accent);font-size:11px;font-weight:900}
+.vida-craque-shell .vc-club-salary{color:#e8eaf5;font-size:11px;font-weight:800}

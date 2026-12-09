@@ -1,8 +1,8 @@
 import * as legacyFixtureModule from '../src/vida-de-craque/matches.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createCareer as engineCreateCareer, continueVeteran, retireCareer, updateMarketValue, currentEvent, quickMoment, QUICK_EVENTS, decide, acknowledgeNews, totalSteps, EVENTS, MODES, validCareer, outcome, FEET, POSITIONS, positionInfo, shirtLabel, finishAutomaticMatch, resolveFixture, resolveMarket, resolveRoleDecision, roleName, generateMarket, choiceHeadline, AGENT_OPTIONS, agentEvent } from '../src/vida-de-craque/engine.ts'
-import { CLUBS, STARTER_CLUB_IDS, COUNTRIES, leaguesForCountry, clubsForLeague, starterClubs, clubDifficulty, clubById, BRAZIL_STARTER_LEAGUE, MIXED_BRAZIL_LEAGUE } from '../src/vida-de-craque/clubs.ts'
+import { createCareer as engineCreateCareer, continueVeteran, retireCareer, updateMarketValue, playerOverall, currentEvent, quickMoment, QUICK_EVENTS, decide, acknowledgeNews, totalSteps, EVENTS, MODES, validCareer, outcome, FEET, POSITIONS, positionInfo, shirtLabel, finishAutomaticMatch, resolveFixture, resolveMarket, resolveRoleDecision, roleName, generateMarket, choiceHeadline, AGENT_OPTIONS, agentEvent } from '../src/vida-de-craque/engine.ts'
+import { CLUBS, STARTER_CLUB_IDS, COUNTRIES, leaguesForCountry, clubsForLeague, starterClubs, clubDifficulty, clubById, MIXED_BRAZIL_LEAGUE } from '../src/vida-de-craque/clubs.ts'
 const rawCareer=(...args)=>({...engineCreateCareer(...args),veteranExtension:false})
 const createCareer=(...args)=>resolveRoleDecision(rawCareer(...args),'disputar')
 const ready=(c)=>c.pendingRoleDecision?resolveRoleDecision(c,'disputar'):c
@@ -566,13 +566,61 @@ test('consequencias carregam impulso persistente para temporada seguinte',()=>{
  assert.ok(validCareer(old))
 })
 
-test('noticias relampago respeitam a escolha real de ir ou recusar',()=>{
+test('notícias relâmpago identificam o convite aceito ou recusado',()=>{
+ const expected={
+  'convite-cinema':[/Flagra/,/evita festa/],
+  'convite-modelo':[/aceita convite para encontro/,/recusa encontro/],
+  'convite-amigos':[/vai à festa dos amigos/,/fica em casa/],
+  'evento-premiacao':[/aparece no tapete vermelho/,/dispensa tapete vermelho/],
+ }
  for(const scene of QUICK_EVENTS){
-  const going=scene.choices[0]
-  const staying=scene.choices[1]
-  assert.match(choiceHeadline(scene,going,false),/Flagra/)
-  assert.match(choiceHeadline(scene,staying,false),/evita festa/)
-  assert.ok(going!==staying)
+  assert.match(choiceHeadline(scene,scene.choices[0],false),expected[scene.id][0])
+  assert.match(choiceHeadline(scene,scene.choices[1],false),expected[scene.id][1])
+ }
+})
+test('patrocínios fictícios pagam bônus e podem melhorar ou prejudicar a imagem',()=>{
+ const initial=resolveRoleDecision(engineCreateCareer('Atleta','Volante','rapido',554),'disputar')
+ assert.ok(initial.age<18)
+ assert.notEqual(currentEvent(initial).id,'patrocinio')
+ const career={...initial,age:18,phase:2,year:2,pendingNews:undefined}
+ const event=currentEvent(career)
+ assert.equal(event.id,'patrocinio')
+ assert.equal(event.choices.filter(choice=>choice.sponsor).length,4)
+ const cases=[['Material esportivo',1],['Bebida esportiva',1],['Casa de apostas',-1],['Bebida energética',-1]]
+ for(const [category,direction] of cases){
+  const index=event.choices.findIndex(x=>x.sponsor?.category===category)
+  assert.ok(index>=0)
+  const choice=event.choices[index]
+  const next=decide(career,index)
+  const decline=decide(career,event.choices.findIndex(x=>!x.sponsor))
+  assert.equal(Math.sign(next.stats.reputacao-career.stats.reputacao),direction)
+  assert.equal(next.money-decline.money,choice.money)
+  assert.equal(next.sponsor,choice.sponsor.name)
+  assert.ok(next.pendingNews.headline.includes(choice.sponsor.name))
+  assert.equal(next.previousOverall,playerOverall(career))
+  assert.ok(validCareer(JSON.parse(JSON.stringify(next))))
+  assert.equal(decline.sponsor,undefined)
+ }
+ const declineIndex=event.choices.findIndex(x=>!x.sponsor)
+ assert.equal(decide({...career,sponsor:'Marca esportiva'},declineIndex).sponsor,'Marca esportiva')
+})
+test('as ofertas de patrocínio aparecem nos três modos após a maioridade',()=>{
+ for(const {id} of MODES){
+  for(const seed of [1,2,31,478,554]){
+   let career=resolveRoleDecision(engineCreateCareer('Atleta','Volante',id,seed),'disputar')
+   let seen=false
+   for(let step=0;step<9;step++){
+    if(career.pendingMarket)career=resolveMarket(career,'stay')
+    career=acknowledgeNews(career)
+    if(currentEvent(career).id==='patrocinio'){
+     assert.ok(career.age>=18)
+     seen=true
+     break
+    }
+    career=decide(career,0)
+   }
+   assert.ok(seen,`patrocínio indisponível no modo ${id} com seed ${seed}`)
+  }
  }
 })
 test('mercado apresenta sempre tres ou quatro clubes e oferece emprestimo',()=>{
@@ -593,6 +641,10 @@ test('valor de mercado sobe e cai com desempenho e rebaixamento',()=>{
  const low=updateMarketValue({...good,injurySeasons:2,stats:{...good.stats,disciplina:22}}, {season:20,age:36,club:c.club,matches:2,goals:0,assists:0,champion:false,salary:30000},'Rebaixado')
  assert.ok(good.marketValue>c.marketValue)
  assert.ok(low.marketValue<good.marketValue)
+ assert.equal(good.valueHistory.at(-1).previousValue,c.marketValue)
+ assert.equal(low.valueHistory.at(-1).previousValue,good.marketValue)
+ assert.ok(playerOverall({...c,stats:{...c.stats,talento:c.stats.talento+10}})>playerOverall(c))
+ assert.ok(playerOverall({...c,stats:{...c.stats,fisico:c.stats.fisico-10}})<playerOverall(c))
  assert.equal(low.valueHistory.length,2)
 })
 test('jogador decide se aposentar depois dos 30 e veterano continua ate os 40',()=>{
@@ -705,11 +757,11 @@ test('sorteio misto de base inclui dois clubes de Serie B e dois de Serie A',()=
    assert.equal(options.filter(x=>x.league==='Série B').length,2)
    assert.equal(new Set(options.map(x=>x.id)).size,4)
  }
- const serieB=starterClubs('Brasil',BRAZIL_STARTER_LEAGUE,0,478)
- const next=starterClubs('Brasil',BRAZIL_STARTER_LEAGUE,1,478)
+ const serieB=starterClubs('Brasil','Série B',0,478)
+ const next=starterClubs('Brasil','Série B',1,478)
  assert.ok(serieB.every(club=>club.league==='Série B'))
  assert.ok(next.some(club=>!serieB.some(previous=>previous.id===club.id)))
- assert.ok(leaguesForCountry('Brasil').includes(BRAZIL_STARTER_LEAGUE))
+ assert.ok(leaguesForCountry('Brasil').includes('Série B'))
  assert.ok(leaguesForCountry('Brasil').includes(MIXED_BRAZIL_LEAGUE))
 })
 test('noticias de escolhas e mercado ficam arquivadas mesmo apos continuar',()=>{
