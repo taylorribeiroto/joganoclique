@@ -112,7 +112,7 @@ function EffectTags({choice}:{choice:Choice}){
  return <div className="vc-impact-list" aria-label="Impactos conhecidos da escolha">
   {effects.map(([key,value])=><span key={key} className={'vc-impact '+(value>0?'positive':'negative')}>
    {value>0?<TrendingUp size={13}/>:<TrendingDown size={13}/>}
-   <b>{value>0?'+':''}{value}</b> {labels[key]}</span>)}
+   <span>{value>0?'Melhora':'Prejudica'} {labels[key].toLocaleLowerCase('pt-BR')}</span></span>)}
   {(choice.risk||0)>0&&<span className="vc-impact risk"><AlertTriangle size={13}/> Risco adicional</span>}
   {effects.length===0&&<span className="vc-impact neutral"><ShieldCheck size={13}/> Sem alteração imediata</span>}
  </div>
