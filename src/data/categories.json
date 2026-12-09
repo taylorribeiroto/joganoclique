@@ -3,25 +3,41 @@
   "slug": "carros",
   "label": "Jogos de Carros",
   "seo": "jogos de carros online grátis",
-  "intro": "Dirija, faça drift e vença corridas em jogos de carros online grátis, sem baixar, no celular ou computador."
+  "intro": "Dirija, faça drift, estacione e vença corridas em jogos de carros online grátis, sem baixar, no celular ou no computador. Tem desde corridas rápidas até simuladores de direção pela cidade.",
+  "body": [
+   "Nesta categoria você encontra jogos de corrida em pista, drift, perseguição, estacionamento e direção livre pela cidade. Alguns são partidas curtas, perfeitas para jogar por poucos minutos; outros pedem mais atenção nas curvas, no freio e no controle do carro. Comece pelos jogos com selo de Escolha do editor se quiser ir direto aos títulos que a nossa curadoria separou.",
+   "Para jogar bem, preste atenção aos controles indicados em cada jogo: no computador, geralmente são as setas ou WASD para acelerar, frear e virar; no celular, botões na tela ou inclinação do aparelho, conforme o jogo. Se o seu aparelho for mais fraco, prefira os jogos 2D e os da coleção de jogos leves, que carregam mais rápido."
+  ]
  },
  {
   "slug": "motos",
   "label": "Jogos de Motos",
   "seo": "jogos de moto online grátis",
-  "intro": "Acelere em jogos de motos e motocross online grátis: pistas, manobras e corridas direto no navegador."
+  "intro": "Acelere em jogos de motos e motocross online grátis: pistas, manobras, equilíbrio e corridas direto no navegador, sem baixar.",
+  "body": [
+   "Jogos de moto misturam velocidade e equilíbrio: motocross com saltos e lama, corrida em estrada desviando do trânsito, manobras e desafios de não cair. São ótimos para partidas curtas no celular, porque os controles costumam ser simples — acelerar, frear e inclinar.",
+   "Nos jogos de equilíbrio, acelere com moderação nas subidas e use o freio antes das descidas para não capotar. Se você gosta de duas rodas, explore também os jogos de bicicleta e a categoria de corrida, onde há ainda mais velocidade."
+  ]
  },
  {
   "slug": "corrida",
   "label": "Jogos de Corrida",
   "seo": "jogos de corrida online grátis",
-  "intro": "Jogos de corrida online grátis para quem gosta de velocidade: carros, motos, karts e corrida infinita sem baixar."
+  "intro": "Jogos de corrida online grátis para quem gosta de velocidade: carros, motos, karts, corrida infinita e desafios de reflexo, sem baixar.",
+  "body": [
+   "Corrida é o coração do portal: tem corrida de carro em pista, moto e motocross, kart, corrida infinita estilo desvie do trânsito e jogos de reflexo em que um erro encerra a partida. A Seleção da casa destaca os títulos mais caprichados, mas vale explorar a lista completa — cada jogo tem um ritmo diferente.",
+   "Dica prática: nos jogos de corrida infinita, olhe para longe na pista, não para o carro, e troque de faixa com antecedência. No celular, prefira os jogos marcados como compatíveis com celular; no computador fraco, os jogos 2D rodam mais lisos. Tudo grátis, direto no navegador."
+  ]
  },
  {
   "slug": "futebol",
   "label": "Jogos de Futebol",
   "seo": "jogos de futebol online grátis",
-  "intro": "Marque gols em jogos de futebol online grátis: pênaltis, faltas, campeonatos e partidas rápidas sem baixar."
+  "intro": "Marque gols em jogos de futebol online grátis: pênaltis, faltas, campeonatos, partidas rápidas e futebol para dois jogadores, sem baixar nada.",
+  "body": [
+   "Aqui tem jogo de futebol para todo gosto: cobrança de pênalti e falta para testar a mira, partidas completas contra o computador, campeonatos curtos e duelos para jogar com um amigo no mesmo aparelho. É uma das categorias mais procuradas do Joga no Clique justamente porque dá para entrar, jogar uma partida rápida e sair — ou ficar disputando revanche.",
+   "Nos jogos de pênalti, o segredo é mirar nos cantos sem exagerar na força. Nas partidas, use os controles descritos na página de cada jogo para passar, chutar e correr. Se quiser jogar contra alguém ao lado, veja também a coleção de futebol para 2 jogadores e a categoria de dois jogadores no mesmo teclado."
+  ]
  },
  {
   "slug": "esportes",
@@ -33,7 +49,11 @@
   "slug": "acao",
   "label": "Jogos de Ação",
   "seo": "jogos de ação online grátis",
-  "intro": "Lutas, batalhas e reflexos rápidos em jogos de ação online grátis, sem baixar e sem cadastro."
+  "intro": "Lutas, batalhas e reflexos rápidos em jogos de ação online grátis, sem baixar e sem cadastro, no celular ou no computador.",
+  "body": [
+   "A categoria de ação reúne jogos de luta, tiro, batalha, defesa e reflexo: partidas intensas em que cada segundo conta. Tem desde jogos simples de um botão até batalhas maiores com fases, chefões e evolução do personagem. Comece pelas Escolhas do editor para conhecer os mais bem avaliados pela nossa curadoria.",
+   "Antes de entrar na batalha, leia os controles na página do jogo — em muitos títulos de ação, dominar o botão de esquiva ou de defesa vale mais do que atacar sem parar. Se preferir algo mais específico, explore jogos de tiro, guerra, zumbis e terror."
+  ]
  },
  {
   "slug": "aventura",
@@ -99,25 +119,41 @@
   "slug": "infantis",
   "label": "Jogos Infantis",
   "seo": "jogos infantis online grátis",
-  "intro": "Jogos infantis online grátis, coloridos e seguros para crianças jogarem no celular ou computador."
+  "intro": "Jogos infantis online grátis, coloridos e simples para crianças jogarem no celular ou no computador, sem baixar e sem cadastro.",
+  "body": [
+   "Selecionamos jogos pensados para crianças: colorir, vestir, cozinhar, cuidar de animais, aprender letras e números e aventuras leves com comandos simples. São jogos curtos, coloridos e fáceis de entender, bons para os primeiros contatos com o computador ou o celular, sempre com acompanhamento de um adulto.",
+   "Para começar, os jogos de colorir e de cozinhar costumam ser os mais fáceis; os educativos ajudam a praticar contas e palavras brincando. Veja também as categorias de maquiagem, moda, princesa e educativos para mais opções para a criançada."
+  ]
  },
  {
   "slug": "maquiagem",
   "label": "Jogos de Maquiagem",
   "seo": "jogos de maquiagem online grátis",
-  "intro": "Salões de beleza, maquiagem e penteados em jogos de maquiagem online grátis para meninas."
+  "intro": "Salões de beleza, maquiagem, penteados e unhas em jogos de maquiagem online grátis para meninas, sem baixar nada.",
+  "body": [
+   "Nesta categoria você vira maquiadora: prepare a pele, escolha sombras, batons e blush, faça penteados, pinte unhas e monte o visual completo para festas, desfiles e fotos. São jogos relaxantes, sem pressa e sem perder — o objetivo é criar o look mais bonito do seu jeito.",
+   "Combine a maquiagem com a roupa na categoria de moda e nos jogos de vestir, ou monte o visual de princesa completo nos jogos de princesa. Tudo funciona no celular e no computador, direto no navegador."
+  ]
  },
  {
   "slug": "moda",
   "label": "Jogos de Moda",
   "seo": "jogos de moda e vestir online grátis",
-  "intro": "Vista, combine looks e desfile em jogos de moda online grátis, sem baixar nada."
+  "intro": "Vista, combine looks e desfile em jogos de moda online grátis: roupas, acessórios e salões de beleza, sem baixar nada.",
+  "body": [
+   "Jogos de moda são para montar looks: escolha vestidos, blusas, saias, sapatos, bolsas e acessórios, combine cores e prepare a personagem para a escola, a festa ou a passarela. Muitos jogos incluem salão de beleza completo, com maquiagem e penteado no mesmo lugar.",
+   "Não existe look errado: experimente combinações diferentes e salve seus favoritos para voltar depois. Complete a experiência com os jogos de maquiagem, de vestir e de princesa — todas as categorias são grátis e funcionam sem baixar."
+  ]
  },
  {
   "slug": "dois-jogadores",
   "label": "Jogos para Dois Jogadores",
   "seo": "jogos para dois jogadores online grátis",
-  "intro": "Jogue com um amigo no mesmo aparelho: jogos para dois jogadores online grátis e sem baixar."
+  "intro": "Jogue com um amigo no mesmo aparelho: jogos para dois jogadores online grátis, sem baixar e sem cadastro. Um usa WASD, o outro usa as setas.",
+  "body": [
+   "Nada supera jogar lado a lado: nesta categoria, dois jogadores dividem o mesmo teclado ou a mesma tela em duelos de futebol, luta, corrida, tanque e muito mais. Não precisa de conta nem de instalar nada — é abrir o jogo, combinar quem fica com qual lado e começar a revanche.",
+   "No computador, o padrão mais comum é um jogador no WASD e o outro nas setas do teclado; confira os controles na página de cada jogo antes de começar. Para duelos específicos, veja as coleções de futebol para 2 jogadores e de dois jogadores no mesmo teclado."
+  ]
  },
  {
   "slug": "multiplayer",
@@ -135,7 +171,11 @@
   "slug": "terror",
   "label": "Jogos de Terror",
   "seo": "jogos de terror online grátis",
-  "intro": "Casas assombradas, fantasmas e sustos em jogos de terror online grátis. Jogue se tiver coragem, sem baixar."
+  "intro": "Casas assombradas, fantasmas e sustos em jogos de terror online grátis. Jogue se tiver coragem, sem baixar, no celular ou computador.",
+  "body": [
+   "Para quem gosta de tensão: jogos de terror com casas abandonadas, corredores escuros, criaturas escondidas e sustos repentinos. Alguns são de exploração e fuga, outros de defesa e tiro — em todos, o clima é o protagonista. Jogue com fones de ouvido se quiser a experiência completa (e se tiver coragem).",
+   "Nos jogos de fuga, explore com calma e memorize o caminho: correr sem rumo costuma atrair o monstro. Se o terror pesado não for para você, experimente os jogos de zumbis e de sobrevivência, que têm ação com um pouco menos de susto."
+  ]
  },
  {
   "slug": "sobrevivencia",
@@ -195,7 +235,11 @@
   "slug": "zumbis",
   "label": "Jogos de Zumbis",
   "seo": "jogos de zumbis online grátis",
-  "intro": "Defenda-se das hordas em jogos de zumbis online grátis: tiro, sobrevivência e ação sem baixar."
+  "intro": "Defenda-se das hordas em jogos de zumbis online grátis: tiro, sobrevivência, defesa de base e ação sem baixar.",
+  "body": [
+   "Zumbis por todos os lados: nesta categoria você defende bases, sobrevive a hordas, atira de longe e corre para não virar comida. Tem jogo de tiro em primeira pessoa, defesa de torre, sobrevivência em cidade abandonada e ação rápida de reflexo — escolha pelo seu estilo.",
+   "Em jogos de horda, não fique parado: movimente-se, recarregue em lugar seguro e priorize os zumbis mais rápidos. Veja também terror, sobrevivência e guerra para continuar no clima de apocalipse."
+  ]
  },
  {
   "slug": "bicicleta",
@@ -237,13 +281,21 @@
   "slug": "jogos-para-celular",
   "label": "Jogos para Celular",
   "seo": "jogos para celular online grátis",
-  "intro": "Seleção de jogos marcados pelo fornecedor como compatíveis com celular: jogue grátis, sem baixar aplicativo."
+  "intro": "Jogos para celular online grátis, selecionados entre os marcados pelo fornecedor como compatíveis com celular: jogue sem baixar aplicativo.",
+  "body": [
+   "Esta seleção reúne os jogos que o fornecedor marca como compatíveis com celular, com controles pensados para a tela de toque. É o caminho mais rápido para jogar no telefone sem instalar nada: abra, toque em Jogar agora e pronto — funciona no navegador do Android e do iPhone.",
+   "Dica: adicione o Joga no Clique à tela de início para abrir como aplicativo e jogar em tela cheia de verdade, sem a barra do navegador. E se a internet estiver fraca, prefira os jogos leves, que carregam mais rápido."
+  ]
  },
  {
   "slug": "jogos-para-pc-fraco",
   "label": "Jogos para PC Fraco",
   "seo": "jogos para PC fraco online grátis",
-  "intro": "Jogos leves em 2D e hipercasuais, selecionados por serem tendencialmente leves no navegador: ideais para PC fraco e notebook antigo."
+  "intro": "Jogos para PC fraco online grátis: seleção de jogos leves em 2D e hipercasuais que rodam bem em computador antigo e notebook simples.",
+  "body": [
+   "Nem todo computador aguenta jogo pesado — e nem precisa. Esta seleção reúne jogos leves, em 2D, hipercasuais e de clique, escolhidos por serem tendencialmente leves no navegador: ideais para PC fraco, notebook antigo, computador da escola ou internet mais lenta.",
+   "Para o melhor desempenho, feche abas que não estiver usando e prefira os jogos da coleção de jogos leves. Você continua tendo corrida, futebol, quebra-cabeça e muito mais, sem travar e sem baixar nada."
+  ]
  },
  {
   "slug": "melhores-jogos",
