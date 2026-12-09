@@ -1,7 +1,7 @@
 import * as legacyFixtureModule from '../src/vida-de-craque/matches.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createCareer as engineCreateCareer, continueVeteran, retireCareer, updateMarketValue, currentEvent, quickMoment, QUICK_EVENTS, decide, acknowledgeNews, totalSteps, EVENTS, MODES, validCareer, outcome, FEET, POSITIONS, positionInfo, shirtLabel, finishAutomaticMatch, resolveFixture, resolveMarket, resolveRoleDecision, roleName, generateMarket, choiceHeadline } from '../src/vida-de-craque/engine.ts'
+import { createCareer as engineCreateCareer, continueVeteran, retireCareer, updateMarketValue, currentEvent, quickMoment, QUICK_EVENTS, decide, acknowledgeNews, totalSteps, EVENTS, MODES, validCareer, outcome, FEET, POSITIONS, positionInfo, shirtLabel, finishAutomaticMatch, resolveFixture, resolveMarket, resolveRoleDecision, roleName, generateMarket, choiceHeadline, AGENT_OPTIONS, agentEvent } from '../src/vida-de-craque/engine.ts'
 import { CLUBS, STARTER_CLUB_IDS, COUNTRIES, leaguesForCountry, clubsForLeague, starterFive, clubDifficulty, clubById } from '../src/vida-de-craque/clubs.ts'
 const rawCareer=(...args)=>({...engineCreateCareer(...args),veteranExtension:false})
 const createCareer=(...args)=>resolveRoleDecision(rawCareer(...args),'disputar')
@@ -639,4 +639,55 @@ test('emprestimo e temporario e jogador volta ao clube de origem',()=>{
  assert.equal(c.loanParentClub,undefined)
  assert.equal(c.club,oldClub)
  assert.ok(c.history.some(x=>x.title==='Fim do empréstimo'))
+})
+
+test('quatro representantes têm perfis com ganhos e custos e ficam salvos',()=>{
+ assert.deepEqual(AGENT_OPTIONS.map(x=>x.id),['pai','mae','renomado','independente'])
+ for(const option of AGENT_OPTIONS){
+  const c=engineCreateCareer('Craque','Centroavante','rapido',987,'Craque','Direita',9,'santos','Brasil',16,option.id)
+  assert.equal(c.agent,option.id)
+  assert.ok(c.agentTrust>=50)
+  assert.ok(validCareer(JSON.parse(JSON.stringify(c))))
+  assert.ok(option.benefit.length>5&&option.cost.length>5)
+ }
+})
+test('empresario renomado altera contratos e cobra comissao maior',()=>{
+ const args=['Jogador','Meia central','rapido',1234,'JOG','Direita',10,'santos','Brasil',16]
+ const father=engineCreateCareer(...args,'pai')
+ const star=engineCreateCareer(...args,'renomado')
+ const summary={season:3,age:19,club:father.club,matches:23,goals:2,assists:9,champion:false,salary:20000}
+ const fm=generateMarket(father,summary),sm=generateMarket(star,summary)
+ const fatherOffer=fm.offers.find(o=>!o.isStay&&o.kind==='transfer')
+ const starOffer=sm.offers.find(o=>o.id===fatherOffer.id)
+ assert.ok(starOffer)
+ assert.ok(starOffer.salary>fatherOffer.salary)
+ const pf=resolveMarket({...father,pendingMarket:fm},fatherOffer.id)
+ const ps=resolveMarket({...star,pendingMarket:sm},starOffer.id)
+ assert.equal(pf.agent,'pai')
+ assert.equal(ps.agent,'renomado')
+ assert.ok(ps.money<starOffer.bonus)
+ assert.ok(pf.money<=fatherOffer.bonus)
+})
+test('decisões do representante afetam confiança e permitem trocar de agente',()=>{
+ const base=engineCreateCareer('Teste','Volante','rapido',311,'TEST','Direita',6,'santos','Brasil',16,'mae')
+ const phase=Math.floor(totalSteps(base)*.72)
+ const c={...base,phase,age:27,pendingRoleDecision:false}
+ const event=agentEvent(c)
+ assert.equal(event.id,'agente-conflito')
+ assert.equal(currentEvent(c).id,'agente-conflito')
+ const loyal=decide(c,0),switching=decide(c,2)
+ assert.equal(loyal.agent,'mae')
+ assert.equal(switching.agent,'independente')
+ assert.ok(loyal.agentTrust>switching.agentTrust)
+ assert.equal(switching.agentConflicts,1)
+ assert.match(switching.pendingNews.headline,/troca de empresário/i)
+ assert.ok(validCareer(switching))
+})
+test('salvamentos antigos continuam válidos sem perfil de representante',()=>{
+ const c=engineCreateCareer('Antigo','Goleiro','rapido',501)
+ delete c.agent
+ delete c.agentTrust
+ delete c.agentConflicts
+ assert.ok(validCareer(c))
+ assert.equal(agentEvent(c),null)
 })
