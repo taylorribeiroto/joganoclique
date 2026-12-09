@@ -1,7 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createCareer, currentEvent, decide, MODES, validCareer, outcome, FEET, POSITIONS, positionInfo, shirtLabel, resolveFixture, resolveMarket, generateMarket } from '../src/vida-de-craque/engine.ts'
-import { CLUBS, STARTER_CLUB_IDS, clubById } from '../src/vida-de-craque/clubs.ts'
+import { createCareer as rawCareer, currentEvent, decide, MODES, validCareer, outcome, FEET, POSITIONS, positionInfo, shirtLabel, resolveFixture, resolveMarket, resolveRoleDecision, roleName, generateMarket } from '../src/vida-de-craque/engine.ts'
+import { CLUBS, STARTER_CLUB_IDS, COUNTRIES, leaguesForCountry, clubsForLeague, starterFive, clubById } from '../src/vida-de-craque/clubs.ts'
+const createCareer=(...args)=>resolveRoleDecision(rawCareer(...args),'disputar')
+const ready=(c)=>c.pendingRoleDecision?resolveRoleDecision(c,'disputar'):c
 test('três modos possuem durações crescentes',()=>{
  assert.deepEqual(MODES.map(m=>m.steps),[30,60,90])
 })
@@ -11,7 +13,8 @@ test('toda modalidade chega à aposentadoria com escolhas válidas',()=>{
   let turns=0
   while(!c.completed){
    while(c.pendingFixture)c=resolveFixture(c,['atacar','equilibrar','segurar'][c.pendingFixture.moment])
-   if(c.pendingMarket) c=resolveMarket(c,c.pendingMarket.offers[turns%4].id)
+   if(c.pendingMarket) c=resolveMarket(c,c.pendingMarket.offers[turns%5].id)
+   c=ready(c)
    const ev=currentEvent(c)
    assert.ok(ev.choices.length>=3)
    c=decide(c,turns%ev.choices.length)
@@ -22,7 +25,7 @@ test('toda modalidade chega à aposentadoria com escolhas válidas',()=>{
   }
   assert.equal(turns,mode.steps)
   assert.equal(c.age,33)
-  assert.equal(c.history.length,Math.min(120,turns+32))
+  assert.equal(c.history.length,Math.min(120,turns+49))
   assert.equal(c.matchHistory.length,16)
   assert.equal(c.seasonHistory.length,17)
   assert.ok(c.legacy)
@@ -35,7 +38,8 @@ test('mesma semente e decisões garantem carreira reproduzível',()=>{
  let b=createCareer('Ana','Atacante','rapido',42)
  for(let i=0;i<30;i++){
    while(a.pendingFixture){const tactic=['atacar','equilibrar','segurar'][a.pendingFixture.moment];a=resolveFixture(a,tactic);b=resolveFixture(b,tactic)}
-   if(a.pendingMarket){const offer=a.pendingMarket.offers[i%4].id;a=resolveMarket(a,offer);b=resolveMarket(b,offer)}
+   if(a.pendingMarket){const offer=a.pendingMarket.offers[i%5].id;a=resolveMarket(a,offer);b=resolveMarket(b,offer)}
+   a=ready(a);b=ready(b)
    assert.equal(currentEvent(a).id,currentEvent(b).id)
    a=decide(a,i%3)
    b=decide(b,i%3)
@@ -91,6 +95,7 @@ test('posição modifica produção de gols sem destruir compatibilidade',()=>{
     while(center.pendingFixture)center=resolveFixture(center,'equilibrar')
     if(goal.pendingMarket)goal=resolveMarket(goal,'stay')
     if(center.pendingMarket)center=resolveMarket(center,'stay')
+    goal=ready(goal);center=ready(center)
     goal=decide(goal,i%3);center=decide(center,i%3)
   }
   assert.ok(center.goals>goal.goals)
@@ -120,8 +125,8 @@ test('a cada temporada existe janela com ficar ou trocar de clube',()=>{
       if(c.pendingMarket){
         const market=c.pendingMarket
         assert.equal(market.season,seasons)
-        assert.equal(market.offers.length,4)
-        assert.equal(new Set(market.offers.map(o=>o.club)).size,4)
+        assert.equal(market.offers.length,5)
+        assert.equal(new Set(market.offers.map(o=>o.club)).size,5)
         assert.equal(market.offers[0].id,'stay')
         assert.ok(market.offers.slice(1).every(o=>o.salary>0&&o.bonus>=0))
         assert.equal(decide(c,0),c,'não pode avançar sem escolher oferta')
@@ -130,6 +135,8 @@ test('a cada temporada existe janela com ficar ou trocar de clube',()=>{
         assert.equal(c.club,market.offers[1].club)
         assert.equal(c.monthlySalary,market.offers[1].salary)
         assert.equal(c.pendingMarket,undefined)
+        assert.equal(c.pendingRoleDecision,true)
+        c=ready(c)
         offers++
         transfers++
       }
@@ -149,7 +156,7 @@ test('renovação mantém clube, aumenta salário e evita nomes repetidos',()=>{
   let c=createCareer('Teste','Volante','rapido',101)
   while(!c.pendingMarket){
     if(c.pendingFixture)c=resolveFixture(c,'equilibrar')
-    else c=decide(c,0)
+    else c=decide(ready(c),0)
   }
   const club=c.club
   const originalSalary=c.monthlySalary
@@ -170,7 +177,7 @@ test('mercado preserva escolhas reproduzíveis e saves anteriores',()=>{
       a=resolveMarket(a,a.pendingMarket.offers[2].id)
       b=resolveMarket(b,b.pendingMarket.offers[2].id)
     }
-    a=decide(a,i%3);b=decide(b,i%3)
+    a=decide(ready(a),i%3);b=decide(ready(b),i%3)
   }
   assert.deepEqual(a,b)
   const legacy={...a,pendingMarket:undefined,clubId:undefined,monthlySalary:undefined,seasonHistory:undefined}
@@ -222,4 +229,73 @@ test('clube inicial inválido utiliza fallback seguro e nenhuma escolha anterior
   const legacy=createCareer('Antigo','Meia','rapido',42)
   assert.ok(CLUBS.some(cl=>cl.id===legacy.clubId))
   assert.ok(validCareer(legacy))
+})
+
+test('jornada país, liga e cinco clubes funciona para todas as ligas',()=>{
+  assert.ok(COUNTRIES.length>=8)
+  for(const country of COUNTRIES){
+    const leagues=leaguesForCountry(country)
+    assert.ok(leagues.length>=1)
+    for(const league of leagues){
+      const pool=clubsForLeague(country,league)
+      assert.ok(pool.length>=5, country+' '+league+' precisa de 5 clubes')
+      const five=starterFive(country,league,0)
+      assert.equal(five.length,5)
+      assert.equal(new Set(five.map(x=>x.id)).size,5)
+      assert.ok(five.every(x=>x.country===country&&x.league===league))
+      for(const team of five){
+        const c=rawCareer('Jogador','Volante','rapido',123,'X','Direita',8,team.id)
+        assert.equal(c.club,team.name)
+        assert.equal(c.clubId,team.id)
+        assert.equal(c.pendingRoleDecision,true)
+        assert.equal(c.squadRole,'reserva')
+        assert.ok(validCareer(c))
+      }
+    }
+  }
+  assert.deepEqual(starterFive('Brasil','Brasileirão',1),starterFive('Brasil','Brasileirão',1))
+  assert.equal(starterFive('Brasil','Liga inexistente').length,0)
+})
+test('reserva, disputa e titularidade mudam confiança e minutos',()=>{
+  const base=rawCareer('Teste','Ponta direita','rapido',451,'X','Esquerda',11,'flamengo')
+  assert.equal(base.squadRole,'reserva')
+  assert.equal(base.pendingRoleDecision,true)
+  assert.equal(decide(base,0),base)
+  const bench=resolveRoleDecision(base,'reserva')
+  const battle=resolveRoleDecision(base,'disputar')
+  const premature=resolveRoleDecision(base,'titular')
+  assert.equal(bench.squadRole,'reserva')
+  assert.equal(battle.squadRole,'disputa')
+  assert.ok(battle.coachTrust>bench.coachTrust)
+  assert.ok(premature.coachTrust<bench.coachTrust)
+  assert.equal(roleName(battle.squadRole),'Disputando vaga')
+  const star=resolveRoleDecision({...base,coachTrust:72},'titular')
+  assert.equal(star.squadRole,'titular')
+  assert.ok(star.coachTrust>72)
+  assert.equal(star.pendingRoleDecision,false)
+  assert.throws(()=>resolveRoleDecision(star,'disputar'),/Nenhuma decisão/)
+  assert.ok(validCareer(star))
+  // Uma mesma decisão gera números diferentes em função da posição no elenco.
+  const earnSeason=c=>{
+    let x=c
+    while(!x.pendingFixture&& !x.completed)x=decide(x,0)
+    return x.seasonHistory.at(-1)
+  }
+  assert.ok(earnSeason(star).matches>earnSeason(bench).matches)
+})
+test('transferência de clube reinicia briga por vaga no novo elenco',()=>{
+  let c=createCareer('R','Meia central','rapido',991,'R','Direita',10,'santos')
+  while(!c.pendingMarket){
+    if(c.pendingFixture)c=resolveFixture(c,'equilibrar')
+    else c=decide(ready(c),0)
+  }
+  const choice=c.pendingMarket.offers[1]
+  c=resolveMarket(c,choice.id)
+  assert.equal(c.club,choice.club)
+  assert.equal(c.pendingRoleDecision,true)
+  assert.equal(decide(c,0),c)
+  c=resolveRoleDecision(c,'disputar')
+  assert.equal(c.pendingRoleDecision,false)
+  assert.equal(c.roleDecisions,2)
+  assert.ok(validCareer(c))
 })
