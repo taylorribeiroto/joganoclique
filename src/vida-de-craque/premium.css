@@ -142,3 +142,14 @@
 @media(max-width:850px) {
   .vida-craque-shell .vc-compact-game-grid { grid-template-columns:minmax(0,1fr) }
 }
+
+/* Each decision keeps its alternatives together. Mobile moves to the next scene after acting. */
+.vida-craque-shell .vc-career-step { display: contents }
+@media (max-width: 690px) {
+  .vida-craque-shell .vc-career-step {
+    display: block;
+    min-width: 0;
+    scroll-margin-top: calc(72px + env(safe-area-inset-top, 0px));
+  }
+  .vida-craque-shell .vc-career-step:focus { outline: none }
+}

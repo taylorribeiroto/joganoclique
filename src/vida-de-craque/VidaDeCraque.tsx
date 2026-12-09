@@ -1,6 +1,5 @@
-import MobileOptionPager from './MobileOptionPager'
 import { withoutContractAmounts } from './career-copy'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, Award, BookOpen, ChevronRight, Heart, HeartPulse, RotateCcw, ShieldCheck, Sparkles, Trophy, Zap } from 'lucide-react'
 import { activeRecovery, injuryLabel, createCareer, currentEvent, decide, acknowledgeNews, finishAutomaticMatch, continueVeteran, retireCareer, resolveMarket, resolveRoleDecision, roleName, ROLE_CHOICES, SAVE_KEY, totalSteps, validCareer, type Career, type Foot, type Mode, type AgentType, type Stat } from './engine'
 import { CareerIdentity } from './StadiumScene'
@@ -85,6 +84,24 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  const event=career&&!career.completed&&!career.pendingNews&&!career.pendingMarket&&!career.pendingFixture&&!career.pendingRoleDecision&&career.phase<totalSteps(career)?currentEvent(career):null
  const stats=career?.stats
  const recovery=career?activeRecovery(career):undefined
+ const stepAnchor=useRef<HTMLDivElement>(null)
+ const stage=career?.pendingNews?'Resultado da escolha':career?.completed?'Fim de carreira':
+   career?.pendingRoleDecision?'Definição de titularidade':career?.pendingFixture?'Partida simulada':
+   career?.pendingMarket?'Janela de transferências':event?.title??'Próxima etapa da carreira'
+ const stepKey=career ? [career.seed,career.phase,career.year,stage].join(':') : null
+ const previousStep=useRef(stepKey)
+ useEffect(()=>{
+  const changed=previousStep.current!==stepKey
+  previousStep.current=stepKey
+  if(!changed||!stepKey||!window.matchMedia('(max-width: 690px)').matches)return
+  const frame=window.requestAnimationFrame(()=>{
+   const anchor=stepAnchor.current
+   if(!anchor)return
+   anchor.focus({preventScroll:true})
+   anchor.scrollIntoView({block:'start',behavior:'instant'})
+  })
+  return ()=>window.cancelAnimationFrame(frame)
+ },[stepKey])
  return <main className={'vida-craque-shell vc-compact-shell w-full max-w-6xl mx-auto pb-20 text-slate-100'+(career?'':' vc-setup-shell')} aria-label="Vida de Craque">
    <button id="vc-portal-back" type="button" onClick={goHome} className="flex items-center gap-2 text-sm text-slate-300 hover:text-white mb-5 min-h-11"><ArrowLeft size={18}/> Voltar ao Joga no Clique</button>
    {career?<PlayerProfile career={career}/>:<header className="vc-hero mb-6">
@@ -130,6 +147,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
           </div>}
           {career.agent&&<div className="vc-status-strip"><ShieldCheck size={15}/> Representante: {career.agent==='pai'?'Meu pai':career.agent==='mae'?'Minha mãe':career.agent==='renomado'?'Empresário renomado':'Empresário independente'}</div>}
           {career.sponsor&&!career.completed&&<div className="vc-status-strip"><Award size={15}/> Patrocínio: {career.sponsor}</div>}
+          <div className="vc-career-step" ref={stepAnchor} tabIndex={-1} role="region" aria-label={stage}>
           {career.pendingNews ? <ConsequenceNews news={career.pendingNews} onContinue={()=>setCareer(prev=>prev?acknowledgeNews(prev):prev)}/>
            :career.completed ? <div className="text-center py-7"><Award size={56} className="mx-auto text-amber-300"/><p className="mt-4 text-xs font-black text-emerald-300 tracking-widest">FIM DE CARREIRA • LEGADO DEFINIDO</p><h2 className="text-3xl sm:text-4xl font-black mt-3">{career.legacy}</h2><p className="mt-4 text-slate-300">{career.name} encerrou a carreira com {career.goals} gols, {career.assists} assistências e {career.trophies} títulos. A trajetória foi escrita por {career.phase} escolhas.</p>{!career.postCareer&&<div className="mt-7 text-left rounded-2xl border border-emerald-400/25 bg-emerald-400/[.06] p-4">
   <h3 className="text-xl font-black mb-2">E depois da aposentadoria?</h3>
@@ -153,23 +171,24 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
               <div className="mt-3 h-3 rounded-full bg-white/10 overflow-hidden"><div className="h-full bg-emerald-400 transition-all" style={{width:(career.coachTrust??28)+'%'}}/></div>
               <p className="mt-2 text-xs text-slate-400">Confiança a partir de 40: disputa por vaga · a partir de 67: titularidade. Lesões e comportamento também pesam.</p>
             </div>
-            <MobileOptionPager className="space-y-3" aria-label="Opções de titularidade">
+            <div className="space-y-3">
               {ROLE_CHOICES.map(choice=><button type="button" key={choice.id}
                 onClick={()=>setCareer(prev=>prev?resolveRoleDecision(prev,choice.id):prev)}
                 className="vc-choice w-full min-h-20 text-left p-4">
                 <strong className="block text-base text-white">{choice.label}</strong>
                 <span className="block text-sm text-slate-400 mt-1">{choice.description}</span>
               </button>)}
-            </MobileOptionPager>
+            </div>
           </div>
           :career.pendingFixture ? <p className="text-slate-300">Finalizando a simulação automática da temporada...</p>
           :career.pendingMarket ? <MarketBoard career={career} onAccept={id=>setCareer(prev=>prev?resolveMarket(prev,id):prev)} onRetire={()=>setCareer(prev=>prev?retireCareer(prev):prev)}/>
           :career.veteranExtension&&career.phase>=steps ? <div className="vc-veteran-panel"><span className="vc-hub-kicker">CARREIRA VETERANA</span><h2>O próximo capítulo é seu</h2><p>Você está com {career.age} anos no {career.club}. Seu valor de mercado é {money(career.marketValue||0)}. Pode continuar jogando ou se aposentar. Aos 40 anos a carreira se encerra automaticamente.</p><div className="vc-veteran-actions"><button type="button" onClick={()=>setCareer(prev=>prev?continueVeteran(prev):prev)}>Simular próxima temporada</button><button type="button" onClick={()=>setCareer(prev=>prev?retireCareer(prev):prev)}>Encerrar carreira agora</button></div></div>
                     :event&&<><div className="inline-flex gap-2 text-emerald-300 items-center text-xs font-black uppercase tracking-wide mb-3"><Zap size={16}/> Temporada {career.year+1} · {careerStage(career.age)} · Decisão {career.phase+1}/{steps}</div>
-            {event.quick?<QuickDecision key={career.seed+'-'+career.phase} event={event} onSelect={i=>setCareer(prev=>prev?decide(prev,i):prev)}/>:<><h2 className="vc-story-heading">{event.title}</h2><p className="vc-story-narrative">{event.story}</p><DecisionCards key={career.seed+'-'+career.phase} event={event} onSelect={i=>setCareer(prev=>prev?decide(prev,i):prev)}/></>}
+            {event.quick?<QuickDecision key={career.seed+'-'+career.phase} event={event} onSelect={i=>setCareer(prev=>prev?decide(prev,i):prev)}/>:<><h2 className="vc-story-heading">{event.title}</h2><p className="vc-story-narrative">{event.story}</p><DecisionCards event={event} onSelect={i=>setCareer(prev=>prev?decide(prev,i):prev)}/></>}
             <p className="text-xs text-slate-500 mt-5">Os efeitos mostrados são tendências; imprevistos ainda podem acontecer. Progresso salvo automaticamente.</p>
             {career.age>=30&&<button type="button" className="vc-retire-option mt-3" onClick={()=>setCareer(prev=>prev?retireCareer(prev):prev)}>Encerrar carreira aos {career.age} anos</button>}
           </>}
+          </div>
           <div className="mt-8 pt-5 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
             <button onClick={()=>setHistoryOpen(v=>!v)} className="min-h-11 text-sm text-slate-200 hover:text-white font-bold inline-flex items-center gap-2"><BookOpen size={17}/>{historyOpen?'Ocultar':'Ver'} diário de carreira</button>
             {!confirmReset?<button onClick={()=>setConfirmReset(true)} className="min-h-11 text-sm text-rose-300 hover:text-rose-200 font-bold inline-flex items-center gap-2"><RotateCcw size={17}/> Recomeçar</button>:<div className="flex items-center gap-2"><span className="text-sm">Apagar progresso?</span><button onClick={reset} className="rounded-lg bg-rose-600 px-3 py-2 min-h-11 font-bold">Sim, apagar</button><button onClick={()=>setConfirmReset(false)} className="rounded-lg border border-white/20 px-3 py-2 min-h-11">Cancelar</button></div>}
