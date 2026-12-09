@@ -23,7 +23,7 @@ export interface GameDetail {
   tipsPt?: string[]; faqPt?: { q: string; a: string }[]
 }
 
-export interface Category { slug: string; label: string; seo: string; intro: string; body?: string[]; collection?: boolean }
+export interface Category { slug: string; label: string; seo: string; intro: string; body?: string[]; collection?: boolean; metaTitle?: string; metaDescription?: string }
 export const categories = rawCategories as Category[]
 
 // Curadoria editorial da secção "Jogos famosos" da página inicial:
@@ -116,3 +116,28 @@ export const byEditorRank = <T extends { editorRank?: number; feedOrder: number 
   (a.editorRank ?? 9999) - (b.editorRank ?? 9999) || a.feedOrder - b.feedOrder
 export const curatedFirst = <T extends { editorRank?: number; feedOrder: number }>(list: T[]): T[] =>
   [...list].sort(byEditorRank)
+
+// SEO CTR: título/meta próprios das categorias prioritárias ({count} =
+// nº real de jogos). Sem meta próprio, usa label/intro.
+export const categoryMeta = (c: Category, count: number) => ({
+  title: c.metaTitle || `${c.label} Online Grátis — Joga no Clique`,
+  desc: (c.metaDescription || `${c.intro} Clicou, jogou, se divertiu.`).replace('{count}', String(count)).slice(0, 300),
+})
+// Busca interna: sinónimos PT -> termos/categorias reais do catálogo.
+export const SEARCH_ALIASES: Record<string, string[]> = {
+  'mario': ['mario'], 'minecraft': ['minecraft'], 'sonic': ['sonic'],
+  'carro': ['carros', 'corrida'], 'carros': ['carros'], 'moto': ['motos'],
+  'futebol': ['futebol'], 'penalti': ['penaltis', 'futebol'], 'penaltis': ['penaltis'],
+  'maquiagem': ['maquiagem'], 'moda': ['moda', 'jogos-de-vestir'], 'vestir': ['jogos-de-vestir', 'moda'],
+  'princesa': ['jogos-de-princesa'], 'colorir': ['jogos-de-colorir'], 'cozinhar': ['jogos-de-cozinhar'],
+  'terror': ['terror'], 'zumbi': ['zumbis'], 'zumbis': ['zumbis'],
+  'tiro': ['tiro', 'jogos-de-tiro-3d'], 'sinuca': ['jogos-de-sinuca'], 'bilhar': ['jogos-de-sinuca'],
+  'paciencia': ['jogos-de-paciencia'], 'cartas': ['cartas'], 'xadrez': ['chess'],
+  'celular': ['jogos-para-celular'], 'pc fraco': ['jogos-para-pc-fraco', 'jogos-leves'],
+  'leve': ['jogos-leves'], 'leves': ['jogos-leves'], 'crianca': ['infantis'], 'criancas': ['infantis'],
+  'menina': ['maquiagem', 'moda', 'jogos-de-vestir'], 'meninas': ['maquiagem', 'moda'],
+  'dois jogadores': ['dois-jogadores'], '2 jogadores': ['dois-jogadores'],
+  'caminhao': ['caminhoes'], 'caminhoes': ['caminhoes'], 'policia': ['policia'],
+  'estacionar': ['estacionamento'], 'estacionamento': ['estacionamento'],
+  'corrida infinita': ['corrida'], 'obby': ['jogos-de-obby'], 'parkour': ['jogos-de-obby', 'plataforma'],
+}
