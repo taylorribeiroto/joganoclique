@@ -323,3 +323,5 @@
   .vida-craque-shell :is(.vc-create-next,.vc-create-back) { padding:0 5px;min-height:46px;font-size:13px;gap:4px }
   .vida-craque-shell .vc-create-actions svg { width:14px;flex-shrink:0 }
 }
+.vida-craque-shell .vc-position-list{display:grid;gap:5px;margin:12px 0 8px;font-size:13px;font-weight:850;color:#d9f3ed}
+.vida-craque-shell .vc-position-list select{width:100%;min-height:43px;padding:8px 10px;border:1px solid #75b5aa80;border-radius:9px;background:#122632;color:white;font-size:16px}

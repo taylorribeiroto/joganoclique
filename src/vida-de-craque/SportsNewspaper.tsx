@@ -1,7 +1,7 @@
 import { withoutContractAmounts } from './career-copy'
 import { useState } from 'react'
 import { ChevronDown, Search } from 'lucide-react'
-import { QUICK_EVENTS, type Career, type NewsOutcome } from './engine'
+import { mediaReaction, QUICK_EVENTS, type Career, type NewsOutcome } from './engine'
 import { CraqueCrest } from './CareerHub'
 import CareerPhoto from './CareerPhoto'
 import { newsPhoto, type PhotoScene } from './career-visuals'
@@ -15,14 +15,16 @@ function newsCategory(eventId:string):Category {
  if(eventId.startsWith('polemica-'))return 'Polêmicas'
  if(personalEvents.has(eventId))return 'Vida pessoal'
  if(eventId==='patrocinio'||eventId==='agente-publicidade')return 'Patrocínios'
- if(eventId==='transferencia')return 'Mercado'
+ if(eventId==='transferencia'||eventId.startsWith('var-mercado-'))return 'Mercado'
+ if(eventId.startsWith('var-pessoal-')||eventId.startsWith('var-veterano-'))return 'Vida pessoal'
+ if(eventId==='veterano-temporada'||eventId==='aposentadoria')return 'Temporada'
  return 'Bastidores'
 }
 
 type Story={id:string;visual?:PhotoScene;headline:string;summary:string;age:number;club:string;category:Category;tone:'boa'|'ruim'|'mista'}
 function articles(c:Career):Story[]{
  const decisions=(c.newsArchive||[]).slice().reverse().map((n:NewsOutcome):Story=>({
-  id:'n-'+n.id+'-'+n.choice,visual:newsPhoto(n),headline:n.headline,summary:withoutContractAmounts(n.summary)+' '+n.future,age:n.age,
+  id:'n-'+n.id+'-'+n.choice,visual:newsPhoto(n),headline:n.headline,summary:withoutContractAmounts(n.summary)+' '+mediaReaction(n)+' '+n.future,age:n.age,
   club:n.club||c.seasonHistory?.find(x=>x.age===n.age)?.club||c.club,
   category:n.injury||n.eventId==='recuperacao'?'Lesões':newsCategory(n.eventId),tone:n.tone
  }))

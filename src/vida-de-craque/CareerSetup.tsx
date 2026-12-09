@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { ArrowLeft, ArrowRight, Check, ChevronRight, RefreshCw, Search, ShieldCheck, Sparkles, Trophy } from 'lucide-react'
-import { COUNTRIES, leaguesForCountry, clubsForLeague, clubDifficulty, MIXED_BRAZIL_LEAGUE, type Club } from './clubs'
+import { COUNTRIES, leaguesForCountry, clubsForLeague, clubDifficulty, BRAZIL_SEASON, MIXED_BRAZIL_LEAGUE, type Club } from './clubs'
 import { FEET, MODES, POSITIONS, AGENT_OPTIONS, initialPlayerStats, playerOverall, shirtLabel, type Foot, type Mode, type AgentType } from './engine'
 import { CraqueCrest } from './CareerHub'
 import PlayerJersey from './PlayerJersey'
@@ -34,6 +34,8 @@ const FIELD_POSITIONS=[
   {id:'Ponta direita',short:'PD',x:81,y:20},
   {id:'Meia ofensivo',short:'MEI',x:39,y:33},
   {id:'Meia central',short:'MC',x:49,y:48},
+  {id:'Meia esquerda',short:'ME',x:16,y:48},
+  {id:'Meia direita',short:'MD',x:84,y:48},
   {id:'Volante',short:'VOL',x:50,y:62},
   {id:'Lateral esquerdo',short:'LE',x:18,y:70},
   {id:'Zagueiro',short:'ZAG',x:50,y:77},
@@ -75,7 +77,7 @@ export default function CareerSetup(props:Props){
  const displayName=shirtLabel(props.name,props.shirtName)
  const validIdentity=props.name.trim().length>0&&props.position.length>0
  const initialOverall=playerOverall({stats:initialPlayerStats(props.position,props.foot)})
- const position=FIELD_POSITIONS.find(item=>item.id===props.position)?.short
+ const position=FIELD_POSITIONS.find(item=>item.id===props.position)?.short??props.position
  const positionCard=<div className="vc-create-card vc-create-position">
    {!mobile&&<div className="vc-create-card-heading"><span>03</span><h3>Posição em campo</h3></div>}
    <p className="vc-create-caption">Selecione onde você quer atuar.</p>
@@ -85,6 +87,13 @@ export default function CareerSetup(props:Props){
      aria-checked={props.position===pos.id} className={'vc-pitch-point '+(props.position===pos.id?'chosen':'')}
      style={{left:pos.x+'%',top:pos.y+'%'}} onClick={()=>props.setPosition(pos.id)}>{pos.short}</button>)}
    </div>
+   <label className="vc-position-list">Todas as posições
+    <select value={props.position} onChange={e=>props.setPosition(e.target.value)}>
+     {(['Defesa','Meio-campo','Ataque'] as const).map(group=><optgroup key={group} label={group}>
+      {POSITIONS.filter(p=>p.group===group).map(p=><option key={p.name}>{p.name}</option>)}
+     </optgroup>)}
+    </select>
+   </label>
    <div className="vc-position-summary"><span>Posição escolhida</span><strong>{props.position}</strong></div>
   </div>
  return <section className="vc-create" aria-label="Crie seu jogador">
@@ -160,7 +169,7 @@ export default function CareerSetup(props:Props){
         {([16,17] as const).map(age=><button key={age} type="button" role="radio" aria-checked={props.startAge===age} className={props.startAge===age?'chosen':''} onClick={()=>props.setStartAge(age)}>{age} anos</button>)}
       </div>
     </div>
-    <div className="vc-clubs-heading"><div><h4>{mobile?'Ofertas de base':currentClubs.length+' clubes sorteados para começar'}</h4><p>{props.league===MIXED_BRAZIL_LEAGUE?'Dois clubes de cada divisão, de equipes modestas a clubes de maior prestígio.':'Escolha o clube onde você quer começar na base.'}</p></div>{clubsForLeague(props.country,props.league).length>currentClubs.length&&<button type="button" onClick={props.rotateClubs}><RefreshCw size={16}/> Sortear novamente</button>}</div>
+    <div className="vc-clubs-heading"><div><h4>{mobile?'Ofertas de base':currentClubs.length+' clubes sorteados para começar'}</h4><p>{props.league===MIXED_BRAZIL_LEAGUE?'Dois clubes por divisão, com elencos do Brasileirão de 2027.':props.country==='Brasil'?`Clubes confirmados para ${BRAZIL_SEASON}.`:'Escolha o clube onde você quer começar na base.'}</p></div>{clubsForLeague(props.country,props.league).length>currentClubs.length&&<button type="button" onClick={props.rotateClubs}><RefreshCw size={16}/> Sortear novamente</button>}</div>
     <div className="vc-club-grid" role="radiogroup" aria-label="Clube de base">
       {currentClubs.map(club=><button type="button" role="radio" aria-checked={props.starterClubId===club.id} className={props.starterClubId===club.id?'chosen':''} data-division={club.country==='Brasil'?(club.league==='Série B'?'B':'A'):undefined} key={club.id} onClick={()=>props.setStarterClubId(club.id)}>
         <CraqueCrest name={club.name} size={52}/>

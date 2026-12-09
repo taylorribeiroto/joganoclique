@@ -140,9 +140,9 @@ export const VARIED_EVENTS = Object.entries(chapters).flatMap(([group,chapter]) 
 
 export function fitsTrajectory(event:Event & {route?:Route}, career:Career) {
  switch(event.route){
-  case 'defesa': return /Zagueiro|Lateral|Defensor/.test(career.position)
+  case 'defesa': return /Zagueiro|Lateral|Defensor|Ala|Líbero/.test(career.position)
   case 'meio': return /Meia|Volante/.test(career.position)
-  case 'ataque': return /Ponta|atacante|Atacante|Centroavante/.test(career.position)
+  case 'ataque': return /Ponta|atacante|Atacante|Centroavante|Falso 9/.test(career.position)
   case 'goleiro': return career.position==='Goleiro'
   case 'reserva': return career.squadRole!=='titular'
   case 'titular': return career.squadRole==='titular'

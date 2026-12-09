@@ -1,21 +1,60 @@
 // Nomes geográficos e de clubes usados como referências factuais.
 // Os escudos identificam os clubes. Uniformes e carreira são fictícios.
 export type Club = { id: string; name: string; country: string; league: string; tier: number; salary: number }
+export const BRAZIL_SEASON = 2027
+const brazil = (id:string,name:string,league:'Brasileirão'|'Série B',tier:number,salary:number):Club=>
+  ({id,name,country:'Brasil',league,tier,salary})
+
+// Clubes de 2027 definidos pelos acessos e rebaixamentos de 2026. Dificuldade, salários e nível são do simulador.
+// CBF: classificação final e playoffs de 2026, acessos da Série C e quedas da Série A.
+// Os IDs brasileiros antigos (inclusive brasil-b3 e brasil-b4) permanecem para preservar saves.
+const BRAZIL_CLUBS:Club[] = [
+  brazil('flamengo','Flamengo','Brasileirão',4,10000),
+  brazil('palmeiras','Palmeiras','Brasileirão',4,9500),
+  brazil('cruzeiro','Cruzeiro','Brasileirão',4,8100),
+  brazil('fluminense','Fluminense','Brasileirão',4,7500),
+  brazil('bahia','Bahia','Brasileirão',3,5800),
+  brazil('brasil-b4','Athletico Paranaense','Brasileirão',3,6000),
+  brazil('santos','Santos','Brasileirão',4,6800),
+  brazil('bragantino','Red Bull Bragantino','Brasileirão',3,5300),
+  brazil('vasco','Vasco da Gama','Brasileirão',4,6900),
+  brazil('atletico-mg','Atlético Mineiro','Brasileirão',4,7700),
+  brazil('sao-paulo','São Paulo','Brasileirão',4,7900),
+  brazil('corinthians','Corinthians','Brasileirão',4,8000),
+  brazil('brasil-b3','Coritiba','Brasileirão',2,4000),
+  brazil('vitoria','Vitória','Brasileirão',2,3800),
+  brazil('mirassol','Mirassol','Brasileirão',2,3900),
+  brazil('gremio','Grêmio','Brasileirão',4,7400),
+  brazil('novorizontino','Novorizontino','Brasileirão',2,3500),
+  brazil('juventude','Juventude','Brasileirão',2,3700),
+  brazil('fortaleza','Fortaleza','Brasileirão',3,5200),
+  brazil('vila-nova','Vila Nova','Brasileirão',2,3500),
+
+  brazil('criciuma','Criciúma','Série B',2,2450),
+  brazil('atletico-go','Atlético-GO','Série B',2,2500),
+  brazil('crb','CRB','Série B',2,2200),
+  brazil('operario-pr','Operário-PR','Série B',1,1900),
+  brazil('brasil-b2','Sport Recife','Série B',2,2600),
+  brazil('nautico','Náutico','Série B',1,1950),
+  brazil('athletic-mg','Athletic','Série B',1,1700),
+  brazil('brasil-b5','Goiás','Série B',2,2400),
+  brazil('cuiaba','Cuiabá','Série B',2,2350),
+  brazil('sao-bernardo','São Bernardo','Série B',1,1800),
+  brazil('brasil-b','Ceará','Série B',2,2500),
+  brazil('botafogo-sp','Botafogo-SP','Série B',1,1600),
+  brazil('botafogo','Botafogo','Série B',2,3100),
+  brazil('internacional','Internacional','Série B',2,3150),
+  brazil('remo','Remo','Série B',1,2050),
+  brazil('chapecoense','Chapecoense','Série B',1,1800),
+  brazil('maringa','Maringá','Série B',1,1850),
+  brazil('ferroviaria','Ferroviária','Série B',1,1800),
+  brazil('santa-cruz','Santa Cruz','Série B',1,1950),
+  brazil('inter-limeira','Inter de Limeira','Série B',1,1700),
+]
+const LEGACY_CLUBS:Club[] = [brazil('amazonas','Amazonas','Série B',1,1700)]
+
 export const CLUBS: Club[] = [
-  { id:'santos',name:'Santos',country:'Brasil',league:'Brasileirão',tier:1,salary:2500 },
-  { id:'bahia',name:'Bahia',country:'Brasil',league:'Brasileirão',tier:1,salary:2800 },
-  { id:'fortaleza',name:'Fortaleza',country:'Brasil',league:'Brasileirão',tier:1,salary:2700 },
-  { id:'vasco',name:'Vasco da Gama',country:'Brasil',league:'Brasileirão',tier:2,salary:4300 },
-  { id:'gremio',name:'Grêmio',country:'Brasil',league:'Brasileirão',tier:2,salary:4400 },
-  { id:'internacional',name:'Internacional',country:'Brasil',league:'Brasileirão',tier:2,salary:4600 },
-  { id:'cruzeiro',name:'Cruzeiro',country:'Brasil',league:'Brasileirão',tier:2,salary:5200 },
-  { id:'botafogo',name:'Botafogo',country:'Brasil',league:'Brasileirão',tier:3,salary:6300 },
-  { id:'fluminense',name:'Fluminense',country:'Brasil',league:'Brasileirão',tier:3,salary:6400 },
-  { id:'atletico-mg',name:'Atlético Mineiro',country:'Brasil',league:'Brasileirão',tier:3,salary:6500 },
-  { id:'sao-paulo',name:'São Paulo',country:'Brasil',league:'Brasileirão',tier:3,salary:6900 },
-  { id:'corinthians',name:'Corinthians',country:'Brasil',league:'Brasileirão',tier:3,salary:7400 },
-  { id:'palmeiras',name:'Palmeiras',country:'Brasil',league:'Brasileirão',tier:4,salary:9500 },
-  { id:'flamengo',name:'Flamengo',country:'Brasil',league:'Brasileirão',tier:4,salary:10000 },
+  ...BRAZIL_CLUBS,
   { id:'river',name:'River Plate',country:'Argentina',league:'Liga Argentina',tier:3,salary:7700 },
   { id:'boca',name:'Boca Juniors',country:'Argentina',league:'Liga Argentina',tier:3,salary:7600 },
   { id:'benfica',name:'Benfica',country:'Portugal',league:'Liga Portugal',tier:4,salary:11000 },
@@ -36,14 +75,6 @@ export const CLUBS: Club[] = [
   { id:'bayern',name:'Bayern de Munique',country:'Alemanha',league:'Bundesliga',tier:6,salary:41000 },
   { id:'barcelona',name:'Barcelona',country:'Espanha',league:'La Liga',tier:6,salary:44000 },
   { id:'real-madrid',name:'Real Madrid',country:'Espanha',league:'La Liga',tier:6,salary:45000 },
-  { id:'brasil-b',name:'Ceará',country:'Brasil',league:'Série B',tier:2,salary:2300 },
-  { id:'brasil-b2',name:'Sport Recife',country:'Brasil',league:'Série B',tier:2,salary:2500 },
-  { id:'brasil-b3',name:'Coritiba',country:'Brasil',league:'Série B',tier:2,salary:2400 },
-  { id:'brasil-b4',name:'Athletico Paranaense',country:'Brasil',league:'Série B',tier:3,salary:3400 },
-  { id:'brasil-b5',name:'Goiás',country:'Brasil',league:'Série B',tier:2,salary:2200 },
-  { id:'botafogo-sp',name:'Botafogo-SP',country:'Brasil',league:'Série B',tier:1,salary:1600 },
-  { id:'amazonas',name:'Amazonas',country:'Brasil',league:'Série B',tier:1,salary:1700 },
-  { id:'chapecoense',name:'Chapecoense',country:'Brasil',league:'Série B',tier:1,salary:1800 },
   { id:'arg-racing',name:'Racing Club',country:'Argentina',league:'Liga Argentina',tier:3,salary:6800 },
   { id:'arg-independiente',name:'Independiente',country:'Argentina',league:'Liga Argentina',tier:3,salary:6200 },
   { id:'arg-san-lorenzo',name:'San Lorenzo',country:'Argentina',league:'Liga Argentina',tier:2,salary:5400 },
@@ -65,7 +96,7 @@ export const CLUBS: Club[] = [
   { id:'ger-leverkusen',name:'Bayer Leverkusen',country:'Alemanha',league:'Bundesliga',tier:5,salary:23000 },
   { id:'ger-frankfurt',name:'Eintracht Frankfurt',country:'Alemanha',league:'Bundesliga',tier:3,salary:12000 },
 ]
-// Simulação independente: as divisões são categorias internas do jogo, não inscrições oficiais.
+// Divisões brasileiras refletem a composição definida no fim de 2026; a carreira é fictícia.
 export const COUNTRIES=[...new Set(CLUBS.map(club=>club.country))].sort((a,b)=>a.localeCompare(b,'pt-BR'))
 export const MIXED_BRAZIL_LEAGUE='Séries A + B (sorteio)'
 export const leaguesForCountry=(country:string)=>[...(country==='Brasil'?[MIXED_BRAZIL_LEAGUE]:[]),...[...new Set(CLUBS.filter(club=>club.country===country).map(club=>club.league))].sort((a,b)=>a.localeCompare(b,'pt-BR'))]
@@ -86,7 +117,7 @@ export const starterClubs=(country:string,league:string,page=0,seed=0)=>{
     ;[shuffled[i],shuffled[j]]=[shuffled[j],shuffled[i]]
   }
   // No sorteio misto do Brasil entram obrigatoriamente times de Série B e Série A.
-  // As divisões são internas ao simulador e não representam filiações oficiais atuais.
+  // O sorteio oferece um clube de cada nível, mantendo dois por divisão.
   if(country==='Brasil'&&league===MIXED_BRAZIL_LEAGUE){
     const pick=(division:string,low:number,high:number)=>{
       const group=shuffled.filter(c=>c.league===division&&c.tier>=low&&c.tier<=high)
@@ -106,10 +137,36 @@ export const starterClubs=(country:string,league:string,page=0,seed=0)=>{
   return Array.from({length:count},(_,i)=>shuffled[(start+i)%shuffled.length])
 }
 export const clubDifficulty=(club:Club)=>{
+  if(club.country==='Brasil'){
+    if(club.league==='Série B')return {difficulty:'Fácil',
+      description:club.tier===1?'Caminho mais curto até o time titular':'Boa chance de ganhar minutos na base',
+      initialTrust:club.tier===1?49:44}
+    if(club.league==='Brasileirão'){
+      if(club.tier>=4)return {difficulty:'Difícil',description:'Elenco forte e disputa acirrada por minutos',initialTrust:20}
+      return {difficulty:'Intermediário',description:'A comissão cobra regularidade para dar minutos',initialTrust:club.tier===3?30:35}
+    }
+  }
   const difficulty=club.tier<=2?'Fácil':club.tier===3?'Intermediário':'Difícil'
   const description=club.tier===1?'Estrutura modesta e caminho mais curto até o time titular':
     club.tier===2?'Mais chances de jogar cedo':club.tier===3?'Boa estrutura e disputa por minutos':'Vitrine grande e concorrência forte'
   return {difficulty,description,initialTrust:Math.max(18,48-club.tier*5)}
 }
 export const STARTER_CLUB_IDS=CLUBS.map(club=>club.id)
-export const clubById=(id:string)=>CLUBS.find(c=>c.id===id)
+const HISTORICAL_CLUBS=[...CLUBS,...LEGACY_CLUBS]
+const clubsById=new Map(HISTORICAL_CLUBS.map(club=>[club.id,club]))
+const clubsByName=new Map(HISTORICAL_CLUBS.map(club=>[club.name,club]))
+export const clubById=(id:string)=>clubsById.get(id)
+export const clubByName=(name:string)=>clubsByName.get(name)
+
+// Minutos na base: a mesma confiança garante menos espaço em elencos mais concorridos.
+export function roleThresholds(club?:Club):{dispute:number;starter:number}{
+  if(club?.country==='Brasil'){
+    if(club.league==='Série B')return club.tier===1?{dispute:35,starter:65}:{dispute:37,starter:67}
+    if(club.league==='Brasileirão'){
+      if(club.tier>=4)return {dispute:52,starter:80}
+      if(club.tier===3)return {dispute:47,starter:75}
+      return {dispute:43,starter:72}
+    }
+  }
+  return {dispute:40,starter:67}
+}
