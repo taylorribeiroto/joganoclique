@@ -44,6 +44,7 @@ export function MarketBoard({career,onAccept,onRetire}:{career:Career;onAccept:(
   {report&&<p className="vc-market-news"><Trophy size={15}/>{report.headline}</p>}
   {report&&<div className="vc-season-status"><strong>Resultado na liga: {report.leagueStatus||'Permaneceu'}</strong><span>Temporada {report.season}</span></div>}
   <div className="vc-market-valuation"><span>Valor de mercado</span><strong>{money(career.marketValue||0)}</strong><small className={movement>=0?'vc-value-up':'vc-value-down'}>{previous?(movement>=0?'▲ Valorizou':'▼ Desvalorizou'):'Primeira avaliação'}</small></div>
+  {career.agent&&<div className="vc-market-agency"><span>🤝 Representante: <strong>{career.agent==='pai'?'Meu pai':career.agent==='mae'?'Minha mãe':career.agent==='renomado'?'Empresário renomado':'Empresário independente'}</strong></span><small>Seu representante afeta contatos, contratos e comissões.</small></div>}
   <div className="vc-market-offers-head"><h3>Propostas de clubes</h3><span>{ordered.length} opções</span></div>
   <div className="vc-market-offers" role="group" aria-label="Propostas de clubes">
    {ordered.map((offer:Offer)=><div key={offer.id} className={'vc-market-offer-line '+(chosen===offer.id?'is-picked ':'')+(offer.isStay?'is-stay':'')}>
