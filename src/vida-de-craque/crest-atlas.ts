@@ -66,3 +66,28 @@ export const CREST_IDS=[
  'ger-leverkusen',
  'ger-frankfurt',
 ]
+
+// Escudos dos clubes novos no calendário de 2027: CBF, páginas oficiais das equipes.
+export const BRAZIL_CREST_COLUMNS=5
+export const BRAZIL_CREST_ROWS=4
+export const BRAZIL_CREST_IDS=[
+ 'bragantino',
+ 'vitoria',
+ 'mirassol',
+ 'novorizontino',
+ 'juventude',
+ 'vila-nova',
+ 'criciuma',
+ 'atletico-go',
+ 'crb',
+ 'operario-pr',
+ 'nautico',
+ 'athletic-mg',
+ 'cuiaba',
+ 'sao-bernardo',
+ 'remo',
+ 'maringa',
+ 'ferroviaria',
+ 'santa-cruz',
+ 'inter-limeira',
+]

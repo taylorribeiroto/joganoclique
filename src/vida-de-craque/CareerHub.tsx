@@ -2,24 +2,29 @@ import { useEffect, useState } from 'react'
 import { ArrowRight, Check, ChevronDown, ChevronRight, Clock3, Medal, Trophy } from 'lucide-react'
 import { MAX_RETIREMENT_AGE, careerMarketValue, offerDuration, playerOverall, roleName, type Career, type Offer } from './engine'
 import './career-hub.css'
-import { CLUBS } from './clubs'
-import { CREST_COLUMNS, CREST_IDS, CREST_ROWS } from './crest-atlas'
+import { clubByName } from './clubs'
+import { BRAZIL_CREST_COLUMNS, BRAZIL_CREST_IDS, BRAZIL_CREST_ROWS, CREST_COLUMNS, CREST_IDS, CREST_ROWS } from './crest-atlas'
 
 const money=(n:number)=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0}).format(n)
 const initials=(name:string)=>name.split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase()
 const colors=['#47d9b1','#7ba8f7','#edbf77','#e9928d','#b8a1e8','#8fd7df'] as const
 function tone(name:string){let n=0;for(const c of name)n=(n*31+c.charCodeAt(0))>>>0;return colors[n%colors.length]}
 
-const clubIdsByName=new Map(CLUBS.map(club=>[club.name,club.id]))
 const crestById=new Map(CREST_IDS.map((id,index)=>[id,index]))
+const brazilCrestById=new Map(BRAZIL_CREST_IDS.map((id,index)=>[id,index]))
 export function CraqueCrest({name,size=42}:{name:string;size?:number}){
- const id=clubIdsByName.get(name)
- const tile=id===undefined?undefined:crestById.get(id)
+ const id=clubByName(name)?.id
+ const brazilTile=id===undefined?undefined:brazilCrestById.get(id)
+ const tile=brazilTile??(id===undefined?undefined:crestById.get(id))
+ const columns=brazilTile===undefined?CREST_COLUMNS:BRAZIL_CREST_COLUMNS
+ const rows=brazilTile===undefined?CREST_ROWS:BRAZIL_CREST_ROWS
  if(tile!==undefined)return <span role="img" aria-label={'Escudo de '+name}
   className="vc-crest vc-club-crest" style={{
    width:size,height:size,flexShrink:0,
-   backgroundSize:(CREST_COLUMNS*100)+'% '+(CREST_ROWS*100)+'%',
-   backgroundPosition:(tile%CREST_COLUMNS)*100/(CREST_COLUMNS-1)+'% '+Math.floor(tile/CREST_COLUMNS)*100/(CREST_ROWS-1)+'%',
+   backgroundImage:brazilTile===undefined?undefined:`url(${import.meta.env.BASE_URL}vida-de-craque-media/escudos-brasil-2027.webp)`,
+   backgroundSize:(columns*100)+'% '+(rows*100)+'%',
+   backgroundPosition:(tile%columns)*100/(columns-1)+'% '+Math.floor(tile/columns)*100/(rows-1)+'%',
+   filter:id==='maringa'?'drop-shadow(0 0 1px #d7e4e8)':undefined,
   }}/>
  const accent=tone(name)
  return <svg width={size} height={size} viewBox="0 0 52 58" role="img" aria-label={'Escudo ilustrativo de '+name} className="vc-crest" style={{flexShrink:0}}>

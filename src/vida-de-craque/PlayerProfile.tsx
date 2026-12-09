@@ -1,3 +1,4 @@
+import { fameRating, prestigeRating } from './engine'
 import { useState } from 'react'
 import { ArrowDown, ChartNoAxesColumnIncreasing, ShieldCheck, Trophy } from 'lucide-react'
 import { roleName, type Career, type Stat } from './engine'
@@ -43,7 +44,7 @@ export default function PlayerProfile({career}:{career:Career}){
   </nav>
   {tab==='Perfil'&&<div className="vc-profile-content">
    <PlayerRatings career={career}/>
-   <div className="vc-profile-life"><span>Fama <strong>{career.fame}</strong></span>
+   <div className="vc-profile-life"><span>Fama <strong>{fameRating(career)}/10</strong></span><span>Prestígio <strong>{prestigeRating(career)}/10</strong></span>
     <span>Vida pessoal <strong>{relationships[career.relationship??'solteiro']}</strong></span>
     {career.nextMatchReadiness!==undefined&&career.nextMatchReadiness!==0&&<span>Preparação para o próximo jogo <strong>{career.nextMatchReadiness>0?'+':''}{career.nextMatchReadiness}</strong></span>}
    </div>

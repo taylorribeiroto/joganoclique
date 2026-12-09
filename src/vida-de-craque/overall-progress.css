@@ -15,3 +15,7 @@
 .vida-craque-shell .vc-overall-progress progress::-moz-progress-bar{background:var(--ovr-accent)}
 .vida-craque-shell .vc-overall-current{display:none}
 @media(max-width:690px){.vida-craque-shell .vc-overall-current{display:block}.vida-craque-shell .vc-overall-progress{padding:9px 11px}}
+.vida-craque-shell .vc-overall-social{display:grid;grid-template-columns:1fr 1fr;gap:5px;color:#edf6fa}
+.vida-craque-shell .vc-overall-social>span{display:flex;align-items:center;justify-content:space-between;gap:3px;min-width:0;border-radius:6px;background:#06131e94;padding:4px 6px;font-size:11px;font-weight:750}
+.vida-craque-shell .vc-overall-social b{font-size:15px;white-space:nowrap}
+.vida-craque-shell .vc-overall-social small{font-size:10px;margin-left:1px;color:#bddcdd}

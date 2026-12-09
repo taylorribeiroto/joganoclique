@@ -1,7 +1,7 @@
 import { withoutContractAmounts } from './career-copy'
 import { useEffect, useRef, useState } from 'react'
-import { ArrowLeft, Award, BookOpen, ChevronRight, Heart, HeartPulse, RotateCcw, ShieldCheck, Sparkles, Trophy, Zap } from 'lucide-react'
-import { activeRecovery, injuryLabel, createCareer, currentEvent, decide, acknowledgeNews, finishAutomaticMatch, continueVeteran, retireCareer, resolveMarket, resolveRoleDecision, roleName, ROLE_CHOICES, SAVE_KEY, totalSteps, validCareer, type Career, type Foot, type Mode, type AgentType, type Stat } from './engine'
+import { ArrowLeft, BookOpen, ChevronRight, Heart, HeartPulse, RotateCcw, Sparkles, Trophy, Zap, Newspaper } from 'lucide-react'
+import { activeRecovery, injuryLabel, fameRating, careerRoleThresholds, createCareer, currentEvent, decide, acknowledgeNews, finishAutomaticMatch, continueVeteran, retireCareer, resolveMarket, resolveRoleDecision, roleName, ROLE_CHOICES, SAVE_KEY, totalSteps, validCareer, type Career, type Foot, type Mode, type AgentType, type Stat } from './engine'
 import { CareerIdentity } from './StadiumScene'
 import CareerSetup from './CareerSetup'
 import CareerDashboard from './CareerDashboard'
@@ -12,7 +12,7 @@ import { rolePhoto } from './career-visuals'
 import QuickDecision from './QuickDecision'
 import ConsequenceNews from './ConsequenceNews'
 import OverallProgress from './OverallProgress'
-import CareerRecap from './CareerRecap'
+import LegacyCard from './LegacyCard'
 import SponsorshipDesk from './SponsorshipDesk'
 import SportsNewspaper from './SportsNewspaper'
 import PlayerProfile from './PlayerProfile'
@@ -85,6 +85,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  }
  const steps=career?totalSteps(career):0
  const event=career&&!career.completed&&!career.pendingNews&&!career.pendingMarket&&!career.pendingFixture&&!career.pendingRoleDecision&&career.phase<totalSteps(career)?currentEvent(career):null
+ const threshold=career?careerRoleThresholds(career):undefined
  const stats=career?.stats
  const recovery=career?activeRecovery(career):undefined
  const stepAnchor=useRef<HTMLDivElement>(null)
@@ -107,7 +108,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  },[stepKey])
  return <main className={'vida-craque-shell vc-compact-shell w-full max-w-6xl mx-auto pb-20 text-slate-100'+(career?'':' vc-setup-shell')} aria-label="Vida de Craque">
    <button id="vc-portal-back" type="button" onClick={goHome} className="flex items-center gap-2 text-sm text-slate-300 hover:text-white mb-5 min-h-11"><ArrowLeft size={18}/> Voltar ao Joga no Clique</button>
-   {career?<PlayerProfile career={career}/>:<header className="vc-hero mb-6">
+   {!career&&<header className="vc-hero mb-6">
      <div className="relative z-10"><span className="vc-hero-kicker"><Trophy size={14}/> SIMULADOR DE VIDA NO FUTEBOL</span>
      <h1 className="vc-hero-title">VIDA DE <span className="text-[#22E6A0]">CRAQUE</span></h1>
      <p className="text-lg sm:text-xl text-slate-200 mt-2">Cada escolha escreve sua história.</p>
@@ -128,32 +129,18 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
      agent={agent} setAgent={setAgent}
      mode={mode} setMode={setMode} onStart={start}
    /> : <>
-      <section className="vc-compact-stats grid grid-cols-2 gap-3 mb-5" aria-label="Dados da carreira">
-        {[
-          {label:'Temporada',value:`${career.age} anos`,icon:<BookOpen size={18}/>},
-          {label:'Clube',value:career.club,icon:<ShieldCheck size={18}/>},
-          {label:'Condição',value:recovery?'Em recuperação':'Apto para jogar',icon:<HeartPulse size={18}/>},
-          {label:'Elenco',value:roleName(career.squadRole),icon:<Award size={18}/>}
-        ].map(x=><div key={x.label} className="vc-panel vc-metric"><div className="vc-metric-icon">{x.icon}</div><div className="vc-metric-label">{x.label}</div><div className="vc-metric-value">{x.value}</div></div>)}
-      </section>
-      <div className="vc-compact-game-grid">
+      <div className={'vc-compact-game-grid vc-career-focus'+(career.completed&&!career.pendingNews?' vc-career-finished':'')}>
         <section className="vc-panel vc-main-panel vc-compact-main">
-          <div className="vc-game-scoreboard">
-           <CraqueCrest name={career.club} size={37}/>
-           <div><strong>{career.name}</strong><small>{career.position} · {roleName(career.squadRole)}</small></div>
-           <span>{career.phase}/{steps}<small>decisões</small></span>
-          </div>
-          <div className="vc-progress mb-4" role="progressbar" aria-label="Progresso da carreira" aria-valuenow={career.phase} aria-valuemin={0} aria-valuemax={steps}><div className="h-full bg-[#22E6A0] rounded-full" style={{width:(100*career.phase/steps)+'%'}}/></div>
-          {recovery&&!career.completed&&<div className="vc-status-strip vc-injury-strip" aria-label="Recuperação do atleta">
-           <HeartPulse size={16} aria-hidden="true"/>
-           <div><strong>{injuryLabel(recovery.kind)}</strong><small>{recovery.gamesRemaining} {recovery.gamesRemaining===1?'jogo restante':'jogos restantes'} de afastamento</small></div>
-          </div>}
-          {career.agent&&<div className="vc-status-strip"><ShieldCheck size={15}/> Representante: {career.agent==='pai'?'Meu pai':career.agent==='mae'?'Minha mãe':career.agent==='renomado'?'Empresário renomado':'Empresário independente'}</div>}
-          {career.sponsor&&!career.completed&&<div className="vc-status-strip"><Award size={15}/> Patrocínio: {career.sponsor}</div>}
           <div className="vc-career-step" ref={stepAnchor} tabIndex={-1} role="region" aria-label={stage}>
-          {!career.pendingNews&&<div className="vc-overall-current"><OverallProgress career={career}/></div>}
+          {!career.pendingNews&&!career.completed&&<>
+           <div className="vc-focus-club"><CraqueCrest name={career.club} size={30}/><div><strong>{career.club}</strong><small>{career.age} anos · {roleName(career.squadRole)}</small></div><a href="#jornal-do-craque"><Newspaper size={16}/> Jornal</a></div>
+           <OverallProgress career={career}/>
+           {recovery&&<div className="vc-status-strip vc-injury-strip" aria-label="Recuperação do atleta">
+            <HeartPulse size={16} aria-hidden="true"/><div><strong>{injuryLabel(recovery.kind)}</strong><small>{recovery.gamesRemaining} {recovery.gamesRemaining===1?'jogo restante':'jogos restantes'} de afastamento</small></div>
+           </div>}
+          </>}
           {career.pendingNews ? <ConsequenceNews career={career} news={career.pendingNews} onContinue={()=>setCareer(prev=>prev?acknowledgeNews(prev):prev)}/>
-           :career.completed ? <div className="text-center py-7"><Award size={56} className="mx-auto text-amber-300"/><p className="mt-4 text-xs font-black text-emerald-300 tracking-widest">FIM DE CARREIRA • LEGADO DEFINIDO</p><h2 className="text-3xl sm:text-4xl font-black mt-3">{career.legacy}</h2><p className="mt-4 text-slate-300">{career.name} encerrou a carreira com {career.goals} gols, {career.assists} assistências e {career.trophies} títulos. A trajetória foi escrita por {career.phase} escolhas.</p>{!career.postCareer&&<div className="mt-7 text-left rounded-2xl border border-emerald-400/25 bg-emerald-400/[.06] p-4">
+           :career.completed ? <div className="vc-legado-end"><LegacyCard career={career}/>{!career.postCareer&&<div className="mt-7 text-left rounded-2xl border border-emerald-400/25 bg-emerald-400/[.06] p-4">
   <h3 className="text-xl font-black mb-2">E depois da aposentadoria?</h3>
   <p className="text-slate-300 text-sm mb-4">Sua história continua. Escolha o próximo capítulo para registrar seu legado.</p>
   <div className="grid sm:grid-cols-2 gap-3">
@@ -165,7 +152,6 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
   </div>
 </div>}
 {career.postCareer&&<p className="text-emerald-300 mt-5 font-bold">Seu novo caminho: {career.postCareer}</p>}
- <CareerRecap career={career}/>
 <button className="min-h-12 mt-8 px-6 rounded-xl bg-[#22E6A0] text-slate-950 font-black" onClick={reset}>Viver outra história</button></div>
           :career.pendingRoleDecision ? <div className="space-y-5" aria-label="Definição de titularidade">
             <span className="text-xs font-black tracking-widest text-emerald-300">VESTIÁRIO · CONVERSA COM O TREINADOR</span>
@@ -174,7 +160,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
             <div className="rounded-2xl border border-emerald-400/25 bg-emerald-400/[.06] p-4">
               <div className="flex justify-between gap-3"><strong>Situação atual: {roleName(career.squadRole)}</strong><strong className="text-emerald-300">{career.coachTrust??28}/100</strong></div>
               <div className="mt-3 h-3 rounded-full bg-white/10 overflow-hidden"><div className="h-full bg-emerald-400 transition-all" style={{width:(career.coachTrust??28)+'%'}}/></div>
-              <p className="mt-2 text-xs text-slate-400">Confiança a partir de 40: disputa por vaga · a partir de 67: titularidade. Lesões e comportamento também pesam.</p>
+              <p className="mt-2 text-xs text-slate-400">Confiança a partir de {threshold?.dispute}: disputa por vaga · a partir de {threshold?.starter}: titularidade. Lesões e comportamento também pesam.</p>
             </div>
             <div className="space-y-3">
               {ROLE_CHOICES.map(choice=><button type="button" key={choice.id}
@@ -197,24 +183,25 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
             {career.age>=30&&<button type="button" className="vc-retire-option mt-3" onClick={()=>setCareer(prev=>prev?retireCareer(prev):prev)}>Encerrar carreira aos {career.age} anos</button>}
           </>}
           </div>
-          <div className="mt-8 pt-5 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
+          {!career.pendingNews&&<div className="mt-8 pt-5 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
             <button onClick={()=>setHistoryOpen(v=>!v)} className="min-h-11 text-sm text-slate-200 hover:text-white font-bold inline-flex items-center gap-2"><BookOpen size={17}/>{historyOpen?'Ocultar':'Ver'} diário de carreira</button>
             {!confirmReset?<button onClick={()=>setConfirmReset(true)} className="min-h-11 text-sm text-rose-300 hover:text-rose-200 font-bold inline-flex items-center gap-2"><RotateCcw size={17}/> Recomeçar</button>:<div className="flex items-center gap-2"><span className="text-sm">Apagar progresso?</span><button onClick={reset} className="rounded-lg bg-rose-600 px-3 py-2 min-h-11 font-bold">Sim, apagar</button><button onClick={()=>setConfirmReset(false)} className="rounded-lg border border-white/20 px-3 py-2 min-h-11">Cancelar</button></div>}
-          </div>
-          {historyOpen&&<ol className="mt-5 space-y-3 max-h-[380px] overflow-auto" aria-label="Diário de decisões">{[...career.history].reverse().map((h,i)=><li key={i} className="border-l-2 border-emerald-400/50 pl-3 text-sm"><span className="text-slate-400">{h.age} anos · {h.title}</span><strong className="block">{h.choice}</strong><span className="text-emerald-200">{withoutContractAmounts(h.outcome)}</span></li>)}</ol>}
+          </div>}
+          {!career.pendingNews&&historyOpen&&<ol className="mt-5 space-y-3 max-h-[380px] overflow-auto" aria-label="Diário de decisões">{[...career.history].reverse().map((h,i)=><li key={i} className="border-l-2 border-emerald-400/50 pl-3 text-sm"><span className="text-slate-400">{h.age} anos · {h.title}</span><strong className="block">{h.choice}</strong><span className="text-emerald-200">{withoutContractAmounts(h.outcome)}</span></li>)}</ol>}
         </section>
         <aside className="vc-compact-aside">
           <SportsNewspaper career={career}/>
-          <SponsorshipDesk career={career} event={event}/>
-          <CareerTimeline career={career}/>
           <details className="vc-extra-details" aria-label="Mais informações do atleta">
             <summary><Sparkles size={17}/> Ficha completa, atributos e conquistas <ChevronRight size={17}/></summary>
             <div className="vc-extra-details-body">
+              <PlayerProfile career={career}/>
+              <SponsorshipDesk career={career} event={event}/>
+              <CareerTimeline career={career}/>
               <CareerIdentity career={career}/>
               <CareerDashboard career={career}/>
               <MatchHistory matches={career.matchHistory||[]}/>
               <section className="vc-panel p-5"><h2 className="text-lg font-black flex items-center gap-2 mb-4"><Sparkles size={19} className="text-emerald-300"/> Atributos</h2><div className="grid grid-cols-2 gap-3">{stats&& (Object.keys(statNames) as Stat[]).map(s=><StatCard key={s} title={statNames[s]} value={stats[s]} color={colors[s]}/>)}</div></section>
-              <section className="vc-panel p-5"><h2 className="text-lg font-black flex items-center gap-2 mb-3"><Trophy className="text-amber-300" size={20}/> Números da carreira</h2><div className="grid grid-cols-2 gap-y-4 text-sm"><div><span className="text-slate-400 block">Gols</span><strong className="text-2xl">{career.goals}</strong></div><div><span className="text-slate-400 block">Assistências</span><strong className="text-2xl">{career.assists}</strong></div><div><span className="text-slate-400 block">Lesões</span><strong className="text-2xl">{career.injuries}</strong></div><div><span className="text-slate-400 block">Fama</span><strong className="text-2xl">{career.fame}</strong></div></div></section>
+              <section className="vc-panel p-5"><h2 className="text-lg font-black flex items-center gap-2 mb-3"><Trophy className="text-amber-300" size={20}/> Números da carreira</h2><div className="grid grid-cols-2 gap-y-4 text-sm"><div><span className="text-slate-400 block">Gols</span><strong className="text-2xl">{career.goals}</strong></div><div><span className="text-slate-400 block">Assistências</span><strong className="text-2xl">{career.assists}</strong></div><div><span className="text-slate-400 block">Lesões</span><strong className="text-2xl">{career.injuries}</strong></div><div><span className="text-slate-400 block">Fama</span><strong className="text-2xl">{fameRating(career)}/10</strong></div></div></section>
             </div>
           </details>
           <div className="vc-bottom-note flex gap-2 px-1"><Heart size={16} className="shrink-0"/> Simulação independente. Clubes reais são apenas referências e não indicam parceria.</div>

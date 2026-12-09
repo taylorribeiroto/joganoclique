@@ -15,7 +15,7 @@ export function EffectTags({choice}:{choice:Choice}){
   {effects.map(([key,value])=><span key={key} className={'vc-impact '+(value>0?'positive':'negative')}>
    {value>0?<TrendingUp size={13}/>:<TrendingDown size={13}/>}
    <span>{value>0?'Melhora':'Prejudica'} {labels[key].toLocaleLowerCase('pt-BR')}</span></span>)}
-  {!!choice.fame&&<span className="vc-impact positive"><TrendingUp size={13}/> +{choice.fame} fama</span>}
+  {!!choice.fame&&<span className="vc-impact positive"><TrendingUp size={13}/> +{choice.fame} exposição</span>}
   {!!choice.readiness&&<span className={'vc-impact '+(choice.readiness>0?'positive':'negative')}>
    {choice.readiness>0?<TrendingUp size={13}/>:<TrendingDown size={13}/>}
    {choice.readiness>0?'+':''}{choice.readiness} na preparação para o jogo

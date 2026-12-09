@@ -1,5 +1,5 @@
 import { ArrowRight, Gauge, Minus, TrendingDown, TrendingUp } from 'lucide-react'
-import { playerOverall, type Career } from './engine'
+import { playerOverall, fameRating, prestigeRating, type Career } from './engine'
 import './overall-progress.css'
 
 export default function OverallProgress({ career, result = false }: { career: Career; result?: boolean }) {
@@ -20,6 +20,9 @@ export default function OverallProgress({ career, result = false }: { career: Ca
     {delta===0?'Ficou igual':(delta>0?'Subiu ':'Caiu ')+magnitude+(magnitude===1?' ponto':' pontos')}
    </span>}
   </div>
-  <progress max={99} value={current} aria-label={`Geral: ${current} de 99`}/>
+  <div className="vc-overall-social">
+   <span title="Reconhecimento da torcida e da mídia">Fama <b>{fameRating(career)}<small>/10</small></b></span>
+   <span title="Respeito e confiança conquistados nas relações">Prestígio <b>{prestigeRating(career)}<small>/10</small></b></span>
+  </div>
  </section>
 }

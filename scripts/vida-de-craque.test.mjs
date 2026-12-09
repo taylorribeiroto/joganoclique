@@ -2,7 +2,9 @@ import * as legacyFixtureModule from '../src/vida-de-craque/matches.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createCareer as engineCreateCareer, continueVeteran, retireCareer, updateMarketValue, playerOverall, activeRecovery, recoveryOverallLoss, currentEvent, quickMoment, QUICK_EVENTS, decide, acknowledgeNews, totalSteps, EVENTS, MODES, validCareer, outcome, FEET, POSITIONS, positionInfo, shirtLabel, finishAutomaticMatch, resolveFixture, resolveMarket, resolveRoleDecision, roleName, generateMarket, choiceHeadline, AGENT_OPTIONS, agentEvent } from '../src/vida-de-craque/engine.ts'
-import { CREST_IDS } from '../src/vida-de-craque/crest-atlas.ts'
+import { CREST_IDS, BRAZIL_CREST_IDS } from '../src/vida-de-craque/crest-atlas.ts'
+import { buildLegacy, legacyShareText } from "../src/vida-de-craque/legacy-data.ts"
+import { fameRating, prestigeRating, careerRoleThresholds, mediaReaction } from "../src/vida-de-craque/engine.ts"
 import { VARIED_EVENTS, fitsTrajectory } from "../src/vida-de-craque/varied-events.ts"
 import { CLUBS, STARTER_CLUB_IDS, COUNTRIES, leaguesForCountry, clubsForLeague, starterClubs, clubDifficulty, clubById, MIXED_BRAZIL_LEAGUE } from '../src/vida-de-craque/clubs.ts'
 const rawCareer=(...args)=>({...engineCreateCareer(...args),veteranExtension:false})
@@ -268,13 +270,13 @@ test('reserva, disputa e titularidade mudam confiança e minutos',()=>{
   const battle=resolveRoleDecision(base,'disputar')
   const premature=resolveRoleDecision(base,'titular')
   assert.equal(bench.squadRole,'reserva')
-  assert.equal(battle.squadRole,'disputa')
+  assert.equal(battle.squadRole,'reserva')
   assert.ok(battle.coachTrust>bench.coachTrust)
   assert.ok(premature.coachTrust<bench.coachTrust)
-  assert.equal(roleName(battle.squadRole),'Disputando vaga')
-  const star=resolveRoleDecision({...base,coachTrust:72},'titular')
+  assert.equal(roleName(battle.squadRole),'Reserva')
+  const star=resolveRoleDecision({...base,coachTrust:78},'titular')
   assert.equal(star.squadRole,'titular')
-  assert.ok(star.coachTrust>72)
+  assert.ok(star.coachTrust>78)
   assert.equal(star.pendingRoleDecision,false)
   assert.throws(()=>resolveRoleDecision(star,'disputar'),/Nenhuma decisão/)
   assert.ok(validCareer(star))
@@ -411,7 +413,7 @@ test('os quatro times iniciais sao aleatorios, sem repeticoes e sempre da liga e
   assert.ok(next.every(c=>!first.some(x=>x.id===c.id)))
 })
 test('clubes menores oferecem uma oportunidade de titularidade inicial melhor',()=>{
-  const easy=clubById('santos'),hard=clubById('real-madrid')
+  const easy=clubById('brasil-b'),hard=clubById('cruzeiro')
   assert.equal(clubDifficulty(easy).difficulty,'Fácil')
   assert.equal(clubDifficulty(hard).difficulty,'Difícil')
   const low=rawCareer('J','Ponta direita','rapido',6,'J','Direita',7,easy.id)
@@ -727,8 +729,9 @@ test('polêmicas publicam a reação escolhida e afetam apoio e imagem de formas
  }
 })
 test('todos os clubes têm um escudo sem repetir posição no atlas',()=>{
- assert.equal(new Set(CREST_IDS).size,CREST_IDS.length)
- assert.deepEqual([...CREST_IDS].sort(),CLUBS.map(club=>club.id).sort())
+ const ids=[...CREST_IDS,...BRAZIL_CREST_IDS]
+ assert.equal(new Set(ids).size,ids.length)
+ assert.deepEqual(ids.sort(),[...CLUBS.map(club=>club.id),'amazonas'].sort())
 })
 test('os três tipos de lesão têm previsões distintas e forçar o retorno piora ambas',()=>{
  const initial=resolveRoleDecision(engineCreateCareer('Craque','Volante','rapido',781,'','Direita',10,'santos'),'disputar')
@@ -736,7 +739,7 @@ test('os três tipos de lesão têm previsões distintas e forçar o retorno pio
  const cases={muscular:[4,3],ankle:[7,5],knee:[12,7]}
  const seen=new Set()
  for(let seed=1;seed<=80&&seen.size<3;seed++){
-  const career={...initial,seed,age:21,year:5,phase:5,history,pendingNews:undefined}
+  const career={...initial,seed,age:21,year:5,phase:5,history,stats:{...initial.stats,talento:75,fisico:75,mental:75,disciplina:75},pendingNews:undefined}
   const event=currentEvent(career)
   const kind=event.injuryKind
   if(event.id!=='lesao'||seen.has(kind))continue
@@ -762,7 +765,7 @@ test('a simulação desconta os jogos previstos e retira o efeito no overall ao 
  const played=after.seasonHistory.at(-1)
  assert.ok(played.gamesMissed>0)
  assert.equal(activeRecovery(after)?.gamesRemaining??0,12-played.gamesMissed)
- assert.equal(recoveryOverallLoss(after),activeRecovery(after)?7:0)
+ assert.equal(recoveryOverallLoss(after),activeRecovery(after)?Math.min(7,playerOverall({stats:after.stats})-50):0)
 
  const veteran={...ready,phase:totalSteps(ready),age:35,year:18,recovery:{kind:'muscular',gamesRemaining:2,overallPenalty:3}}
  const healed=continueVeteran(veteran)
@@ -1040,4 +1043,70 @@ test('conversa, transferência, lesão e simulação veterana preservam o geral 
  const contracted=resolveMarket(market,'stay')
  assert.equal(contracted.previousOverall,playerOverall(market))
  assert.equal(playerOverall(contracted),contracted.previousOverall)
+})
+
+test('as duas divisões brasileiras refletem os acessos e quedas de 2026 e a Série A exige mais confiança',()=>{
+ const ligaB=clubsForLeague('Brasil','Série B')
+ const ligaA=clubsForLeague('Brasil','Brasileirão')
+ assert.equal(ligaB.length,20)
+ assert.equal(ligaA.length,20)
+ for(const name of ['Internacional','Botafogo','Remo','Chapecoense','Maringá','Ferroviária','Santa Cruz','Inter de Limeira'])
+  assert.ok(ligaB.some(club=>club.name===name),name)
+ for(const name of ['Fortaleza','Juventude','Vila Nova','Novorizontino','Cruzeiro'])
+  assert.ok(ligaA.some(club=>club.name===name),name)
+ const same=(club)=>({...engineCreateCareer('Atleta','Meia esquerda','rapido',42,'','Direita',10,club),coachTrust:66})
+ assert.ok(careerRoleThresholds(same('cruzeiro')).starter>careerRoleThresholds(same('brasil-b')).starter)
+ assert.equal(resolveRoleDecision(same('brasil-b'),'titular').squadRole,'titular')
+ assert.notEqual(resolveRoleDecision(same('cruzeiro'),'titular').squadRole,'titular')
+ assert.equal(clubById('amazonas')?.name,'Amazonas')
+ assert.ok(!STARTER_CLUB_IDS.includes('amazonas'))
+})
+
+test('geral limitado a 50–99, fama e prestígio são independentes de 0 a 10',()=>{
+ const c=engineCreateCareer('Teste','Meia direita','rapido',17)
+ assert.equal(c.position,'Meia direita')
+ assert.ok(POSITIONS.some(p=>p.name==='Ala esquerdo'))
+ assert.ok(POSITIONS.some(p=>p.name==='Líbero'))
+ assert.equal(playerOverall({...c,stats:{...c.stats,talento:0,fisico:0,mental:0,disciplina:0}}),50)
+ const max={...c,stats:{...c.stats,talento:100,fisico:100,mental:100,disciplina:100}}
+ assert.equal(playerOverall(max),99)
+ assert.deepEqual([fameRating(c),prestigeRating(c)],[0,0])
+ assert.deepEqual([fameRating({...max,fame:999}),prestigeRating(max)],[10,0])
+ assert.deepEqual([fameRating(max),prestigeRating({...max,prestigePoints:100})],[0,10])
+ assert.ok(mediaReaction(resolveRoleDecision(c,'disputar').pendingNews).length>15)
+})
+
+test('legado conserva picos, passagens, troféus e texto para WhatsApp',()=>{
+ const base=engineCreateCareer('Taylor','Meia esquerda','rapido',31,'','Direita',10,'brasil-b')
+ const start=acknowledgeNews(resolveRoleDecision(base,'disputar'))
+ const stats={...start.stats,talento:100,fisico:100,mental:100,disciplina:100}
+ const best={...start,stats,fame:150,prestigePoints:100,clubPath:['Ceará','Cruzeiro','Ceará'],peakOverall:99,marketValue:31_250_000}
+ const report={season:1,competitions:[{name:'Brasileirão',champion:true},{name:'Copa do Brasil',champion:false}],marketValue:3_000_000}
+ const final=retireCareer({...best,age:34,stats:start.stats,marketValue:300_000,peakMarketValue:best.marketValue,trophies:2,seasonReports:[report]})
+ const summary=buildLegacy(final)
+ assert.equal(summary.knownOverall,99)
+ assert.equal(summary.bestValue,31_250_000)
+ assert.deepEqual(summary.clubs,['Ceará','Cruzeiro','Ceará'])
+ assert.equal(summary.trophies[0].name,'Brasileirão')
+ assert.equal(summary.totalTitles,2)
+ assert.match(legacyShareText(summary),/99\/99/)
+ assert.match(legacyShareText(summary),/Ceará → Cruzeiro → Ceará/)
+ assert.match(final.newsArchive.at(-1).headline,/aposentadoria/)
+ const old={...start,peakOverall:undefined,peakOverallPartial:undefined}
+ assert.equal(buildLegacy(old).partialOverall,true)
+ assert.equal(buildLegacy(decide(old,0)).partialOverall,true)
+})
+
+test('escolhas da carreira podem chegar a 99 de geral e 10 de fama e de prestígio',()=>{
+ let c=engineCreateCareer('Atleta','Segundo atacante','lenda',3,'','Direita',10,'brasil-b')
+ const score=x=>playerOverall(x)*2+x.prestigePoints*.55+x.fame*.05
+ while(c.phase<totalSteps(c)){
+  if(c.pendingMarket)c=resolveMarket(c,'stay')
+  c=acknowledgeNews(ready(c))
+  const options=currentEvent(c).choices.map((_,i)=>decide(c,i)).sort((a,b)=>score(b)-score(a))
+  c=options[0]
+  assert.ok(c.newsArchive.some(n=>n.id===c.pendingNews.id))
+ }
+ assert.deepEqual([playerOverall(c),fameRating(c),prestigeRating(c)],[99,10,10])
+ assert.equal(c.peakOverall,99)
 })
