@@ -10,9 +10,10 @@ import QuickDecision from './QuickDecision'
 import ConsequenceNews from './ConsequenceNews'
 import CareerRecap from './CareerRecap'
 import SponsorshipDesk from './SponsorshipDesk'
+import SportsNewspaper from './SportsNewspaper'
 import { POST_CAREERS, choosePostCareer } from './progression'
 import { MatchHistory } from './MatchPanel'
-import { leaguesForCountry, starterFive } from './clubs'
+import { leaguesForCountry, starterFive, MIXED_BRAZIL_LEAGUE } from './clubs'
 import './premium.css'
 const statNames: Record<Stat,string> = {talento:'Técnica',fisico:'Físico',mental:'Mental',reputacao:'Reputação',familia:'Família',disciplina:'Disciplina'}
 const colors: Record<Stat,string>={talento:'#22e6a0',fisico:'#38bdf8',mental:'#c084fc',reputacao:'#fbbf24',familia:'#fb7185',disciplina:'#a3e635'}
@@ -24,7 +25,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  const [name,setName]=useState('')
  const [position,setPosition]=useState('Centroavante')
  const [country,setCountry]=useState('Brasil')
- const [league,setLeague]=useState('Brasileirão')
+ const [league,setLeague]=useState(MIXED_BRAZIL_LEAGUE)
  const [clubPage,setClubPage]=useState(0)
  const [clubSeed,setClubSeed]=useState(()=>Math.floor(Math.random()*4294967295))
  const [startAge,setStartAge]=useState<16|17>(16)
@@ -164,6 +165,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
         </section>
         <aside className="vc-compact-aside">
           <SponsorshipDesk career={career} event={event}/>
+          <SportsNewspaper career={career}/>
           <CareerTimeline career={career}/>
           <details className="vc-extra-details" aria-label="Mais informações do atleta">
             <summary><Sparkles size={17}/> Ficha completa, atributos e conquistas <ChevronRight size={17}/></summary>
