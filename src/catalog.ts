@@ -95,7 +95,19 @@ export function loadCatalogIndex(): Promise<GameLight[]> {
   if (!indexPromise) {
     indexPromise = fetch(`${BASE}/data/index.json`)
       .then(r => { if (!r.ok) throw new Error('index ' + r.status); return r.json() })
-      .then(d => d.games as GameLight[])
+      .then(d => {
+        if (d.v !== 2) return d.games as GameLight[] // formato antigo
+        const cats = d.cats as string[]
+        return (d.games as [string, string, string, string, number[], number, number][]).map(
+          ([id, slug, title, thumb, catIdx, flags, editorRank], i): GameLight => ({
+            id, slug, title,
+            thumbUrl: thumb.startsWith('http') ? thumb : `https://img.gamemonetize.com/${thumb}/512x384.jpg`,
+            categories: catIdx.map(x => cats[x]),
+            featured: !!(flags & 1), mobile: !!(flags & 2), light: !!(flags & 4),
+            feedOrder: i + 1, sourceCategory: '',
+            ...(editorRank ? { editorRank } : {}),
+          }))
+      })
       .catch(e => { indexPromise = null; throw e })
   }
   return indexPromise
