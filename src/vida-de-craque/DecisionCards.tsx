@@ -4,7 +4,7 @@ import { ArrowUpRight, Activity, HeartPulse, ShieldCheck, Sparkles, FileSignatur
 import './decision-cards.css'
 
 const labels:Record<Stat,string>={talento:'Técnica',fisico:'Físico',mental:'Mental',reputacao:'Imagem',familia:'Família',disciplina:'Disciplina'}
-type Scene='training'|'rest'|'night'|'health'|'career'|'social'|'home'|'trophy'
+export type Scene='training'|'rest'|'night'|'health'|'career'|'social'|'home'|'trophy'
 function sceneFor(event:Event,choice:Choice,index:number):Scene{
  const s=(event.id+' '+event.title+' '+choice.label).toLowerCase()
  if(/les[aã]o|recuper|joelho|médic|f[ií]sic|sa[uú]de/.test(s))return 'health'
@@ -98,7 +98,7 @@ const photos:Record<Scene,Photo>={
  home:{url:'https://unsplash.com/photos/3O11hhUlsBk/download?force=true&w=640',credit:'Foto: Matheus Protzen / Unsplash'},
  trophy:{url:'https://unsplash.com/photos/BZGIyawVX0s/download?force=true&w=640',credit:'Foto: Christopher Lemercier / Unsplash'},
 }
-function DecisionPhoto({scene,index}:{scene:Scene;index:number}){
+export function DecisionPhoto({scene,index}:{scene:Scene;index:number}){
  const [error,setError]=useState(false)
  const photo=photos[scene]
  return <div className="vc-choice-media">
