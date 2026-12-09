@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createCareer, currentEvent, decide, MODES, validCareer, outcome, FEET, POSITIONS, positionInfo, shirtLabel, resolveFixture, resolveMarket, generateMarket } from '../src/vida-de-craque/engine.ts'
+import { CLUBS, STARTER_CLUB_IDS, clubById } from '../src/vida-de-craque/clubs.ts'
 test('três modos possuem durações crescentes',()=>{
  assert.deepEqual(MODES.map(m=>m.steps),[30,60,90])
 })
@@ -195,4 +196,30 @@ test('táticas de partida alteram placar e classificação sem sair do jogo',()=
   assert.notDeepEqual(aggressive.matchHistory[0].line,defensive.matchHistory[0].line)
   assert.ok(validCareer(aggressive))
   assert.throws(()=>resolveFixture(aggressive,'atacar'),/Não há partida/)
+})
+
+test('permite escolher qualquer clube brasileiro de base e preserva identidade na carreira',()=>{
+  assert.ok(STARTER_CLUB_IDS.length>=10)
+  assert.equal(new Set(STARTER_CLUB_IDS).size,STARTER_CLUB_IDS.length)
+  for(const id of STARTER_CLUB_IDS){
+    const club=clubById(id)
+    assert.equal(club.country,'Brasil')
+    const c=createCareer('Jogador Base','Ponta direita','rapido',24,'J. BASE','Esquerda',7,id)
+    assert.equal(c.club,club.name)
+    assert.equal(c.clubId,id)
+    assert.equal(c.level,club.tier)
+    assert.equal(c.monthlySalary,club.salary)
+    assert.equal(c.age,15)
+    assert.ok(validCareer(JSON.parse(JSON.stringify(c))))
+    const next=decide(c,0)
+    assert.equal(next.clubId,id)
+    assert.equal(next.club,club.name)
+  }
+})
+test('clube inicial inválido utiliza fallback seguro e nenhuma escolha anterior é perdida',()=>{
+  const c=createCareer('Base','Volante','rapido',10,'B','Direita',5,'clube-falso')
+  assert.ok(STARTER_CLUB_IDS.includes(c.clubId))
+  const legacy=createCareer('Antigo','Meia','rapido',42)
+  assert.ok(CLUBS.some(cl=>cl.id===legacy.clubId))
+  assert.ok(validCareer(legacy))
 })
