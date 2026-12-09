@@ -1,3 +1,4 @@
+import { CLUBS, STARTER_CLUB_IDS, clubById } from './clubs'
 export type Mode = 'rapido' | 'carreira' | 'lenda'
 export type Foot = 'Direita' | 'Esquerda' | 'Ambidestro'
 export const FEET: Foot[] = ['Direita', 'Esquerda', 'Ambidestro']
@@ -26,9 +27,15 @@ export type Stat = 'talento' | 'fisico' | 'mental' | 'reputacao' | 'familia' | '
 export type Choice = { label: string; description: string; effects: Partial<Record<Stat, number>>; money?: number; risk?: number }
 export type Event = { id: string; title: string; story: string; choices: Choice[]; minAge?: number; maxAge?: number }
 export type Log = { age: number; title: string; choice: string; outcome: string }
+export type Offer = {
+  id: string; club: string; country: string; league: string; level: number;
+  salary: number; bonus: number; isStay: boolean
+}
+export type SeasonSummary = { season: number; age: number; club: string; matches: number; goals: number; assists: number; champion: boolean; salary: number }
+export type Market = { season: number; summary: SeasonSummary; offers: Offer[] }
 export type Career = {
   version: 1; name: string; position: string; shirtName?: string; dominantFoot?: Foot; shirtNumber?: number; mode: Mode; seed: number; age: number;
-  year: number; phase: number; club: string; level: number; stats: Record<Stat, number>;
+  year: number; phase: number; club: string; level: number; clubId?: string; monthlySalary?: number; pendingMarket?: Market; seasonHistory?: SeasonSummary[]; stats: Record<Stat, number>;
   money: number; goals: number; assists: number; trophies: number; injuries: number;
   fame: number; completed: boolean; legacy: string; history: Log[]
 }
@@ -124,7 +131,12 @@ export function createCareer(name: string, position: string, mode: Mode, seed = 
   return {
     version: 1, name: safe, position: info.name, shirtName: shirtLabel(safe, shirtName),
     dominantFoot: foot, shirtNumber: Math.min(99, Math.max(1, Math.round(shirtNumber) || 10)),
-    mode, seed: seed >>> 0, age: 15, year: 0, phase: 0, club: 'Atlético do Vale', level: 1,
+    mode, seed: seed >>> 0, age: 15, year: 0, phase: 0,
+    club: clubById(STARTER_CLUB_IDS[(seed >>> 0) % STARTER_CLUB_IDS.length])!.name,
+    clubId: STARTER_CLUB_IDS[(seed >>> 0) % STARTER_CLUB_IDS.length],
+    level: clubById(STARTER_CLUB_IDS[(seed >>> 0) % STARTER_CLUB_IDS.length])!.tier,
+    monthlySalary: clubById(STARTER_CLUB_IDS[(seed >>> 0) % STARTER_CLUB_IDS.length])!.salary,
+    seasonHistory: [],
     stats: { talento: 48 + info.talent + footBonus, fisico: 50 + info.physical,
       mental: 45 + info.mental, reputacao: 20, familia: 65, disciplina: 50 + info.discipline },
     money: 0, goals: 0, assists: 0, trophies: 0, injuries: 0,
@@ -147,8 +159,64 @@ export function outcome(c: Career) {
   if(score>=55) return 'Profissional respeitado'
   return 'Guerreiro dos gramados'
 }
+// Uma janela de negociações obrigatória entre TODAS as temporadas.
+// Escolhas não dependem de APIs e são reproduzíveis a partir do seed salvo.
+export function generateMarket(c: Career, summary: SeasonSummary): Market {
+  const rng = random((c.seed ^ Math.imul(summary.season, 0x85ebca6b)) >>> 0)
+  const current=clubById(c.clubId||'')
+  const currentLevel=current?.tier||c.level||1
+  const strength=c.stats.talento*.44+c.stats.mental*.19+c.stats.fisico*.14+
+    c.stats.disciplina*.13+c.stats.reputacao*.10
+  // Acesso às ligas fortes exige desempenho acumulado e maturidade.
+  const maxTier=clamp(Math.floor((strength-33)/13)+Math.floor(summary.season/5),2,6)
+  const minTier=Math.max(1,Math.min(currentLevel,maxTier)-2)
+  const pool=CLUBS.filter(cl=>cl.id!==c.clubId && cl.name!==c.club &&
+    cl.tier>=minTier && cl.tier<=maxTier)
+  // Seleção embaralhada determinística, sempre 3 propostas de outros clubes.
+  const shuffled=[...pool].sort((a,b)=>{
+    const ha=hashOffer(c.seed,summary.season,a.id), hb=hashOffer(c.seed,summary.season,b.id)
+    return ha-hb || a.id.localeCompare(b.id)
+  })
+  const shortlist=shuffled.slice(0,3)
+  const baseSalary=Math.max(1500,Math.round(c.monthlySalary||current?.salary||2500))
+  const offers:Offer[]=[{
+    id:'stay',club:c.club,country:current?.country||'Brasil',
+    league:current?.league||'Brasileirão',level:currentLevel,
+    salary:Math.round(baseSalary*(1.04+rng()*.16)),bonus:0,isStay:true,
+  },...shortlist.map(cl=>({
+    id:cl.id,club:cl.name,country:cl.country,league:cl.league,level:cl.tier,
+    salary:Math.round(cl.salary*(.78+strength/230+rng()*.14)),
+    bonus:Math.round(cl.salary*(1+rng()*3)),isStay:false,
+  }))]
+  return {season:summary.season,summary,offers}
+}
+function hashOffer(seed:number,year:number,id:string){
+  let h=(seed ^ Math.imul(year,0x9e3779b1))>>>0
+  for(const ch of id)h=Math.imul(h^ch.charCodeAt(0),16777619)>>>0
+  return h
+}
+export function resolveMarket(c:Career,offerId:string):Career {
+  const market=c.pendingMarket
+  if(!market||c.completed)throw new Error('Nenhuma janela de transferências aberta')
+  const offer=market.offers.find(x=>x.id===offerId)
+  if(!offer)throw new Error('Proposta inválida')
+  const stay=offer.isStay
+  const stats={...c.stats}
+  stats.reputacao=clamp(stats.reputacao+(stay?3:2))
+  stats.familia=clamp(stats.familia+(stay?3:-2))
+  stats.mental=clamp(stats.mental+(stay?2:-1))
+  return {...c,club:offer.club,clubId:stay?c.clubId:offer.id,level:offer.level,
+    monthlySalary:offer.salary,money:c.money+offer.bonus,stats,pendingMarket:undefined,
+    history:[...c.history,{
+      age:c.age,title:'Mercado de transferências • temporada '+market.season,
+      choice:stay?'Permanecer em '+c.club:'Assinar com '+offer.club,
+      outcome:'Salário mensal: R$ '+offer.salary.toLocaleString('pt-BR')+
+        (offer.bonus?' · Luvas: R$ '+offer.bonus.toLocaleString('pt-BR'):''),
+    }].slice(-120)}
+}
+
 export function decide(c: Career, index: number): Career {
-  if(c.completed) return c
+  if(c.completed || c.pendingMarket) return c
   const e=currentEvent(c), choice=e.choices[index]
   if(!choice) throw new Error('Escolha inválida')
   const r=random(c.seed ^ Math.imul(c.phase+1,597399067))
@@ -167,13 +235,18 @@ export function decide(c: Career, index: number): Career {
   const goals=crossed?Math.max(0,Math.round(matches*role.goals*footFactor)):0
   const assists=crossed?Math.max(0,Math.round(matches*role.assists*footFactor)):0
   const won=crossed && performance>.62 && r()<Math.max(.06,(performance-.42)*.6)
-  const salary=crossed?Math.round((1800+c.level*2400+performance*9000)*(1+c.age/40)):0
+  const salary=crossed?Math.round((c.monthlySalary||2500)*12):0
   const money=Math.max(0,c.money+(choice.money ?? 0)+salary)
   const trophyCount=c.trophies+(won?1:0)
-  const level=clamp(c.level+(crossed&&performance>.65&&r()>.50?1:0),1,6)
-  const club=level>=6?'Real Aurora':level>=4?'União Continental':level>=2?'Esporte Horizonte':'Atlético do Vale'
+  const level=c.level
+  const club=c.club
+  const summary:SeasonSummary|undefined=crossed?{
+    season:newYear,age:c.age,club:c.club,matches,goals,assists,champion:won,salary,
+  }:undefined
   const history=[...c.history,{age:c.age,title:e.title,choice:choice.label,outcome:injury?'A aposta trouxe uma lesão.':won?'Sua temporada terminou com um título!':crossed?`Temporada: ${goals} gols e ${assists} assistências.`:'A decisão influencia o futuro da carreira.'}].slice(-120)
-  const next:Career={...c,phase:endStep,year:newYear,age:15+newYear,stats:ns,money,goals:c.goals+goals,assists:c.assists+assists,trophies:trophyCount,injuries:c.injuries+(injury?1:0),level,club,fame:c.fame+(won?10:0)+goals,history,completed:endStep>=steps,legacy:''}
+  const next:Career={...c,phase:endStep,year:newYear,age:15+newYear,stats:ns,money,goals:c.goals+goals,assists:c.assists+assists,trophies:trophyCount,injuries:c.injuries+(injury?1:0),level,club,fame:c.fame+(won?10:0)+goals,history,completed:endStep>=steps,legacy:'',
+    seasonHistory:summary?[...(c.seasonHistory||[]),summary]:c.seasonHistory}
+  if(summary&&!next.completed)next.pendingMarket=generateMarket(next,summary)
   if(next.completed){next.age=33;next.legacy=outcome(next)}
   return next
 }
@@ -184,7 +257,22 @@ export function validCareer(v: unknown): v is Career {
   return c.version===1 && typeof c.name==='string'&&c.name.length<=32&&typeof c.seed==='number'&&Number.isFinite(c.seed)&&
     (c.mode==='rapido'||c.mode==='carreira'||c.mode==='lenda')&&typeof c.phase==='number'&&Number.isInteger(c.phase)&&c.phase>=0&&c.phase<=totalSteps(c as Career)&&
     typeof c.age==='number'&&typeof c.money==='number'&&Number.isFinite(c.money)&&!!c.stats&&stats.every(k=>Number.isFinite(c.stats?.[k])&&c.stats![k]>=0&&c.stats![k]<=100)&&Array.isArray(c.history)&&c.history.length<=120&&
+    (c.pendingMarket===undefined||validMarket(c.pendingMarket))&&
+    (c.seasonHistory===undefined||(Array.isArray(c.seasonHistory)&&c.seasonHistory.length<=17))&&
+    (c.clubId===undefined||(typeof c.clubId==='string'&&c.clubId.length<=40))&&
+    (c.monthlySalary===undefined||(Number.isFinite(c.monthlySalary)&&c.monthlySalary>=0&&c.monthlySalary<=10000000))&&
     (c.shirtName===undefined||(typeof c.shirtName==='string'&&c.shirtName.length<=18))&&
     (c.dominantFoot===undefined||FEET.includes(c.dominantFoot))&&
     (c.shirtNumber===undefined||(Number.isInteger(c.shirtNumber)&&c.shirtNumber>=1&&c.shirtNumber<=99))
+}
+
+function validMarket(m:unknown):m is Market {
+  if(!m||typeof m!=='object')return false
+  const v=m as Partial<Market>
+  return Number.isInteger(v.season)&&v.season!>=1&&v.season!<=17&&
+    Array.isArray(v.offers)&&v.offers.length>=2&&v.offers.length<=4&&
+    v.offers.some(o=>o.id==='stay')&&v.offers.every(o=>
+      typeof o.id==='string'&&o.id.length<=40&&typeof o.club==='string'&&o.club.length<=80&&
+      typeof o.isStay==='boolean'&&Number.isFinite(o.salary)&&o.salary>=0&&o.salary<=10000000&&
+      Number.isFinite(o.bonus)&&o.bonus>=0&&o.bonus<=10000000)
 }
