@@ -1,5 +1,6 @@
 import type { CareerVisual, Choice, Event, NewsOutcome, RoleChoice } from './engine'
 import { sponsorshipByName } from './sponsorship.ts'
+import { BOOT_SPONSORSHIP_EVENT_ID, bootSponsorByName } from './boot-sponsorship.ts'
 
 export const editorialPhotos = [
  'gear-campo-norte','drink-pulso-iso','contract-linha-onze','drink-alto-giro','contract-declined',
@@ -21,6 +22,7 @@ function incidentPhoto(id:string,label:string):PhotoScene|undefined{
 }
 export function choicePhoto(event:Pick<Event,'id'|'title'|'visual'>,choice:Pick<Choice,'label'|'visual'|'sponsor'>,index:number):PhotoScene{
  const {id,title}=event
+ if(id.startsWith('podcast-'))return 'press-room'
  const label=choice.label
  const action=label.toLowerCase()
  if(/^story-vida-publica-(presidencia-pais|presidente-clube|jornalista-debate|jornal-inventa|entrevista-tradutor)$/.test(id))return 'press-room'
@@ -32,6 +34,7 @@ export function choicePhoto(event:Pick<Event,'id'|'title'|'visual'>,choice:Pick<
  if(id.startsWith('story-campo-'))return choice.visual??'training-drill'
 
  const context=(id+' '+title).toLowerCase()
+ if(id===BOOT_SPONSORSHIP_EVENT_ID)return bootSponsorByName(label)?.photo??'contract-declined'
  if(id==='patrocinio') return sponsorPhoto(choice.sponsor?.name??(label.startsWith('Recusar')?undefined:label))
  const incident=incidentPhoto(id,label)
  if(incident)return incident
@@ -83,5 +86,5 @@ export function newsPhoto(news:NewsOutcome):PhotoScene{
  if(news.eventId==='treinador'){
   return rolePhoto(news.choice.startsWith('Aceitar')?'reserva':news.choice.startsWith('Brigar')?'disputar':'titular')
  }
- return choicePhoto({id:news.eventId,title:news.headline,visual:news.visual},{label:news.choice,visual:news.eventId.startsWith('var-')?news.visual:undefined},0)
+ return choicePhoto({id:news.eventId,title:news.headline,visual:news.visual},{label:news.choice,visual:/^(var-|vida-var-|fut-var-)/.test(news.eventId)?news.visual:undefined},0)
 }

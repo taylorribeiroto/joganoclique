@@ -9,10 +9,14 @@ import PlayerJersey from './PlayerJersey'
 import CareerPhoto from './CareerPhoto'
 import CountryFlag from './CountryFlag'
 import SigningPortrait from './SigningPortrait'
+import AthletePortrait from './AthletePortrait'
+import { DEFAULT_ATHLETE_APPEARANCE, FACIAL_HAIR, HAIRCUTS, HAIR_COLORS, SKIN_TONES, type AthleteAppearance } from './athlete-appearance'
+import './athlete-appearance.css'
 import './career-setup.css'
 import './career-signing-desktop.css'
 import './career-identity-desktop.css'
 
+export type SetupMode=Mode|'profissional'
 type Props = {
   name:string;setName:Dispatch<SetStateAction<string>>
   shirtName:string;setShirtName:Dispatch<SetStateAction<string>>
@@ -26,7 +30,8 @@ type Props = {
   rotateClubs:()=>void;selectStarterClub:(id:string)=>void
   agent:AgentType;setAgent:Dispatch<SetStateAction<AgentType>>
   lifestyle:Lifestyle;setLifestyle:Dispatch<SetStateAction<Lifestyle>>
-  mode:Mode;setMode:Dispatch<SetStateAction<Mode>>
+  mode:SetupMode;setMode:Dispatch<SetStateAction<SetupMode>>;professional?:boolean
+  appearance?:AthleteAppearance;setAppearance?:Dispatch<SetStateAction<AthleteAppearance>>
   onStart:()=>void;onBackToCover:()=>void;onExit:()=>void
 }
 const FIELD_POSITIONS=[
@@ -50,7 +55,7 @@ const countryPriority=(name:string)=>NATIONALITY_ORDER.indexOf(name)<0?NATIONALI
 const searchKey=(s:string)=>s.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase().trim()
 const MOBILE_QUERY='(max-width: 690px)'
 const SIGNING_DESKTOP_QUERY='(min-width: 1024px)'
-const MODE_ICON={rapido:Rocket,carreira:BriefcaseBusiness,lenda:Crown}
+const MODE_ICON={rapido:Rocket,carreira:BriefcaseBusiness,lenda:Crown,profissional:Trophy}
 const STAGES=[
   {id:'identity',label:'Identidade'},{id:'position',label:'Posição em campo'},
   {id:'club',label:'Seu clube'},{id:'agent',label:'Seu representante'},{id:'lifestyle',label:'Fora de campo'},{id:'start',label:'Início'},
@@ -64,6 +69,12 @@ export default function CareerSetup(props:Props){
  const stageHeading=useRef<HTMLHeadingElement>(null)
  const kitDialog=useRef<HTMLDialogElement>(null)
  const modeGroup=useRef<HTMLDivElement>(null)
+ const appearanceDialog=useRef<HTMLDialogElement>(null)
+ const [localAppearance,setLocalAppearance]=useState<AthleteAppearance>(DEFAULT_ATHLETE_APPEARANCE)
+ const appearance=props.appearance??localAppearance
+ const setAppearance=props.setAppearance??setLocalAppearance
+ const updateAppearance=<K extends keyof AthleteAppearance>(key:K,value:AthleteAppearance[K])=>
+  setAppearance(previous=>({...previous,[key]:value}))
  useEffect(()=>{
   const query=window.matchMedia(MOBILE_QUERY)
   const update=()=>setMobile(query.matches)
@@ -85,12 +96,13 @@ export default function CareerSetup(props:Props){
    if(window.scrollY>0)window.scrollTo({top:0,behavior:'instant'})
   })
  }
+ const modes:readonly {id:SetupMode;name:string}[]=props.professional?[...MODES,{id:'profissional',name:'Profissional'}]:MODES
  const pickMode=(e:KeyboardEvent<HTMLButtonElement>,index:number)=>{
   const direction=e.key==='ArrowLeft'||e.key==='ArrowUp'?-1:e.key==='ArrowRight'||e.key==='ArrowDown'?1:0
   if(!direction)return
   e.preventDefault()
-  const next=(index+direction+MODES.length)%MODES.length
-  props.setMode(MODES[next].id)
+  const next=(index+direction+modes.length)%modes.length
+  props.setMode(modes[next].id)
   modeGroup.current?.querySelectorAll<HTMLButtonElement>('button')[next]?.focus()
  }
  const [search,setSearch]=useState('')
@@ -246,7 +258,9 @@ export default function CareerSetup(props:Props){
    <LifestylePicker value={props.lifestyle} onChange={props.setLifestyle} namePrefix="criacao"/>
   </section>}
   {activeStep==='start'&&<div className="vc-last-stage">
-    <SigningPortrait name={displayName} number={props.shirtNumber}/>
+    {props.mode==='lenda'&&!mobile?
+     <div className="vc-last-shirt vc-lenda-signing-portrait"><AthletePortrait appearance={appearance} number={props.shirtNumber}/></div>:
+     <SigningPortrait name={displayName} number={props.shirtNumber}/>}
     <div className="vc-last-content">
       <div className="vc-signing-header">
        <div><span className="vc-create-kicker">Ficha de estreia</span><h3>{props.name.trim()||'Seu craque'}</h3>
@@ -264,29 +278,63 @@ export default function CareerSetup(props:Props){
        <div><dt><Scale size={22} aria-hidden="true"/>Personalidade</dt><dd>{PERSONALITIES.find(x=>x.id===props.lifestyle.personality)?.label}</dd></div>
        <div><dt><Gamepad2 size={22} aria-hidden="true"/>Hobby</dt><dd>{HOBBIES.find(x=>x.id===props.lifestyle.hobby)?.label}</dd></div>
       </dl>
-      <h4>Ritmo da carreira</h4><div className="vc-mode-choices" role="radiogroup" ref={modeGroup} aria-label="Modo de carreira">
-       {MODES.map((m,i)=>{
+      <h4>Ritmo da carreira</h4><div className={'vc-mode-choices'+(props.professional?' vc-mode-choices-pro':'')} role="radiogroup" ref={modeGroup} aria-label="Modo de carreira">
+       {modes.map((m,i)=>{
         const Icon=MODE_ICON[m.id], selected=props.mode===m.id
         return <button type="button" role="radio" aria-checked={selected} tabIndex={selected?0:-1} className={selected?'chosen':''} key={m.id}
          onKeyDown={e=>pickMode(e,i)} onClick={()=>props.setMode(m.id)}>
          <span className="vc-mode-thumb"><CareerPhoto scene={m.id==='rapido'?'training-drill':m.id==='carreira'?'coach-talk':'trophy'}/></span>
          <span className="vc-signing-mode-select" aria-hidden="true">{selected&&<Check size={15}/>}</span>
          <span className="vc-signing-mode-copy"><Icon size={24} aria-hidden="true"/><span>
-          <strong>{m.name}</strong><span>{m.id==='rapido'?'Histórias mais curtas':m.id==='carreira'?'Mais histórias sorteadas':'O maior banco offline'}</span>
+          <strong>{m.name}</strong><span>{m.id==='rapido'?'Histórias mais curtas':m.id==='carreira'?'Mais histórias sorteadas':m.id==='profissional'?'Conta e carreira longa':'O maior banco offline'}</span>
          </span></span>
         </button>
        })}
       </div>
+      {props.mode==='lenda'&&<>
+       <button type="button" className="vc-appearance-open" aria-haspopup="dialog" onClick={()=>appearanceDialog.current?.showModal()}>
+        {mobile?<span aria-hidden="true"><AthletePortrait appearance={appearance} number={props.shirtNumber}/></span>:<Pencil size={18} aria-hidden="true"/>}
+        <span><strong>Personalizar aparência</strong><small>Exclusivo do modo Lenda</small></span><ChevronRight size={18} aria-hidden="true"/>
+       </button>
+       <dialog className="vc-appearance-dialog" ref={appearanceDialog} aria-labelledby="vc-appearance-title">
+        <div className="vc-appearance-dialog-header">
+         <div><span>Modo Lenda</span><h2 id="vc-appearance-title">Visual do atleta</h2></div>
+         <form method="dialog"><button type="submit" aria-label="Fechar visual"><X size={20} aria-hidden="true"/></button></form>
+        </div>
+        <div className="vc-appearance-edit">
+         <AthletePortrait appearance={appearance} number={props.shirtNumber}/>
+         <div className="vc-appearance-fields">
+          <div><label htmlFor="vc-appearance-skin">Tom de pele</label><select id="vc-appearance-skin" value={appearance.skin} onChange={e=>updateAppearance('skin',e.target.value as AthleteAppearance['skin'])}>
+           {SKIN_TONES.map(x=><option key={x.id} value={x.id}>{x.label}</option>)}
+          </select></div>
+          <div><label htmlFor="vc-appearance-haircut">Corte de cabelo</label><select id="vc-appearance-haircut" value={appearance.haircut} onChange={e=>updateAppearance('haircut',e.target.value as AthleteAppearance['haircut'])}>
+           {HAIRCUTS.map(x=><option key={x.id} value={x.id}>{x.label}</option>)}
+          </select></div>
+          <div><label htmlFor="vc-appearance-hair-color">Cor do cabelo</label><select id="vc-appearance-hair-color" value={appearance.hairColor} onChange={e=>updateAppearance('hairColor',e.target.value as AthleteAppearance['hairColor'])}>
+           {HAIR_COLORS.map(x=><option key={x.id} value={x.id}>{x.label}</option>)}
+          </select></div>
+          <div><label htmlFor="vc-appearance-facial-hair">Barba e bigode</label><select id="vc-appearance-facial-hair" value={appearance.facialHair} onChange={e=>updateAppearance('facialHair',e.target.value as AthleteAppearance['facialHair'])}>
+           {FACIAL_HAIR.map(x=><option key={x.id} value={x.id}>{x.label}</option>)}
+          </select></div>
+         </div>
+        </div>
+        <p>O retrato aparece no perfil do atleta. O visual não muda seus atributos.</p>
+        <div className="vc-appearance-actions">
+         <button type="button" onClick={()=>setAppearance(DEFAULT_ATHLETE_APPEARANCE)}>Restaurar padrão</button>
+         <form method="dialog"><button type="submit"><Check size={17} aria-hidden="true"/> Concluir</button></form>
+        </div>
+       </dialog>
+      </>}
     </div>
   </div>}
   <footer className={'vc-create-footer'+(activeStep==='start'?' vc-signing-footer':'')}>
-    <p><ShieldCheck size={17}/> Sem cadastro, sem custo. Suas partidas são simuladas e seu progresso fica salvo neste navegador.</p>
+    <p><ShieldCheck size={17}/> {props.mode==='profissional'?'Requer uma conta verificada. Seu progresso fica salvo na nuvem, separado dos modos locais.':'Sem cadastro, sem custo. Suas partidas são simuladas e seu progresso fica salvo neste navegador.'}</p>
     <div className="vc-create-actions">
      {stepIndex===0&&<button type="button" className="vc-create-back vc-identity-back" onClick={props.onBackToCover}><ArrowLeft size={18}/> Voltar</button>}
      {stepIndex>0&&<button type="button" className="vc-create-back" onClick={()=>goToStep(stages[stepIndex-1].id)}><ArrowLeft size={18}/> Voltar</button>}
      {stepIndex<stages.length-1?<button type="button" className="vc-create-next" disabled={activeStep==='identity'&&!validIdentity||activeStep==='club'&&!selectedClub} onClick={()=>goToStep(stages[stepIndex+1].id)}>
        {activeStep==='position'?'Confirmar posição':<><span className="vc-create-next-short">Continuar</span><span className="vc-create-next-wide">Próxima etapa</span></>} <ArrowRight size={18}/></button>:
-       <button type="button" className="vc-create-next" onClick={props.onStart}><Trophy size={18}/><span className="vc-signing-start-short">Começar carreira</span><span className="vc-signing-start-wide">Iniciar jornada</span><ChevronRight size={18}/></button>}
+       <button type="button" className="vc-create-next" onClick={props.onStart}><Trophy size={18}/><span className="vc-signing-start-short">{props.mode==='profissional'?'Ir para o Profissional':'Começar carreira'}</span><span className="vc-signing-start-wide">{props.mode==='profissional'?'Ir para o Profissional':'Iniciar jornada'}</span><ChevronRight size={18}/></button>}
     </div>
   </footer>
  </section>

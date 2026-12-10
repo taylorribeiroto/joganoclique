@@ -15,7 +15,7 @@ export type CareerTab=typeof TABS[number]['id']
 
 function clubData(c:Career){return clubById(c.clubId??'')??clubByName(c.club)}
 const info=(c:Career)=>[clubData(c)?.league,clubData(c)?.country].filter(Boolean).join(' · ')
-export function CareerMasthead({career,onExit}:{career?:Career;onExit:()=>void}){
+export function CareerMasthead({career,onExit,onProfessional}:{career?:Career;onExit:()=>void;onProfessional?:()=>void}){
  return <header className="vc-console-mast">
   <div className="vc-console-brand">
    <span className="vc-console-mark"><Goal size={24} aria-hidden="true"/></span>
@@ -24,6 +24,7 @@ export function CareerMasthead({career,onExit}:{career?:Career;onExit:()=>void})
   {career&&<div className="vc-console-mast-stat"><CalendarDays size={15} aria-hidden="true"/>
    <span>{career.completed?'Carreira encerrada':'Temporada '+(career.pendingMarket?.season??(career.year+1))}</span>
   </div>}
+  {onProfessional&&<button type="button" className="vc-console-pro" onClick={onProfessional}><Trophy size={16} aria-hidden="true"/> Profissional</button>}
   <button type="button" id="vc-portal-back" className="vc-console-exit" onClick={onExit}><ArrowLeft size={16} aria-hidden="true"/><span>Voltar ao portal</span></button>
  </header>
 }

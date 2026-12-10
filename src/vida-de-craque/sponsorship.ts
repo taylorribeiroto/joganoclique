@@ -1,19 +1,30 @@
 import type { Choice, Event } from './engine.ts'
+import { SPONSOR_CATALOG, type SponsorProfile, type SponsorSpec } from './sponsor-catalog.ts'
+export { SPONSOR_PROFILES } from './sponsor-catalog.ts'
 import type { PhotoScene } from './career-visuals.ts'
 
 type Sponsorship = Choice & {
  sponsor: NonNullable<Choice['sponsor']>
  photo: PhotoScene
+ profile: SponsorProfile
+ sector: SponsorSpec[1]
 }
 type OfferDetails = Pick<Choice,'description'|'effects'|'headline'|'fame'|'readiness'>
 
+const originalProfiles:Record<string,[SponsorProfile,SponsorSpec[1]]>={
+ 'Campo Norte':['comunidade','esporte'],'Pulso Iso':['desempenho','alimentacao'],'Linha Onze':['controversia','lazer'],
+ 'Alto Giro':['controversia','alimentacao'],'Base Viva':['comunidade','educacao'],'Ritmo Fisio':['desempenho','saude'],
+ 'Trilha Sports':['desempenho','tecnologia'],'Vestiário TV':['vitrine','midia'],'Lume Urbano':['controversia','moda'],
+ 'Pacto Local':['controversia','financas'],
+}
 function offer(name:string,category:string,photo:PhotoScene,money:number,details:OfferDetails):Sponsorship {
- return {label:name,sponsor:{name,category},photo,money,...details}
+ const [profile,sector]=originalProfiles[name]
+ return {label:name,sponsor:{name,category},photo,money,profile,sector,...details}
 }
 
 // Todas são marcas fictícias. Os quatro contratos originais continuam no catálogo
 // para reconhecer também quem já assinou antes da atualização.
-export const SPONSORSHIPS:readonly Sponsorship[]=[
+const ORIGINAL_SPONSORSHIPS:readonly Sponsorship[]=[
  offer('Campo Norte','Material esportivo','gear-campo-norte',6500,{
   description:'A marca fornece material esportivo e quer você numa campanha de futebol de base. Os eventos aumentam sua boa imagem, mas ocupam parte do fim de semana em família.',
   effects:{reputacao:8,familia:-2},
@@ -61,6 +72,20 @@ export const SPONSORSHIPS:readonly Sponsorship[]=[
   headline:'Pacto Local contrata atleta para campanha de organização financeira',
  }),
 ]
+const newsByProfile:Record<SponsorProfile,string>={
+ comunidade:'fecha parceria com atleta em campanha local',
+ desempenho:'firma acordo de suporte ao treinamento com atleta',
+ vitrine:'ganha destaque após anunciar campanha com atleta',
+ controversia:'firma parceria com atleta e divide opiniões na torcida',
+}
+export const SPONSORSHIPS:readonly Sponsorship[]=[
+ ...ORIGINAL_SPONSORSHIPS.map(offer=>offer.label==='Pulso Iso'?{
+  ...offer,readiness:2,description:offer.description+' O acesso ao material de hidratação melhora a preparação para o próximo jogo.',
+ }:offer),
+ ...SPONSOR_CATALOG.map(([label,sector,category,profile,photo,money,description,effects,extras])=>({
+  label,sponsor:{name:label,category},sector,profile,photo,money,description,effects,headline:label+' '+newsByProfile[profile],...extras,
+ })),
+]
 export const DECLINE_SPONSORSHIP:Choice={
  label:'Recusar as propostas',
  description:'Você mantém o controle da sua imagem e uma rotina mais livre, mas abre mão do dinheiro para ajudar em casa.',
@@ -79,7 +104,7 @@ export function sponsorshipByName(name?:string):Sponsorship|undefined{
 
 // Sorteio sem reposição baseado apenas na semente salva; fase, clube e recarga
 // não trocam as propostas. Nada novo precisa ser gravado no save.
-export function sponsorshipChoices(seed:number):Choice[]{
+export function sponsorshipChoices(seed:number,expanded=false):Choice[]{
  let state=(seed>>>0)^0x9b344e56
  const next=()=>{
   state=(state+0x6d2b79f5)|0
@@ -87,8 +112,24 @@ export function sponsorshipChoices(seed:number):Choice[]{
   z=(z+Math.imul(z^(z>>>7),61|z))^z
   return ((z^(z>>>14))>>>0)/4294967296
  }
- const available=[...SPONSORSHIPS]
- const drawn:Choice[]=[]
- for(let i=0;i<4;i++)drawn.push(available.splice(Math.floor(next()*available.length),1)[0])
+ if(!expanded){
+  const available=[...ORIGINAL_SPONSORSHIPS]
+  const legacy:Choice[]=[]
+  for(let i=0;i<4;i++)legacy.push(available.splice(Math.floor(next()*available.length),1)[0])
+  return [...legacy,DECLINE_SPONSORSHIP]
+ }
+ const drawn:Sponsorship[]=[]
+ const sectors=new Set<SponsorSpec[1]>()
+ const photos=new Set<PhotoScene>()
+ for(const profile of ['comunidade','desempenho','vitrine','controversia'] as const){
+  const pool=SPONSORSHIPS.filter(offer=>offer.profile===profile)
+  const unique=pool.filter(offer=>!sectors.has(offer.sector)&&!photos.has(offer.photo))
+  const distinctSectors=pool.filter(offer=>!sectors.has(offer.sector))
+  const eligible=unique.length?unique:distinctSectors.length?distinctSectors:pool
+  const offer=eligible[Math.floor(next()*eligible.length)]
+  drawn.push(offer)
+  sectors.add(offer.sector)
+  photos.add(offer.photo)
+ }
  return [...drawn,DECLINE_SPONSORSHIP]
 }

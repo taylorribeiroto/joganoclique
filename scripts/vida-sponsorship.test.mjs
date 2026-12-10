@@ -1,3 +1,4 @@
+import './vida-boot-sponsorship.cases.mjs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -13,9 +14,7 @@ const seedFixture=(seed,legacy)=>({
 
 test('sorteio de patrocínio exibe quatro das dez marcas e a recusa, sem duplicar nem trocar no reload',()=>{
  const sets=new Set(), catalog=new Set()
- assert.equal(SPONSORSHIPS.length,10)
- assert.equal(new Set(SPONSORSHIPS.map(offer=>offer.sponsor.name)).size,10)
- assert.equal(new Set(SPONSORSHIPS.map(offer=>offer.photo)).size,10)
+ assert.deepEqual(sponsorshipChoices(1).map(choice=>choice.label),['Ritmo Fisio','Base Viva','Pulso Iso','Vestiário TV','Recusar as propostas'])
  for(let seed=1;seed<=128;seed++){
   const current=seedFixture(seed,false)
   const first=currentEvent(current)
@@ -65,4 +64,37 @@ test('todas as marcas mantêm imagem de capa, categoria e impacto real no contra
  assert.equal(checked.size,10)
  assert.equal(sponsorPhoto(), 'contract-declined')
  assert.equal(sponsorPhoto('Marca de save legado'),'career')
+})
+
+
+test('catálogo expandido tem 50 marcas e combina os quatro estilos sem trocar no reload',()=>{
+ assert.equal(SPONSORSHIPS.length,50)
+ assert.equal(new Set(SPONSORSHIPS.map(offer=>offer.label)).size,50)
+ assert.equal(new Set(SPONSORSHIPS.map(offer=>offer.sector)).size,10)
+ const combinations=new Set(), seen=new Set()
+ for(let seed=0;seed<512;seed++){
+  const offers=sponsorshipChoices(seed,true)
+  const brands=offers.slice(0,4)
+  assert.equal(offers.length,5)
+  assert.equal(offers[4].label,'Recusar as propostas')
+  assert.equal(new Set(brands.map(offer=>offer.sponsor.name)).size,4)
+  assert.equal(new Set(brands.map(offer=>offer.sector)).size,4)
+  assert.equal(new Set(brands.map(offer=>offer.photo)).size,4)
+  assert.deepEqual(brands.map(offer=>offer.profile),['comunidade','desempenho','vitrine','controversia'])
+  assert.ok(brands[0].effects.reputacao>0)
+  assert.ok(brands[2].fame>0)
+  assert.ok(brands[3].effects.reputacao<0)
+  assert.ok(brands[3].money>brands[0].money)
+  assert.deepEqual(sponsorshipChoices(JSON.parse(JSON.stringify({seed})).seed,true),offers)
+  for(const offer of brands)seen.add(offer.label)
+  combinations.add(brands.map(offer=>offer.label).join(':'))
+ }
+ assert.equal(seen.size,50)
+ assert.ok(combinations.size>450)
+ for(const offer of SPONSORSHIPS){
+  assert.ok(editorialPhotos.includes(offer.photo))
+  assert.ok(readFileSync(new URL('../public/vida-de-craque-media/opcoes/'+offer.photo+'.webp',import.meta.url)).length>1024)
+  assert.ok(Object.values(offer.effects).some(v=>v>0))
+  assert.ok(Object.values(offer.effects).some(v=>v<0))
+ }
 })

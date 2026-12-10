@@ -1,0 +1,51 @@
+.vc-athlete-portrait{display:block;width:100%;height:auto;max-width:100%;flex:none}
+.vida-craque-shell .vc-appearance-open{
+ display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;width:100%;min-height:46px;
+ padding:6px 10px;margin-top:8px;text-align:left;color:#ffdf82;background:linear-gradient(110deg,#1d2c3c,#182538);
+ border:1px solid #a78a4e;border-radius:6px
+}
+.vida-craque-shell .vc-appearance-open .vc-athlete-portrait{width:38px}
+.vida-craque-shell .vc-appearance-open strong,.vida-craque-shell .vc-appearance-open small{display:block;line-height:1.2}
+.vida-craque-shell .vc-appearance-open strong{font-size:13px}
+.vida-craque-shell .vc-appearance-open small{margin-top:2px;font-size:11px;color:#e0e5ef}
+.vida-craque-shell .vc-appearance-open:hover{background:#28394b}
+.vida-craque-shell .vc-appearance-open:focus-visible,.vida-craque-shell .vc-appearance-dialog :is(button,select):focus-visible{
+ outline:2px solid #ffdf82;outline-offset:2px
+}
+.vida-craque-shell .vc-lenda-signing-portrait .vc-athlete-portrait{
+ width:min(84%,260px);margin:auto;filter:drop-shadow(0 12px 20px #000a)
+}
+.vida-craque-shell .vc-appearance-dialog{
+ box-sizing:border-box;position:fixed;inset:0;margin:auto;width:min(calc(100% - 24px),545px);max-width:none;
+ max-height:calc(100dvh - 24px);overflow:auto;padding:clamp(12px,3vw,21px);
+ color:#f4f6fe;background:linear-gradient(145deg,#172c42,#0d1729);
+ border:1px solid #c7a459;border-radius:11px;box-shadow:0 20px 70px #000c
+}
+.vida-craque-shell .vc-appearance-dialog::backdrop{background:#020914d9;backdrop-filter:blur(3px)}
+.vc-appearance-dialog-header{display:flex;justify-content:space-between;gap:8px;align-items:start;margin-bottom:13px}
+.vc-appearance-dialog-header h2{margin:2px 0 0;font-size:clamp(20px,5vw,28px);font-weight:900;line-height:1.08}
+.vc-appearance-dialog-header span{color:#ffe08f;font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.11em}
+.vida-craque-shell .vc-appearance-dialog-header button{
+ display:grid;place-items:center;min-width:44px;min-height:44px;border:1px solid #637792;border-radius:6px;background:#24374d;color:#f4f6fe
+}
+.vc-appearance-edit{display:grid;grid-template-columns:minmax(85px,.75fr) minmax(0,1fr);gap:clamp(10px,3vw,18px);align-items:center}
+.vc-appearance-fields{display:grid;gap:7px;min-width:0}
+.vida-craque-shell .vc-appearance-fields label{display:block;margin-bottom:4px;font-size:12px;font-weight:750;line-height:1.15}
+.vida-craque-shell .vc-appearance-fields select{
+ color-scheme:dark;min-width:0;width:100%;min-height:44px;padding:4px 5px;border-radius:5px;
+ color:#f3f6ff;border:1px solid #728ba6;background:#142438;font-size:16px
+}
+.vida-craque-shell .vc-appearance-dialog p{font-size:12px;line-height:1.45;margin:12px 0;color:#d1dded}
+.vc-appearance-actions{display:flex;gap:7px;justify-content:space-between;border-top:1px solid #53637d;padding-top:11px}
+.vida-craque-shell .vc-appearance-actions button{
+ display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:44px;padding:6px clamp(6px,2vw,12px);
+ border-radius:6px;font-size:12px;color:#e5edf9;border:1px solid #6c83a1;background:#1b2c44
+}
+.vida-craque-shell .vc-appearance-actions form button{background:#ffdc79;color:#1b200f;font-weight:900;border-color:#ffe298}
+.vida-craque-shell .vc-profile-portrait{margin:0;flex:0 1 27%;min-width:78px;max-width:162px;text-align:center}
+.vc-profile-portrait .vc-athlete-portrait{filter:drop-shadow(0 10px 13px #000a)}
+.vc-profile-portrait figcaption{
+ margin-top:4px;color:#fff1bd;font-size:11px;font-weight:700;line-height:1.2;
+ text-overflow:ellipsis;overflow:hidden;white-space:nowrap
+}
+@media(max-width:690px){.vida-craque-shell .vc-profile-portrait{max-width:105px}}

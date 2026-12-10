@@ -8,10 +8,10 @@ import CareerPhoto from './CareerPhoto'
 const LIMIT=12
 type TimerMode='timed'|'expired'|'untimed'
 
-export default function QuickDecision({event,onSelect}:{event:Event;onSelect:(index:number)=>void}){
+export default function QuickDecision({event,onSelect,disabled=false}:{event:Event;onSelect:(index:number)=>void|Promise<boolean>;disabled?:boolean}){
  const [seconds,setSeconds]=useState(LIMIT)
  const [mode,setMode]=useState<TimerMode>('timed')
- const actionArea=useRef<HTMLDivElement>(null)
+ const actionArea=useRef<HTMLFieldSetElement>(null)
  const restartButton=useRef<HTMLButtonElement>(null)
  const returnFocus=useRef(false)
  const remaining=useRef(LIMIT*1000)
@@ -19,7 +19,7 @@ export default function QuickDecision({event,onSelect}:{event:Event;onSelect:(in
  const pick=useRef(onSelect)
  useEffect(()=>{pick.current=onSelect},[onSelect])
  useEffect(()=>{
-  if(mode!=='timed')return
+  if(mode!=='timed'||disabled)return
   const actions=actionArea.current
   let visible=typeof IntersectionObserver==='undefined'
   let last=performance.now()
@@ -47,7 +47,7 @@ export default function QuickDecision({event,onSelect}:{event:Event;onSelect:(in
    document.removeEventListener('visibilitychange',resetClock)
    window.clearInterval(timer)
   }
- },[mode,event.id])
+ },[mode,event.id,disabled])
  useEffect(()=>{
   if(returnFocus.current&&mode==='expired'){
    restartButton.current?.focus()
@@ -55,9 +55,11 @@ export default function QuickDecision({event,onSelect}:{event:Event;onSelect:(in
   }
  },[mode])
  const choose=(i:number)=>{
-  if(resolved.current||mode==='expired'||(mode==='timed'&&remaining.current<=0))return
+  if(disabled||resolved.current||mode==='expired'||(mode==='timed'&&remaining.current<=0))return
   resolved.current=true
-  pick.current(i)
+  const result=pick.current(i)
+  // An unsuccessful cloud save leaves this choice available on the same screen.
+  if(result)void result.then(ok=>{if(!ok)resolved.current=false},()=>{resolved.current=false})
  }
  const restart=()=>{remaining.current=LIMIT*1000;setSeconds(LIMIT);setMode('timed')}
  return <section className="vc-quick-event" aria-label="Decisão rápida com tempo limitado">
@@ -72,7 +74,7 @@ export default function QuickDecision({event,onSelect}:{event:Event;onSelect:(in
    <button ref={restartButton} type="button" onClick={restart}><RotateCcw size={14} aria-hidden="true"/> Reiniciar {LIMIT}s</button>
    <button type="button" onClick={()=>setMode('untimed')}>Escolher sem cronômetro</button>
   </div>:<>
-   <div className="vc-quick-area" ref={actionArea}><DecisionCards event={event} onSelect={choose}/></div>
+   <fieldset className="vc-quick-area vc-quick-options" disabled={disabled} ref={actionArea}><DecisionCards event={event} onSelect={choose}/></fieldset>
    {mode==='timed'&&<div className="vc-quick-help"><small>O relógio conta quando as opções aparecem na tela.</small><button type="button" onClick={()=>setMode('untimed')}>Escolher sem cronômetro</button></div>}
   </>}
  </section>

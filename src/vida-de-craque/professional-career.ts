@@ -1,0 +1,344 @@
+import { athleticStats } from './veteran-development.ts'
+import { bootSponsorshipEvent } from './boot-sponsorship.ts'
+import { drawCareerVariety, varietyHash } from './career-variety.ts'
+import { podcastInviteFor, podcastReplyFor } from './variety-podcast.ts'
+import {
+ acknowledgeNews,activateCareerVariety,activateDilemmas,activateStoryPack,activeRecovery,applyCareerSideDecision,canRetireCareer,careerRoleThresholds,
+ createCareer,currentEvent,decide,decideVeteran,earlyForeignOfferFor,finishAutomaticMatch,MAX_RETIREMENT_AGE,NEWS_LIMIT,
+ offerDuration,playerOverall,resolveEarlyForeignOffer,resolveMarket,resolveNaturalization,resolveRivalWindow,resolveRoleDecision,
+ retireCareer,rivalWindowFor,ROLE_CHOICES,totalSteps,validCareer,veteranEvent,
+ type Career,type Event,type NewsOutcome,type Offer,type RoleChoice,
+} from './engine.ts'
+import { naturalizationOffer } from './national-teams.ts'
+import {
+ PROFESSIONAL_ROUTINES,ROUTINE_IDS,routineApplies,routineImpact,
+ type ProfessionalCategory,type RoutineImpact,
+} from './professional-routines.ts'
+
+export type { ProfessionalCategory } from './professional-routines.ts'
+export const PROFESSIONAL_SEASON_TARGET=43
+const MAX_LOCAL_PROGRESS=51
+const MAX_COMMITS=1600
+const RECENT_LIMIT=64
+const CAPS={readiness:8,trust:6,exposure:9,discipline:3} as const
+const SIDE_GROWTH_CAP=5
+type SideGrowth=Partial<Record<typeof athleticStats[number],number>>
+type RoutineState=Record<keyof typeof CAPS,number>
+const AXES=Object.keys(CAPS) as (keyof typeof CAPS)[]
+const fresh=():RoutineState=>({readiness:0,trust:0,exposure:0,discipline:0})
+const allCategories:ProfessionalCategory[]=['treino','elenco','saude','vida-pessoal','imprensa','clube','mercado','carreira']
+const clamp=(value:number,min:number,max:number)=>Math.min(max,Math.max(min,Math.round(value)))
+const cash=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0})
+const money=(n:number)=>cash.format(n)
+
+export type ProfessionalChoice={id:string;label:string;description:string}
+export type ProfessionalDecision={
+ id:string;category:ProfessionalCategory;title:string;context:string;choices:readonly ProfessionalChoice[];event?:Event;
+}
+export type ProfessionalOutcome={category:ProfessionalCategory;title:string;summary:string;atDecision:number}
+export type ProfessionalSave={
+ version:1;career:Career;decisionCount:number;seasonProgress:number;routine:RoutineState;
+ recentRoutine:string[];seasonRoutine:string[];sideGrowth?:SideGrowth;lastOutcome?:ProfessionalOutcome;
+}
+
+type ActionKind='side'|'routine'|'role'|'market'|'foreign'|'rival'|'national'|'central'|'veteran'|'retire'
+type Action={key:string;label:string;description:string;kind:ActionKind;target?:string|number;impact?:RoutineImpact;cost?:number}
+type Internal={key:string;category:ProfessionalCategory;title:string;context:string;actions:Action[];event?:Event}
+type Prepared={career:Career;headlines:{title:string;summary:string}[]}
+
+function unpackNews(c:Career):Prepared{
+ // A leitura do jornal não gasta uma decisão. As edições já ficam no arquivo do mesmo save.
+ const headlines=[c.pendingNews,...(c.newsQueue??[])].filter(x=>!!x).map(news=>({title:news.headline,summary:news.summary}))
+ return {career:acknowledgeNews(c),headlines}
+}
+
+// Keep the early career in the newspaper even after hundreds of daily choices.
+const sideEdition=(n:NewsOutcome)=>n.id.includes('-diario-')
+const keepsake=(n:NewsOutcome)=>n.injury||n.edition==='premio'||n.edition==='selecao'||
+ /^(transferencia|podcast-question-|aposentadoria|patrocinio|naturalizacao)/.test(n.eventId)
+function keepProfessionalArchive(before:Career,after:Career):Career{
+ if(after.varietyVersion!==1||!after.newsArchive?.length)return after
+ const combined=[...new Map([...(before.newsArchive??[]),...after.newsArchive].map(n=>[n.id,n])).values()]
+ const diary=combined.filter(n=>sideEdition(n)&&!keepsake(n)).slice(-34)
+ const important=combined.filter(n=>keepsake(n))
+ // Keep a representative early edition for each season that had an important event.
+ const landmarks=[...new Map(important.map(n=>[n.press?.season??n.age,n])).values()].slice(0,25)
+ const remaining=combined.filter(n=>!sideEdition(n)||keepsake(n))
+ const keep=new Set([...diary,...landmarks].map(n=>n.id))
+ for(const n of remaining.slice().reverse()){
+  if(keep.size>=NEWS_LIMIT)break
+  keep.add(n.id)
+ }
+ return {...after,newsArchive:combined.filter(n=>keep.has(n.id))}
+}
+
+export function createProfessionalCareer(career:Career,enhanced=false):ProfessionalSave{
+ if(!career||typeof career.name!=='string'||typeof career.position!=='string'||!Number.isInteger(career.seed))
+  throw new Error('Dados do atleta profissional inválidos')
+ // Nunca sobe carreira, atributos, caixa ou resultados do modo curto para o modo autenticado.
+ const independent=createCareer(career.name,career.position,'lenda',career.seed>>>0,
+  career.shirtName,career.dominantFoot,career.shirtNumber,career.clubId,
+  career.nationality,career.startAge,career.agent,career.lifestyle)
+ return {version:1,career:activateStoryPack(activateDilemmas(enhanced?activateCareerVariety(independent):independent)),decisionCount:0,
+  seasonProgress:0,routine:fresh(),recentRoutine:[],seasonRoutine:[]}
+}
+
+export function validProfessionalSave(value:unknown):value is ProfessionalSave{
+ if(!value||typeof value!=='object')return false
+ const s=value as Partial<ProfessionalSave>
+ const c=s.career
+ const ranged=(n:unknown,min:number,max:number)=>typeof n==='number'&&Number.isInteger(n)&&n>=min&&n<=max
+ const ids=(v:unknown,max:number):v is string[]=>Array.isArray(v)&&v.length<=max&&v.every(id=>typeof id==='string'&&ROUTINE_IDS.has(id))&&new Set(v).size===v.length
+ if(s.version!==1||!c||!validCareer(c)||c.mode!=='lenda'||c.decisionLimit!==22||c.storyPackVersion!==1||
+   c.veteranExtension!==true||!ranged(c.age,16,MAX_RETIREMENT_AGE)||!ranged(c.year,0,24)||
+   (c.startAge!==16&&c.startAge!==17)||c.age!==(c.startAge+c.year)||
+   typeof c.completed!=='boolean'||typeof c.club!=='string'||c.club.length<1||c.club.length>80||
+   typeof c.position!=='string'||c.position.length<2||c.position.length>40||
+   !Number.isFinite(c.fame)||!Number.isFinite(c.goals)||!Number.isFinite(c.assists)||!Number.isFinite(c.trophies)||
+   !Number.isFinite(c.injuries)||c.money<0||c.pendingNews||c.newsQueue?.length||c.pendingFixture||
+   !ranged(s.decisionCount,0,MAX_COMMITS)||!ranged(s.seasonProgress,0,MAX_LOCAL_PROGRESS)||s.seasonProgress!>s.decisionCount!||
+   (s.sideGrowth!==undefined&&(!s.sideGrowth||typeof s.sideGrowth!=='object'||
+   Object.entries(s.sideGrowth).some(([key,value])=>!athleticStats.some(stat=>stat===key)||!ranged(value,0,SIDE_GROWTH_CAP))))||
+   !s.routine||!AXES.every(key=>ranged(s.routine?.[key],-CAPS[key],CAPS[key]))||
+   !ids(s.recentRoutine,RECENT_LIMIT)||!ids(s.seasonRoutine,MAX_LOCAL_PROGRESS)||s.seasonRoutine.length>s.seasonProgress!)return false
+ const last=s.lastOutcome
+ return last===undefined||(!!last&&allCategories.includes(last.category)&&last.atDecision===s.decisionCount&&last.atDecision>0&&
+   typeof last.title==='string'&&last.title.length>=1&&last.title.length<=250&&typeof last.summary==='string'&&last.summary.length<=950)
+}
+
+function hash(s:string){
+ let key=2166136261
+ for(const ch of s)key=Math.imul(key^ch.charCodeAt(0),16777619)>>>0
+ return (key^(key>>>13))>>>0
+}
+
+function option(kind:ActionKind,key:string,label:string,description:string,target?:string|number):Action{
+ return {kind,key,label,description,target}
+}
+
+function renderOffer(offer:Offer){
+ const type=offer.kind==='loan'?'Empréstimo':offer.isStay?'Permanência':'Transferência'
+ const term=offerDuration(offer)
+ const amounts=money(offer.salary)+'/mês'+(offer.bonus?' · '+money(offer.bonus)+' em luvas brutas':'')
+ return [type,offer.country,offer.league,amounts,term+' '+(term===1?'temporada':'temporadas'),offer.projectedRole,offer.interest].filter(Boolean).join(' · ')
+}
+function marketLabel(offer:Offer){
+ return offer.isStay?'Ficar no '+offer.club:offer.kind==='loan'?'Ir por empréstimo ao '+offer.club:'Assinar com '+offer.club
+}
+function retirement(c:Career):Action[]{
+ return canRetireCareer(c)?[option('retire','aposentar','Encerrar a carreira','Encerra a trajetória nesta idade e mantém o histórico e o legado salvos.')]:[]
+}
+
+function routinePrice(c:Career,impact:RoutineImpact){
+ if(!impact.cost)return 0
+ return Math.min(1800,Math.max(180,Math.round((c.monthlySalary??5000)*.035*impact.cost/10)*10))
+}
+type Preview={state:RoutineState;career:Career;description:string}
+function previewRoutine(s:ProfessionalSave,impact:RoutineImpact,cost:number):Preview{
+ const c=s.career
+ const dimensions={
+  readiness:{current:c.nextMatchReadiness??0,min:-20,max:20,label:'Preparação'},
+  trust:{current:c.coachTrust??45,min:0,max:100,label:'Confiança do técnico'},
+  exposure:{current:c.fame,min:0,max:1000000,label:'Exposição'},
+  discipline:{current:c.stats.disciplina,min:0,max:100,label:'Disciplina'},
+ }
+ const state={...s.routine},values={readiness:0,trust:0,exposure:0,discipline:0},changes:string[]=[]
+ for(const axis of AXES){
+  const {current,min,max,label}=dimensions[axis]
+  let shift=impact[axis]??0
+  // A rotina quotidiana nunca contorna os limites de evolução dos veteranos.
+  if(axis==='discipline')shift=c.age>=33?Math.min(0,shift):shift
+  const target=clamp(state[axis]+shift,-CAPS[axis],CAPS[axis])
+  const next=clamp(current+target-state[axis],min,max)
+  const actual=next-current
+  state[axis]+=actual
+  values[axis]=next
+  if(actual)changes.push(label+(actual>0?' +':' ')+actual)
+ }
+ if(cost)changes.push('Caixa −'+money(cost))
+ const {starter,dispute}=careerRoleThresholds(c)
+ const inferred=(trust:number)=>trust>=starter?'titular':trust>=dispute?'disputa':'reserva'
+ const before=inferred(dimensions.trust.current)
+ const adjusted=inferred(values.trust)
+ const role=adjusted===before?c.squadRole:adjusted
+ if(role!==c.squadRole)changes.push('Situação no elenco: '+(role==='disputa'?'disputa por minutos':role))
+ const stats={...c.stats,disciplina:values.discipline}
+ const overallBefore=playerOverall(c)
+ const next:Career={...c,nextMatchReadiness:values.readiness,coachTrust:values.trust,squadRole:role,
+  fame:values.exposure,money:c.money-cost,stats,previousOverall:overallBefore,
+  peakOverall:Math.max(c.peakOverall??overallBefore,playerOverall({...c,stats}))}
+ return {state,career:next,description:changes.length?changes.join(' · '):'Os efeitos desta opção chegaram ao limite da etapa; os valores não mudam.'}
+}
+
+function routineDecision(s:ProfessionalSave):Internal|undefined{
+ const c=s.career
+ const used=new Set(s.seasonRoutine)
+ const recovering=!!activeRecovery(c)
+ const ready=PROFESSIONAL_ROUTINES.filter(e=>!used.has(e.id)&&routineApplies(e,c,recovering))
+ if(!ready.length)return
+ const recentIndex=new Map(s.recentRoutine.map((id,i)=>[id,i]))
+ const lastCategory=PROFESSIONAL_ROUTINES.find(item=>item.id===s.seasonRoutine.at(-1))?.category
+ const candidates=ready.filter(e=>e.category!==lastCategory)
+ const pool=(candidates.length?candidates:ready).map(e=>({
+  e,
+  rank:(recentIndex.get(e.id)??-2)*4096+hash([c.seed,c.club,c.year,s.seasonProgress,e.id].join('|'))%4096,
+ }))
+ pool.sort((a,b)=>a.rank-b.rank)
+ const scene=pool[0].e
+ const block=Math.min(10,1+Math.floor(s.seasonProgress*10/PROFESSIONAL_SEASON_TARGET))
+ const context='Temporada '+(c.year+1)+' · bloco '+block+'/10 · '+c.club+'. '+scene.context
+ return {key:'rotina-'+scene.id,category:scene.category,title:scene.title,context,
+  actions:scene.options.flatMap(([label,profile],i)=>{
+   const impact=routineImpact(profile)
+   const cost=routinePrice(c,impact)
+   if(cost>c.money)return []
+   return [{...option('routine','o'+i,label,previewRoutine(s,impact,cost).description),impact,cost}]
+  }),
+ }
+}
+
+function eventCategory(e:Event):ProfessionalCategory{
+ if(e.id.startsWith('vida-var-')&&e.choices.some(option=>option.money!==undefined))return 'mercado'
+ if(e.id.startsWith('podcast-'))return 'imprensa'
+ if(e.injuryKind||/lesao|volta-medica|recupera/.test(e.id))return 'saude'
+ if(/patrocin|agente|transfer|contrato|emprestimo|salario/.test(e.id))return 'mercado'
+ if(e.category==='imagem')return 'imprensa'
+ if(e.category==='pessoal')return 'vida-pessoal'
+ return 'elenco'
+}
+
+function sideScene(s:ProfessionalSave):Event|undefined {
+ const c=s.career,progress=s.seasonProgress
+ if(c.varietyVersion!==1||progress>=PROFESSIONAL_SEASON_TARGET)return
+ const reply=podcastReplyFor(c)
+ if(reply)return reply
+ if(progress<=1){
+  const boot=bootSponsorshipEvent(c)
+  if(boot)return boot
+ }
+ if(progress>=12&&progress<=18){
+  const invite=podcastInviteFor(c)
+  if(invite)return invite
+ }
+ // More timed choices without adding to the season's workload or cloud saves.
+ const slot=progress%8
+ if(progress>=2&&(slot===2||slot===4||slot===6||slot===7)){
+  const shouldBeQuick=slot===4||slot===7
+  if(shouldBeQuick&&slot===7&&varietyHash(c.seed+'|'+c.year+'|'+progress)%3===0)return
+  // A primeira decisão social não precisa esperar o fim da primeira temporada.
+  // No primeiro ano adulto, amostra uma festa elegível sem forçar uma opção.
+  const focus=progress===2&&c.year===0?'elenco':progress===4&&c.age===18?'festa':
+   progress===10&&c.age>=20&&c.money>=180_000&&c.year%2===0?'dinheiro':undefined
+  return drawCareerVariety(c,'rotina-'+progress,shouldBeQuick?'quick':'regular',focus)
+ }
+}
+function fromEvent(chosen:Event,kind:'central'|'veteran'|'side',retirementActions:Action[]=[]):Internal{
+ const showEvent=chosen.quick||chosen.id==='patrocinio'||chosen.id==='patrocinio-chuteira'
+ return {key:chosen.id,category:eventCategory(chosen),title:chosen.title,context:chosen.story,
+  actions:[...chosen.choices.map((choice,i)=>option(kind,'o'+i,choice.label,choice.description,i)),...(!showEvent?retirementActions:[])],
+  ...(showEvent?{event:chosen}:{})}
+}
+
+function internal(s:ProfessionalSave):Internal|null{
+ const c=s.career
+ if(c.completed)return null
+ if(c.pendingRoleDecision)return {key:'estadio',category:'elenco',title:'Seu lugar no elenco',
+  context:'Decida como conquistar espaço no '+c.club+'. A resposta afeta confiança, atributos e os minutos que você pode disputar.',
+  actions:ROLE_CHOICES.map(role=>option('role',role.id,role.label,role.description,role.id))}
+ if(c.pendingMarket){
+  const market=c.pendingMarket,contract=!!market.storyContract
+  return {key:'mercado-'+market.season,category:'mercado',
+   title:contract?'Propostas após o pedido de contrato':'Janela de transferências',
+   context:contract?'Sua conversa abriu estas propostas. Seu vínculo não muda sem a sua confirmação.':'Compare as propostas para o próximo período. É possível manter seu vínculo atual.',
+   actions:[...market.offers.map(offer=>option('market',offer.id,marketLabel(offer),renderOffer(offer),offer.id)),...retirement(c)]}
+ }
+ const abroad=earlyForeignOfferFor(c)
+ if(abroad)return {key:'primeira-proposta',category:'mercado',title:'Primeira proposta no exterior',
+  context:abroad.agentLabel+' apresenta uma proposta do '+abroad.offer.club+'. Aceitar troca o clube e o representante; não garante vaga.',
+  actions:[option('foreign','assinar','Assinar com '+abroad.offer.club,renderOffer(abroad.offer),'accept'),
+   option('foreign','recusar','Ficar no '+c.club,'Mantém o clube e seu empresário. A oferta não reaparece.','decline')]}
+ const naturalization=naturalizationOffer(c)
+ if(naturalization)return {key:'naturalizacao',category:'carreira',title:'Uma nova seleção?',
+  context:'Depois de '+naturalization.seasons+' temporadas completas em '+naturalization.to+', você pode optar por mudar sua nacionalidade esportiva no simulador. Não é uma convocação.',
+  actions:[option('national','aceitar','Passar a representar '+naturalization.to,'A escolha altera sua seleção elegível.','accept'),
+   option('national','manter','Manter '+naturalization.from,'Sua seleção elegível não muda.','decline')]}
+ // A janela rival só interrompe a temporada depois que existiu preparação de calendário.
+ const rival=s.seasonProgress>=Math.floor(PROFESSIONAL_SEASON_TARGET/2)?rivalWindowFor(c):undefined
+ if(rival)return {key:'rival-'+rival.season,category:'mercado',title:rival.revised?'O rival melhorou a proposta':'Um rival fez uma proposta',
+  context:rival.offer.club+' procurou você. Os números já registrados no primeiro turno ficam no histórico do '+c.club+'.',
+  actions:[option('rival','aceitar',marketLabel(rival.offer),renderOffer(rival.offer),'accept'),
+   option('rival','recusar','Continuar no '+c.club,'Segue com seu contrato atual; a proposta não muda o time sozinha.','decline'),
+   ...(rival.revised?[]:[option('rival','negociar','Pedir condições melhores','O rival pode melhorar ou retirar a proposta. Você não muda de time só por negociar.','counter')])]}
+ const veteran=c.phase>=totalSteps(c)
+ // Uma lesão já ativa é tratada na próxima pendência central, antes de consumir um bloco inteiro de rotina.
+ const event=activeRecovery(c)||s.seasonProgress>=PROFESSIONAL_SEASON_TARGET?(veteran?veteranEvent(c):currentEvent(c)):undefined
+ const urgent=event?.id.includes('volta-medica')
+ if(!urgent&&s.seasonProgress<PROFESSIONAL_SEASON_TARGET){
+  const side=sideScene(s)
+  if(side)return fromEvent(side,'side')
+  const scene=routineDecision(s)
+  if(scene)return scene
+ }
+ const chosen=event??(veteran?veteranEvent(c):currentEvent(c))
+ if(!chosen)return null
+ return fromEvent(chosen,veteran?'veteran':'central',retirement(c))
+}
+
+const decisionId=(s:ProfessionalSave,d:Internal)=>'p'+s.decisionCount+':'+d.key
+const choiceId=(s:ProfessionalSave,d:Internal,a:Action)=>decisionId(s,d)+':'+a.key
+export function professionalDecision(s:ProfessionalSave):ProfessionalDecision|null{
+ const d=internal(s)
+ if(!d)return null
+ return {id:decisionId(s,d),category:d.category,title:d.title,context:d.context,event:d.event,
+  choices:d.actions.map(a=>({id:choiceId(s,d,a),label:a.label,description:a.description}))}
+}
+
+export function applyProfessionalChoice(s:ProfessionalSave,id:string,enhanced=false):ProfessionalSave{
+ const d=internal(s),action=d?.actions.find(a=>choiceId(s,d,a)===id)
+ if(!d||!action)throw new Error('Esta escolha profissional não está disponível')
+ let career=s.career,routine=s.routine,seasonRoutine=s.seasonRoutine,recentRoutine=s.recentRoutine
+ let routineResult:string|undefined,sideGrowth=s.sideGrowth
+ if(action.kind==='routine'){
+  const chosen=previewRoutine(s,action.impact??{},action.cost??0)
+  const sceneId=d.key.slice('rotina-'.length)
+  career=chosen.career;routine=chosen.state;routineResult=chosen.description
+  seasonRoutine=[...s.seasonRoutine,sceneId]
+  recentRoutine=[...s.recentRoutine.filter(id=>id!==sceneId),sceneId].slice(-RECENT_LIMIT)
+ }else{
+  switch(action.kind){
+   case 'side':{
+    const event=sideScene(s)
+    if(!event)throw Error('Evento adicional indisponível')
+    const remaining=Object.fromEntries(athleticStats.map(k=>[k,SIDE_GROWTH_CAP-(sideGrowth?.[k]??0)]))
+    career=applyCareerSideDecision(career,event,Number(action.target),s.decisionCount,remaining)
+    sideGrowth={...sideGrowth}
+    for(const k of athleticStats)sideGrowth[k]=(sideGrowth[k]??0)+Math.max(0,career.stats[k]-s.career.stats[k])
+    break
+   }
+   case 'role':career=resolveRoleDecision(career,action.target as RoleChoice);break
+   case 'market':career=resolveMarket(career,String(action.target));break
+   case 'foreign':career=resolveEarlyForeignOffer(career,action.target as 'accept'|'decline');break
+   case 'national':career=resolveNaturalization(career,action.target as 'accept'|'decline');break
+   case 'rival':career=resolveRivalWindow(career,action.target as 'accept'|'decline'|'counter');break
+   case 'central':career=decide(career,Number(action.target));break
+   case 'veteran':career=decideVeteran(career,Number(action.target));break
+   case 'retire':career=retireCareer(career);break
+  }
+ }
+ if(career===s.career)throw new Error('Não foi possível aplicar a decisão profissional')
+ const newSeason=career.year!==s.career.year
+ const settled=unpackNews(finishAutomaticMatch(career))
+ career=keepProfessionalArchive(s.career,enhanced?activateCareerVariety(settled.career):settled.career)
+ const lastArticle=settled.headlines[0]??(career.completed&&career.newsArchive?.at(-1)?{
+  title:career.newsArchive.at(-1)!.headline,summary:career.newsArchive.at(-1)!.summary,
+ }:undefined)
+ const decisionCount=s.decisionCount+1
+ const lastOutcome:ProfessionalOutcome={
+  category:d.category,
+  title:(lastArticle?.title??action.label).slice(0,250),
+  summary:(lastArticle?.summary??routineResult??action.description).slice(0,950),
+  atDecision:decisionCount,
+ }
+ return {...s,career,decisionCount,seasonProgress:newSeason?0:Math.min(MAX_LOCAL_PROGRESS,s.seasonProgress+1),
+  routine:newSeason?fresh():routine,sideGrowth:newSeason?undefined:sideGrowth,recentRoutine,seasonRoutine:newSeason?[]:seasonRoutine,lastOutcome}
+}

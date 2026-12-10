@@ -8,7 +8,7 @@ import { sponsorshipByName } from './sponsorship.ts'
 export const PRESS_CATEGORIES=['Mercado','Partidas','Lesões','Polêmicas','Vida pessoal','Seleção','Prêmios','Temporada','Patrocínios','Bastidores','Legado'] as const
 export type PressCategory=typeof PRESS_CATEGORIES[number]
 export type PressKind='start'|'debut'|'transfer'|'sponsor'|'injury'|'selection'|'naturalization'|'award'|'title'|'relegation'|'season'|'strong-form'|'weak-form'|'match-win'|'match-draw'|'match-loss'|'market-value'|'offers'|'controversy'|'relationship'|'coach'|'retirement'|'choice'
-type Metric='fans'|'fame'|'exposure'|'reputation'|'mental'|'fitness'|'market'|'coach'|'recovery'|'rating'|'prestige'|'technique'|'discipline'|'family'|'preparation'|'offers'
+type Metric='cash'|'friends'|'locker'|'fans'|'fame'|'exposure'|'reputation'|'mental'|'fitness'|'market'|'coach'|'recovery'|'rating'|'prestige'|'technique'|'discipline'|'family'|'preparation'|'offers'
 export type PressImpact={key:Metric;label:string;before:number;after:number;delta:number;unit:'pts'|'R$'|'jogos'|'clubes';direction:'up'|'down'}
 export type PressFact={
  id:string;kind:PressKind;category:PressCategory;headline:string;summary:string;body:string;age:number;season:number;club:string
@@ -144,11 +144,15 @@ function classify(n:NewsOutcome):[PressKind,PressCategory]{
  if(id==='aposentadoria')return ['retirement','Legado']
  if(id==='naturalizacao-esportiva')return ['naturalization','Seleção']
  if(id==='convocacao-selecao'||n.edition==='selecao')return ['selection','Seleção']
- if(id==='patrocinio'||id==='agente-publicidade')return ['sponsor','Patrocínios']
+ if(id==='patrocinio'||id==='patrocinio-chuteira'||id==='agente-publicidade')return ['sponsor','Patrocínios']
  if(n.injury||n.edition==='lesao'||id==='lesao'||id==='recuperacao')return ['injury','Lesões']
  if(n.edition==='premio')return ['award','Prêmios']
  if(id.startsWith('transferencia')||id.startsWith('var-mercado-')||n.edition==='mercado')return ['transfer','Mercado']
  if(n.edition==='polemica'||id.startsWith('polemica-'))return ['controversy','Polêmicas']
+ if(id.startsWith('vida-var-dinheiro-'))return ['choice','Mercado']
+ if(id.startsWith('vida-var-relacao-'))return ['relationship','Vida pessoal']
+ if(id.startsWith('vida-var-'))return ['choice','Vida pessoal']
+ if(id.startsWith('podcast-'))return ['choice','Bastidores']
  if(relationships.has(id))return ['relationship','Vida pessoal']
  if(id==='treinador'||/vestiario|titularidade|treinador|agente-conflito|capitan/.test(id))return ['coach','Bastidores']
  if(id==='veterano-temporada')return ['season','Temporada']
