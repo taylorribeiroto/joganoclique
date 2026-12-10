@@ -8,6 +8,7 @@ import CountryFlag from './CountryFlag'
 import ProfessionalShirt from './ProfessionalShirt'
 import { CoverageImage, editorialArt } from './EditorialFront'
 import { newsPhoto } from './career-visuals'
+import { dismissalReasonText } from './rapid-dismissal'
 import { contractMarketCopy } from './story-market'
 import { withoutContractAmounts } from './career-copy'
 import './market-board.css'
@@ -53,6 +54,7 @@ function Terms({offer,currentSalary,currentCountry,career}:{offer:Offer;currentS
   <div><dt>Duração</dt><dd>{career.pendingMarket?.storyContract&&offer.isStay?'Contrato atual':period(offerDuration(offer))}</dd></div>
   {!!offer.fee&&offer.fee>0&&<div><dt>Valor entre clubes</dt><dd>{transferMoney(offer.fee,offer.country)}</dd></div>}
   {!offer.isStay&&career.pendingMarket?.storyContract?.action==='rescindir'&&<div><dt>Valor entre clubes</dt><dd>Sem taxa por acordo</dd></div>}
+  {career.pendingMarket?.dismissal&&<div><dt>Valor entre clubes</dt><dd>Sem taxa · atleta livre</dd></div>}
   <div><dt>Papel previsto</dt><dd>{offer.projectedRole??(offer.isStay&&career.squadRole?roleName(career.squadRole):'Não informado')}</dd></div>
   {isLoan(offer)&&<div><dt>Fim do empréstimo</dt><dd>Retorno ao {career.club}</dd></div>}
  </dl>
@@ -69,11 +71,12 @@ export default function MarketBoard({career,onAccept,onRetire,onAthlete,onJourna
  useEffect(()=>{setPicked(undefined);dialog.current?.close()},[marketSeason])
  if(!market)return null
  const story=market.storyContract
+ const dismissal=market.dismissal
  const storyCopy=story?contractMarketCopy[story.action]:undefined
  const offerPeriod=(offer:Offer)=>story&&offer.isStay?'Contrato atual':period(offerDuration(offer))
  const currentClub=clubById(career.clubId??'')??clubByName(career.club)
  const currentCountry=currentClub?.country
- const currentSalary=career.monthlySalary
+ const currentSalary=dismissal?dismissal.previousSalary:career.monthlySalary
  const currentTrust=career.coachTrust
  const report=career.seasonReports?.find(x=>x.season===market.season)
  const stats={matches:market.summary.matches,goals:market.summary.goals,assists:market.summary.assists,rating:report?.averageRating}
@@ -81,7 +84,7 @@ export default function MarketBoard({career,onAccept,onRetire,onAthlete,onJourna
  const selectedStats=careerMarketValue(career)
  const lastValue=career.valueHistory?.filter(x=>x.season===market.season).at(-1)
  const realDelta=lastValue?.value===selectedStats&&lastValue.previousValue!==undefined?lastValue.value-lastValue.previousValue:0
- const contract=career.contractUntilSeason===undefined?'Não registrado':career.contractUntilSeason>market.season?'Temporada '+career.contractUntilSeason:'Encerrado'
+ const contract=dismissal?'Encerrado pelo clube':career.contractUntilSeason===undefined?'Não registrado':career.contractUntilSeason>market.season?'Temporada '+career.contractUntilSeason:'Encerrado'
  const ordered=[...market.offers].sort((a,b)=>{
   if(sort==='salario')return b.salary-a.salary
   if(sort==='luvas')return b.bonus-a.bonus
@@ -101,20 +104,21 @@ export default function MarketBoard({career,onAccept,onRetire,onAthlete,onJourna
  }
  const role=career.squadRole?roleName(career.squadRole):'Não registrado'
  const clubInfo=[currentClub?.league,currentClub?.country].filter(Boolean).join(' · ')
- return <section className="vc-transfer-room" aria-label="Mercado da bola">
+ return <section className="vc-transfer-room" aria-label="Mercado da bola" data-dismissal={dismissal?true:undefined}>
   <section className="vc-transfer-front" aria-label="Janela e propostas">
    <header className="vc-transfer-hero">
-    <div><span className="vc-transfer-kicker">Mercado da bola</span><h2>{storyCopy?<em>{storyCopy.title}</em>:<>Janela de <em>transferências</em></>}</h2>
-     <p>{storyCopy?.intro??'Analise as propostas e decida o próximo passo da sua carreira.'}</p>
+    <div><span className="vc-transfer-kicker">Mercado da bola</span><h2>{dismissal?<>Você foi <em>dispensado</em></>:storyCopy?<em>{storyCopy.title}</em>:<>Janela de <em>transferências</em></>}</h2>
+     <p>{dismissal?'O '+dismissal.club+' encerrou seu contrato. Escolha outro clube para continuar a carreira.':
+      storyCopy?.intro??'Analise as propostas e decida o próximo passo da sua carreira.'}</p>
     </div>
-    <span className="vc-transfer-window"><CalendarDays size={19} aria-hidden="true"/><span><b>Janela aberta</b><small>{story?'Temporada ':'Fim da temporada '}{market.season}</small></span></span>
+    <span className="vc-transfer-window"><CalendarDays size={19} aria-hidden="true"/><span><b>{dismissal?'Sem clube':'Janela aberta'}</b><small>{story?'Temporada ':'Fim da temporada '}{market.season}</small></span></span>
     <svg className="vc-transfer-arrows" viewBox="0 0 220 100" fill="none" aria-hidden="true">
      <path d="M20 100c53-26 76-57 78-77H65l43-22 33 53h-25C105 80 78 94 54 100Z" fill="#09a971" stroke="#1b996a"/>
      <path d="M101 100c33-25 49-47 52-70h-26l44-29 31 49h-24c-6 24-16 41-35 50Z" fill="#ba2d4d" stroke="#dc4868"/>
     </svg>
    </header>
    <div className="vc-transfer-board">
-    <section className="vc-transfer-player" aria-label="Atleta e clube atual">
+    <section className="vc-transfer-player" aria-label={dismissal?"Atleta e clube anterior":"Atleta e clube atual"}>
      <figure className="vc-transfer-player-art">
       <ProfessionalShirt career={career} variant="market"/>
       <figcaption>Arte ilustrativa</figcaption>
@@ -127,16 +131,18 @@ export default function MarketBoard({career,onAccept,onRetire,onAthlete,onJourna
       </div>
       <div className="vc-transfer-card-club">
        <CraqueCrest name={career.club} size={35}/>
-       <div><strong>{career.club}</strong>{clubInfo&&<span>{clubInfo}</span>}<small>{role}</small></div>
+       <div><strong>{career.club}</strong>{clubInfo&&<span>{clubInfo}</span>}<small>{dismissal?"Clube anterior":role}</small></div>
       </div>
      </div>
     </section>
     <div className="vc-transfer-office">
      <dl className="vc-transfer-finances" aria-label="Situação financeira">
       <ContractField label="Valor de mercado estimado" icon={<Coins size={21} aria-hidden="true"/>} value={transferMoney(selectedStats,currentCountry)}/>
-      <ContractField label="Salário atual" icon={<Wallet size={21} aria-hidden="true"/>} value={currentSalary===undefined?'Não registrado':transferMoney(currentSalary,currentCountry)+'/mês'}/>
-      <ContractField label="Contrato vigente" icon={<FileText size={21} aria-hidden="true"/>} value={contract}/>
+      <ContractField label={dismissal?"Salário anterior":"Salário atual"} icon={<Wallet size={21} aria-hidden="true"/>} value={currentSalary===undefined?'Não registrado':transferMoney(currentSalary,currentCountry)+'/mês'}/>
+      <ContractField label={dismissal?"Último contrato":"Contrato vigente"} icon={<FileText size={21} aria-hidden="true"/>} value={contract}/>
      </dl>
+     {dismissal&&<p className="vc-transfer-dismissal"><Shield size={18} aria-hidden="true"/>
+      <span><strong>Decisão da diretoria</strong>{dismissalReasonText[dismissal.reason]} Não há opção de renovar ou permanecer.</span></p>}
      <Stats {...stats}/>
      {realDelta!==0&&<p className={'vc-transfer-brief'+(realDelta<0?' is-down':'')}>
       {realDelta>0?<ArrowUpRight size={19} aria-hidden="true"/>:<ArrowDownRight size={19} aria-hidden="true"/>}
@@ -159,7 +165,7 @@ export default function MarketBoard({career,onAccept,onRetire,onAthlete,onJourna
        <span className="vc-transfer-offer-pay"><small>Salário</small><strong>{transferMoney(offer.salary,offer.country)}/mês</strong>
         <SalaryEquivalent salary={offer.salary} offerCountry={offer.country} currentCountry={currentCountry}/></span>
        <span className="vc-transfer-offer-duration"><small>Contrato</small><strong>{offerPeriod(offer)}</strong></span>
-       <span className="vc-transfer-type">{offerType(offer,!!story)}</span><ChevronRight size={16} aria-hidden="true"/>
+       <span className="vc-transfer-type">{dismissal?"Sem taxa":offerType(offer,!!story)}</span><ChevronRight size={16} aria-hidden="true"/>
       </button>)}
       {ordered.length===0&&<p className="vc-transfer-empty">Nenhuma proposta registrada nesta janela.</p>}
      </div>
@@ -169,7 +175,7 @@ export default function MarketBoard({career,onAccept,onRetire,onAthlete,onJourna
    <div className="vc-transfer-actions">
     <button type="button" onClick={()=>show('diary')} aria-haspopup="dialog"><BookOpen size={17} aria-hidden="true"/> Ver diário de carreira</button>
     <button type="button" onClick={()=>show('compare')} aria-haspopup="dialog" disabled={!ordered.length}><Scale size={18} aria-hidden="true"/> Comparar propostas</button>
-    <button type="button" className="vc-transfer-decide" onClick={()=>show('offer')} aria-haspopup="dialog" disabled={!selected}>Decidir meu futuro <ArrowRight size={18} aria-hidden="true"/></button>
+    <button type="button" className="vc-transfer-decide" onClick={()=>show('offer')} aria-haspopup="dialog" disabled={!selected}>{dismissal?"Escolher novo clube":"Decidir meu futuro"} <ArrowRight size={18} aria-hidden="true"/></button>
    </div>
    {onRetire&&canRetireCareer(career)&&<button type="button" className="vc-retire-option" onClick={onRetire}>Encerrar a carreira agora · {career.age} anos</button>}
   </section>
@@ -177,12 +183,12 @@ export default function MarketBoard({career,onAccept,onRetire,onAthlete,onJourna
    <header className="vc-transfer-side-club"><CraqueCrest name={career.club} size={42}/>
     <div><strong>{career.club}</strong>{clubInfo&&<span>{clubInfo}</span>}</div></header>
    <div className="vc-transfer-side-box">
-    <h3><Shield size={15} aria-hidden="true"/> Situação no clube</h3>
+    <h3><Shield size={15} aria-hidden="true"/> {dismissal?"Última passagem":"Situação no clube"}</h3>
     {currentTrust===undefined?<p>Confiança do técnico ainda não registrada.</p>:<>
      <div className="vc-transfer-trust-label"><span>Confiança do técnico</span><b>{currentTrust}/100</b></div>
      <progress aria-label="Confiança do técnico" max={100} value={currentTrust}/>
     </>}
-    <p>Status no elenco: <b>{role}</b></p>
+    <p>{dismissal?"Situação: ":"Status no elenco: "}<b>{dismissal?"Vínculo encerrado":role}</b></p>
    </div>
    <div className="vc-transfer-side-box vc-transfer-side-last">
     <h3><Trophy size={15} aria-hidden="true"/> Última temporada</h3>
@@ -221,7 +227,7 @@ export default function MarketBoard({career,onAccept,onRetire,onAthlete,onJourna
     </>}
     {mode==='compare'&&<div className="vc-transfer-comparison">
      {ordered.map(offer=><section key={offer.id} aria-label={'Comparação: '+offer.club}>
-      <h4><CraqueCrest name={offer.club} size={30}/> {offer.club} <small>{offerType(offer,!!story)}</small></h4>
+      <h4><CraqueCrest name={offer.club} size={30}/> {offer.club} <small>{dismissal?"Sem taxa":offerType(offer,!!story)}</small></h4>
       <Terms offer={offer} currentSalary={currentSalary} currentCountry={currentCountry} career={career}/>
       <button type="button" onClick={()=>show('offer',offer)}>Ver condições de {offer.club} <ChevronRight size={15} aria-hidden="true"/></button>
      </section>)}

@@ -38,7 +38,10 @@ export function rapidMatchMoment(f:Fixture,available:boolean){
  if(f.distanceScenario)return {minute:81,title:'Longe do gol: chutar ou tocar?',
   story:available?'A bola sobra na intermediária. Ainda está longe: arriscar o chute ou achar um companheiro mais perto do gol?':
    'Fora do lance, você orienta a jogada: chutar de longe ou procurar o passe para quem entra na área?',
-  options:distanceOptions}
+  options:available?distanceOptions:distanceOptions.map(option=>({
+   ...option,detail:option.id==='chutar-de-longe'?'Recomende um chute de longe. Um rebote ruim pode puxar contra-ataque.':
+    option.id==='tocar-na-infiltracao'?'Oriente o passe para quem entra na área. A conclusão é do companheiro.':option.detail,
+  }))}
  // A disputa de bola parada ou o cruzamento só é oferecida a quem está no lance.
  if(available&&f.moment===1)return {
   minute:57,title:'Falta perigosa',story:'O árbitro marcou falta perto da área. Quem vai bater?',options:setPieceOptions,

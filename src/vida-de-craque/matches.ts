@@ -98,7 +98,7 @@ export function createFixture(seed:number,season:number,club:string,tier:number,
     standings:rows,seed}
 }
 export function playMoment(f:Fixture,choice:MatchAction,talent:number,mental:number,physical:number,manual=true,
- specialist=false,distanceAthlete=true):Fixture {
+ specialist=false,distanceAthlete=true,individualPressure=0):Fixture {
   if(f.finished)throw Error('Partida encerrada')
   const isSetPiece=isSetPieceChoice(choice)
   const late=isLateChance(choice)
@@ -122,7 +122,9 @@ export function playMoment(f:Fixture,choice:MatchAction,talent:number,mental:num
   const fromDistance=choice==='chutar-de-longe'?.09+talent/560+mental/1800-f.opponentTier*.017:
    choice==='tocar-na-infiltracao'?.12+talent/770+mental/750-f.opponentTier*.012:
    .05+mental/950-f.opponentTier*.009
-  const chance=Math.max(late?.06:isSetPiece?.08:.12,Math.min(late?.48:isSetPiece?.44:.82,(late?lateChance:isSetPiece?special:openPlay)+attackShift))
+  const pressure=choice==='bater-falta'||choice==='desviar-cruzamento'||(choice==='chutar-de-longe'&&distanceAthlete)?individualPressure:0
+  const chance=Math.max(distance?.035:late?.06:isSetPiece?.08:.12,Math.min(distance?.45:late?.48:isSetPiece?.44:.82,
+   (distance?fromDistance:late?lateChance:isSetPiece?special:openPlay)+attackShift-pressure))
   const attack=r()<chance
   const danger=r()<((distance?(choice==='chutar-de-longe'?.31:choice==='tocar-na-infiltracao'?.22:.10)+f.opponentTier*.012:late
    ?(choice==='desviar-cruzamento'?.33:choice==='amortecer-e-servir'?.21:.105)+f.opponentTier*.013

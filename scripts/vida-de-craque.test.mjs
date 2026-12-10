@@ -1,4 +1,6 @@
+import './vida-rapid-dismissal.cases.mjs'
 import './vida-rapid-signatures.cases.mjs'
+import './vida-rapid-competition.cases.mjs'
 import './vida-legacy-shirt.cases.mjs'
 import './vida-rapid-season.cases.mjs'
 import './vida-rapid-life.cases.mjs'
@@ -334,9 +336,10 @@ test('reserva, disputa e titularidade mudam confiança e minutos',()=>{
   assert.ok(battle.coachTrust>bench.coachTrust)
   assert.ok(premature.coachTrust<bench.coachTrust)
   assert.equal(roleName(battle.squadRole),'Reserva')
-  const star=resolveRoleDecision({...base,coachTrust:78},'titular')
+  const trusted=careerRoleThresholds(base).starter-2
+  const star=resolveRoleDecision({...base,coachTrust:trusted},'titular')
   assert.equal(star.squadRole,'titular')
-  assert.ok(star.coachTrust>78)
+  assert.ok(star.coachTrust>trusted)
   assert.equal(star.pendingRoleDecision,false)
   assert.throws(()=>resolveRoleDecision(star,'disputar'),/Nenhuma decisão/)
   assert.ok(validCareer(star))

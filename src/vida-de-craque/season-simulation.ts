@@ -10,7 +10,7 @@ type ModelInput={
  age:number;role:SquadRole;quality:number;fitness:number;discipline:number;
  clubLeague?:string;clubTier:number;trust:number;goalsPer90:number;assistsPer90:number;
  injuryGames?:number;dominantFoot?:string;
- selectionBoost?:number;minutesAdjustment?:number;
+ selectionBoost?:number;startBoost?:number;minutesAdjustment?:number;
  segment?:'first'|'second';
 }
 const clamp=(n:number,min:number,max:number)=>Math.max(min,Math.min(max,n))
@@ -69,7 +69,7 @@ export function simulateSeason(input:ModelInput,rng:()=>number):SeasonWorkload{
   // Trocar um plano não reembaralha os minutos e resultados dos outros jogos.
   const lineup=rng(),firstTeam=rng(),playingTime=rng(),finishing=rng(),creation=rng()
   if(i<startOfSegment||i>=endOfSegment||i-startOfSegment<gamesMissed||lineup>=chance)continue
-  const start=firstTeam<clamp((role==='titular'?.90:role==='disputa'?.55:.24)+(trust-.5)*.18+(competition==='cup'?.1:0),.10,.98)
+  const start=firstTeam<clamp((role==='titular'?.90:role==='disputa'?.55:.24)+(trust-.5)*.18+(competition==='cup'?.1:0)+(input.startBoost??0),(input.startBoost??0)<0?.04:.10,.98)
   const baseMinutes=start?70+playingTime*20-(age>=35?3:0):11+playingTime*24
   const played=Math.round(clamp(baseMinutes+(input.minutesAdjustment??0)*(start?1:.65),1,90))
   const share=played/90*positionAttack*footBonus
