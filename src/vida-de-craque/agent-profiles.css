@@ -20,3 +20,22 @@
 @media(max-width:900px){.vc-agent-profile-grid{grid-template-columns:minmax(0,1fr)}}
 .vida-craque-shell .vc-pro-agent-picker{grid-column:1/-1;min-width:0;margin:4px 0 0}
 .vida-craque-shell .vc-pro-agent-picker>.vc-agent-grid{margin-top:8px}
+
+/* Give the animated characters space without moving or shrinking their choice copy. */
+.vida-craque-shell .vc-agent-card .vc-agent-avatar{
+ width:clamp(58px,5.9vw,88px);min-width:0;
+ border-color:#929e887d;box-shadow:0 2px 10px #090c14b0
+}
+.vida-craque-shell .vc-agent-card.chosen .vc-agent-avatar{border-color:#c8f878bc}
+@media(max-width:690px){
+ .vida-craque-shell .vc-agent-card .vc-agent-avatar{width:clamp(54px,16.3vw,68px)}
+}
+
+/* Agent identity colors frame the same animated visual language as the category cards. */
+.vc-agent-profile-mark[data-agent-portrait]{
+ width:clamp(42px,5vw,58px);height:auto;aspect-ratio:1;font-size:0;
+ background-image:url('/vida-de-craque-media/empresarios-renomados-3d.webp');background-size:200% 200%;
+}
+.vc-agent-profile-mark[data-agent-portrait="helena-valverde"]{background-position:left top}
+.vc-agent-profile-mark[data-agent-portrait="mauro-serrano"]{background-position:right top}
+.vc-agent-profile-mark[data-agent-portrait="livia-saldanha"]{background-position:left bottom}

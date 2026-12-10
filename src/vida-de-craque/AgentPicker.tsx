@@ -44,7 +44,7 @@ export default function AgentPicker({agent,onAgent,profile,onProfile}:Props){
     {RENOWNED_AGENTS.map(p=><label className="vc-agent-profile-card" key={p.id}>
      <input type="radio" name={radioName} checked={profile===p.id} onChange={()=>onProfile(p.id)}
       aria-labelledby={listId+p.id+'-name'} aria-describedby={listId+p.id+'-facts'}/>
-     <span className="vc-agent-profile-top"><span className="vc-agent-profile-mark" style={{color:p.color}} aria-hidden="true">{p.initials}</span>
+     <span className="vc-agent-profile-top"><span className="vc-agent-profile-mark" data-agent-portrait={p.id} style={{color:p.color}} aria-hidden="true">{p.initials}</span>
       <span><small>{p.kind}</small><strong id={listId+p.id+'-name'}>{p.name}</strong></span>
       <span className="vc-agent-profile-check" aria-hidden="true"><Check size={13}/></span>
      </span>
