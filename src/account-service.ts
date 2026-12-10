@@ -103,7 +103,7 @@ export const commitProfessionalCareer = async <T>(u:User,state:T,kind:Profession
   if(kind!=='setup'&&kind!=='progress')throw new ProfessionalSaveError('pro/invalid-state')
   const payload=encodeProfessionalState(state,validate)
   const row=proRef(u)
-  const revision=await runTransaction(db,async tx=>{
+  const commit=()=>runTransaction(db,async tx=>{
     professionalUser(u)
     const snapshot=await tx.get(row)
     const raw=snapshot.data()
@@ -119,6 +119,15 @@ export const commitProfessionalCareer = async <T>(u:User,state:T,kind:Profession
     tx.set(row,{version:1,payload,revision:nextRevision,updatedAt:serverTimestamp()})
     return nextRevision
   })
+  let revision:number
+  try{revision=await commit()}catch(error){
+    if(!permissionDenied(error))throw error
+    // A concurrent write may be rejected by the rules before Firestore can
+    // rerun the transaction. Distinguish that conflict from an access error.
+    const current=await readProfessionalCareer(u,validate)
+    if((current?.revision??null)!==expectedRevision)throw new ProfessionalSaveError('pro/conflict',error)
+    throw error
+  }
   // Return only what the server actually committed; never invent server timestamps.
   const saved=await readProfessionalCareer(u,validate)
   if(!saved||saved.revision<revision)throw new ProfessionalSaveError('pro/unavailable')
