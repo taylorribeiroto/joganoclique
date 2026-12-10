@@ -75,7 +75,7 @@ export function buildLegacy(career:Career){
  ]
  const sorted=(list:LegacyMoment[])=>list.sort((a,b)=>(b.age??0)-(a.age??0))
  const cardStats=(Object.keys(statData) as Stat[]).map(stat=>({...statData[stat],value:career.stats[stat]}))
- return {name:career.name,position:career.position,finalClub:career.club,nationality:career.nationality,nationalityCode:nationalityCodes[career.nationality??''],cardStats,chronology:careerChronology(career),abbreviation:abbreviations[career.position]??'FUT',shirtNumber:career.shirtNumber??10, successes:sorted(successes),advantages:sorted(advantages),setbacks:sorted(setbacks),injuries:career.injuries,legacy:career.legacy||'Carreira encerrada',clubs,trophies,totalTitles,
+ return {olderSeasons:(career.seasonHistory??[]).filter(s=>s.clubMatches===undefined).length,seasonCount:career.seasonHistory?.length??0,name:career.name,position:career.position,finalClub:career.club,nationality:career.nationality,nationalityCode:nationalityCodes[career.nationality??''],cardStats,chronology:careerChronology(career),abbreviation:abbreviations[career.position]??'FUT',shirtNumber:career.shirtNumber??10, successes:sorted(successes),advantages:sorted(advantages),setbacks:sorted(setbacks),injuries:career.injuries,legacy:career.legacy||'Carreira encerrada',clubs,trophies,totalTitles,
   knownOverall,bestValue,partialOverall,fame:fameRating(career),prestige:prestigeRating(career),goals:career.goals,assists:career.assists,games:(career.seasonHistory??[]).reduce((sum,season)=>sum+season.matches,0)}
 }
 export type LegacySummary=ReturnType<typeof buildLegacy>

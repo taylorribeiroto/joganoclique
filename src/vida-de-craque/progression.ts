@@ -36,12 +36,13 @@ export function createSeasonReport(c:Career,summary:SeasonSummary):SeasonReport{
   const stage=careerStage(summary.age)
   const team=clubById(c.clubId||'')
   const country=team?.country||'Brasil'
-  const league=team?.league||'Liga Nacional'
+  const primary=team?.league||'Liga Nacional'
+  const league=summary.clubMatches!==undefined&&summary.age<19?primary+' '+stage:primary
   const quality=clamp((c.stats.talento*.31+c.stats.fisico*.18+c.stats.mental*.20+
     c.stats.disciplina*.15+c.stats.reputacao*.16)/100,0,1)
   const role=c.squadRole||'disputa'
   const minuteFactor=role==='titular'?82:role==='disputa'?48:19
-  const minutes=summary.matches*minuteFactor
+  const minutes=summary.minutes??summary.matches*minuteFactor
   const rating=toOne(clamp(5.1+quality*2.3+
     Math.min(1.2,(summary.goals+summary.assists)/Math.max(1,summary.matches)*.65)+
     (roll(c.seed,summary.season+'rating')-.5)*.7,5,9.9))
@@ -51,11 +52,11 @@ export function createSeasonReport(c:Career,summary:SeasonSummary):SeasonReport{
     roll(c.seed,summary.season+'relegation'+summary.club)<clamp(.12+(4-c.level)*.085+(6.7-rating)*.14,.025,.65)
   const leagueStatus=leagueTitle?'Campeão':relegated?'Rebaixado':'Permaneceu'
   const cupWon=c.level>=2 && roll(c.seed,summary.season+'cup'+c.club)<clamp(.065+quality*.20+(c.level-2)*.014,0,.38)
-  const qualifiesContinental=c.level>=4&&summary.age>=18
+  const qualifiesContinental=summary.calendar?summary.calendar.continental>0:c.level>=4&&summary.age>=18
   const continentalWon=qualifiesContinental && roll(c.seed,summary.season+'continental'+c.club)<clamp((quality-.38)*.16+(c.level-4)*.018,.01,.16)
   const comps:CompetitionResult[]=[
     {name:league,result:leagueTitle?'Campeão':stage==='Sub-17'?'Desenvolvimento na base':stage==='Sub-20'?'Desenvolvimento na base':leagueStatus,champion:leagueTitle},
-    {name:nationalTournament(country),result:cupWon?'Campeão':'Participação',champion:cupWon},
+    {name:summary.clubMatches!==undefined&&summary.age<19?'Copa '+stage:nationalTournament(country),result:cupWon?'Campeão':'Participação',champion:cupWon},
   ]
   if(qualifiesContinental)comps.push({name:continentalTournament(country),result:continentalWon?'Campeão':'Participação',champion:continentalWon})
   const awards:string[]=[]
