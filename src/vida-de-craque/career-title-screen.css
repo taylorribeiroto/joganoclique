@@ -16,11 +16,6 @@
  background:linear-gradient(95deg,#04121be8 1%,#06162984 37%,#04112622 61%,#05102100 77%),
  linear-gradient(0deg,#0413269e,transparent 28%);
 }
-.vc-title-lines{position:absolute;z-index:-1;inset:0;pointer-events:none;overflow:hidden;color:#bdff3590}
-.vc-title-lines svg{position:absolute;inset:14% -7% auto auto;width:60%;height:62%;opacity:.78;mask-image:linear-gradient(90deg,#000 0 14%,transparent 25% 57%,#000 74%)}
-.vc-title-lines::before,.vc-title-lines::after{content:"";position:absolute;height:220px;width:170px;transform:skewX(-40deg);pointer-events:none}
-.vc-title-lines::before{top:13%;left:-13%;background:linear-gradient(90deg,#0c315c,#0e2f62ad);border-right:5px solid #beff316b}
-.vc-title-lines::after{height:235px;bottom:-4%;right:-9%;background:linear-gradient(90deg,#102547c9,#0e2c58);border-left:8px solid #c4ff3f;box-shadow:-13px 0 #112b4a,16px 0 #235682,23px 0 #aaff4373}
 .vc-title-bar{
  position:relative;z-index:1;display:grid;align-items:center;grid-template-columns:auto minmax(0,1fr) auto auto;
  gap:clamp(8px,2vw,28px);padding:0 clamp(28px,5.7vw,100px);min-height:clamp(60px,5.65vw,90px);
@@ -104,9 +99,6 @@
   background:linear-gradient(0deg,#041322 0%,#07172bf2 26%,#091c31c7 47%,#06122118 71%,#06122600 85%),
   linear-gradient(90deg,#030c2186,#09203900 57%);
  }
- .vc-title-lines svg{width:92%;inset:25% -22% auto auto;height:42%;opacity:.42;mask-image:linear-gradient(90deg,transparent 0 58%,#000 91%)}
- .vc-title-lines::before{left:-34%;opacity:.45}
- .vc-title-lines::after{right:-35%;opacity:.55;height:180px}
  .vida-craque-shell.vc-console.vc-gameface .vc-title-screen .vc-title-copy{
   align-content:end;min-width:0;width:auto;margin:0;max-width:none;padding:clamp(150px,28vh,255px) 17px 25px
  }
@@ -127,12 +119,12 @@
 }
 .vida-craque-shell .vc-title-pro:hover,.vida-craque-shell .vc-title-pro:focus-visible{border-color:#d3ff6e;color:#d3ff6e}
 
-/* Frame the animated ensemble below the navigation so its heads are never behind the menu. */
+/* Keep the foreground ball in view below the navigation at every crop. */
 .vc-title-screen .vc-title-art{inset:clamp(60px,5.65vw,90px) 0 0}
-.vida-craque-shell.vc-console.vc-gameface .vc-title-screen .vc-cover-art{object-position:81% top}
+.vida-craque-shell.vc-console.vc-gameface .vc-title-screen .vc-cover-art{object-position:76% 51%}
 @media(max-width:700px){
  .vc-title-screen .vc-title-art{inset:85px 0 auto;height:clamp(315px,56vh,520px)}
- .vida-craque-shell.vc-console.vc-gameface .vc-title-screen .vc-cover-art{object-position:50% 5%}
+ .vida-craque-shell.vc-console.vc-gameface .vc-title-screen .vc-cover-art{object-position:50% 42%}
  .vida-craque-shell.vc-console.vc-gameface .vc-title-screen::before{
   background:linear-gradient(0deg,#041322 0%,#07172bfa 24%,#091c31db 41%,#0612212a 67%,#06122600 81%),
    linear-gradient(90deg,#030c215e,#09203900 57%);
