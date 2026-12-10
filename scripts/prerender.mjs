@@ -6,8 +6,6 @@
 // catálogo completo NÃO entra no bundle JS inicial.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-import { gameMetaDescription, gamePageTitle } from '../src/seo-meta.mjs'
-import { slugifyTitle } from '../src/slug.mjs'
 const games = JSON.parse(readFileSync('src/data/games.json', 'utf8'))
 const cats = JSON.parse(readFileSync('src/data/categories.json', 'utf8'))
 const guides = JSON.parse(readFileSync('src/data/guides.json', 'utf8'))
@@ -20,11 +18,6 @@ function page(path, title, desc, body, jsonld, noindex = false, ogImage = null) 
     .replace(/<title>.*?<\/title>/, `<title>${esc(title)}</title>`)
     .replace(/<meta name="description" content="[^"]*"\s*\/?>/, `<meta name="description" content="${esc(desc)}"/>`)
     .replace('</head>', `<link rel="canonical" href="${SITE}${path}"/>`
-      // O app sempre busca o índice leve no mount; começar o download já no HTML
-      // (em paralelo ao JS) tira esse request do caminho crítico. Página de jogo
-      // também antecipa o arquivo pequeno do próprio jogo.
-      + `<link rel="preload" as="fetch" href="/data/index.json" crossorigin="anonymous" fetchpriority="low"/>`
-      + (path.startsWith('/jogo/') ? `<link rel="preload" as="fetch" href="/data/game/${path.split('/')[2]}.json" crossorigin="anonymous"/>` : '')
       + `<meta property="og:title" content="${esc(title)}"/><meta property="og:description" content="${esc(desc)}"/>`
       + `<meta property="og:type" content="website"/><meta property="og:url" content="${SITE}${path}"/>`
       + `<meta property="og:site_name" content="Joga no Clique"/><meta property="og:locale" content="pt_BR"/>`
@@ -78,19 +71,11 @@ const guideGames = (guide, n = 24) => {
 const guideLinks = guides.map(g => `<a href="/guias/${g.slug}/">${esc(g.title)}</a>`).join(' ')
 page('/', 'Joga no Clique — Jogos Online Grátis Sem Baixar',
   'Jogue jogos online grátis sem baixar no Joga no Clique: corrida, futebol, ação, aventura, maquiagem e a Seleção da casa com as Escolhas do editor. Clicou, jogou, se divertiu.',
-  `<h1>Jogos online grátis, sem baixar</h1><p><strong>Joga no Clique</strong> — portal brasileiro de jogos online gratuitos. Clicou, jogou, se divertiu: sem baixar, sem instalar e sem cadastro, no celular ou no computador.</p><h2>Vida de Craque: jogo de carreira de futebol</h2><p><a href="/vida-de-craque/">Jogar Vida de Craque gratuitamente</a></p><h2>Melhores jogos — Seleção da casa</h2><p>Escolhas do editor: curadoria de qualidade, não ranking de audiência.</p><h2>Guias de jogos</h2><nav><a href="/guias/">Todos os guias</a> ${guideLinks}</nav><h2>Jogos online grátis por categoria</h2><nav>${exploreLinks(PRIORITY)}</nav><nav>${catLinks}</nav>${curated.slice(0, 120).map(card).join('')}`,
+  `<h1>Jogos online grátis, sem baixar</h1><p><strong>Joga no Clique</strong> — portal brasileiro de jogos online gratuitos. Clicou, jogou, se divertiu: sem baixar, sem instalar e sem cadastro, no celular ou no computador.</p><h2>Vida de Craque — jogo original</h2><p>Da várzea à final do campeonato no nosso jogo original de pênaltis: <a href="/jogo/vida-de-craque/">jogar Vida de Craque online grátis</a>.</p><h2>Melhores jogos — Seleção da casa</h2><p>Escolhas do editor: curadoria de qualidade, não ranking de audiência.</p><h2>Guias de jogos</h2><nav><a href="/guias/">Todos os guias</a> ${guideLinks}</nav><h2>Jogos online grátis por categoria</h2><nav>${exploreLinks(PRIORITY)}</nav><nav>${catLinks}</nav>${curated.slice(0, 120).map(card).join('')}`,
   { '@context': 'https://schema.org', '@graph': [
     { '@type': 'WebSite', name: 'Joga no Clique', url: SITE + '/', slogan: 'Clicou, jogou, se divertiu.', inLanguage: 'pt-BR' },
     { '@type': 'Organization', name: 'Joga no Clique', url: SITE + '/', slogan: 'Clicou, jogou, se divertiu.', logo: SITE + '/icon-512.png' },
   ] }, false, curated[0]?.thumbUrl)
-// Página própria indexável, sem alterar o catálogo de embeds existente.
-page('/vida-de-craque/', 'Vida de Craque — Simulador de Carreira de Futebol Grátis | Joga no Clique',
-  'Vida de Craque: jogo gratuito de escolhas no futebol. Comece na base, negocie contratos, administre a fama e construa um legado. Sem cadastro ou download.',
-  '<nav aria-label="Trilha"><a href="/">Início</a> &gt; Vida de Craque</nav><h1>Vida de Craque — Cada escolha escreve sua história</h1><p>Simulador original de carreira de futebol, grátis e sem cadastro. Crie seu jogador, escolha entre três modos de carreira, tome decisões sobre treinamento, família, contratos e futuro, e chegue à aposentadoria com um legado único.</p><p><a href="/vida-de-craque/">Jogar Vida de Craque agora</a></p><p><a href="/categoria/futebol/">Mais jogos de futebol</a></p>',
-  { '@context': 'https://schema.org', '@graph': [
-    { '@type': 'VideoGame', name: 'Vida de Craque', url: SITE + '/vida-de-craque/', image: SITE + '/vida-de-craque-media/cover-social.jpg', description: 'Jogo original de escolhas e simulação de carreira de futebol, gratuito no navegador.', inLanguage: 'pt-BR', isAccessibleForFree: true, gamePlatform: ['Web browser','Mobile'], genre: ['Simulação','Esporte','Escolhas'] },
-    breadcrumb([['Início', '/'], ['Vida de Craque','/vida-de-craque/']]),
-  ] }, false, SITE + '/vida-de-craque-media/cover-social.jpg')
 let catsWithGames = 0
 for (const c of cats) {
   const list = games.filter(g => g.categories.includes(c.slug)).sort((a, b) => (a.editorRank ?? 9999) - (b.editorRank ?? 9999) || a.feedOrder - b.feedOrder)
@@ -102,6 +87,10 @@ for (const c of cats) {
     + `<h2>Explore também</h2><nav>${exploreLinks([...(RELATED[c.slug] || []), ...cats.filter(x => x.collection && x.slug !== c.slug).map(x => x.slug)])}</nav>`,
     { '@context': 'https://schema.org', '@graph': [
       { '@type': 'CollectionPage', name: c.label, url: SITE + '/categoria/' + c.slug + '/', description: c.intro, inLanguage: 'pt-BR' },
+      { '@type': 'FAQPage', mainEntity: [
+        { '@type': 'Question', name: c.label + ' são grátis?', acceptedAnswer: { '@type': 'Answer', text: 'Sim, todos os jogos desta categoria são gratuitos, sem baixar e sem cadastro, direto no navegador.' } },
+        { '@type': 'Question', name: 'Dá para jogar no celular?', acceptedAnswer: { '@type': 'Answer', text: 'Sim. Use o filtro Celular nesta página para ver só os jogos compatíveis com toque, ou o filtro PC fraco para aparelhos mais simples.' } },
+      ] },
       breadcrumb([['Início', '/'], [c.label, '/categoria/' + c.slug + '/']]),
     ] },
     list.length === 0, list[0]?.thumbUrl)
@@ -109,8 +98,8 @@ for (const c of cats) {
 for (const g of games) {
   const similar = games.filter(x => x.slug !== g.slug && x.categories.some(c => g.categories.includes(c) && !['melhores-jogos', 'jogos-leves'].includes(c)))
     .sort((a, b) => (a.editorRank ?? 9999) - (b.editorRank ?? 9999) || a.feedOrder - b.feedOrder).slice(0, 8)
-  page('/jogo/' + g.slug + '/', gamePageTitle(g.title),
-    gameMetaDescription(g.title, g.descriptionPt),
+  page('/jogo/' + g.slug + '/', `${g.title} — Jogar Online Grátis | Joga no Clique`,
+    `Jogue ${g.title} online grátis sem baixar. ${g.descriptionPt}`.slice(0, 300),
     `<h1>${esc(g.title)}</h1>${g.editorRank ? `<p>Escolha do editor — Seleção da casa do Joga no Clique #${g.editorRank}.</p>` : ''}<img src="${g.thumbUrl}" alt="Imagem do jogo ${esc(g.title)}" width="512" height="384"/><p>${esc(g.descriptionPt)}</p><h2>Como jogar</h2><p>${esc(g.instructionsPt)}</p>`
     + (g.tipsPt?.length ? `<h2>Dicas para jogar melhor</h2><ul>${g.tipsPt.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : '')
     + (g.faqPt?.length ? `<h2>Perguntas frequentes</h2>${g.faqPt.map(f => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join('')}` : '')
@@ -130,6 +119,22 @@ for (const g of games) {
         ] },
     false, g.thumbUrl)
 }
+
+page('/jogo/vida-de-craque/', 'Vida de Craque — Jogar Online Grátis | Joga no Clique',
+  'Jogue Vida de Craque online grátis, o jogo original de futebol do Joga no Clique: da várzea à final, mire no alvo, trave a força e faça o gol. Sem baixar.',
+  `<nav aria-label="Trilha"><a href="/">Início</a> &gt; <a href="/categoria/futebol/">Jogos de Futebol</a> &gt; <span>Vida de Craque</span></nav>`
+  + `<h1>Vida de Craque</h1><p>Jogo original do <strong>Joga no Clique</strong>. Você começa no terrão da várzea e só para na final do campeonato: 5 cobranças por fase, alvo verde no gol, barra de força e goleiro esperto.</p>`
+  + `<h2>Como jogar</h2><p>Toque na tela ou pressione Espaço quando a força estiver na zona verde. Faça 3 ou mais gols em 5 chutes para avançar de fase. Funciona no celular e no computador, sem baixar.</p>`
+  + `<h2>Perguntas frequentes</h2><h3>Vida de Craque é grátis?</h3><p>Sim, gratuito, sem baixar e sem cadastro.</p><h3>Como avanço de fase?</h3><p>Com 3 ou mais gols em 5 chutes.</p>`
+  + `<h2>Mais jogos de futebol</h2>${games.filter(g => g.categories.includes('futebol')).sort(byRank).slice(0, 8).map(card).join('')}`,
+  { '@context': 'https://schema.org', '@graph': [
+    { '@type': 'VideoGame', name: 'Vida de Craque', url: SITE + '/jogo/vida-de-craque/', description: 'Jogo original de futebol do Joga no Clique: carreira da várzea à final em cobranças de pênalti.', genre: 'Futebol', gamePlatform: ['Web browser', 'Mobile'], inLanguage: 'pt-BR', offers: { '@type': 'Offer', price: '0', priceCurrency: 'BRL' } },
+    { '@type': 'FAQPage', mainEntity: [
+      { '@type': 'Question', name: 'Vida de Craque é grátis?', acceptedAnswer: { '@type': 'Answer', text: 'Sim, gratuito, sem baixar e sem cadastro.' } },
+      { '@type': 'Question', name: 'Como avanço de fase?', acceptedAnswer: { '@type': 'Answer', text: 'Faça 3 ou mais gols em 5 chutes.' } },
+    ] },
+    breadcrumb([['Início', '/'], ['Jogos de Futebol', '/categoria/futebol/'], ['Vida de Craque', '/jogo/vida-de-craque/']]),
+  ] })
 page('/guias/', 'Guias de Jogos Online Grátis — Joga no Clique',
   'Guias do Joga no Clique: melhores jogos de carros para celular, dois jogadores no mesmo teclado, PC fraco, maquiagem, terror e mais. Clicou, jogou, se divertiu.',
   `<nav aria-label="Trilha"><a href="/">Início</a> &gt; <span>Guias de jogos</span></nav><h1>Guias de jogos online grátis</h1><p>Não sabe o que jogar? Os guias do <strong>Joga no Clique</strong> juntam texto direto ao ponto com listas reais de jogos de cada tema — todos grátis, sem baixar. Clicou, jogou, se divertiu.</p>`
@@ -191,37 +196,28 @@ const isMobile = g => g.tags.some(t => ['mobile', 'android'].includes(t.toLowerC
 const isLight = g => (g.tags.some(t => ['2d', 'hypercasual', 'clicker', 'casual'].includes(t.toLowerCase()))
   || ['Hypercasual', 'Clicker'].includes(g.sourceCategory))
   && !g.tags.some(t => ['3d', '3d games', 'webgl', 'unity3d', 'unity'].includes(t.toLowerCase()))
-// Índice compacto v3: tuplos [título, thumb, categorias, flags, editorRank(, slug)].
-// O slug só vai no tuplo quando difere de slugifyTitle(título) (hoje: nenhum
-// dos 5.000), e o id foi removido (o app usa o slug) — ≈25% menos bytes que a v2.
-// Dicionário de categorias + só o hash da thumb padrão GameMonetize.
+// Índice compacto v2 (tuplos + dicionário de categorias + só o hash da
+// thumb padrão GameMonetize): metade do peso em mobile com 5000 jogos.
 // feedOrder = posição no array. flags: 1 featured, 2 mobile, 4 light.
 const catIndex = new Map(cats.map((c, i) => [c.slug, i]))
 writeFileSync('dist/data/index.json', JSON.stringify({
-  v: 3, cats: cats.map(c => c.slug),
-  games: games.map(g => {
-    const row = [
-      g.title,
-      g.thumbUrl.match(/^https:\/\/img\.gamemonetize\.com\/([a-z0-9]+)\/512x384\.jpg$/)?.[1] || g.thumbUrl,
-      g.categories.map(c => catIndex.get(c)),
-      (g.featured ? 1 : 0) | (isMobile(g) ? 2 : 0) | (isLight(g) ? 4 : 0),
-      g.editorRank || 0,
-    ]
-    if (g.slug !== slugifyTitle(g.title)) row.push(g.slug)
-    return row
-  }),
+  v: 2, cats: cats.map(c => c.slug),
+  games: games.map(g => [
+    g.id, g.slug, g.title,
+    g.thumbUrl.match(/^https:\/\/img\.gamemonetize\.com\/([a-z0-9]+)\/512x384\.jpg$/)?.[1] || g.thumbUrl,
+    g.categories.map(c => catIndex.get(c)),
+    (g.featured ? 1 : 0) | (isMobile(g) ? 2 : 0) | (isLight(g) ? 4 : 0),
+    g.editorRank || 0,
+  ]),
 }))
-// details.json completo (só admin) + um arquivo pequeno por jogo em
-// dist/data/game/<slug>.json, que é o que a página de jogo realmente baixa.
-mkdirSync('dist/data/game', { recursive: true })
-const details = Object.fromEntries(games.map(g => [g.slug, {
-  descriptionPt: g.descriptionPt, instructionsPt: g.instructionsPt, embedUrl: g.embedUrl,
-  width: g.width, height: g.height, tags: g.tags,
-  embedHttpStatus: g.embedHttpStatus, thumbHttpStatus: g.thumbHttpStatus, validatedAt: g.validatedAt,
-  ...(g.tipsPt ? { tipsPt: g.tipsPt, faqPt: g.faqPt } : {}),
-}]))
-for (const [slug, detail] of Object.entries(details)) writeFileSync(join('dist/data/game', slug + '.json'), JSON.stringify(detail))
-writeFileSync('dist/data/details.json', JSON.stringify({ games: details }))
+writeFileSync('dist/data/details.json', JSON.stringify({
+  games: Object.fromEntries(games.map(g => [g.slug, {
+    descriptionPt: g.descriptionPt, instructionsPt: g.instructionsPt, embedUrl: g.embedUrl,
+    width: g.width, height: g.height, tags: g.tags,
+    embedHttpStatus: g.embedHttpStatus, thumbHttpStatus: g.thumbHttpStatus, validatedAt: g.validatedAt,
+    ...(g.tipsPt ? { tipsPt: g.tipsPt, faqPt: g.faqPt } : {}),
+  }])),
+}))
 // Sitemap: um arquivo até 5000 URLs; acima disso, índice + partes.
 const urlset = list => `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${list.map(u => `<url><loc>${u}</loc><lastmod>${TODAY}</lastmod></url>`).join('\n')}\n</urlset>\n`
 if (urls.length <= 5000) {
