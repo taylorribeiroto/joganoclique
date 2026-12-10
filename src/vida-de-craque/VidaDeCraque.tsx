@@ -36,6 +36,7 @@ import './gameface.css'
 import './career-console.css'
 import './career-desktop.css'
 import './career-broadcast.css'
+import './career-title-screen.css'
 const statNames: Record<Stat,string> = {talento:'Técnica',fisico:'Físico',mental:'Mental',reputacao:'Reputação',familia:'Família',disciplina:'Disciplina'}
 const colors: Record<Stat,string>={talento:'#22e6a0',fisico:'#38bdf8',mental:'#c084fc',reputacao:'#fbbf24',familia:'#fb7185',disciplina:'#a3e635'}
 function readSave(): Career|null { try {const raw=localStorage.getItem(SAVE_KEY); if(!raw)return null; const data:unknown=JSON.parse(raw);return validCareer(data)?finishAutomaticMatch(activateDilemmas(data)):null}catch{return null} }
@@ -165,9 +166,9 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  },[showCover,career])
  const peak=career?Math.max(career.peakOverall??0,playerOverall(career)):undefined
  const scene=career?.pendingNews?'news':(rival||earlyOffer||event?.id==='patrocinio')?'deal':recovery?'health':event?.category??'field'
- return <div className="vc-console-scene"><main className={'vida-craque-shell vc-compact-shell vc-gameface vc-console'+(career?'':' vc-setup-shell')} data-game-scene={scene} aria-label="Vida de Craque">
-   <CareerMasthead career={!showCover?(career??undefined):undefined} onExit={goHome}/>
-   {showCover ? <GameCover challenge={challenge} hasSave={!!career} onPlay={openGame}/> :
+ return <div className="vc-console-scene"><main className={'vida-craque-shell vc-compact-shell vc-gameface vc-console'+(career?'':' vc-setup-shell')+(showCover?' vc-title-shell':'')} data-game-scene={scene} aria-label="Vida de Craque">
+   {!showCover&&<CareerMasthead career={career??undefined} onExit={goHome}/>}
+   {showCover ? <GameCover challenge={challenge} hasSave={!!career} onPlay={openGame} onExit={goHome}/> :
     !career ? <div className="vc-setup-anchor" ref={setupAnchor} tabIndex={-1}>
      {challenge!==undefined&&<div className="vc-challenge-live"><strong>DESAFIO · {challenge} OVR</strong><span>Crie o jogador para começar</span></div>}
      <CareerSetup
