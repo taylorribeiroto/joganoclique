@@ -6,7 +6,7 @@
 // - Cache versionada: subir a versão a cada mudança de estratégia; a
 //   ativação apaga caches antigas e assume as páginas abertas.
 // - Nunca intercepta embeds de jogos nem domínios de terceiros.
-const CACHE = 'jnc-v5'
+const CACHE = 'jnc-v6'
 const THUMB_CACHE = 'jnc-thumbs-v1'
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(['/manifest.webmanifest', '/favicon.svg'])).then(() => self.skipWaiting()))

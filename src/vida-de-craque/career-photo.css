@@ -31,6 +31,10 @@
 .vida-craque-shell .vc-career-photo > [data-photo="physio"] {background-position:right top}
 .vida-craque-shell .vc-career-photo > [data-photo="trophy"] {background-position:left bottom}
 .vida-craque-shell .vc-career-photo > [data-photo="family"] {background-position:right bottom}
+.vida-craque-shell .vc-career-photo > [data-photo="office"] {
+  background-image:url('/vida-de-craque-media/representantes.webp');
+  background-position:left bottom;
+}
 
 .vida-craque-shell .vc-career-photo > img {
   position:absolute; inset:0; display:block; width:100%; height:100%; object-fit:cover;

@@ -14,13 +14,14 @@ const atlasFrames:Record<string,{file:string;x:number;y:number}>={
  wedding:{file:'cenas-carreira',x:0,y:384},pitch:{file:'cenas-carreira',x:384,y:384},
  locker:{file:'cenas-estadio',x:0,y:0},physio:{file:'cenas-estadio',x:384,y:0},
  trophy:{file:'cenas-estadio',x:0,y:384},family:{file:'cenas-estadio',x:384,y:384},
+ office:{file:'representantes',x:0,y:384},
 }
 
 export default function CareerPhoto({scene,framed=false,loading='lazy'}:{scene:PhotoScene;framed?:boolean;loading?:'lazy'|'eager'}){
  const clipId=useId()
  const requested=scene==='night'?'night-social':scene
+ const tile=editorialPhotos.find(photo=>photo===requested)
  const photo=photos[scene as CareerVisual]??photos.career
- const tile=editorialPhotos.find(photo=>photo===requested)??(photo==='office'?'escritorio':undefined)
  const frame=atlasFrames[photo]
  const photoRoot=import.meta.env.BASE_URL+'vida-de-craque-media/'
  const tileSrc=tile?`${photoRoot}opcoes/${tile}.webp`:undefined

@@ -144,7 +144,7 @@
   aspect-ratio:1;
   border:1px solid #b4ffe270;
   border-radius:10px;
-  background-image:url('/vida-de-craque-media/representantes-3d.webp');
+  background-image:url('/vida-de-craque-media/representantes.webp');
   background-size:200% 200%;
 }
 .vida-craque-shell .vc-agent-avatar[data-agent="familia"]{background-position:left top}
