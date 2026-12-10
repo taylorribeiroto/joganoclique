@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { acknowledgeNews, createCareer, queueCareerNews, validCareer } from '../src/vida-de-craque/engine.ts'
 import { decisionEdition, seasonAwardNews } from '../src/vida-de-craque/career-headlines.ts'
+import { newsPhoto } from '../src/vida-de-craque/career-visuals.ts'
 import { nationalCallNews } from '../src/vida-de-craque/national-teams.ts'
 
 const c=createCareer('Jogador de teste','Centroavante','carreira',312)
@@ -44,4 +45,16 @@ test('o jornal só noticia flagra com modelo se a escolha realmente for sair com
  assert.match(accepted.headline,/flagrado com modelo/)
  assert.deepEqual(decisionEdition(c,e,no,false),{})
  assert.deepEqual(decisionEdition(c,e,yes,true),{edition:'lesao'})
+})
+
+test('telejornal usa a foto do acontecimento, não a de uma escolha vizinha',()=>{
+ const story={...article('noticia'),visual:'career'}
+ assert.equal(newsPhoto({...story,edition:'premio'}),'trophy')
+ assert.equal(newsPhoto({...story,edition:'selecao'}),'training')
+ assert.equal(newsPhoto({...story,edition:'lesao'}),'health')
+ assert.equal(newsPhoto({...story,eventId:'convite-modelo',edition:'polemica'}),'night-social')
+ assert.notEqual(newsPhoto({...story,eventId:'convite-modelo',choice:'Recusar o convite'}),'night-social')
+ assert.equal(newsPhoto({...story,eventId:'polemica-apostas',edition:'polemica'}),'club-integrity')
+ assert.equal(newsPhoto({...story,eventId:'convite-formula1',edition:'polemica'}),'racing')
+ assert.equal(newsPhoto({...story,eventId:'patrocinio',edition:'mercado',choice:'Pulso Iso'}),'drink-pulso-iso')
 })

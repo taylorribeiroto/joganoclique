@@ -1,0 +1,89 @@
+/* Choices, readable scene setup, and the fictional career broadcast. */
+.vida-craque-shell.vc-console :is(.vc-story-choices .vc-story-choice:not(.vc-sponsor-option),.vc-story-choices .vc-story-choice:nth-child(even):not(.vc-sponsor-option),.vc-entry-role-options .vc-role-option,.vc-compact-main .vc-entry-role-options .vc-role-option){
+ --vc-card-fill:linear-gradient(119deg,#163f71 0%,#17345b 45%,#142746 100%);
+ --vc-card-border:#5a89bf;--vc-card-radius:10px;
+ --vc-card-hover:linear-gradient(115deg,#205887,#23416a);--vc-card-hover-border:#ccfa66;
+ background:var(--vc-card-fill);border-color:var(--vc-card-border);
+ border-radius:10px;box-shadow:inset 3px 0 #6eb7ff9f;color:#f5f9ff
+}
+.vida-craque-shell.vc-console :is(.vc-story-choices .vc-story-choice:not(.vc-sponsor-option),.vc-story-choices .vc-story-choice:nth-child(even):not(.vc-sponsor-option),.vc-compact-main .vc-entry-role-options .vc-role-option):is(:hover,:focus-visible){
+ background:var(--vc-card-hover);border-color:var(--vc-card-hover-border);box-shadow:inset 3px 0 #d1fc64
+}
+.vida-craque-shell.vc-console .vc-story-narrative,.vida-craque-shell.vc-console .vc-entry-role>p{
+ width:100%;max-width:none;padding:8px 11px;margin:5px 0 11px!important;border-left:3px solid #7cbfff;border-radius:0 6px 6px 0;
+ background:#182c49;color:#f1f6ff!important;font-size:clamp(14px,1.3vw,18px)!important;line-height:1.46!important;
+ font-weight:510;letter-spacing:0;text-wrap:pretty
+}
+.vida-craque-shell.vc-console :is(.vc-entry-role-text,.vc-play-info)>strong{font-size:clamp(14px,1.21vw,17px);line-height:1.2;color:#fff}
+.vida-craque-shell.vc-console :is(.vc-entry-role-text strong+span,.vc-play-info .vc-play-training-copy){font-size:clamp(12px,1.03vw,15px);line-height:1.3;color:#e5effe}
+.vida-craque-shell.vc-console .vc-play-details>summary{color:#f0f5ff;font-size:14px}
+.vida-craque-shell.vc-console .vc-play-details-list p{font-size:14px;color:#e4edff;line-height:1.42}
+.vida-craque-shell.vc-console .vc-play-trades .vc-impact{font-size:11px}
+
+.vida-craque-shell .vc-editorial-front{
+ --vc-editorial-gold:#ffdc49;
+ padding:0;border-color:#5585e0;border-radius:7px;
+ background:linear-gradient(150deg,#101b3e,#08152e 67%);box-shadow:0 0 14px #2657bc39
+}
+.vida-craque-shell .vc-editorial-mast{
+ min-height:48px;gap:5px;padding:5px 9px;margin:0;align-items:center;
+ border-bottom:1px solid #4a8aea;border-radius:6px 6px 0 0;
+ background:linear-gradient(118deg,#080f26,#162a78 76%,#11275d)
+}
+.vida-craque-shell .vc-editorial-mast>span{
+ flex:0 1 auto;background:none;clip-path:none;padding:0;border-radius:0;
+ font-size:clamp(15px,2.05vw,27px);letter-spacing:-.05em;gap:5px;flex-wrap:wrap
+}
+.vida-craque-shell .vc-editorial-mast>span b{background:#a30c26;border-radius:3px;padding:3px 5px;font-weight:760}
+.vida-craque-shell .vc-editorial-mast>div{color:#e8f0ff;max-width:46%}
+.vida-craque-shell .vc-editorial-mast>div strong{display:flex;gap:4px;align-items:center;justify-content:flex-end;color:#fff;letter-spacing:.045em}
+.vida-craque-shell .vc-editorial-mast>div strong svg{color:#ffb4b8;flex:none}
+.vida-craque-shell .vc-broadcast-grid{min-width:0}
+.vida-craque-shell .vc-studio-desk{display:none}
+.vida-craque-shell .vc-broadcast-strip{
+ display:flex;align-items:center;gap:7px;padding:3px 8px;min-height:29px;border-top:1px solid #5e98fb;
+ background:linear-gradient(90deg,#172c72,#0a142b);color:#e7f0ff;font-size:11px;flex-wrap:wrap
+}
+.vida-craque-shell .vc-broadcast-strip strong{background:#a90d24;color:#fff;border-radius:2px;padding:3px 6px;text-transform:uppercase;font-weight:800;font-style:italic}
+.vida-craque-shell .vc-broadcast-strip span+span::before{content:"•";margin-right:7px;color:#9cc7ff}
+.vida-craque-shell .vc-editorial-rail{border-color:#5b87d2;background:linear-gradient(145deg,#1b3571,#0b1631 64%);padding:9px}
+.vida-craque-shell .vc-editorial-rail>h2,.vida-craque-shell .vc-editorial-rail>h3{font-style:italic;color:#fff;text-transform:uppercase;font-size:clamp(17px,1.5vw,23px);margin-bottom:8px}
+.vida-craque-shell .vc-editorial-rail>h2::before,.vida-craque-shell .vc-editorial-rail>h3::before{background:#f33b59}
+.vida-craque-shell .vc-editorial-related-copy>small{color:#9dcaff}
+.vida-craque-shell .vc-editorial-related-copy>strong{font-size:clamp(13px,1.18vw,16px);line-height:1.24}
+.vida-craque-shell .vc-editorial-related-photo>img{width:100%;height:100%;object-fit:cover;display:block}
+.vida-craque-shell .vc-editorial-related :is(summary,button):hover{background:#284b8cb0}
+.vida-craque-shell .vc-newspaper-header{background:linear-gradient(95deg,#08142e,#192e75);border-top-color:#e92847}
+.vida-craque-shell .vc-newspaper-header h2{font-style:italic}
+.vida-craque-shell .vc-newspaper-header>p{color:#bae0ff}
+.vida-craque-shell .vc-newspaper-filters button{font-size:12px;color:#f0f6ff;background:#172c56}
+.vida-craque-shell .vc-newspaper-filters button.selected{color:#0a1630;background:#b9ddff;border-color:#d0e9ff}
+.vida-craque-shell .vc-editorial-copy>p{line-height:1.42}
+@media(min-width:601px){
+ .vida-craque-shell .vc-editorial-front .vc-editorial-hero{display:flex;flex-direction:column;min-height:0;border-radius:0}
+ .vida-craque-shell .vc-editorial-front .vc-editorial-hero .vc-editorial-art{
+  position:relative;inset:auto;width:100%;height:clamp(140px,15vw,225px);z-index:0
+ }
+ .vida-craque-shell .vc-editorial-front .vc-editorial-hero::after{display:none}
+ .vida-craque-shell .vc-editorial-front .vc-editorial-copy{
+  align-content:start;position:relative;width:100%;margin-top:0;padding:8px 13px 10px;min-height:0;
+  border-top:1px solid #6ba0ff;background:linear-gradient(112deg,#203d92,#111e52 70%,#0a1839)
+ }
+ .vida-craque-shell .vc-editorial-front .vc-editorial-copy>h2,.vida-craque-shell .vc-editorial-front .vc-editorial-copy>h3{
+  font-style:italic;font-size:clamp(21px,2.2vw,33px);letter-spacing:-.034em;line-height:1.06
+ }
+}
+@media(min-width:1024px){
+ .vida-craque-shell .vc-newspaper-header{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:4px 14px;padding:9px 14px 8px}
+ .vida-craque-shell .vc-newspaper-header>p{grid-column:1/-1}
+ .vida-craque-shell .vc-newspaper-header h2{font-size:clamp(28px,3.25vw,43px);margin:0}
+ .vida-craque-shell .vc-broadcast-grid{display:grid;grid-template-columns:minmax(0,.76fr) minmax(0,1.48fr);align-items:stretch}
+ .vida-craque-shell .vc-studio-desk{display:block;min-width:0;position:relative;overflow:hidden;border-right:3px solid #df234e;background:#112860}
+ .vida-craque-shell .vc-studio-desk :is(picture,img){position:absolute;inset:0;width:100%;height:100%;display:block;object-fit:cover;object-position:50% 36%}
+ .vida-craque-shell .vc-studio-desk>span{position:absolute;bottom:9px;left:7px;right:7px;width:max-content;max-width:calc(100% - 14px);padding:4px 7px;border-left:3px solid #48a3fc;background:#08152de8;font-size:12px;font-weight:800}
+ .vida-craque-shell .vc-editorial-layout{grid-template-columns:minmax(0,2.9fr) minmax(222px,1fr)}
+}
+@media(max-width:600px){
+ .vida-craque-shell .vc-editorial-mast>span{font-size:clamp(15px,5vw,24px)}
+ .vida-craque-shell .vc-broadcast-strip{font-size:10px}
+}

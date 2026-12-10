@@ -56,8 +56,18 @@ export function choicePhoto(event:Pick<Event,'id'|'title'|'visual'>,choice:Pick<
  if(/festa|balada|noitada/.test(context))return index===0?'night-social':'rest'
  return event.visual??(['training','career','rest'] as const)[index%3]
 }
+const nightHeadlines=new Set(['convite-modelo','ctx-atriz-novela','perfil-festa-amigos','evento-premiacao','noitada'])
 export function newsPhoto(news:NewsOutcome):PhotoScene{
- if(news.injury||news.eventId==='lesao')return 'health'
+ if(news.injury||news.edition==='lesao'||news.eventId==='lesao'||news.eventId==='recuperacao')return 'health'
+ if(news.edition==='premio')return 'trophy'
+ if(news.edition==='selecao')return 'training'
+ if(news.edition==='mercado'&&news.eventId.startsWith('transferencia'))return 'press-room'
+ if(news.edition==='polemica'){
+  if(news.eventId==='polemica-apostas')return 'club-integrity'
+  if(nightHeadlines.has(news.eventId))return 'night-social'
+  if(news.eventId==='ctx-piloto-f1'||news.eventId==='convite-formula1')return 'racing'
+  return 'press-room'
+ }
  if(news.eventId==='treinador'){
   return rolePhoto(news.choice.startsWith('Aceitar')?'reserva':news.choice.startsWith('Brigar')?'disputar':'titular')
  }
