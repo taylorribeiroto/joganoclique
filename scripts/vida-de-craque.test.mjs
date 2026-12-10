@@ -3,6 +3,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createCareer as engineCreateCareer, continueVeteran, retireCareer, updateMarketValue, playerOverall, activeRecovery, recoveryOverallLoss, currentEvent, quickMoment, QUICK_EVENTS, decide, acknowledgeNews, totalSteps, EVENTS, MODES, validCareer, outcome, FEET, POSITIONS, positionInfo, shirtLabel, finishAutomaticMatch, resolveFixture, resolveMarket, resolveRoleDecision, roleName, generateMarket, choiceHeadline, AGENT_OPTIONS, agentEvent } from '../src/vida-de-craque/engine.ts'
 import { CREST_IDS, BRAZIL_CREST_IDS } from '../src/vida-de-craque/crest-atlas.ts'
+import { simulateSeason } from "../src/vida-de-craque/season-simulation.ts"
+import { random } from "../src/vida-de-craque/engine.ts"
 import { buildLegacy, careerChallenge, legacyShareText } from "../src/vida-de-craque/legacy-data.ts"
 import { readCareerChallenge } from "../src/vida-de-craque/challenge.ts"
 import { fameRating, prestigeRating, careerRoleThresholds, mediaReaction } from "../src/vida-de-craque/engine.ts"
@@ -748,10 +750,10 @@ test('os três tipos de lesão têm previsões distintas e forçar o retorno pio
   const therapy=decide(career,0),early=decide(career,1)
   assert.equal(therapy.injuries,career.injuries+1)
   assert.equal(early.injuries,career.injuries+1)
-  assert.equal(activeRecovery(therapy).gamesRemaining,games)
-  assert.equal(recoveryOverallLoss(therapy),loss)
-  assert.equal(activeRecovery(early).gamesRemaining,games+4)
-  assert.equal(recoveryOverallLoss(early),loss+2)
+  assert.equal(therapy.seasonHistory.at(-1).gamesMissed,games)
+  assert.equal(early.seasonHistory.at(-1).gamesMissed,games+4)
+  assert.equal(recoveryOverallLoss(therapy),0)
+  assert.equal(recoveryOverallLoss(early),0)
   assert.match(therapy.pendingNews.future,new RegExp(games+' jogos fora'))
   assert.equal(therapy.newsArchive.at(-1).injury,true)
   assert.ok(validCareer(JSON.parse(JSON.stringify(therapy))))
@@ -1135,4 +1137,72 @@ test('trajetória organiza temporadas, clubes e escolhas com ganhos e custos, se
  const old=buildLegacy({...c,nationality:undefined,history:[{age:16,title:'Treino',choice:'Treinar',outcome:'Aprendeu o básico.'}]})
  assert.equal(old.nationalityCode,undefined)
  assert.equal(old.chronology[0].decisions[0].result,'Aprendeu o básico.')
+})
+
+test('temporada aos 38 varia com escalação, calendário, posição e lesões',()=>{
+ const model={age:38,role:'titular',quality:.86,fitness:78,discipline:85,clubLeague:'Brasileirão',clubTier:3,trust:85,goalsPer90:.65,assistsPer90:.14}
+ const mean=values=>values.reduce((x,y)=>x+y,0)/values.length
+ const healthy=[],injured=[],bench=[],young=[],keeper=[],stats=[]
+ for(let seed=1;seed<=120;seed++){
+  const sim=options=>simulateSeason({...model,...options},random(seed))
+  const fit=sim({}),hurt=sim({injuryGames:12}),base=sim({age:17}),reserve=sim({role:'reserva'}),gol=sim({goalsPer90:.002,assistsPer90:.015})
+  assert.equal(fit.calendar.league,38)
+  assert.ok(fit.clubMatches>=39)
+  assert.equal(hurt.gamesMissed,12)
+  assert.ok(hurt.matches<=fit.matches&&hurt.goals<=fit.goals&&hurt.assists<=fit.assists)
+  assert.ok(hurt.matches<=hurt.clubMatches-12)
+  assert.equal(fit.matches,Object.values(fit.appearances).reduce((x,y)=>x+y,0))
+  assert.ok(fit.starts<=fit.matches&&fit.minutes<=fit.matches*90)
+  assert.ok(base.calendar.league<38&&base.calendar.continental===0)
+  healthy.push(fit.matches);injured.push(hurt.matches);bench.push(reserve.matches)
+  young.push(base.matches);keeper.push(gol.goals);stats.push(fit.goals)
+ }
+ assert.ok(mean(healthy)>=24&&mean(healthy)<=38)
+ assert.ok(mean(injured)<mean(healthy)-6)
+ assert.ok(mean(bench)<mean(healthy)-10)
+ assert.ok(mean(keeper)<1&&mean(stats)>7)
+ assert.ok(new Set(healthy).size>8)
+})
+
+test('carreira inteira usa os totais das temporadas, sem somar a rodada de amostra de novo',()=>{
+ let c=engineCreateCareer('Atleta','Meia central','carreira',56,'','Direita',17,'cruzeiro')
+ const resolve=()=>{
+  if(c.pendingMarket)c=resolveMarket(c,'stay')
+  if(c.pendingRoleDecision)c=resolveRoleDecision(c,'disputar')
+  c=acknowledgeNews(c)
+ }
+ while(c.phase<totalSteps(c)){
+  resolve()
+  const candidate=currentEvent(c)
+  const possibilities=candidate.choices.map((_,i)=>decide(c,i))
+  possibilities.sort((a,b)=>playerOverall(b)-playerOverall(a))
+  c=possibilities[0]
+ }
+ while(c.age<=38&&!c.completed){resolve();c=continueVeteran(c)}
+ const totals=buildLegacy(c)
+ assert.equal(c.seasonHistory.at(-1).age,38)
+ assert.ok(totals.games>200)
+ for(const sum of c.seasonHistory){
+  assert.ok(sum.matches<=sum.clubMatches-sum.gamesMissed)
+  assert.ok(sum.starts<=sum.matches&&sum.minutes<=90*sum.matches)
+  const example=c.matchHistory.find(item=>item.season===sum.season)
+  if(example){
+   assert.ok(example.playerGoals+example.playerAssists<=example.scoreUs)
+   assert.ok(example.playerGoals<=sum.goals&&example.playerAssists<=sum.assists)
+  }
+ }
+ assert.equal(c.goals,c.seasonHistory.reduce((total,row)=>total+row.goals,0))
+ assert.equal(c.assists,c.seasonHistory.reduce((total,row)=>total+row.assists,0))
+ assert.ok(validCareer(JSON.parse(JSON.stringify(c))))
+})
+
+test('a atualização não inventa números para temporadas concluídas em saves antigos',()=>{
+ const start=rawCareer('Legado','Meia central','rapido',17)
+ const old={season:1,age:16,club:start.club,matches:3,goals:1,assists:1,champion:false,salary:30000}
+ const saved={...start,year:1,phase:1,age:17,pendingRoleDecision:false,seasonHistory:[old],goals:1,assists:1}
+ const next=decide(saved,0)
+ assert.deepEqual(next.seasonHistory[0],old)
+ assert.ok(next.seasonHistory[1].clubMatches>0)
+ assert.equal(buildLegacy(next).olderSeasons,1)
+ assert.equal(buildLegacy({...saved,completed:true}).games,3)
 })

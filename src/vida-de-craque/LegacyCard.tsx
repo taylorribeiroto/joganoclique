@@ -136,6 +136,7 @@ export default function LegacyCard({career}:{career:Career}){
 
   <div role="tabpanel" id={id+'panel0'} aria-labelledby={id+'tab0'} hidden={active!==0} className="vc-legacy-story">
    <LegacyOverview summary={summary}/>
+   {summary.olderSeasons>0&&<p className="vc-legacy-note">Temporadas já concluídas no cálculo antigo mantêm os números originais. O novo cálculo vale daqui pra frente.</p>}
    <details className="vc-legacy-diary"><summary>Ver o diário completo da carreira</summary>
    <section className="vc-legacy-story-section" aria-label="Histórico de toda a carreira">
     <h3><ListChecks size={17} aria-hidden="true"/> Temporada por temporada</h3>
@@ -143,7 +144,7 @@ export default function LegacyCard({career}:{career:Career}){
      <ol className="vc-legacy-chronology">{summary.chronology.map((chapter,i)=><li key={chapter.age}>
       <details open={i===0}>
        <summary><span>{chapter.age} anos</span><small>{[...new Set([...chapter.seasons.map(s=>s.club),...chapter.decisions.flatMap(d=>d.club?[d.club]:[])])].join(' · ')}</small><ChevronDown size={14} aria-hidden="true"/></summary>
-       {chapter.seasons.map(season=><p className="vc-legacy-season-result" key={season.season}><strong>{season.club}</strong> · {season.matches} jogos · {season.goals} gols · {season.assists} assistências{season.champion?' · Campeão':''}</p>)}
+       {chapter.seasons.map(season=><p className="vc-legacy-season-result" key={season.season}><strong>{season.club}</strong> · {season.matches} jogos · {season.goals} gols · {season.assists} assistências{season.champion?' · Campeão':''}{season.clubMatches!==undefined&&<><br/>{season.matches}/{season.clubMatches} jogos do clube · {season.minutes?.toLocaleString('pt-BR')} min{season.gamesMissed?' · '+season.gamesMissed+(season.gamesMissed===1?' jogo fora por lesão':' jogos fora por lesão'):''}</>}</p>)}
        {chapter.decisions.length>0&&<ul className="vc-legacy-decision-list">{chapter.decisions.map((entry,i)=><li key={entry.id+'-'+i}>
         <strong>{entry.label}</strong>{entry.club&&<small>{entry.club}</small>}
         {entry.title!==entry.label&&<span>{entry.title}</span>}

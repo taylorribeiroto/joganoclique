@@ -32,7 +32,7 @@ function articles(c:Career):Story[]{
   id:'s-'+r.season,visual:r.leagueStatus==='Campeão'?'trophy' as const:'training' as const,headline:r.leagueStatus==='Campeão'?r.club+' conquista o título!':
    r.leagueStatus==='Rebaixado'?r.club+' sofre rebaixamento na temporada':
    r.club+' confirma permanência na liga',
-  summary:r.headline+' · '+(c.seasonHistory?.find(x=>x.season===r.season)?.goals??0)+' gols, '+(c.seasonHistory?.find(x=>x.season===r.season)?.assists??0)+' assistências. '+(r.marketValue?'Valor de mercado: R$ '+r.marketValue.toLocaleString('pt-BR')+'.':''),
+  summary:r.headline+' · '+(c.seasonHistory?.find(x=>x.season===r.season)?.matches??0)+' jogos, '+(c.seasonHistory?.find(x=>x.season===r.season)?.goals??0)+' gols, '+(c.seasonHistory?.find(x=>x.season===r.season)?.assists??0)+' assistências. '+(r.marketValue?'Valor de mercado: R$ '+r.marketValue.toLocaleString('pt-BR')+'.':''),
   age:r.age,club:r.club,category:'Temporada' as const,
   tone:(r.leagueStatus==='Campeão'?'boa':r.leagueStatus==='Rebaixado'?'ruim':'mista') as Story['tone']
  }))
