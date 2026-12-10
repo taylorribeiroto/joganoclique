@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { ArrowUpRight, Check, Download, Link2, Route, Share2, Star, TrendingDown, Trophy, ListChecks, ChevronDown } from 'lucide-react'
 import type { Career } from './engine'
-import { CraqueCrest } from './CareerHub'
+import LegacyOverview from './LegacyOverview'
 import LegacyArtwork, { cardMedia, type CardAssets } from './LegacyArtwork'
 import { buildLegacy, careerChallenge, formatValue, legacyShareText, type LegacyMoment } from './legacy-data'
 import './legacy-card.css'
@@ -116,12 +116,8 @@ export default function LegacyCard({career}:{career:Career}){
   </div>
 
   <div role="tabpanel" id={id+'panel0'} aria-labelledby={id+'tab0'} hidden={active!==0} className="vc-legacy-story">
-   <div className="vc-legacy-story-head"><span>DA BASE À APOSENTADORIA</span><h2>O caminho de {summary.name}</h2><p>{summary.legacy} · {summary.games} jogos <b>·</b> {summary.goals} gols <b>·</b> {summary.assists} assistências</p><p>Fama {summary.fame}/10 <b>·</b> Prestígio {summary.prestige}/10</p></div>
-   <div className="vc-legacy-story-records"><span>{summary.partialOverall?'Maior OVR registrado':'Pico de OVR'}<strong>{summary.knownOverall}/99</strong></span><span>Pico de mercado<strong>{formatValue.format(summary.bestValue)}</strong></span><span>Títulos<strong>{summary.totalTitles}</strong></span></div>
-   <section className="vc-legacy-story-section" aria-label="Rota completa dos clubes">
-    <h3><Route size={17} aria-hidden="true"/> Rota completa</h3>
-    <ol className="vc-legacy-clubs">{summary.clubs.map((club,i)=><li key={i}><small>{i+1}</small><CraqueCrest name={club} size={25}/><span>{club}</span></li>)}</ol>
-   </section>
+   <LegacyOverview summary={summary}/>
+   <details className="vc-legacy-diary"><summary>Ver o diário completo da carreira</summary>
    <section className="vc-legacy-story-section" aria-label="Histórico de toda a carreira">
     <h3><ListChecks size={17} aria-hidden="true"/> Temporada por temporada</h3>
     {summary.chronology.length===0?<p className="vc-legacy-empty">Este save não tem temporadas nem escolhas detalhadas.</p>:
@@ -143,7 +139,6 @@ export default function LegacyCard({career}:{career:Career}){
    </section>
    <section className="vc-legacy-story-section" aria-label="Troféus e marcos">
     <h3><Trophy size={17} aria-hidden="true"/> Troféus e marcos</h3>
-    {summary.trophies.length>0&&<ul className="vc-legacy-trophies">{summary.trophies.map(trophy=><li key={trophy.name}><strong>{trophy.count}×</strong> {trophy.name}</li>)}</ul>}
     <Moments entries={summary.successes} empty="Nenhum título por competição ou marco registrado."/>
    </section>
    <section className="vc-legacy-story-section" aria-label="O que deu certo">
@@ -154,6 +149,7 @@ export default function LegacyCard({career}:{career:Career}){
     <h3><TrendingDown size={17} aria-hidden="true"/> Reveses na carreira {summary.injuries>0&&<small>{summary.injuries} {summary.injuries===1?'lesão':'lesões'}</small>}</h3>
     <Moments entries={summary.setbacks} empty="Nenhum revés detalhado no histórico."/>
    </section>
+   </details>
   </div>
   <div role="tabpanel" id={id+'panel1'} aria-labelledby={id+'tab1'} hidden={active!==1} className="vc-legacy-image">
    {cartReady&&<LegacyArtwork data={summary} assets={assets??{}} svgRef={svg}/>}

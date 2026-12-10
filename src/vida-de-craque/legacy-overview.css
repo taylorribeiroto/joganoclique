@@ -1,0 +1,40 @@
+.vida-craque-shell .vc-legacy-wrap .vc-legacy-story{padding:0;border:0;background:none}
+.vida-craque-shell .vc-final-overview{
+ padding:clamp(9px,3vw,19px);border:1px solid #7b92a66b;border-radius:12px;
+ background:radial-gradient(ellipse at 0 0,#193644,#151e26 34%,#151b22 63%,#101922 100%);color:#f3f8fc;text-align:center;
+ box-shadow:inset 0 0 0 1px #f0f6ff08
+}
+.vida-craque-shell .vc-final-overview header{margin:0 0 9px}
+.vida-craque-shell .vc-final-overview header span{font-size:9px;line-height:1.2;letter-spacing:.105em;font-weight:900;color:#c4dcef}
+.vida-craque-shell .vc-final-overview h2{margin:2px 0;color:#f5fbff;font-size:clamp(21px,5.2vw,35px);line-height:1.06;font-weight:950;overflow-wrap:anywhere}
+.vida-craque-shell .vc-final-overview header p{color:#c8dfec;font-size:11px;line-height:1.2}
+.vida-craque-shell .vc-summary-hud{display:grid;grid-template-columns:minmax(45px,.75fr) minmax(0,3.5fr);gap:4px;align-items:stretch;text-align:center}
+.vida-craque-shell .vc-summary-ovr{grid-row:span 2;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:9px;font-weight:950;letter-spacing:.035em;color:#11334c;min-width:0;min-height:69px;background:linear-gradient(145deg,#cef5ff,#7ebff5);border:1px solid #7ec5f9;border-radius:9px;box-shadow:inset 0 0 0 2px #fff4}
+.vida-craque-shell .vc-summary-ovr strong{font-size:clamp(30px,9vw,58px);line-height:1.02;letter-spacing:-.06em}
+.vida-craque-shell .vc-summary-tags{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.55fr) minmax(0,.68fr) minmax(0,.72fr);gap:4px}
+.vida-craque-shell .vc-summary-tags>div{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:0;min-height:34px;border:1px solid #6e879b70;border-radius:7px;background:#ffffff06;overflow:hidden}
+.vida-craque-shell .vc-summary-tags>div>span{font-size:8px;font-weight:800;line-height:1.2;color:#c7d9e6}
+.vida-craque-shell .vc-summary-tags strong{font-size:clamp(10px,3.1vw,17px);font-weight:950;line-height:1.2;padding-inline:2px;overflow-wrap:anywhere}
+.vida-craque-shell .vc-summary-flag svg{width:100%;height:100%;max-height:40px;display:block}
+.vida-craque-shell .vc-summary-match{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0;border:1px solid #6e879b70;border-radius:8px;align-items:center}
+.vida-craque-shell .vc-summary-match div:not(:last-child){border-right:1px solid #6e879b70}
+.vida-craque-shell .vc-summary-match dt{color:#cedeeb;text-transform:uppercase;line-height:1.15;font-size:9px;font-weight:850}
+.vida-craque-shell .vc-summary-match dt abbr{text-decoration:none}
+.vida-craque-shell .vc-summary-match dd{margin:2px 0 0;font-size:clamp(14px,4.4vw,22px);line-height:1;font-weight:950}
+.vida-craque-shell .vc-summary-section{margin-top:clamp(17px,5.5vw,34px)}
+.vida-craque-shell .vc-summary-section h3{display:flex;align-items:center;justify-content:center;gap:6px;color:#cfdee9;font-size:11px;font-weight:900;letter-spacing:.145em;text-transform:uppercase;margin-bottom:8px}
+.vida-craque-shell .vc-summary-section h3 small{color:#e9cb7d;letter-spacing:0;font-size:11px}
+.vida-craque-shell .vc-summary-section :is(ul,ol){list-style:none;margin:0;padding:0;display:flex;justify-content:center;flex-wrap:wrap;gap:7px 4px}
+.vida-craque-shell .vc-summary-section li{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;min-width:0;font-size:9px;line-height:1.2;font-weight:750;color:#dfeaf4}
+.vida-craque-shell .vc-summary-section li>span:last-child{max-width:100%;overflow-wrap:anywhere}
+.vida-craque-shell .vc-summary-clubs li{width:clamp(46px,13.2vw,70px);gap:3px}
+.vida-craque-shell .vc-summary-trophy-list li{width:clamp(56px,16vw,82px);gap:4px}
+.vida-craque-shell .vc-summary-prize{position:relative;width:clamp(35px,10.5vw,58px);display:flex}
+.vida-craque-shell .vc-summary-trophy-art{width:100%;filter:drop-shadow(0 2px 3px #0008)}
+.vida-craque-shell .vc-summary-prize b{position:absolute;right:-7px;bottom:0;border:1px solid #8a99a9;background:#10151b;color:white;border-radius:999px;padding:1px 3px;font-size:9px}
+.vida-craque-shell .vc-summary-empty{font-size:11px;color:#bfced8}
+.vida-craque-shell .vc-final-overview footer{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap;padding-top:8px;margin-top:16px;border-top:1px solid #7b92a66b;font-size:10px;color:#ccdae6}
+.vida-craque-shell .vc-final-overview footer a{display:inline-flex;align-items:center;gap:4px;color:#a2ddff;font-weight:850}
+.vida-craque-shell .vc-legacy-story .vc-legacy-diary{margin-top:10px;padding:9px;border:1px solid #968ad862;border-radius:9px;background:#171833}
+.vida-craque-shell .vc-legacy-story .vc-legacy-diary summary{cursor:pointer;font-size:12px;font-weight:900;color:#e5dcff;min-height:35px;line-height:35px}
+.vida-craque-shell .vc-summary-clubs .vc-crest{filter:drop-shadow(0 0 1px #e9f5ffb5) drop-shadow(0 2px 2px #0008)}
