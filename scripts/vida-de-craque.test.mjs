@@ -1462,3 +1462,17 @@ test('aposentadoria: formato curto antigo não pode encerrar automaticamente aos
 })
 
 import './vida-press-facts.test.mjs'
+
+test('cenas de cobrança da torcida recebem foto contextual, sem reclassificar treinos comuns',async()=>{
+  const {choicePhoto,editorialPhotos}=await import('../src/vida-de-craque/career-visuals.ts')
+  const {statSync}=await import('node:fs')
+  assert.ok(editorialPhotos.includes('torcida-cobranca'))
+  for(const event of [
+    {id:'torcida',title:'A torcida cobra resultados'},
+    {id:'story-vida-publica-organizada',title:'Manifestação da torcida organizada'},
+    {id:'exemplo-vila-nova',title:'A torcida cobra sinais de reação'},
+  ])assert.equal(choicePhoto(event,{label:'Ouvir e conversar',visual:'career'},0),'torcida-cobranca')
+  assert.equal(choicePhoto({id:'treino',title:'Um dia de treino'},{label:'Treinar'},0),'training-drill')
+  const image=statSync(new URL('../public/vida-de-craque-media/opcoes/torcida-cobranca.webp',import.meta.url))
+  assert.ok(image.size>10_000&&image.size<100_000)
+})

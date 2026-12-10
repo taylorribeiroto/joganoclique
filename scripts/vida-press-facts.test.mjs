@@ -80,7 +80,8 @@ test('rodada reproduz placar, clubes e números reais, sem afirmar que atleta jo
  const two={season:4,opponent:'Flamengo',scoreUs:3,scoreThem:1,points:3,playerGoals:2,playerAssists:1,round:5,club:'Corinthians',minutes:84,line:[],standings:[]}
  const f=collectPressFacts({...base,year:4,matchHistory:[one,two]})
  const loss=f.find(x=>x.kind==='match-loss'),win=f.find(x=>x.kind==='match-win')
- assert.equal(loss.headline,'Corinthians perde para Palmeiras')
+ assert.equal(loss.headline,'Derby Paulista: Corinthians 0 x 3 Palmeiras')
+ assert.equal(loss.details.rivalry,'Derby Paulista')
  assert.match(loss.summary,/0 x 3/)
  assert.match(loss.summary,/0 minutos/)
  assert.equal(pressDateLabel(loss),'Temporada 3 · Rodada 9')

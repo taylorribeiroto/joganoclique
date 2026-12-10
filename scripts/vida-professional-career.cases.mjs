@@ -1,3 +1,4 @@
+import './vida-professional-match.test.mjs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createCareer, generateMarket, playerOverall, resolveRoleDecision, acknowledgeNews } from '../src/vida-de-craque/engine.ts'

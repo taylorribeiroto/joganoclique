@@ -42,15 +42,36 @@ const derbies:[string,string,string][]=[
  ['mls-los-angeles','mls-la-galaxy','El Tráfico'],
  ['mls-toronto','mls-montreal','Clássico canadense'],
 ]
-export function clubRivals(c:Pick<Career,'clubId'|'club'>):{club:Club;label:string}[]{
+function rivalsInLeague(c:Pick<Career,'clubId'|'club'>,pairs:readonly [string,string,string][]):{club:Club;label:string}[]{
  const from=clubById(c.clubId??'')??clubByName(c.club)
  if(!from)return []
- return derbies.flatMap(([a,b,label])=>{
+ return pairs.flatMap(([a,b,label])=>{
    const rival=from.id===a?b:from.id===b?a:undefined
    const club=clubById(rival??'')
-   // A investida é de um rival direto na divisão atual, não de outra liga.
    return club&&club.country===from.country&&club.league===from.league?[{club,label}]:[]
  })
+}
+export function clubRivals(c:Pick<Career,'clubId'|'club'>):{club:Club;label:string}[]{
+ // A investida continua restrita aos pares pré-existentes na janela de transferência.
+ return rivalsInLeague(c,derbies)
+}
+const extraMatchDerbies:[string,string,string][]=[
+ ['vila-nova','brasil-b5','Clássico goiano'],
+ ['vila-nova','atletico-go','Clássico goiano'],
+ ['brasil-b5','atletico-go','Clássico goiano'],
+ ['brasil-b4','brasil-b3','Atletiba'],
+ ['brasil-b2','nautico','Clássico dos Clássicos'],
+ ['brasil-b2','santa-cruz','Clássico das Multidões'],
+ ['nautico','santa-cruz','Clássico das Emoções'],
+ ['flamengo','botafogo','Clássico da Rivalidade'],
+ ['fluminense','vasco','Clássico dos Gigantes'],
+ ['botafogo','fluminense','Clássico Vovô'],
+ ['botafogo','vasco','Clássico da Amizade'],
+ ['sao-paulo','palmeiras','Choque-Rei'],
+ ['sao-paulo','santos','San-São'],
+]
+export function featuredMatchRivals(c:Pick<Career,'clubId'|'club'>):{club:Club;label:string}[]{
+ return [...clubRivals(c),...rivalsInLeague(c,extraMatchDerbies)]
 }
 const sum=(data:SeasonWorkload)=>data.calendar.league+data.calendar.cup+data.calendar.continental===data.clubMatches
 export function validRivalSeason(v:unknown):v is RivalSeason {

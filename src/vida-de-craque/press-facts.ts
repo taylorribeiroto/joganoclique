@@ -4,6 +4,7 @@ import { withoutContractAmounts } from './career-copy.ts'
 import { newsPhoto, type PhotoScene } from './career-visuals.ts'
 import { nationalTeamName } from './national-teams.ts'
 import { sponsorshipByName } from './sponsorship.ts'
+import { featuredMatchRivals } from './rival-transfers.ts'
 
 export const PRESS_CATEGORIES=['Mercado','Partidas','Lesões','Polêmicas','Vida pessoal','Seleção','Prêmios','Temporada','Patrocínios','Bastidores','Legado'] as const
 export type PressCategory=typeof PRESS_CATEGORIES[number]
@@ -12,6 +13,7 @@ type Metric='cash'|'friends'|'locker'|'fans'|'fame'|'exposure'|'reputation'|'men
 export type PressImpact={key:Metric;label:string;before:number;after:number;delta:number;unit:'pts'|'R$'|'jogos'|'clubes';direction:'up'|'down'}
 export type PressDetails={
  score?:{home:number;away:number}
+ rivalry?:string;featured?:boolean
  playerGoals?:number;playerAssists?:number;minutes?:number;matches?:number;gamesMissed?:number;averageRating?:number
  prizes?:readonly string[];competitions?:readonly string[];nationalTeam?:string
  sponsor?:string;bonus?:number;transferType?:'transfer'|'loan';contractSeasons?:number
@@ -71,7 +73,12 @@ export function formatPressImpactValue(value:number,unit:PressImpact['unit']){
  return unit==='R$'?pressMoney(value):value.toLocaleString('pt-BR')+(unit==='pts'?' pts':' '+unit)
 }
 const newsKey=(n:NewsOutcome)=>n.id+'|'+n.choice
-const resultKey=(r:{season:number;opponent:string})=>'match-'+r.season+'-'+r.opponent
+type PressMatchRef={season:number;opponent:string;club?:string;round?:number;press?:PressMeta}
+const legacyResultKey=(r:PressMatchRef)=>'match-'+r.season+'-'+r.opponent
+const resultKey=(r:PressMatchRef)=>{
+ const round=r.round??r.press?.round
+ return typeof round==='number'&&r.club?'match-'+r.season+'-'+round+'-'+r.club+'-'+r.opponent:legacyResultKey(r)
+}
 function seasonByAge(c:Career,age:number):number{
  const first=c.seasonHistory?.[0]??c.seasonReports?.[0]
  const start=c.startAge??(first?first.age-first.season+1:!c.completed?c.age-c.year:undefined)
@@ -271,9 +278,14 @@ export function collectPressFacts(c:Career):PressFact[]{
    facts.push(newFact({id:'awards-'+season,kind:'award',category:'Prêmios',headline:c.name+' recebe '+(awards.length===1?'prêmio individual':awards.length+' prêmios individuais'),
     summary:'O relatório da temporada registra: '+awards.join(', ')+'.',age,season,club,urgent:false,tone:'boa',visual:'trophy',fame:stamp?.fame,seq:76,details:{prizes:awards}}))
  }
- const storedMatches=[...new Map([...(c.matchHistory??[]),...(c.pressMatches??[])].filter(Boolean).map(m=>[resultKey(m),m])).values()]
+ const matchRows=[...(c.matchHistory??[]),...(c.pressMatches??[])].filter(Boolean)
+ // Older history entries can lack round/club. Prefer the detailed record of the same final
+ // score, without collapsing return legs (the same opponent can recur in a season).
+ const comparable=(m:typeof matchRows[number])=>[legacyResultKey(m),m.scoreUs,m.scoreThem].join('|')
+ const detailed=new Set(matchRows.filter(m=>resultKey(m)!==legacyResultKey(m)).map(comparable))
+ const storedMatches=[...new Map(matchRows.filter(m=>resultKey(m)!==legacyResultKey(m)||!detailed.has(comparable(m))).map(m=>[resultKey(m),m])).values()]
  for(const r0 of storedMatches){
-  const m=r0 as typeof r0&{round?:number;club?:string;minutes?:number;press?:PressMeta}
+  const m=r0 as typeof r0&{round?:number;club?:string;minutes?:number;press?:PressMeta;featured?:true}
   if(!m||!Number.isInteger(m.season)||!Number.isInteger(m.scoreUs)||!Number.isInteger(m.scoreThem))continue
   const s=seasonByNumber.get(m.season),r=reportBySeason.get(m.season)
   const log=[...(c.history??[])].reverse().find(h=>h.title?.startsWith('Rodada ')&&h.title.endsWith(' x '+m.opponent)&&h.choice==='Placar '+m.scoreUs+' x '+m.scoreThem)
@@ -284,14 +296,18 @@ export function collectPressFacts(c:Career):PressFact[]{
   const wins=m.scoreUs>m.scoreThem,loss=m.scoreUs<m.scoreThem
   const score=m.scoreUs+' x '+m.scoreThem
   const performance=[m.playerGoals>0?span(m.playerGoals,'gol','gols'):'',m.playerAssists>0?span(m.playerAssists,'assistência','assistências'):''].filter(Boolean).join(' e ')
-  const stamp=m.press??audit.get(resultKey(m))?.stamp
+  const stamp=m.press??audit.get(resultKey(m))?.stamp??audit.get(legacyResultKey(m))?.stamp
+  const featured=m.featured===true
+  const recordedClub=m.club??roundMatch?.[2]
+  const rivalry=recordedClub?featuredMatchRivals({club:recordedClub}).find(rival=>rival.club.name===m.opponent)?.label:undefined
   const context=club?club+' '+score+' '+m.opponent:'Placar de '+score+' contra '+m.opponent
   facts.push(newFact({id:resultKey(m),kind:wins?'match-win':loss?'match-loss':'match-draw',category:'Partidas',
-   headline:performance?c.name+' registra '+performance+' contra '+m.opponent:club?club+(wins?' vence ':loss?' perde para ':' empata com ')+m.opponent:context,
+   headline:rivalry?rivalry+': '+context:featured?context:
+    performance?c.name+' registra '+performance+' contra '+m.opponent:club?club+(wins?' vence ':loss?' perde para ':' empata com ')+m.opponent:context,
    summary:context+'.'+(performance?' Na partida, '+c.name+' somou '+performance+'.':'')+(typeof m.minutes==='number'&&Number.isFinite(m.minutes)&&m.minutes>=0?' Minutagem do atleta: '+span(m.minutes,'minuto','minutos')+'.':'')+' '+span(m.points,'ponto','pontos')+' na rodada.',
    age,season:m.season,club,country:stamp?.country,opponent:m.opponent,opponentCountry:clubByName(m.opponent)?.country,round,urgent:false,
    tone:wins?'boa':loss?'ruim':'mista',visual:loss?'bench':'training-drill',impacts:knownImpacts(stamp?.impacts),scope:stamp?.scope,fame:stamp?.fame,seq:60,
-   details:{score:{home:m.scoreUs,away:m.scoreThem},playerGoals:m.playerGoals,playerAssists:m.playerAssists,minutes:m.minutes}}))
+   details:{rivalry,featured:featured||undefined,score:{home:m.scoreUs,away:m.scoreThem},playerGoals:m.playerGoals,playerAssists:m.playerAssists,minutes:m.minutes}}))
  }
  for(const v of c.valueHistory??[]){
   if(!v||v.previousValue===undefined)continue

@@ -9,6 +9,7 @@ import { CraqueCrest } from './CareerHub'
 import CountryFlag from './CountryFlag'
 import CareerPhoto from './CareerPhoto'
 import ProfessionalShirt from './ProfessionalShirt'
+import ProfessionalMatchBoard from './ProfessionalMatchBoard'
 import { DecisionConsequence } from './ConsequenceNews'
 import { currentEditorialStory } from './press-pacing'
 import WorldPressDesk from './WorldPressDesk'
@@ -126,7 +127,7 @@ export default function ProfessionalCareer({draft,onBack}:{draft?:Career;onBack:
  const displayOutcome=state?.lastOutcome
  const resultKey=displayOutcome?sessionUser+':'+displayOutcome.atDecision:undefined
  const showingResult=!!displayOutcome&&dismissed!==resultKey
- const resultStory=useMemo(()=>showingResult&&career?currentEditorialStory(career):undefined,[showingResult,career])
+ const resultStory=useMemo(()=>showingResult&&career&&!state?.pendingMatch?currentEditorialStory(career):undefined,[showingResult,career,state?.pendingMatch])
  useEffect(()=>{
   if(!showingResult||tab!=='carreira')return
   const frame=requestAnimationFrame(()=>{
@@ -244,11 +245,17 @@ export default function ProfessionalCareer({draft,onBack}:{draft?:Career;onBack:
       <span className="vc-pro-last-status">Decisão tomada <ArrowRight size={16} aria-hidden="true"/></span>
      </div>}
      {showingResult&&displayOutcome?<div ref={resultAnchor} tabIndex={-1} className="vc-pro-result-anchor">
+       {displayOutcome.match?.status==='live'?<ProfessionalMatchBoard key={resultKey} match={displayOutcome.match} title={displayOutcome.title}
+         detail={displayOutcome.summary} onContinue={()=>setDismissed(resultKey)}/>:
        <DecisionConsequence key={resultKey} career={career} title={displayOutcome.title} detail={displayOutcome.summary}
-        choice={displayOutcome.choice} tone={displayOutcome.tone} impacts={career.decisionPresentation?.impacts??[]}
-        story={resultStory} onContinue={()=>setDismissed(resultKey)} onOpenJournal={()=>onTab('jornal')}/>
+        choice={displayOutcome.choice} tone={displayOutcome.tone} impacts={state.pendingMatch?[]:career.decisionPresentation?.impacts??[]}
+        feature={displayOutcome.match&&<ProfessionalMatchBoard match={displayOutcome.match} title={displayOutcome.title} detail={displayOutcome.summary}/>}
+        story={resultStory} onContinue={()=>setDismissed(resultKey)} onOpenJournal={()=>onTab('jornal')}/>}
      </div>:null}
      {!showingResult&&(!decision?<><h2>Seu legado ficou registrado</h2><p>Confira as temporadas e as notícias que marcaram sua carreira.</p></>:
+      decision.match?<ProfessionalMatchBoard key={decision.id} match={decision.match} title={decision.title}
+       detail={decision.context} choices={decision.choices} selected={selected} onSelect={setSelected}
+       disabled={busy||cloud.status!=='ready'} onConfirm={()=>{if(selected)void pick(selected)}}/>:
       decision.event?.quick?<QuickDecision key={decision.id} disabled={busy||cloud.status!=='ready'} event={decision.event}
        onSelect={index=>pick(decision.choices[index].id)}/>:
       decision.event?<section aria-labelledby="vc-pro-decision-title"><span className="vc-pro-tag">{categoryName}</span>

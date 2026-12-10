@@ -13,7 +13,7 @@ import { earlyForeignDestinations, EARLY_FOREIGN_MIN_AGE, EARLY_FOREIGN_MAX_AGE,
 import { drawCareerVariety, varietyHash } from './career-variety.ts'
 import { applyPodcastChoice, podcastInviteFor, podcastReplyFor, validPodcastState, type PodcastAction, type PodcastState } from './variety-podcast.ts'
 import { SPONSORSHIP_EVENT, sponsorshipChoices } from './sponsorship.ts'
-import { clubRivals, validRivalSeason, type RivalAction, type RivalSeason, type RivalWindow } from './rival-transfers.ts'
+import { clubRivals, featuredMatchRivals, validRivalSeason, type RivalAction, type RivalSeason, type RivalWindow } from './rival-transfers.ts'
 import { EVERYDAY_TIMED_DECISIONS } from './timed-decisions.ts'
 import { preparationEvents } from './veteran-preparation.ts'
 import { CAPTAIN_CONTEXT_IDS, canGetCelebrityInvite, contextualCandidates, contextualEventTheme, selectContextualEvent } from './contextual-events.ts'
@@ -111,7 +111,7 @@ export type Career = {
   varietyVersion?:1; lifeState?:LifeState; podcast?:PodcastState; appearance?:AthleteAppearance; seenVariety?:string[]; bootContract?:BootContract; bootNextOfferYear?:number;
   veteranForm?:VeteranForm;
   trainingHabits?:TrainingHabits;fanAffinity?:number;scheduledStories?:ScheduledStoryHistory;storyPackVersion?:1;
-  pressMatches?:Array<Pick<Result,'season'|'opponent'|'scoreUs'|'scoreThem'|'points'|'playerGoals'|'playerAssists'>&{round:number;club:string;press:PressMeta}>;
+  pressMatches?:Array<Pick<Result,'season'|'opponent'|'scoreUs'|'scoreThem'|'points'|'playerGoals'|'playerAssists'>&{round:number;club:string;press:PressMeta;featured?:true}>;
   lifestyle?:Lifestyle; lifestyleChosenPhase?:number; lifestyleChosenYear?:number;
   newsQueue?:NewsOutcome[];
   earlyForeignDecision?:'signed'|'declined';
@@ -1230,11 +1230,14 @@ export function resolveRivalWindow(c:Career,action:RivalAction):Career {
   history:[...c.history,{age:c.age,title:'Janela intermediária · '+window.rivalry,choice,outcome}].slice(-120)})
 }
 
-export function resolveFixture(c:Career,choice:MatchChoice):Career {
+export function previewFixtureMoment(c:Career,f:Fixture,choice:MatchChoice,manual=true):Fixture {
+  const role=c.squadRole||'disputa'
+  return playMoment(f,choice,c.stats.talento+(f.readiness??0)-(role==='reserva'?14:role==='disputa'?5:0),c.stats.mental,c.stats.fisico,manual)
+}
+export function resolveFixture(c:Career,choice:MatchChoice,manual=true):Career {
   if(!c.pendingFixture || c.completed)throw Error('Não há partida em andamento')
   const role=c.squadRole||'disputa'
-  const readiness=c.pendingFixture.readiness??0
-  const f=playMoment(c.pendingFixture,choice,c.stats.talento+readiness-(role==='reserva'?14:role==='disputa'?5:0),c.stats.mental,c.stats.fisico)
+  const f=previewFixtureMoment(c,c.pendingFixture,choice,manual)
   if(!f.finished)return {...c,pendingFixture:f}
   const raw=matchResult(f)
   const latest=c.seasonHistory?.at(-1)
@@ -1397,12 +1400,13 @@ export function veteranEvent(c:Career):Event|undefined{
  return {...picked,choices:picked.choices.map(tradeoff)}
 }
 
-export function decideVeteran(c:Career,index:number):Career {
+export function decideVeteran(c:Career,index:number,featured?:SeasonFixtureControl):Career {
  const event=veteranEvent(c)
  const selected=event?.choices[index]
  if(!event||!selected)throw Error('Escolha veterana inválida ou pendência em aberto')
  const choice=storyLifeResolveChoice(c,event,selected)
- const next=veteranStage(c)===1?chooseVeteranPreparation(c,event,choice,index):playVeteranSeason(c,{event,choice,index})
+ const next=veteranStage(c)===1?chooseVeteranPreparation(c,event,choice,index):playVeteranSeason(c,{event,choice,index},featured)
+ if(featured?.capture&&next.pendingFixture)return next
  return openContractChoiceMarket(next,event,choice)
 }
 
@@ -1443,7 +1447,7 @@ export function continueVeteran(c:Career):Career{
 }
 
 /** Aplica a decisão e simula uma única temporada na mesma transação. */
-function playVeteranSeason(c:Career,selection?:{event:Event;choice:Choice;index:number}):Career{
+function playVeteranSeason(c:Career,selection?:{event:Event;choice:Choice;index:number},featured?:SeasonFixtureControl):Career{
  if(c.completed||c.phase<totalSteps(c)||c.pendingMarket||c.pendingNews||c.pendingFixture)throw Error('Continue após resolver suas pendências')
  if(c.age>=MAX_RETIREMENT_AGE)return concludeCareer(c,true)
  const season=c.year+1
@@ -1495,8 +1499,9 @@ function playVeteranSeason(c:Career,selection?:{event:Event;choice:Choice;index:
     relationship:choice?.relationship??c.relationship,sponsor:choice?.sponsor?.name??c.sponsor,
     coachTrust:choice?nextTrust:c.coachTrust,agentTrust,squadRole:choice?roleFromTrust(nextTrust,c):c.squadRole,
     veteranPreparationYear:undefined,footballPlan:undefined,nextMatchReadiness:undefined,injurySeasons:undefined,recovery,seasonHistory:[...(c.seasonHistory||[]),summary].slice(-MAX_SEASONS)}
- next.pendingFixture={...createFixture(next.seed,season,next.club,next.level,next.clubId),readiness}
- next=finishAutomaticMatch(next)
+ next.pendingFixture=seasonFixture(next,season,readiness,featured)
+ if(featured?.capture)return next
+ next=finishAutomaticMatch(next,featured?.tactics)
  const finalSummary=next.seasonHistory?.at(-1)
  if(!finalSummary)throw Error('Resumo da temporada ausente')
  const report=createSeasonReport(next,finalSummary)
@@ -1547,7 +1552,7 @@ function playVeteranSeason(c:Career,selection?:{event:Event;choice:Choice;index:
  const finished=recordCareer(c,{...next,pendingNews:news,newsArchive:[...(next.newsArchive||[]),...seasonNews].slice(-NEWS_LIMIT)},choice?.effects)
  return queueSeasonEditions(finished,report)
 }
-export function finishAutomaticMatch(c:Career):Career {
+export function finishAutomaticMatch(c:Career,tactics:readonly MatchChoice[]=[]):Career {
   let next=c
   while(next.pendingFixture && !next.completed){
     const index=next.pendingFixture.moment
@@ -1557,7 +1562,7 @@ export function finishAutomaticMatch(c:Career):Career {
       : role==='reserva'
         ? ['segurar','equilibrar','segurar']
         : ['equilibrar','atacar','equilibrar']
-    next=resolveFixture(next,choices[index]||'equilibrar')
+    next=resolveFixture(next,tactics[index]??choices[index]??'equilibrar',tactics[index]!==undefined)
   }
   return next
 }
@@ -1569,7 +1574,16 @@ function finishShortFormat(c:Career){
  c.completed=true
  c.legacy=outcome(c)
 }
-export function decide(c: Career, index: number): Career {
+export type SeasonFixtureControl={capture?:boolean;tactics?:readonly MatchChoice[]}
+function seasonFixture(c:Career,season:number,readiness:number,featured?:SeasonFixtureControl):Fixture {
+  // Alongside the simulated table, the featured slot chooses a real rival from the same league when possible.
+  const rival=featured?featuredMatchRivals(c):[]
+  const rivalId=rival.length?rival[seedHash(c.seed+'|classico|'+season+'|'+c.club)%rival.length].club.id:undefined
+  const fixtureSeed=featured?seedHash(c.seed+'|partida-interativa|'+season+'|'+c.club):c.seed
+  return {...createFixture(fixtureSeed,season,c.club,c.level,c.clubId,rivalId),readiness}
+}
+
+export function decide(c: Career, index: number,featured?:SeasonFixtureControl): Career {
   if(c.completed || c.phase>=totalSteps(c) || c.pendingMarket || c.pendingFixture || c.pendingRoleDecision) return c
   const e=currentEvent(c), selected=e.choices[index]
   if(!selected) throw new Error('Escolha inválida')
@@ -1696,10 +1710,9 @@ export function decide(c: Career, index: number): Career {
     const article={...pendingNews,press:pressMeta(c,next,summary.season)}
     next.pendingNews=article
     next.newsArchive=next.newsArchive?.map(n=>n.id===article.id?article:n)
-    // O jogador só toma decisões de vida/carreira; partidas e resultados são automáticos.
-    // Mantemos a última temporada simulada inclusive na transição para a fase veterana.
-    next.pendingFixture={...createFixture(next.seed,summary.season,next.club,next.level,next.clubId),readiness}
-    const simulated=finishAutomaticMatch(next)
+    next.pendingFixture=seasonFixture(next,summary.season,readiness,featured)
+    if(featured?.capture)return next
+    const simulated=finishAutomaticMatch(next,featured?.tactics)
     const finalSummary=simulated.seasonHistory?.at(-1)
     if(finalSummary){
       const report=createSeasonReport(simulated,finalSummary)

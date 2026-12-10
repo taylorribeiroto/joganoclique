@@ -5,6 +5,11 @@ const transferAccepted=/^(?:assinar com |ir por empréstimo|retornar ao |voltar 
 const firstRoundPublicAffairs=/^(?:polemica-|story-vida-publica-(?:presidencia-pais|presidente-clube|organizada|jornal-inventa|trair-relacao))/i
 const pressAction=/^(?:publicar|confirmar|assumir|processar|aparecer|confrontar|revelar|dar entrevista|declarar|falar em público|participar)/i
 const pressExposure=(n:NewsOutcome)=>Math.abs(n.press?.impacts?.find(i=>i.key==='exposure')?.delta??0)
+const publicImpact=(f:PressFact)=>f.impacts.some(i=>(
+ i.key==='exposure'||i.key==='reputation'||i.key==='coach'||i.key==='fans')&&Math.abs(i.delta)>=4)
+const publicInterview=(n:NewsOutcome)=>
+ (n.eventId==='midia'&&/^(?:Assumir responsabilidade|Comprar a briga)$/i.test(n.choice))||
+ (n.eventId==='story-vida-publica-entrevista-tradutor'&&/^Gravar uma nova explicação em vídeo$/i.test(n.choice))
 const amount=(n?:number)=>Number.isFinite(n)?n!:0
 const uniqueNews=(c:Career)=>[...new Map([...(c.newsArchive??[]),...(c.pendingNews?[c.pendingNews]:[]),...(c.newsQueue??[])].map(n=>[n.id,n])).values()]
 
@@ -19,12 +24,17 @@ export function editorialNewsScore(news:NewsOutcome,fact:PressFact):number{
  if(news.injury)return 84
  if(fact.kind==='sponsor'&&amount(news.sponsorBonus)>=50_000)return 72
  if(news.eventId==='patrocinio'&&amount(news.sponsorBonus)>0&&!/^recusar/i.test(news.choice))return 68
- if(news.eventId.startsWith('podcast-question-')&&pressExposure(news)>=4&&(fact.fame??0)>=45)return 54
+ if(news.eventId==='patrocinio-chuteira'&&amount(news.sponsorBonus)>0&&!/^recusar/i.test(news.choice))return 67
+ if(news.eventId==='dil-contrato-salario-atrasado'&&/^Cobrar publicamente$/i.test(news.choice)&&publicImpact(fact))return 62
+ if(publicInterview(news)&&publicImpact(fact))return 57
+ const recovery=fact.impacts.find(i=>i.key==='recovery')
+ if(fact.kind==='injury'&&recovery&&recovery.before>0&&recovery.after===0)return 65
+ if(news.eventId.startsWith('podcast-question-')&&publicImpact(fact)&&(fact.fame??0)>=20)return 54
  if(firstRoundPublicAffairs.test(news.eventId)&&pressAction.test(news.choice)&&
     (pressExposure(news)>=4||news.tone==='ruim'))return 60
- if(news.edition==='polemica'&&(fact.fame??0)>=60&&pressExposure(news)>=4&&
+ if(news.edition==='polemica'&&(fact.fame??0)>=50&&pressExposure(news)>=4&&
     !/^(recusar|evitar|proteger|não|ignorar|ficar em casa)/i.test(news.choice))return 59
- // Club arguments, ordinary short interviews, declined invitations and choices of training
+ // Private club arguments, routine interviews, declined invitations and choices of training
  // are still in the consequence and private diary, not in a newspaper.
  return 0
 }
@@ -38,9 +48,20 @@ function generatedScore(fact:PressFact):number{
   case 'title':return 88
   case 'debut':return 83
   case 'match-win':case 'match-draw':case 'match-loss':{
-   // A score is no editorial event on its own. Report standout contribution or a blowout.
+   // Only concluded matches from the simulator reach this adapter. A named rivalry, a
+   // standout player contribution or a clear blowout is material; ordinary 1–0 isn't.
    const score=fact.details?.score
-   return (fact.details?.playerGoals??0)>=2||(score&&Math.abs(score.home-score.away)>=4)?57:0
+   if(!score)return 0
+   if(fact.details?.featured)return 97
+   if(fact.details?.rivalry)return 86
+   return ((fact.details?.playerGoals??0)+(fact.details?.playerAssists??0))>=2||Math.abs(score.home-score.away)>=3?64:0
+  }
+  case 'strong-form':case 'weak-form':{
+   // Don't turn ordinary seasonal wrap-ups or tiny samples into headlines.
+   const data=fact.details
+   const note=data?.averageRating
+   if(note===undefined||(data?.matches??0)<8||(data?.minutes??0)<360)return 0
+   return (fact.kind==='strong-form'&&note>=8)||(fact.kind==='weak-form'&&note<=5.9)?58:0
   }
   case 'market-value':{
    const value=fact.impacts.find(i=>i.key==='market')
@@ -56,36 +77,47 @@ export function collectEditorialFacts(c:Career):PressFact[]{
  const used=new Set<string>()
  return collectPressFacts(c).filter(fact=>{
   if(!priority(fact))return false
-  const key=[fact.kind,fact.season,fact.club,fact.headline.normalize('NFC').trim().toLowerCase()].join('|')
+  const key=matchFact(fact)?fact.id:[fact.kind,fact.season,fact.club,fact.headline.normalize('NFC').trim().toLowerCase()].join('|')
   if(used.has(key))return false
   used.add(key)
   return true
  })
 }
 
+const matchFact=(f:PressFact)=>f.kind==='match-win'||f.kind==='match-draw'||f.kind==='match-loss'
+const matchChanged=(before:Career,after:Career)=>before.pressMatches!==after.pressMatches||before.matchHistory!==after.matchHistory
+
 function turnCandidates(before:Career,after:Career):PressFact[]{
  const already=new Set(uniqueNews(before).map(n=>n.id))
  const fresh=uniqueNews(after).filter(n=>!already.has(n.id)).map(n=>pressFactForNews(after,n))
- if(after.year===before.year&&!after.completed)return fresh
- // Actual titles/relegations/debut are material even if the original queue has only a choice result.
- const generated=collectPressFacts(after).filter(n=>!n.news&&
-  ((n.season===after.year&&['title','relegation','debut'].includes(n.kind))||(n.kind==='retirement'&&!before.completed)))
+ const seasonClosed=after.year>before.year
+ const newRetirement=after.completed&&!before.completed
+ const newMatchRecords=matchChanged(before,after)
+ if(!seasonClosed&&!newRetirement&&!newMatchRecords)return fresh
+ // Select only newly recorded matches, including a highlighted round that didn't advance
+ // the season. Never deduce a score from a preview or re-select an old result.
+ const oldMatchIds=newMatchRecords?new Set(collectPressFacts(before).filter(matchFact).map(f=>f.id)):new Set<string>()
+ const generated=collectPressFacts(after).filter(n=>!n.news&&(
+  (newMatchRecords&&matchFact(n)&&!oldMatchIds.has(n.id))||
+  (seasonClosed&&n.season===after.year&&['title','relegation','debut','strong-form','weak-form','market-value'].includes(n.kind))||
+  (newRetirement&&n.kind==='retirement')))
  return [...fresh,...generated]
 }
 function best(facts:PressFact[],lastKind?:PressFact['kind']){
+ const repeatedPenalty=(fact:PressFact)=>fact.kind===lastKind&&!fact.details?.featured?6:0
  return facts.map(fact=>({fact,score:priority(fact)})).filter(x=>x.score>0)
-  .sort((a,b)=>(b.score-(b.fact.kind===lastKind?6:0))-(a.score-(a.fact.kind===lastKind?6:0))||
+  .sort((a,b)=>(b.score-repeatedPenalty(b.fact))-(a.score-repeatedPenalty(a.fact))||
    a.fact.id.localeCompare(b.fact.id))[0]?.fact
 }
 
 export function stampDecisionPresentation(before:Career,after:Career,confirmedProfessional=false):Career{
  if(before===after||before.seed!==after.seed)return after
  const pending=after.pendingNews
- if(!confirmedProfessional&&(!pending||pending.id===before.pendingNews?.id))return after
+ const candidates=turnCandidates(before,after)
+ if(!confirmedProfessional&&(!pending||pending.id===before.pendingNews?.id)&&!candidates.some(matchFact))return after
  const previous=before.decisionPresentation
  const at=(previous?.at??0)+1
  const previousPress=previous?.lastAt??-2
- const candidates=turnCandidates(before,after)
  const story=at-previousPress>=2?best(candidates,previous?.lastKind):undefined
  return {...after,decisionPresentation:{at,lastAt:story?at:previousPress,lastKind:story?.kind??previous?.lastKind,
   resultId:pending?.id,storyKey:story?.id,seasonClosed:after.year>before.year||undefined,impacts:capturePressChanges(before,after)}}
