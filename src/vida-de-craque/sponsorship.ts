@@ -1,6 +1,7 @@
 import type { Choice, Event } from './engine.ts'
 import { SPONSOR_CATALOG, type SponsorProfile, type SponsorSpec } from './sponsor-catalog.ts'
 export { SPONSOR_PROFILES } from './sponsor-catalog.ts'
+import { SHOWCASE_SPONSORS } from './sponsor-showcase.ts'
 import type { PhotoScene } from './career-visuals.ts'
 
 type Sponsorship = Choice & {
@@ -82,7 +83,7 @@ export const SPONSORSHIPS:readonly Sponsorship[]=[
  ...ORIGINAL_SPONSORSHIPS.map(offer=>offer.label==='Pulso Iso'?{
   ...offer,readiness:2,description:offer.description+' O acesso ao material de hidratação melhora a preparação para o próximo jogo.',
  }:offer),
- ...SPONSOR_CATALOG.map(([label,sector,category,profile,photo,money,description,effects,extras])=>({
+ ...[...SPONSOR_CATALOG,...SHOWCASE_SPONSORS].map(([label,sector,category,profile,photo,money,description,effects,extras])=>({
   label,sponsor:{name:label,category},sector,profile,photo,money,description,effects,headline:label+' '+newsByProfile[profile],...extras,
  })),
 ]
@@ -98,6 +99,7 @@ export const SPONSORSHIP_EVENT:Event={
 }
 
 const sponsorByName=new Map(SPONSORSHIPS.map(offer=>[offer.sponsor.name,offer]))
+const showcaseOffers=SHOWCASE_SPONSORS.map(([name])=>sponsorByName.get(name)!)
 export function sponsorshipByName(name?:string):Sponsorship|undefined{
  return name===undefined?undefined:sponsorByName.get(name)
 }
@@ -118,10 +120,13 @@ export function sponsorshipChoices(seed:number,expanded=false):Choice[]{
   for(let i=0;i<4;i++)legacy.push(available.splice(Math.floor(next()*available.length),1)[0])
   return [...legacy,DECLINE_SPONSORSHIP]
  }
+ // Cada sorteio expandido inclui ao menos uma das marcas de referência.
+ const featured=showcaseOffers[Math.floor(next()*showcaseOffers.length)]
  const drawn:Sponsorship[]=[]
- const sectors=new Set<SponsorSpec[1]>()
- const photos=new Set<PhotoScene>()
+ const sectors=new Set<SponsorSpec[1]>([featured.sector])
+ const photos=new Set<PhotoScene>([featured.photo])
  for(const profile of ['comunidade','desempenho','vitrine','controversia'] as const){
+  if(profile===featured.profile){drawn.push(featured);continue}
   const pool=SPONSORSHIPS.filter(offer=>offer.profile===profile)
   const unique=pool.filter(offer=>!sectors.has(offer.sector)&&!photos.has(offer.photo))
   const distinctSectors=pool.filter(offer=>!sectors.has(offer.sector))

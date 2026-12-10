@@ -122,6 +122,7 @@ export default function ProfessionalCareer({draft,onBack}:{draft?:Career;onBack:
  const career=state?.career
  const social=career?.lifeState?lifeStateOf(career):undefined
  const decision=state?professionalDecision(state):null
+ const simulateMatch=decision?.match&&decision.choices.length===1&&decision.choices[0].id.endsWith(':automatico')?decision.choices[0].id:undefined
  const busy=operation||cloud.status==='saving'
  const sessionUser=cloud.user?.uid
 
@@ -179,7 +180,7 @@ export default function ProfessionalCareer({draft,onBack}:{draft?:Career;onBack:
  const displayOutcome=state?.lastOutcome
  const clubArrival=career&&activeClubArrival(career,displayOutcome?.clubArrival)
  const resultKey=displayOutcome?sessionUser+':'+displayOutcome.atDecision:undefined
- const showingResult=!!displayOutcome&&!state?.pendingCelebration&&dismissed!==resultKey
+ const showingResult=!!displayOutcome&&!state?.pendingCelebration&&!career?.pendingPostMatchPress&&dismissed!==resultKey
  const editorialCareer=career&&state?.pendingCelebration?{...career,pendingGoalMoment:state.pendingCelebration}:career
  const resultStory=useMemo(()=>showingResult&&career&&!state?.pendingMatch?currentEditorialStory(career):undefined,[showingResult,career,state?.pendingMatch])
  useEffect(()=>{
@@ -311,7 +312,7 @@ export default function ProfessionalCareer({draft,onBack}:{draft?:Career;onBack:
     {feedback&&<p className="vc-pro-feedback" role={feedback.error?'alert':'status'}>{feedback.text}</p>}
     {onCareer&&<div className="vc-pro-panel vc-pro-decision">
      <div className="vc-pro-meter" aria-label="Progresso da carreira" aria-live="polite"><span><CalendarDays size={20} aria-hidden="true"/> {state.decisionCount} decisões na carreira</span><b><InfinityIcon size={22} aria-hidden="true"/> Sem limite diário</b></div>
-     {!showingResult&&!state.pendingCelebration&&displayOutcome&&<div className="vc-pro-last-choice" aria-label="Última escolha">
+     {!showingResult&&!state.pendingCelebration&&!career.pendingPostMatchPress&&displayOutcome&&<div className="vc-pro-last-choice" aria-label="Última escolha">
       <Check size={20} aria-hidden="true"/><span><strong>ÚLTIMA ESCOLHA</strong><small>{displayOutcome.title}</small></span>
       <span className="vc-pro-last-status">Decisão tomada <ArrowRight size={16} aria-hidden="true"/></span>
      </div>}
@@ -331,7 +332,8 @@ export default function ProfessionalCareer({draft,onBack}:{draft?:Career;onBack:
        disabled={busy||cloud.status!=='ready'} onConfirm={id=>void pick(id)}/>:
       decision.match?<ProfessionalMatchBoard key={decision.id} match={decision.match} title={decision.title}
        detail={decision.context} choices={decision.choices} selected={selected} onSelect={setSelected}
-       disabled={busy||cloud.status!=='ready'} onConfirm={()=>{if(selected)void pick(selected)}}/>:
+       disabled={busy||cloud.status!=='ready'} onConfirm={()=>{if(selected)void pick(selected)}}
+       onSimulate={simulateMatch?()=>void pick(simulateMatch):undefined}/>:
       decision.event?.quick?<QuickDecision key={decision.id} disabled={busy||cloud.status!=='ready'} event={decision.event}
        onSelect={index=>pick(decision.choices[index].id)}/>:
       decision.event?<section aria-labelledby="vc-pro-decision-title"><span className="vc-pro-tag">{categoryName}</span>

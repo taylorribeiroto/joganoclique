@@ -127,3 +127,7 @@
 .vida-craque-shell .vc-sponsor-sheet .vc-sponsor-risk.controversia{background:#522838;color:#ffdde4}
 .vida-craque-shell .vc-sponsor-sheet .vc-sponsor-risk.desempenho{background:#20495a;color:#d3f8ff}
 .vida-craque-shell .vc-sponsor-sheet .vc-sponsor-risk.vitrine{background:#423754;color:#f1e3ff}
+
+.vida-craque-shell .vc-sponsor-reference{display:block;color:#a8d6eb;font-size:.76rem;font-weight:650;line-height:1.3;overflow-wrap:anywhere}
+.vida-craque-shell .vc-sponsor-tradeoffs{margin-block:12px}
+.vida-craque-shell .vc-sponsor-tradeoffs dd{white-space:normal;font-size:.84rem;text-align:right;line-height:1.35}

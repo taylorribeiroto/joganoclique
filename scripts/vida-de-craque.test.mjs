@@ -1,3 +1,5 @@
+import './vida-bench-conversation.cases.mjs'
+import './vida-post-match-press.test.mjs'
 import './vida-offline-audit.cases.mjs'
 import './vida-market-realism.cases.mjs'
 import './vida-league-awards.cases.mjs'

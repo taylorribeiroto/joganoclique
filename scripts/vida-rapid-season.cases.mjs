@@ -10,8 +10,8 @@ const create=(seed,mode='rapido')=>acknowledgeNews(resolveRoleDecision(
 const clearNews=(c)=>{while(c.pendingNews)c=acknowledgeNews(c);return c}
 const clean=(c)=>{while(c.pendingNews||c.pendingMarket)c=c.pendingNews?acknowledgeNews(c):resolveMarket(c,'stay');return c}
 
-test('Rápido oferece 1 decisão pessoal e 1 lance real por temporada, inclusive veteranos',()=>{
- let checked=0,winners=0,timed=0,different=0
+test('Rápido tem uma decisão pessoal e uma rodada real por temporada; só permite tática com participação',()=>{
+ let checked=0,winners=0,timed=0,different=0,automatic=0
  for(let seed=1;seed<=18;seed++){
   let c=create(seed)
   for(let season=1;season<=23&&!c.completed;season++){
@@ -33,7 +33,12 @@ test('Rápido oferece 1 decisão pessoal e 1 lance real por temporada, inclusive
    const match=rapidSeasonMatch(c)
    assert.ok(match,[seed,season])
    assert.deepEqual(match,rapidSeasonMatch(JSON.parse(JSON.stringify(c))))
-   const outcomes=match.options.map(o=>resolveRapidSeasonMatch(c,o.id))
+   const outcomes=match.kind==='play'?match.options.map(o=>resolveRapidSeasonMatch(c,o.id)):[resolveRapidSeasonMatch(c,'automatico')]
+   if(match.kind==='automatic'){
+    automatic++
+    assert.deepEqual(match.options,[])
+    assert.equal(resolveRapidSeasonMatch(c,'atacar'),c)
+   }
    const scores=outcomes.map(x=>x.matchHistory.at(-1)).map(x=>x.scoreUs+':'+x.scoreThem)
    if(new Set(scores).size>1)different++
    const done=outcomes[seed%outcomes.length]
@@ -41,7 +46,12 @@ test('Rápido oferece 1 decisão pessoal e 1 lance real por temporada, inclusive
    assert.equal(done.seasonReports.at(-1).season,season)
    const last=done.matchHistory.at(-1)
    assert.match(done.pendingNews.summary,new RegExp(last.scoreUs+' × '+last.scoreThem))
-   assert.ok(last.line.some(l=>l.minute===match.minute))
+   if(match.kind==='play')assert.ok(last.line.some(l=>l.minute===match.minute))
+   else{
+    assert.equal(last.playerGoals+last.playerAssists,0)
+    assert.equal(done.pressMatches.at(-1).featured,undefined)
+    assert.match(done.pendingNews.summary,/não entrou|fora da partida/)
+   }
    c=queueOfflineGoalMoment(c,done)
    if(c.pendingGoalMoment?.rivalAudience){
     const flags=celebrationOptions(c.pendingGoalMoment).map(o=>o.id)
@@ -58,7 +68,7 @@ test('Rápido oferece 1 decisão pessoal e 1 lance real por temporada, inclusive
    checked++
   }
  }
- assert.ok(checked>=400&&timed>0&&different>0&&winners>0,JSON.stringify({checked,timed,different,winners}))
+ assert.ok(checked>=400&&timed>0&&different>0&&winners>0&&automatic>0,JSON.stringify({checked,timed,different,winners}))
  const medium=create(3,'carreira')
  assert.equal(rapidSeasonPersonal(medium),undefined)
  assert.equal(rapidSeasonMatch(medium),undefined)
@@ -130,4 +140,26 @@ test('jogada decisiva só atribui vitória ou empate confirmado ao autor real',a
  assert.equal(rapidDecisiveSummary(score,81,{scoreUs:2,scoreThem:2,line:[athlete]}),'')
  assert.equal(rapidDecisiveSummary(score,81,{scoreUs:1,scoreThem:0,line:[{...athlete,kind:'save'}]}),'')
  assert.match(rapidDecisiveSummary({scoreUs:0,scoreThem:1},81,{scoreUs:1,scoreThem:1,line:[athlete]}),/garantiu o empate/)
+})
+
+
+test('banco ou afastamento impedem comandos em campo mesmo no replay; reserva que entrou pode jogar',async()=>{
+ const {createFixture}=await import('../src/vida-de-craque/matches.ts')
+ const {featuredMatchParticipation,previewFixtureMoment,resolveFixture}=await import('../src/vida-de-craque/engine.ts')
+ const f=createFixture(1515,4,'Flamengo',5,'flamengo')
+ const source={...create(4),year:4,pendingFixture:f,squadRole:'reserva'}
+ const unavailable={...source,seasonHistory:[{season:4,clubMatches:38,matches:28,gamesMissed:6}]}
+ const stayed={...source,seasonHistory:[{season:4,clubMatches:38,matches:0,gamesMissed:0}]}
+ const entered={...source,seasonHistory:[{season:4,clubMatches:38,matches:38,gamesMissed:0}]}
+ assert.equal(featuredMatchParticipation(unavailable,f),'unavailable')
+ assert.equal(featuredMatchParticipation(stayed,f),'bench')
+ assert.equal(featuredMatchParticipation(entered,f),'on-field')
+ for(const mode of ['rapido','carreira','lenda']){
+  for(const c of [unavailable,stayed]){
+   assert.throws(()=>previewFixtureMoment({...c,mode},f,'atacar'),/não entrou/)
+   assert.throws(()=>resolveFixture({...c,mode},'equilibrar'),/não entrou/)
+   assert.equal(resolveFixture({...c,mode},'equilibrar',false).pendingFixture.moment,1)
+  }
+  assert.equal(resolveFixture({...entered,mode},'equilibrar').pendingFixture.moment,1)
+ }
 })

@@ -16,11 +16,10 @@ const celebrations:readonly CelebrationChoice[]=[
  {id:'dedicacao',label:'Dedicar o gol à família',description:'O gesto fortalece o vínculo com quem te apoia.',reaction:'Você dedicou o gol à sua família, que acompanhou a comemoração.',family:3},
  {id:'silencio',label:'Voltar sem comemorar',description:'Mantém o foco no jogo e agrada ao treinador.',reaction:'Você não prolongou a comemoração e voltou para reorganizar o time.',coach:2},
  {id:'grupo',label:'Chamar os companheiros para o abraço',description:'Dividir a festa fortalece o vestiário.',reaction:'Você dividiu a comemoração com o time e fortaleceu a união do grupo.',locker:4},
- {id:'lembranca',label:'Pedir ao clube uma lembrança do primeiro gol',description:'O marco fica no diário como uma lembrança pessoal.',reaction:'Você pediu ao clube uma lembrança daquela partida. O marco ficou registrado no diário.'},
  {id:'reinicio',label:'Reunir o time e voltar sem prolongar a festa',description:'A comemoração é mais discreta e o grupo se mantém unido.',reaction:'Você fez uma comemoração discreta e chamou o grupo para se reorganizar.',locker:2},
 ]
 export function celebrationOptions(m:GoalMoment):readonly CelebrationChoice[]{
- return celebrations.filter(o=>o.id!==(m.kind==='first'?'reinicio':'lembranca'))
+ return celebrations.filter(o=>m.kind!=='first'||o.id!=='reinicio')
 }
 export const goalMomentTitle=(m:GoalMoment)=>m.kind==='first'?'Seu primeiro gol oficial':'Seu gol mudou o resultado'
 export function goalMomentStory(m:GoalMoment):string{

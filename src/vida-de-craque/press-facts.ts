@@ -153,6 +153,7 @@ const relationships=new Set(['convite-modelo','vida-modelo','vida-casamento','ct
 export const isNationalMatchEdition=(id:string)=>id==='estreia-pela-selecao-confirmada'||id==='amistoso-da-selecao'
 function classify(n:NewsOutcome):[PressKind,PressCategory]{
  const id=n.eventId
+ if(id==='coletiva-pos-jogo')return ['choice','Partidas']
  if(id==='story-vida-publica-marca-cuecas')return ['sponsor','Patrocínios']
  if(id==='story-vida-publica-trair-relacao')return ['relationship','Vida pessoal']
  if(id.startsWith('story-contrato-'))return ['transfer','Mercado']

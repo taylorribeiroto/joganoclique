@@ -83,15 +83,17 @@ test('Profissional confirma a partida e entrega a memória em decisão própria 
  for(let i=0;i<350&&!save.career.debutMemory;i++){
   const decision=professionalDecision(save)
   assert.ok(decision)
-  const option=(decision.match&&decision.match.status==='pre')?decision.choices.find(x=>!x.id.endsWith(':automatico')):decision.choices[0]
+  const option=(decision.match&&decision.match.status==='pre')?(decision.choices.find(x=>!x.id.endsWith(':automatico'))??decision.choices[0]):decision.choices[0]
   const before=save
   save=applyProfessionalChoice(save,option.id,true)
   if(save.pendingMatch)assert.equal(save.career.debutMemory,undefined)
   if(save.career.debutMemory)assert.equal(save.career.year,before.career.year+1)
  }
  assert.ok(save.career.debutMemory)
- const restored=JSON.parse(JSON.stringify(save))
+ let restored=JSON.parse(JSON.stringify(save))
  assert.ok(validProfessionalSave(restored))
+ if(restored.pendingCelebration)restored=applyProfessionalChoice(restored,professionalDecision(restored).choices[0].id,true)
+ if(restored.career.pendingPostMatchPress)restored=applyProfessionalChoice(restored,professionalDecision(restored).choices[0].id,true)
  const memory=professionalDecision(restored)
  assert.match(memory.id,/memoria-da-estreia$/)
  const answer=applyProfessionalChoice(restored,memory.choices[2].id,true)

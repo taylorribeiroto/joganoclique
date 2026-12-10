@@ -39,6 +39,7 @@ export function DecisionConsequence({career,title,detail,choice,tone,impacts,sto
  const freshTitles=!viewedTitle&&teamTitles?.length?unseenTeamTitles(trophyScope,career.seed,teamTitles):[]
  const available=story&&closedPaper!==story.id&&!alreadyReadHeadline(trophyScope,career,story.id)?story:undefined
  const automatic=!!available&&opensEditorialStoryAutomatically(available)
+ const quickAdvance=automatic&&trophyScope==='offline'&&career.mode==='rapido'
  const arrivalReceipt=arrivalKey?'club-arrival:'+arrivalKey:undefined
  const showArrival=!!arrival&&!freshTitles.length&&!viewedArrival&&(!arrivalReceipt||!alreadyReadHeadline(trophyScope,career,arrivalReceipt))
  const openPaper=available&&!freshTitles.length&&!showArrival&&(automatic||manualPaper===available.id)?available:undefined
@@ -93,7 +94,19 @@ export function DecisionConsequence({career,title,detail,choice,tone,impacts,sto
  const previousOverall=impacts.find(i=>i.key==='rating')?.before??(career.decisionPresentation?playerOverall(career):career.previousOverall)
  if(openPaper)return <section ref={headlineAnchor} tabIndex={-1} className="vc-world-pending vc-result-newspaper" aria-label="Manchete da carreira">
   <WorldBreakingNews career={career} story={openPaper} onOpenJournal={onOpenJournal?()=>{leavePaper();onOpenJournal()}:undefined}
-   controls={<button type="button" className="vc-world-continue" onClick={automatic?showResult:()=>{leavePaper();onContinue()}}>
+   controls={quickAdvance?<div className="vc-rapid-result-inline" aria-label="Resumo da consequência">
+    <div className="vc-rapid-result-summary">
+     <strong><ClipboardCheck size={16} aria-hidden="true"/> Consequência da escolha</strong>
+     <p>{detail}</p>
+     {impacts.length>0&&<ImpactRows values={sortedImpacts(impacts).slice(0,2)}/>}
+    </div>
+    <div className="vc-result-actions">
+     <button type="button" className="vc-world-continue" onClick={()=>{leavePaper();onContinue()}}>
+      Continuar minha carreira <ArrowRight size={19} aria-hidden="true"/>
+     </button>
+     <button type="button" className="vc-world-read" onClick={showResult}>Ver a consequência completa</button>
+    </div>
+   </div>:<button type="button" className="vc-world-continue" onClick={automatic?showResult:()=>{leavePaper();onContinue()}}>
     {automatic?'Ver a consequência':'Continuar minha carreira'} <ArrowRight size={19} aria-hidden="true"/>
    </button>}/>
  </section>

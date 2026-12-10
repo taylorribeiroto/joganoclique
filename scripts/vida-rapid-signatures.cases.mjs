@@ -5,12 +5,12 @@ import { acknowledgeNews,activateCareerVariety,activateStoryPack,createCareer,ea
  resolveRapidSeasonOffice,resolveRapidSeasonPersonal,validCareer } from '../src/vida-de-craque/engine.ts'
 import { queueOfflineGoalMoment } from '../src/vida-de-craque/goal-moments.ts'
 import { rapidSeasonPersonal } from '../src/vida-de-craque/rapid-season.ts'
-import { RAPID_LUXURY,RAPID_VIP,rapidLuxuryQuote,rapidSignaturePersonal } from '../src/vida-de-craque/rapid-signatures.ts'
+import { RAPID_LUXURY,RAPID_VIP,dueRapidDistance,rapidLuxuryQuote,rapidSignaturePersonal } from '../src/vida-de-craque/rapid-signatures.ts'
 
 const setup=(seed,mode='rapido')=>acknowledgeNews(resolveRoleDecision(activateCareerVariety(activateStoryPack(
  createCareer('Luca','Meia central',mode,seed,'','Direita',10,'mirassol','Brasil',seed%2===0?16:17))),'disputar'))
 const clear=c=>{while(c.pendingNews||c.pendingMarket)c=c.pendingNews?acknowledgeNews(c):resolveMarket(c,'stay');return c}
-test('todos os sorteios exibem os três marcos até a sétima temporada, com datas variadas e efeitos reais',()=>{
+test('marcos pessoais aparecem até a sétima temporada; o chute espera a primeira rodada elegível',()=>{
  const years={luxury:new Set(),vip:new Set(),distance:new Set()}
  for(let seed=0;seed<36;seed++){
   let c=setup(seed)
@@ -48,13 +48,15 @@ test('todos os sorteios exibem os três marcos até a sétima temporada, com dat
    const office=rapidSeasonOffice(next)
    if(office)next=clear(resolveRapidSeasonOffice(next,office.choices.length-1))
    const match=rapidSeasonMatch(next);assert.ok(match)
-   const action=match.options[seed%match.options.length]
-   const finished=resolveRapidSeasonMatch(next,action.id)
+   const action=match.kind==='play'?match.options[seed%match.options.length].id:'automatico'
+   if(match.kind==='automatic')assert.equal(match.fixture.distanceScenario,undefined)
+   if(match.kind==='play'&&dueRapidDistance(next))assert.equal(match.fixture.distanceScenario,true)
+   const finished=resolveRapidSeasonMatch(next,action)
    if(next.rapidLuxuryDebt)assert.ok((finished.rapidLuxuryDebt??0)<=next.rapidLuxuryDebt)
    if(match.fixture.distanceScenario){
     years.distance.add(season)
     assert.ok(match.options.some(o=>o.id==='chutar-de-longe')&&match.options.some(o=>o.id==='tocar-na-infiltracao'))
-    assert.equal(finished.matchHistory.at(-1).line.find(l=>l.distanceChance)?.distanceChance,action.id)
+    assert.equal(finished.matchHistory.at(-1).line.find(l=>l.distanceChance)?.distanceChance,action)
     assert.equal(finished.rapidSignatures.distance,true)
     const row=finished.matchHistory.at(-1)
     const line=row.line.find(l=>l.distanceChance)
@@ -66,7 +68,8 @@ test('todos os sorteios exibem os três marcos até a sétima temporada, com dat
    assert.ok(validCareer(JSON.parse(JSON.stringify(finished))))
    c=finished
   }
-  assert.deepEqual(c.rapidSignatures,{luxury:true,vip:true,distance:true})
+  assert.equal(c.rapidSignatures.luxury,true)
+  assert.equal(c.rapidSignatures.vip,true)
  }
  for(const options of Object.values(years))assert.ok(options.size>=2)
  const medium={...setup(2,'carreira'),year:5,age:22}

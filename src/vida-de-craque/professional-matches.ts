@@ -1,4 +1,4 @@
-import { canTakeFeaturedFreeKick, currentEvent, decide, decideVeteran, previewFixtureMoment, veteranEvent, type Career, type SeasonFixtureControl } from './engine.ts'
+import { canTakeFeaturedFreeKick, featuredMatchParticipation, currentEvent, decide, decideVeteran, previewFixtureMoment, veteranEvent, type Career, type SeasonFixtureControl } from './engine.ts'
 import { derbyFeedback, isDerbyPreparation, isLateChance, isSetPieceChoice, matchChoices, matchMoments, type DerbyPreparation, type Fixture, type MatchChoice, type SetPieceChoice, type MatchLine, type Result } from './matches.ts'
 import { featuredMatchRivals } from './rival-transfers.ts'
 
@@ -65,13 +65,14 @@ export function fullMatchView(f:Result&{club:string;round:number}):ProfessionalM
 }
 function liveFixture(prepared:Career,plan:PendingProfessionalMatch):Fixture|undefined{
  const f=prepared.pendingFixture
- if(!f||!plan.opening)return f
+ if(!f||!plan.opening||featuredMatchParticipation(prepared,f)!=='on-field')return f
  const opening=previewFixtureMoment(prepared,f,plan.opening)
  return plan.during?previewFixtureMoment(prepared,opening,plan.during):opening
 }
 export function prepareMatchView(c:Career,prepared:Career,plan:PendingProfessionalMatch):ProfessionalMatchView{
  const f=liveFixture(prepared,plan)
  if(!f||f.season!==plan.season||f.club!==c.club)throw Error('A partida agendada não está disponível')
+ if(featuredMatchParticipation(prepared,f)!=='on-field')return matchView(f,'pre')
  const week=plan.featuredChoices&&!plan.derbyPrep&&!plan.opening&&!!derbyFor(f.club,f.opponent)
  return plan.opening?matchView(f,'live'):matchView(f,week?'week':'pre')
 }

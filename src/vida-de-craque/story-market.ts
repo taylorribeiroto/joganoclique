@@ -2,11 +2,17 @@ import type { Career, Choice, Market, Offer } from './engine.ts'
 import type { Dilemma } from './dilemma-types.ts'
 
 export const CONTRACT_DILEMMA='story-contrato-pedir-saida'
-export const CONTRACT_ACTIONS=['pedir-venda','pedir-emprestimo','forcar-emprestimo','rescindir'] as const
+export const CONTRACT_ACTIONS=['pedir-venda','pedir-emprestimo','forcar-emprestimo','rescindir','sondar-clubes'] as const
 export type ContractAction=typeof CONTRACT_ACTIONS[number]
 export type StoryMarketTag={action:ContractAction; phase:number}
 
 export const contractMarketCopy={
+ 'sondar-clubes':{
+  title:'Clubes interessados em oferecer rodagem',
+  intro:'Seu empresário consultou outros clubes em particular. Confira as funções e os contratos: nenhuma mudança acontece sem sua confirmação.',
+  interest:'O clube respondeu à sondagem por uma oportunidade com mais minutos.',
+  fanShift:0,
+ },
  'pedir-venda':{
   title:'Pressão pela transferência',
   intro:'Seu representante procurou clubes que aceitam negociar com a diretoria. Você não sai até confirmar uma proposta.',
@@ -64,6 +70,9 @@ export function buildStoryMarket(c:Career,source:Market,action:ContractAction):M
  const isLoan=isContractLoan(action)
  const maxOffers=action==='forcar-emprestimo'?3:2
  const candidates=source.offers.filter(offer=>!offer.isStay&&offer.club!==c.club&&!offer.id.startsWith('loan:')&&offer.kind!=='loan')
+ // A sondagem procura espaço, não apenas salário. Não inventa titularidade.
+ const room=(offer:Offer)=>offer.projectedRole==='Para o time titular'?2:offer.projectedRole==='Disputa por vaga'?1:0
+ if(action==='sondar-clubes')candidates.sort((a,b)=>room(b)-room(a)||a.level-b.level)
  const away=candidates.slice(0,maxOffers).map((offer):Offer=>{
   const interest=contractMarketCopy[action].interest
   if(isLoan)return {...offer,id:'loan:'+offer.id,kind:'loan',salary:staySalary(c,stay),bonus:0,fee:0,seasons:1,interest}

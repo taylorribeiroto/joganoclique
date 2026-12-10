@@ -30,10 +30,10 @@ const resolveExtras=(state,seed)=>{
  }
 }
 
-test('Rápido: 50/50 até os 40 anos, com escolhas que mudam o estado e lances fiéis ao placar',t=>{
+test('Rápido: uma decisão pessoal e uma rodada real por temporada até os 40; lances ativos só em campo',t=>{
  const teams=['flamengo','criciuma','vitoria','palmeiras','operario-pr','brasil-b4']
  const positions=['Centroavante','Meia central','Goleiro','Zagueiro','Lateral direito','Ponta direita']
- const tally={seasons:0,personal:0,field:0,distinctMatchScore:0,completed:0,forcedMoves:0}
+ const tally={seasons:0,personal:0,field:0,automatic:0,distinctMatchScore:0,completed:0,forcedMoves:0}
  for(let seed=1;seed<=36;seed++){
   let c=create(teams[seed%teams.length],positions[seed%positions.length],seed,seed%2===0?16:17)
   for(let turn=0;turn<26&&!c.completed;turn++){
@@ -57,7 +57,8 @@ test('Rápido: 50/50 até os 40 anos, com escolhas que mudam o estado e lances f
    if(office)ready=news(resolveRapidSeasonOffice(ready,office.choices.length-1))
    const match=rapidSeasonMatch(ready)
    assert.ok(match,[seed,turn])
-   const options=match.options.map(option=>resolveRapidSeasonMatch(ready,option.id))
+   const options=match.kind==='play'?match.options.map(option=>resolveRapidSeasonMatch(ready,option.id)):
+    [resolveRapidSeasonMatch(ready,'automatico')]
    const scores=options.map(option=>option.matchHistory.at(-1)).map(result=>result.scoreUs+':'+result.scoreThem)
    if(new Set(scores).size>1)tally.distinctMatchScore++
    const next=options[(turn+seed)%options.length]
@@ -76,14 +77,21 @@ test('Rápido: 50/50 até os 40 anos, com escolhas que mudam o estado e lances f
    if(next.pendingMarket?.dismissal)tally.forcedMoves++
    c=queueOfflineGoalMoment(ready,next)
    assert.ok(validCareer(JSON.parse(JSON.stringify(c))),[seed,turn])
-   tally.field++;tally.seasons++
+   if(match.kind==='play')tally.field++
+   else {
+    tally.automatic++
+    assert.equal(result.playerGoals+result.playerAssists,0)
+    assert.equal(resolveRapidSeasonMatch(ready,'chutar-de-longe'),ready)
+   }
+   tally.seasons++
   }
   assert.ok(c.completed&&c.age===40,[seed,c.age])
   tally.completed++
  }
  assert.equal(tally.completed,36)
- assert.equal(tally.personal,tally.field)
- assert.ok(tally.distinctMatchScore>tally.seasons/2,JSON.stringify(tally))
+ assert.equal(tally.personal,tally.field+tally.automatic)
+ assert.ok(tally.automatic>0)
+ assert.ok(tally.distinctMatchScore>tally.field/2,JSON.stringify(tally))
  t.diagnostic(JSON.stringify(tally))
 })
 
@@ -123,7 +131,7 @@ test('um contrato vencido abre mercado no fim da temporada mesmo fora das janela
  const office=rapidSeasonOffice(expiring)
  const ready=office?news(resolveRapidSeasonOffice(expiring,office.choices.length-1)):expiring
  const match=rapidSeasonMatch(ready)
- const done=resolveRapidSeasonMatch(ready,match.options[0].id)
+ const done=resolveRapidSeasonMatch(ready,match.options[0]?.id??'automatico')
  assert.equal(done.year,5)
  assert.equal(done.pendingMarket.season,5)
  assert.equal(rapidSeasonPersonal(news(done)),undefined)
@@ -140,6 +148,7 @@ test('o goleiro orienta o chute de longe sem receber gol ou assistência do lanc
   const office=rapidSeasonOffice(c)
   const ready=office?news(resolveRapidSeasonOffice(c,office.choices.length-1)):c
   const match=rapidSeasonMatch(ready)
+  if(match.kind==='automatic')continue
   assert.equal(match.fixture.distanceScenario,true)
   assert.match(match.story,/Da sua área/)
   for(const action of ['chutar-de-longe','tocar-na-infiltracao']){

@@ -21,7 +21,7 @@ function closeRapid(c){
  if(office)c=acknowledgeNews(resolveRapidSeasonOffice(c,0))
  const round=rapidSeasonMatch(c)
  assert.ok(round)
- return {round,next:resolveRapidSeasonMatch(c,round.options[0].id)}
+ return {round,next:resolveRapidSeasonMatch(c,round.options[0]?.id??'automatico')}
 }
 
 test('promoção e rebaixamento valem no Brasil profissional, não na base, MLS ou ligas de divisão única',()=>{
@@ -78,7 +78,7 @@ test('carreira atualiza de verdade no Rápido: o atual resultado fica na A e o c
   const id=clubByName(row.club)?.id
   assert.equal(careerClub({clubId:id,brazilDivisions:later.brazilDivisions}).league,'Série B',row.club)
  }
- const closed=resolveRapidSeasonMatch(later,laterRound.options[0].id)
+ const closed=resolveRapidSeasonMatch(later,laterRound.options[0]?.id??'automatico')
  assert.equal(closed.seasonHistory.at(-1).calendar.continental,0)
 })
 test('campeão sobe sem contar duas taças e pode seguir jogando na nova liga após salvar',()=>{

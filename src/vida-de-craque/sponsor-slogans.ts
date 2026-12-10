@@ -1,4 +1,5 @@
 // Identidade editorial fictícia. A frase não faz parte dos termos nem do save.
+import { sponsorIdentity } from './sponsor-showcase.ts'
 const slogans:Readonly<Record<string,string>>={
  'Raiz FG':'Chão firme. Jogo solto.',
  'Ponta Ágil':'Viu espaço? Já foi.',
@@ -58,5 +59,5 @@ const slogans:Readonly<Record<string,string>>={
  'Caixa da Fama':'O holofote não se apaga.',
 }
 export function sponsorSlogan(brand:string|undefined):string|undefined{
- return brand!==undefined&&Object.hasOwn(slogans,brand)?slogans[brand]:undefined
+ return brand!==undefined&&Object.hasOwn(slogans,brand)?slogans[brand]:sponsorIdentity(brand)?.slogan
 }

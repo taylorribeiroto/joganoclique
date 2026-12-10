@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import { sponsorIdentity } from './sponsor-showcase'
 import type { BootBrand } from './boot-sponsorship'
 
 const bootIdentity: Record<BootBrand, { color: string; shade: string; symbol: string }> = {
@@ -30,11 +31,11 @@ function initials(name: string) {
 
 // Identities and illustrations are original vector art for the game's fictional brands.
 export function SponsorBrandMark({ name, sector, boot }: { name: string; sector?: string; boot?: BootBrand }) {
- const identity = boot ? bootIdentity[boot] : undefined
+ const identity = boot ? bootIdentity[boot] : sponsorIdentity(name)
  const color = identity?.color ?? palettes[Array.from(name).reduce((n, c) => n + c.charCodeAt(0), 0) % palettes.length]
  const symbol = identity?.symbol ?? sectorSymbols[sector ?? ''] ?? sectorSymbols.esporte
  return <svg className="vc-sponsor-mark" viewBox="0 0 48 56" focusable="false" aria-hidden="true">
-  <path d="M6 1h36l5 5v44l-5 5H6l-5-5V6z" fill="#0b1019" stroke={color} strokeOpacity=".38"/>
+  <path d="M6 1h36l5 5v44l-5 5H6l-5-5V6z" fill={identity?.shade ?? "#0b1019"} stroke={color} strokeOpacity=".38"/>
   <path d={symbol} stroke={color} fill="none" strokeWidth={boot ? 2.7 : 2.5} strokeLinecap="round" strokeLinejoin="round"/>
   <text x="24" y="49" textAnchor="middle" fill={color} fontSize="8.5" letterSpacing="1.4" fontWeight="900">{initials(name)}</text>
  </svg>
