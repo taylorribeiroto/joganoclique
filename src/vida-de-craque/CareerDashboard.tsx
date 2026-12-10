@@ -3,8 +3,8 @@ import type { Career } from './engine'
 import { careerBadges } from './progression'
 
 type Tab='temporadas'|'trofeus'|'marcos'
-export default function CareerDashboard({career}:{career:Career}){
-  const [tab,setTab]=useState<Tab>('temporadas')
+export default function CareerDashboard({career,preferredTab='temporadas'}:{career:Career;preferredTab?:Tab}){
+  const [tab,setTab]=useState<Tab>(preferredTab)
   const latest=career.seasonReports?.at(-1)
   const badges=careerBadges(career)
   const reports=career.seasonReports||[]

@@ -20,7 +20,7 @@ const info=(c:Career)=>[clubData(c)?.league,clubData(c)?.country].filter(Boolean
 const money=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0})
 export const careerModeLabel=(career:Career)=>MODES.find(mode=>mode.id===career.mode)?.name??'Modo carreira'
 
-export function CareerMasthead({career,onExit,onProfessional,navigation}:{career?:Career;onExit:()=>void;onProfessional?:()=>void;navigation?:ReactNode}){
+export function CareerMasthead({career,onExit,onProfessional,navigation,actions}:{career?:Career;onExit:()=>void;onProfessional?:()=>void;navigation?:ReactNode;actions?:ReactNode}){
  return <header className="vc-console-mast">
   <div className="vc-console-brand">
    <strong className="vc-arena-logomark" aria-hidden="true">VC</strong>
@@ -28,6 +28,7 @@ export function CareerMasthead({career,onExit,onProfessional,navigation}:{career
   </div>
   {navigation}
   <div className="vc-arena-mast-actions">
+   {actions}
    {onProfessional&&<button type="button" className="vc-console-pro" onClick={onProfessional}><Trophy size={16} aria-hidden="true"/> Profissional</button>}
    <button type="button" id="vc-portal-back" className="vc-console-exit" onClick={onExit}><ArrowLeft size={16} aria-hidden="true"/><span>Voltar ao portal</span></button>
   </div>
@@ -105,7 +106,7 @@ export function ClubOverview({career}:{career:Career}){
  </section>
 }
 
-export function ConsoleSidebar({career,open}:{career:Career;open:(tab:CareerTab)=>void}){
+export function ConsoleSidebar({career,open,broadcast=false}:{career:Career;open:(tab:CareerTab)=>void;broadcast?:boolean}){
  const latest=career.newsArchive?.at(-1)
  return <aside className="vc-console-side vc-arena-side" aria-label="Resumo da carreira">
   <div className="vc-pro-status vc-arena-player">
@@ -113,12 +114,14 @@ export function ConsoleSidebar({career,open}:{career:Career;open:(tab:CareerTab)
    <dl className="vc-pro-stats" aria-label="Indicadores da carreira">
     <div className="vc-pro-stat-ovr"><dt>Overall</dt><dd>{playerOverall(career)}</dd></div>
     <div><dt>Fama</dt><dd>{fameRating(career)}/10</dd></div>
-    <div><dt>Prestígio</dt><dd>{prestigeRating(career)}/10</dd></div>
-    <div className="vc-pro-stat-cash"><Coins size={18} aria-hidden="true"/><dt>Caixa</dt><dd>{money.format(career.money)}</dd></div>
+    {broadcast?<div className="vc-console-value"><dt>Valor de mercado</dt><dd>{career.marketValue===undefined?'—':money.format(career.marketValue)}</dd></div>:<>
+     <div><dt>Prestígio</dt><dd>{prestigeRating(career)}/10</dd></div>
+     <div className="vc-pro-stat-cash"><Coins size={18} aria-hidden="true"/><dt>Caixa</dt><dd>{money.format(career.money)}</dd></div>
+    </>}
    </dl>
    {!career.completed&&<RoleGoal career={career}/>}
   </div>
-  {latest&&<button type="button" className="vc-console-lead" onClick={()=>open('jornal')}>
+  {latest&&!broadcast&&<button type="button" className="vc-console-lead" onClick={()=>open('jornal')}>
    <Newspaper size={19} aria-hidden="true"/>
    <span><small>{pressBrandForCountry(latest.press?.country??clubByName(latest.club??career.club)?.country).name}</small><strong>{latest.headline}</strong></span><ArrowUpRight size={18} aria-hidden="true"/>
   </button>}

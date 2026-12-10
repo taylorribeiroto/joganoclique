@@ -1,0 +1,77 @@
+import { useEffect, useId, useRef, useState } from 'react'
+import {
+ ArrowLeft, Activity, CornerDownLeft, BarChart3, BriefcaseBusiness, CalendarDays, ChartNoAxesColumnIncreasing,
+ CircleHelp, ClipboardList, Coins, Dumbbell, Handshake, House, Newspaper, Settings, Shield, Trophy, UsersRound, X,
+} from 'lucide-react'
+import type { Career } from './engine'
+
+export type ArenaDestination='inicio'|'carreira'|'calendario'|'desempenho'|'financas'|'relacionamentos'|'historico'|
+ 'treino'|'contratos'|'vida'|'midia'|'estatisticas'|'conquistas'|'opcoes'
+const top=[
+ ['carreira','Carreira',BriefcaseBusiness],['calendario','Calendário',CalendarDays],['desempenho','Desempenho',ChartNoAxesColumnIncreasing],
+ ['financas','Finanças',Coins],['relacionamentos','Relacionamentos',UsersRound],['historico','Histórico',Trophy],
+] as const
+const rail=[
+ ['inicio','Início',House],['carreira','Carreira',Shield],['treino','Treino',Dumbbell],['contratos','Contratos',ClipboardList],
+ ['vida','Vida pessoal',UsersRound],['midia','Mídia',Newspaper],['estatisticas','Estatísticas',BarChart3],['conquistas','Conquistas',Trophy],
+ ['opcoes','Opções',Settings],
+] as const
+type Navigation={active:ArenaDestination;go:(id:ArenaDestination)=>void}
+const selectedTop:Record<ArenaDestination,string>={inicio:'carreira',carreira:'carreira',calendario:'calendario',
+ desempenho:'desempenho',financas:'financas',relacionamentos:'relacionamentos',historico:'historico',treino:'desempenho',
+ contratos:'financas',vida:'relacionamentos',midia:'',estatisticas:'desempenho',conquistas:'historico',opcoes:''}
+
+export function ArenaTopNav({active,go}:Navigation){
+ return <nav className="vc-broadcast-top" aria-label="Navegação principal da carreira">
+  {top.map(([id,label,Icon])=><button type="button" key={id} aria-current={selectedTop[active]===id?'page':undefined}
+   onClick={()=>go(id)}><Icon size={17} aria-hidden="true"/><span>{label}</span></button>)}
+ </nav>
+}
+export function ArenaRail({active,go}:Navigation){
+ return <nav className="vc-broadcast-nav" aria-label="Seções da carreira">
+  {rail.map(([id,label,Icon])=><button type="button" key={id} aria-current={active===id?'page':undefined}
+   onClick={()=>go(id)}><Icon size={20} aria-hidden="true"/><span>{label}</span></button>)}
+ </nav>
+}
+export function ArenaSeason({career,go,season}:{career:Career;go:Navigation['go'];season?:number}){
+ return <>
+  <span className="vc-broadcast-season"><CalendarDays size={17} aria-hidden="true"/> {career.completed?'Carreira encerrada':'Temporada '+(season??career.pendingFixture?.season??career.pendingMarket?.season??career.year+1)}</span>
+  <button className="vc-broadcast-settings" type="button" aria-label="Opções da carreira" onClick={()=>go('opcoes')}><Settings size={22} aria-hidden="true"/></button>
+ </>
+}
+export function ArenaFooterGuide({onHelp}:{onHelp:()=>void}){
+ return <nav className="vc-broadcast-footer-guide" aria-label="Atalhos da carreira">
+  <span><kbd>Tab</kbd> Navegar</span><span><CornerDownLeft size={16} aria-hidden="true"/><kbd>Enter</kbd> Selecionar</span>
+  <button type="button" onClick={onHelp}><CircleHelp size={17} aria-hidden="true"/> Ajuda</button>
+ </nav>
+}
+export function ArenaOptions({onClose,onExit,onProfessional,online=false}:{onClose:()=>void;onExit:()=>void;onProfessional?:()=>void;online?:boolean}){
+ const dialog=useRef<HTMLDialogElement>(null),close=useRef<HTMLButtonElement>(null),title=useId()
+ const [help,setHelp]=useState(false)
+ useEffect(()=>{
+  dialog.current?.showModal()
+  close.current?.focus()
+ },[])
+ return <dialog className="vc-broadcast-options" ref={dialog} onClose={onClose} aria-labelledby={title}
+  onClick={e=>{if(e.target===e.currentTarget)dialog.current?.close()}}>
+  <section>
+   <header><h2 id={title}>Opções da carreira</h2><button ref={close} type="button" aria-label="Fechar opções" onClick={()=>dialog.current?.close()}><X size={22}/></button></header>
+   <button type="button" className="vc-broadcast-option" aria-expanded={help} onClick={()=>setHelp(!help)}><CircleHelp size={20}/> Como jogar</button>
+   {help&&<p>Escolha como agir e confira a consequência. Veja os termos antes de assinar um contrato. {online?'O modo Profissional salva o progresso na sua conta.':'O modo curto salva o progresso neste navegador.'}</p>}
+   {onProfessional&&<button type="button" className="vc-broadcast-option" onClick={()=>{onClose();onProfessional()}}><Activity size={20}/> Abrir modo Profissional</button>}
+   <button type="button" className="vc-broadcast-option" onClick={()=>{onClose();onExit()}}><ArrowLeft size={20}/> Voltar ao portal</button>
+  </section>
+ </dialog>
+}
+const cash=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0})
+export function ArenaFinances({career}:{career:Career}){
+ return <section className="vc-panel vc-broadcast-finances" aria-label="Finanças do atleta">
+  <h3><Coins size={20} aria-hidden="true"/> Finanças da carreira</h3>
+  <dl>
+   <div><dt>Caixa disponível</dt><dd>{cash.format(career.money)}</dd></div>
+   <div><dt>Salário mensal atual</dt><dd>{career.monthlySalary===undefined?'Não registrado':cash.format(career.monthlySalary)}</dd></div>
+   <div><dt>Valor de mercado</dt><dd>{career.marketValue===undefined?'Não registrado':cash.format(career.marketValue)}</dd></div>
+  </dl>
+  <p><Handshake size={16} aria-hidden="true"/> Veja abaixo os contratos e patrocínios registrados na simulação.</p>
+ </section>
+}

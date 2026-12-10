@@ -1,0 +1,135 @@
+/* Signed-in dashboard only: leave login, email verification and athlete setup untouched. */
+.vida-craque-shell.vc-pro.vc-pro-broadcast{
+ --broadcast-copy:#e8f1ff;--pro-line:#334763;--pro-bg:#0b1523;--pro-muted:#d2dfef;
+ width:min(100%,1700px);padding:0 clamp(8px,1.1vw,20px) 18px
+}
+.vc-pro.vc-pro-broadcast .vc-pro-broadcast-mast{
+ grid-template-columns:minmax(150px,.84fr) minmax(0,4fr) auto;gap:clamp(6px,.9vw,14px);min-height:64px;
+ background:linear-gradient(112deg,#101b2a,#050a13 74%);border-color:#293b53;border-radius:0 0 10px 10px
+}
+.vc-pro-broadcast .vc-pro-lockup>span{min-width:0}
+.vc-pro-broadcast .vc-pro-broadcast-mast-actions{display:flex;justify-content:flex-end;align-items:center;gap:6px;min-width:0}
+.vc-pro-broadcast .vc-pro-broadcast-mast-actions .vc-broadcast-season,
+.vc-pro-broadcast .vc-pro-broadcast-mast-actions .vc-broadcast-settings{
+ display:flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:6px 8px;
+ color:#f8fbff;background:linear-gradient(145deg,#203047,#0a1422);border:1px solid #405775;
+ border-radius:7px;font-size:.78rem;font-weight:800;white-space:nowrap
+}
+.vc-pro-broadcast .vc-pro-broadcast-mast-actions .vc-broadcast-settings{width:44px;cursor:pointer}
+.vc-pro-broadcast :is(.vc-broadcast-settings,.vc-broadcast-top>button,.vc-broadcast-nav>button,.vc-pro-rail-mobile>summary):focus-visible{
+ outline:2px solid #fff;outline-offset:2px
+}
+.vc-pro-broadcast .vc-pro-rail-desktop{display:none;min-width:0}
+.vc-pro-broadcast .vc-pro-rail-mobile{grid-column:1/-1;min-width:0;border:1px solid #425b7a;border-radius:7px;background:#0e1929}
+.vc-pro-broadcast .vc-pro-rail-mobile>summary{
+ display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:6px 9px;
+ list-style:none;cursor:pointer;font-size:.9rem;font-weight:800
+}
+.vc-pro-broadcast .vc-pro-rail-mobile>summary::-webkit-details-marker{display:none}
+.vc-pro-broadcast .vc-pro-rail-mobile[open]>summary>svg{transform:rotate(180deg)}
+.vc-pro-broadcast .vc-pro-rail-mobile .vc-broadcast-nav{
+ padding:7px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,132px),1fr));gap:5px;overflow:visible
+}
+.vc-pro-broadcast .vc-pro-rail-mobile .vc-broadcast-nav>button{white-space:normal;overflow-wrap:anywhere}
+.vc-pro-broadcast .vc-pro-desk{grid-template-columns:minmax(190px,.32fr) minmax(0,1fr);gap:clamp(8px,1vw,14px);margin-top:10px}
+.vc-pro-broadcast .vc-pro-main{min-width:0;scroll-margin-block-start:8px}
+.vc-pro-broadcast .vc-pro-main:focus{outline:none}
+.vc-pro.vc-pro-broadcast .vc-pro-status{
+ background:linear-gradient(147deg,#1b2b43,#0c1522 78%);border-color:#415873;padding:8px
+}
+.vc-pro.vc-pro-broadcast .vc-pro-status>.vc-pro-stats{
+ display:grid;grid-template-columns:minmax(46px,.75fr) minmax(48px,.75fr) minmax(0,1.5fr);gap:5px
+}
+.vc-pro.vc-pro-broadcast .vc-pro-status>.vc-pro-stats>div{padding:6px;background:linear-gradient(154deg,#263b57,#0d1827);border-color:#405c7c}
+.vc-pro.vc-pro-broadcast .vc-pro-status>.vc-pro-stats>.vc-pro-stat-ovr{
+ background:linear-gradient(154deg,#9b1737,#41091c);border-color:#d24060
+}
+.vc-pro-broadcast .vc-pro-status>.vc-pro-stats>div>dt{margin:0 0 3px;color:#e6edf9;line-height:1.15}
+.vc-pro-broadcast .vc-pro-status>.vc-pro-stats>div>dd{margin:0;line-height:1.12}
+.vc-pro-broadcast .vc-pro-status>.vc-pro-stats>.vc-pro-stat-market>dd{font-size:clamp(.77rem,1vw,.97rem);overflow-wrap:normal}
+.vc-pro-broadcast .vc-pro-broadcast-trust{
+ padding:7px;margin:7px 0;border:1px solid #40546e;border-radius:5px;background:#101d2c;color:#ecf5ff
+}
+.vc-pro-broadcast .vc-pro-broadcast-trust>div{display:flex;align-items:baseline;justify-content:space-between;gap:9px;font-size:.75rem}
+.vc-pro-broadcast .vc-pro-broadcast-trust strong{color:#ecff9d}
+.vc-pro-broadcast .vc-pro-broadcast-trust progress{display:block;width:100%;height:6px;margin:5px 0;accent-color:#dcfb79}
+.vc-pro-broadcast .vc-pro-broadcast-trust small{display:block;color:#ceddf0;font-size:.68rem}
+.vc-pro.vc-pro-broadcast .vc-pro-feature{
+ display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px;min-height:clamp(87px,9.5vw,155px);
+ padding:clamp(9px,1.7vw,25px);border:1px solid #3d5270;border-radius:9px;position:relative;overflow:hidden;
+ background:linear-gradient(90deg,#050c1cec 1%,#0b1628a8 64%,#0a121d75),
+ url('/vida-de-craque-media/estadio-carreira.webp') center 52%/cover;color:#fff
+}
+.vc-pro.vc-pro-broadcast .vc-pro-feature:after{
+ content:"";position:absolute;left:4%;bottom:6px;width:42%;height:4px;transform:skew(-24deg);
+ background:linear-gradient(90deg,transparent,#ff295b 32%,#a90e36 84%,transparent)
+}
+.vc-pro.vc-pro-broadcast .vc-pro-feature span{display:block;color:#e9f3ff;font-weight:850;letter-spacing:.12em;font-size:.68rem}
+.vc-pro.vc-pro-broadcast .vc-pro-feature h1{margin:2px 0;font-size:clamp(1.65rem,3.5vw,3.65rem);line-height:1.04;letter-spacing:-.056em;font-style:italic}
+.vc-pro.vc-pro-broadcast .vc-pro-feature small{
+ max-width:13ch;border:1px solid #536d89;background:#0c1726df;border-radius:5px;padding:5px;flex:none;
+ color:#f1f6fe;font-weight:800;text-align:center;font-size:.68rem
+}
+.vc-pro.vc-pro-broadcast .vc-pro-panel{
+ background:linear-gradient(145deg,#15253b,#0b1523 79%);border-color:#405773;border-radius:8px;
+ padding:clamp(10px,1.15vw,18px)
+}
+.vc-pro.vc-pro-broadcast .vc-pro-primary:not(:disabled){
+ color:#fff;background:linear-gradient(138deg,#c5163b,#95112d);border-color:#ff5574;
+ box-shadow:inset 0 1px #f4607e,0 4px 12px #0008
+}
+.vc-pro.vc-pro-broadcast .vc-pro-primary:not(:disabled):hover{background:#bd2141}
+.vc-pro-broadcast .vc-pro-broadcast-stack{display:grid;gap:10px;min-width:0}
+.vc-pro-broadcast .vc-pro-subsection-title{margin:0;color:#f5f8ff;font-size:clamp(1.35rem,2.2vw,2.1rem);font-weight:850}
+.vc-pro-broadcast .vc-pro-panel>h3{margin:14px 0 5px;font-size:1rem;color:#eef5ff}
+.vc-pro-broadcast .vc-pro-broadcast-numbers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,112px),1fr));gap:7px;margin:0}
+.vc-pro-broadcast .vc-pro-broadcast-numbers>div{min-width:0;padding:9px;border:1px solid #415674;background:#121f33;border-radius:6px}
+.vc-pro-broadcast .vc-pro-broadcast-numbers dt{font-size:.79rem;color:#d4e3f7}
+.vc-pro-broadcast .vc-pro-broadcast-numbers dd{font-size:1.15rem;color:#f7fbff;font-weight:850;margin:4px 0 0;overflow-wrap:anywhere}
+.vc-pro-broadcast .vc-pro-broadcast-social .vc-pro-social{margin:0 0 8px}
+.vc-pro-broadcast .vc-arena-right{grid-column:1/-1}
+.vc-pro-broadcast .vc-pro-data{margin:13px 0 0;max-width:none}
+@media(min-width:1180px){
+ .vc-pro-broadcast .vc-pro-rail-desktop{display:block}
+ .vc-pro-broadcast .vc-pro-rail-mobile{display:none}
+ .vc-pro.vc-pro-broadcast .vc-pro-desk{grid-template-columns:minmax(90px,.48fr) minmax(183px,1.05fr) minmax(0,3fr) minmax(183px,.95fr)}
+ .vc-pro-broadcast .vc-pro-status{grid-column:2}
+ .vc-pro-broadcast .vc-pro-main{grid-column:3}
+ .vc-pro-broadcast .vc-arena-right{grid-column:4}
+}
+@media (max-width:1179px){
+ .vc-pro.vc-pro-broadcast .vc-pro-broadcast-mast{grid-template-columns:minmax(0,1fr) auto}
+ .vc-pro-broadcast .vc-broadcast-top{
+  display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-column:1/-1;grid-row:2;gap:4px
+ }
+ .vc-pro-broadcast .vc-broadcast-top>button{justify-content:center;font-size:.76rem;padding:4px;min-height:42px}
+ .vc-pro-broadcast .vc-broadcast-top>button>span{min-width:0;overflow-wrap:anywhere}
+}
+@media (max-width:720px){
+ .vc-pro.vc-pro-broadcast .vc-pro-desk{grid-template-columns:minmax(0,1fr)}
+ .vc-pro-broadcast .vc-broadcast-top{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .vc-pro-broadcast .vc-broadcast-top>button{justify-content:flex-start}
+ .vc-pro-broadcast .vc-pro-status .vc-pro-player{min-height:130px}
+}
+@media (max-width:480px){
+ .vc-pro-broadcast .vc-broadcast-top{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .vc-pro-broadcast .vc-pro-broadcast-mast-actions .vc-broadcast-season>svg{display:none}
+ .vc-pro-broadcast .vc-pro-broadcast-mast-actions .vc-broadcast-season{padding-inline:5px;font-size:.7rem}
+ .vc-pro-broadcast .vc-pro-broadcast-mast-actions .vc-broadcast-settings{width:38px}
+ .vc-pro-broadcast .vc-pro-lockup{gap:4px;padding-inline:3px}
+ .vc-pro-broadcast .vc-pro-lockup .vc-pro-vc-mark{font-size:19px}
+}
+
+/* Numeric cards must not wrap the Overall digits or overlap the Fama label. */
+.vc-pro.vc-pro-broadcast .vc-pro-status>.vc-pro-stats>.vc-pro-stat-fame{
+ grid-template-columns:minmax(0,1fr);grid-auto-flow:row
+}
+.vc-pro.vc-pro-broadcast .vc-pro-status>.vc-pro-stats>.vc-pro-stat-ovr>dd{
+ font-size:clamp(1.55rem,2.13vw,2.1rem);white-space:nowrap;overflow-wrap:normal
+}
+.vc-pro.vc-pro-broadcast .vc-pro-status .vc-pro-player{
+ background:radial-gradient(ellipse at 24% 10%,#2c608b9c,transparent 61%),linear-gradient(150deg,#1a2d46,#0b1423);
+}
+.vc-pro.vc-pro-broadcast .vc-pro-status .vc-pro-player-identity h2{
+ font-size:clamp(1.25rem,2.17vw,2rem);overflow-wrap:break-word;text-wrap:balance
+}

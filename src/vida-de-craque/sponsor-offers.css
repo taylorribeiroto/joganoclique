@@ -1,68 +1,129 @@
-.vida-craque-shell .vc-sponsor-browser{display:grid;gap:8px;min-width:0}
-.vida-craque-shell .vc-sponsor-tip{display:flex;align-items:center;gap:6px;margin:0;color:#e7d8b7;font-size:11px;line-height:1.35}
-.vida-craque-shell .vc-sponsor-tip svg{flex:none}
-.vida-craque-shell .vc-sponsor-offers{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;list-style:none;padding:0;margin:0}
-.vida-craque-shell .vc-sponsor-offer{display:grid;grid-template-columns:clamp(49px,14vw,65px) minmax(0,1fr) 15px;align-items:center;gap:8px;
- width:100%;min-height:65px;padding:5px 8px 5px 5px;text-align:left;border:1px solid #dfba725f;border-radius:11px;background:linear-gradient(110deg,#352569,#221a48 60%);color:#fcfaff;cursor:pointer}
-.vida-craque-shell .vc-sponsor-offer:hover{background:#3c2c72;border-color:#f2c778}
-.vida-craque-shell .vc-sponsor-offer:focus-visible,.vida-craque-shell .vc-sponsor-dialog button:focus-visible{outline:2px solid #ccff56;outline-offset:2px}
-.vida-craque-shell .vc-sponsor-thumb{display:block;height:100%;min-height:54px}
-.vida-craque-shell .vc-sponsor-info{display:grid;gap:2px;min-width:0}
-.vida-craque-shell .vc-sponsor-info>strong{font-size:clamp(14px,4vw,17px);font-weight:900;line-height:1.15;overflow-wrap:anywhere}
-.vida-craque-shell .vc-sponsor-slogan{display:block;color:#ffe0a4;font-size:clamp(11px,2.9vw,12px);font-style:italic;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
-.vida-craque-shell .vc-sponsor-category{font-size:11px;line-height:1.2;color:#e0d1fa}
-.vida-craque-shell .vc-sponsor-preview{display:flex;flex-wrap:wrap;gap:3px 4px;margin-top:2px}
-.vida-craque-shell .vc-sponsor-preview>span{display:flex;align-items:center;gap:3px;padding:1px 4px;border-radius:4px;
- background:#423366;color:#f4e4ae;font-size:10px;line-height:1.35;font-weight:850;white-space:nowrap;font-variant-numeric:tabular-nums}
-.vida-craque-shell .vc-sponsor-preview>.up{background:#294514;color:#ddffa0}
-.vida-craque-shell .vc-sponsor-preview>.down{background:#552745;color:#ffd1da}
-.vida-craque-shell .vc-sponsor-preview>.flat{color:#ece1ff}
-.vida-craque-shell .vc-sponsor-open{color:#ffdf9e}
-
-/* On boot proposals the tagline is part of the brand front, not a detail or price chip. */
-.vida-craque-shell .vc-sponsor-offer-boot{min-height:94px;gap:9px;padding-block:8px}
-.vida-craque-shell .vc-sponsor-offer-boot .vc-sponsor-info{gap:4px}
-.vida-craque-shell .vc-sponsor-offer-boot .vc-sponsor-info>strong{font-size:clamp(16px,4.4vw,19px)}
-.vida-craque-shell .vc-sponsor-offer-boot .vc-sponsor-slogan{
- justify-self:start;max-width:100%;padding:3px 7px;border-radius:4px;
- background:#ffdd8d;color:#22172b;font-size:clamp(15px,3.9vw,17px);
- font-style:normal;font-weight:850;line-height:1.2;white-space:normal}
-.vida-craque-shell .vc-sponsor-offer-boot .vc-sponsor-preview{margin-top:0}
+.vida-craque-shell .vc-sponsor-browser{
+ container-type:inline-size;display:grid;gap:10px;min-width:0;--vc-sponsor-ink:#f2f6fb;--vc-sponsor-muted:#bdcbdb
+}
+.vida-craque-shell .vc-sponsor-sr{
+ position:absolute;inline-size:1px;block-size:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0
+}
+.vida-craque-shell .vc-sponsor-options{display:grid;gap:8px;border:0;padding:0;margin:0;min-inline-size:0}
+.vida-craque-shell .vc-sponsor-options .vc-sponsor-tip{
+ display:flex;align-items:center;gap:7px;margin:0;color:var(--vc-sponsor-muted);font-size:12px;line-height:1.4
+}
+.vida-craque-shell .vc-sponsor-tip svg{flex:none;color:#f4c76b}
+.vida-craque-shell .vc-sponsor-offers{display:grid;gap:7px;list-style:none;padding:0;margin:0;min-width:0}
+.vida-craque-shell .vc-sponsor-entry{position:relative;min-width:0}
+.vida-craque-shell .vc-sponsor-options .vc-sponsor-offer{
+ display:grid;grid-template-columns:clamp(43px,15cqi,76px) clamp(30px,10cqi,45px) minmax(0,1fr) 24px;
+ grid-template-areas:"art mark label circle" "facts facts facts facts";
+ align-items:center;column-gap:8px;row-gap:6px;min-width:0;min-height:70px;padding:7px 8px;
+ text-align:left;border:1px solid #45607b;border-radius:9px;background:linear-gradient(110deg,#121c2a,#0b121e 68%,#152131);
+ box-shadow:inset 0 1px 0 #eef3ff0d;color:var(--vc-sponsor-ink);cursor:pointer
+}
+.vida-craque-shell .vc-sponsor-options .vc-sponsor-offer:hover{border-color:#9bb1cc;background:linear-gradient(110deg,#253349,#182638 68%,#22374e)}
+.vida-craque-shell .vc-sponsor-options .vc-sponsor-radio:checked+.vc-sponsor-offer{
+ background:linear-gradient(102deg,#521022 0%,#2f1121 43%,#4c1429 100%);border-color:#ff5476;
+ box-shadow:inset 0 0 0 1px #ff698e4f,inset 0 0 20px #f21b4a21,0 0 12px #f21b4a28
+}
+.vida-craque-shell .vc-sponsor-radio:focus-visible+.vc-sponsor-offer,
+.vida-craque-shell .vc-sponsor-browser button:focus-visible{outline:2px solid #ffdf92;outline-offset:2px}
+.vida-craque-shell .vc-sponsor-radio:disabled+.vc-sponsor-offer{cursor:not-allowed;opacity:.72}
+.vida-craque-shell .vc-sponsor-thumb{
+ grid-area:art;display:block;align-self:stretch;position:relative;min-height:48px;border-radius:5px;overflow:hidden;background:#0a101a
+}
+.vida-craque-shell .vc-sponsor-thumb>.vc-sponsor-boot-art,
+.vida-craque-shell .vc-sponsor-thumb>.vc-career-photo{position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:0}
+.vida-craque-shell .vc-sponsor-mark{grid-area:mark;display:block;margin:auto;width:100%;max-width:50px;height:auto}
+.vida-craque-shell .vc-sponsor-mark-empty{
+ display:grid;place-items:center;aspect-ratio:48/56;border:1px solid #66778a77;border-radius:6px;background:#101823;color:#aebaca
+}
+.vida-craque-shell .vc-sponsor-info{grid-area:label;display:grid;gap:3px;min-width:0}
+.vida-craque-shell .vc-sponsor-info>strong{
+ font-size:clamp(15px,4.5cqi,20px);font-weight:870;line-height:1.12;overflow-wrap:anywhere;letter-spacing:-.015em
+}
+.vida-craque-shell .vc-sponsor-slogan{
+ display:block;color:#ffdf95;font-size:clamp(13px,3.7cqi,16px);font-weight:750;
+ line-height:1.2;white-space:normal;overflow-wrap:anywhere
+}
+.vida-craque-shell .vc-sponsor-category{font-size:11px;line-height:1.2;color:var(--vc-sponsor-muted);overflow-wrap:anywhere}
+.vida-craque-shell .vc-sponsor-preview{
+ grid-area:facts;display:flex;flex-wrap:wrap;gap:4px 9px;min-width:0;padding-top:4px;border-top:1px solid #91a4ba36
+}
+.vida-craque-shell .vc-sponsor-preview>span{
+ display:flex;align-items:center;gap:5px;min-width:0;color:#dde7f4;font-size:11px;line-height:1.3;
+ font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere
+}
+.vida-craque-shell .vc-sponsor-preview>span svg{flex:none;color:#ffcd6e}
+.vida-craque-shell .vc-sponsor-preview>.vc-sponsor-price{font-weight:850;color:#fff3da}
+.vida-craque-shell .vc-sponsor-preview>.up,.vida-craque-shell .vc-sponsor-preview>.up svg{color:#b6f396}
+.vida-craque-shell .vc-sponsor-preview>.down,.vida-craque-shell .vc-sponsor-preview>.down svg{color:#ffb3c3}
+.vida-craque-shell .vc-sponsor-preview>.vc-sponsor-profile{
+ width:max-content;max-width:100%;padding:1px 5px;border:1px solid #74899b5c;border-radius:3px;color:#e4eaf5
+}
+.vida-craque-shell .vc-sponsor-preview>.desempenho{color:#bdedff}
+.vida-craque-shell .vc-sponsor-preview>.comunidade{color:#bcf0a6}
+.vida-craque-shell .vc-sponsor-preview>.vitrine{color:#ffe2a0}
+.vida-craque-shell .vc-sponsor-preview>.controversia{color:#ffb3c3}
+.vida-craque-shell .vc-sponsor-check{
+ grid-area:circle;display:grid;place-items:center;justify-self:center;width:23px;height:23px;border:1px solid #9bacbd;
+ border-radius:50%;background:#08101c;color:#fff
+}
+.vida-craque-shell .vc-sponsor-check svg{visibility:hidden}
+.vida-craque-shell .vc-sponsor-radio:checked+.vc-sponsor-offer .vc-sponsor-check{background:#e41442;border:2px solid #ffd3df;box-shadow:0 0 10px #ff4c72a6}
+.vida-craque-shell .vc-sponsor-radio:checked+.vc-sponsor-offer .vc-sponsor-check svg{visibility:visible}
+.vida-craque-shell .vc-sponsor-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+.vida-craque-shell .vc-sponsor-actions button{
+ display:inline-flex;align-items:center;justify-content:center;gap:7px;flex:1 1 auto;min-height:44px;
+ padding:7px 11px;border:1px solid #6d849d;border-radius:7px;background:#172538;color:#f6faff;
+ font-size:13px;line-height:1.2;font-weight:820;text-align:center;cursor:pointer
+}
+.vida-craque-shell .vc-sponsor-actions button svg{flex:none}
+.vida-craque-shell .vc-sponsor-actions button:hover{background:#293c55}
+.vida-craque-shell .vc-sponsor-actions .vc-sponsor-confirm{
+ border-color:#ff5b79;background:linear-gradient(120deg,#a90e30,#ce163e);box-shadow:inset 0 1px 0 #ff9eac54;font-weight:900
+}
+.vida-craque-shell .vc-sponsor-actions .vc-sponsor-confirm:hover{background:#e81d48}
+.vida-craque-shell .vc-sponsor-actions button:disabled{background:#192331;color:#a5b3c6;border-color:#425268;box-shadow:none;cursor:not-allowed}
+@container (min-width:455px){
+ .vida-craque-shell .vc-sponsor-options .vc-sponsor-offer{
+  grid-template-columns:clamp(58px,14cqi,96px) clamp(42px,8cqi,54px) minmax(0,1fr) minmax(124px,30%) 27px;
+  grid-template-areas:"art mark label facts circle";min-height:76px;column-gap:10px
+ }
+ .vida-craque-shell .vc-sponsor-info>strong{font-size:clamp(16px,3.4cqi,21px)}
+ .vida-craque-shell .vc-sponsor-preview{display:grid;align-content:center;padding:0 0 0 8px;gap:3px;border:0;border-left:1px solid #91a4ba36}
+ .vida-craque-shell .vc-sponsor-preview>span{font-size:12px}
+ .vida-craque-shell .vc-sponsor-actions button{flex:0 0 auto;padding-inline:16px}
+}
+@media (forced-colors:active){
+ .vida-craque-shell .vc-sponsor-options .vc-sponsor-radio:checked+.vc-sponsor-offer{border:2px solid Highlight}
+ .vida-craque-shell .vc-sponsor-radio:checked+.vc-sponsor-offer .vc-sponsor-check{background:Highlight;color:HighlightText}
+}
 
 .vida-craque-shell .vc-sponsor-dialog{
  position:fixed;inset:0;margin:auto;width:min(460px,calc(100% - 20px));max-width:none;max-height:calc(100vh - 22px);max-height:calc(100dvh - 22px);
- overflow:auto;overscroll-behavior:contain;border:1px solid #f2c77899;border-radius:16px;padding:0;color:#fcfaff;
- background:linear-gradient(155deg,#38285d,#19152f 67%);box-shadow:0 22px 60px #080611a6}
-.vida-craque-shell .vc-sponsor-dialog::backdrop{background:#0a081ad9}
+ overflow:auto;overscroll-behavior:contain;border:1px solid #7891ae;border-radius:13px;padding:0;color:#f7faff;
+ background:linear-gradient(155deg,#222e43,#101925 67%);box-shadow:0 22px 60px #080611a6
+}
+.vida-craque-shell .vc-sponsor-dialog::backdrop{background:#0a0c14e0}
 .vida-craque-shell .vc-sponsor-sheet{padding:12px clamp(10px,4vw,20px) 15px}
 .vida-craque-shell .vc-sponsor-sheet-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:7px}
-.vida-craque-shell .vc-sponsor-sheet-head>span{display:flex;align-items:center;gap:6px;color:#ffe0a4;font-size:10px;font-weight:900;letter-spacing:.11em}
-.vida-craque-shell .vc-sponsor-close{display:grid;place-items:center;min-width:44px;min-height:44px;border:1px solid #bea8f260;border-radius:10px;background:#291f4a;color:#fdf6ff;cursor:pointer}
-.vida-craque-shell .vc-sponsor-art{display:block;width:100%;height:clamp(144px,42vw,202px);margin:0 0 9px;border:1px solid #f2c77850;border-radius:10px;background:#17112a;overflow:hidden}
-.vida-craque-shell .vc-sponsor-art .vc-career-photo{background:#17112a;border-radius:0}
+.vida-craque-shell .vc-sponsor-sheet-head>span{display:flex;align-items:center;gap:6px;color:#ffe0a4;font-size:11px;font-weight:900;letter-spacing:.09em}
+.vida-craque-shell .vc-sponsor-close{display:grid;place-items:center;min-width:44px;min-height:44px;border:1px solid #7891ae;border-radius:8px;background:#233249;color:#fdf6ff;cursor:pointer}
+.vida-craque-shell .vc-sponsor-art{display:block;width:100%;height:clamp(144px,42vw,202px);margin:0 0 9px;border:1px solid #7891ae69;border-radius:8px;background:#0d1723;overflow:hidden}
+.vida-craque-shell .vc-sponsor-art .vc-career-photo{background:#0d1723;border-radius:0}
 .vida-craque-shell .vc-sponsor-art .vc-career-photo>img{object-fit:contain}
-.vida-craque-shell .vc-sponsor-sheet-category{margin:0;color:#ffdda0;font-size:11px;font-weight:850}
-.vida-craque-shell .vc-sponsor-sheet h3{margin:2px 0 4px;color:#fff;font-size:clamp(22px,5vw,28px);font-weight:950;line-height:1.1;letter-spacing:-.04em}
-.vida-craque-shell .vc-sponsor-description{margin:0;color:#eee3ff;font-size:13px;line-height:1.45}
-.vida-craque-shell .vc-sponsor-breakdown{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:10px 0 6px}
-.vida-craque-shell .vc-sponsor-breakdown>div{display:grid;gap:2px;min-width:0;padding:6px 7px;border:1px solid #aa94ff3d;border-radius:7px;background:#30244e}
-.vida-craque-shell .vc-sponsor-breakdown>div:first-child{grid-column:1/-1;grid-template-columns:minmax(0,1fr) auto;align-items:center;background:#47352b;border-color:#d5b77a59}
-.vida-craque-shell .vc-sponsor-breakdown dt{font-size:11px;color:#e5d8f8;line-height:1.2}
+.vida-craque-shell .vc-sponsor-art .vc-sponsor-boot-art{width:100%;height:100%}
+.vida-craque-shell .vc-sponsor-sheet-category{margin:0;color:#bcd0e4;font-size:12px;font-weight:780}
+.vida-craque-shell .vc-sponsor-sheet h3{margin:2px 0 4px;color:#fff;font-size:clamp(22px,5vw,28px);font-weight:950;line-height:1.1;letter-spacing:-.035em}
+.vida-craque-shell .vc-sponsor-sheet-slogan{margin:0 0 7px;color:#ffdf95;font-size:15px;line-height:1.3;font-weight:780}
+.vida-craque-shell .vc-sponsor-sheet .vc-sponsor-description{margin:0;color:#e3ecf9;font-size:14px;line-height:1.45}
+.vida-craque-shell .vc-sponsor-breakdown{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:10px 0}
+.vida-craque-shell .vc-sponsor-breakdown>div{display:grid;gap:3px;min-width:0;padding:7px 8px;border:1px solid #88a4c157;border-radius:6px;background:#192a3d}
+.vida-craque-shell .vc-sponsor-breakdown>div:first-child{grid-column:1/-1;grid-template-columns:minmax(0,1fr) auto;align-items:center;background:#3d3225;border-color:#d5b77a59}
+.vida-craque-shell .vc-sponsor-breakdown dt{font-size:12px;color:#dce6f4;line-height:1.2}
 .vida-craque-shell .vc-sponsor-breakdown dd{margin:0;color:#ffe0a4;font-size:14px;line-height:1.15;font-weight:900;font-variant-numeric:tabular-nums}
-.vida-craque-shell .vc-sponsor-breakdown dd.up{color:#deffa5}
-.vida-craque-shell .vc-sponsor-breakdown dd.down{color:#ffc7d2}
-.vida-craque-shell .vc-sponsor-note{margin:0 0 9px;font-size:10px;line-height:1.35;color:#d7cbe7}
-.vida-craque-shell .vc-sponsor-confirm{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:44px;
- padding:5px 10px;border-radius:8px;color:#222009;background:#dbfa8e;font-size:13px;font-weight:950;text-align:left;cursor:pointer}
-.vida-craque-shell .vc-sponsor-confirm:hover{background:#edffba}
-.vida-craque-shell .vc-sponsor-confirm svg{flex:none}
-@media(min-width:980px){
- .vida-craque-shell .vc-sponsor-offers{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
-}
-
-.vida-craque-shell .vc-sponsor-preview>.vc-sponsor-profile{white-space:normal;background:#352f50;color:#f6e7c9}
-.vida-craque-shell .vc-sponsor-preview>.vc-sponsor-profile.controversia,.vida-craque-shell .vc-sponsor-risk.controversia{background:#572e3c;color:#ffdde4}
-.vida-craque-shell .vc-sponsor-preview>.vc-sponsor-profile.desempenho{background:#20495a;color:#d3f8ff}
-.vida-craque-shell .vc-sponsor-preview>.vc-sponsor-profile.vitrine{background:#4b3767;color:#f1e3ff}
-.vida-craque-shell .vc-sponsor-risk{margin:7px 0 0;padding:5px 7px;border-radius:6px;background:#352f50;color:#f6e7c9;font-size:11px;line-height:1.35}
-.vida-craque-shell .vc-sponsor-risk strong{font-weight:900}
+.vida-craque-shell .vc-sponsor-breakdown dd.up{color:#bcf0a6}
+.vida-craque-shell .vc-sponsor-breakdown dd.down{color:#ffb3c3}
+.vida-craque-shell .vc-sponsor-sheet .vc-sponsor-note{margin:0;font-size:11px;line-height:1.35;color:#c5d2e3}
+.vida-craque-shell .vc-sponsor-sheet .vc-sponsor-risk{margin:8px 0 0;padding:6px 8px;border-radius:6px;background:#27364f;color:#f6e7c9;font-size:12px;line-height:1.35}
+.vida-craque-shell .vc-sponsor-sheet .vc-sponsor-risk.controversia{background:#522838;color:#ffdde4}
+.vida-craque-shell .vc-sponsor-sheet .vc-sponsor-risk.desempenho{background:#20495a;color:#d3f8ff}
+.vida-craque-shell .vc-sponsor-sheet .vc-sponsor-risk.vitrine{background:#423754;color:#f1e3ff}

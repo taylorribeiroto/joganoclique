@@ -1,0 +1,150 @@
+/* Broadcast-inspired menu. The game keeps its own marks, destinations and data. */
+.vida-craque-shell.vc-gameface.vc-console.vc-arena-broadcast-menu{
+ --broadcast-red:#f51543;--broadcast-rim:#344153;--broadcast-copy:#e6eef8;
+ --arena-panel:linear-gradient(150deg,#131f30 0%,#080f19 74%);--arena-line:#38485d;
+ --arena-ink:#f5f8ff;--arena-muted:#d5e2f1;
+ width:min(100%,1700px);padding:0 clamp(8px,1.1vw,20px) 18px!important;
+}
+.vc-arena-broadcast-menu .vc-console-mast{
+ background:linear-gradient(120deg,#0e1726,#050a12 75%);
+ border-color:#203040;border-radius:0 0 10px 10px;
+ grid-template-columns:minmax(160px,.68fr) minmax(0,3fr) auto;
+ min-height:62px;gap:12px;box-shadow:0 8px 23px #000b;
+}
+.vc-arena-broadcast-menu .vc-arena-logomark{color:#fff;position:relative;padding-right:12px;border-right:2px solid #f53054}
+.vc-arena-broadcast-menu .vc-console-overline{color:#bfcfe3}
+.vc-arena-broadcast-menu .vc-arena-mast-actions{gap:8px}
+.vc-broadcast-top,.vc-broadcast-season,.vc-broadcast-settings{display:none}
+.vc-broadcast-nav{display:flex;gap:5px;min-width:0;overflow:auto;scrollbar-width:thin;padding:3px 1px 5px}
+.vc-broadcast-nav>button,.vc-broadcast-top>button{
+ border:1px solid transparent;background:none;border-radius:6px;color:var(--broadcast-copy);
+ display:flex;align-items:center;gap:7px;padding:7px 8px;text-align:left;font-size:.84rem;font-weight:760;min-height:44px;cursor:pointer
+}
+.vc-broadcast-nav>button{flex:0 0 auto;white-space:nowrap;background:#101b2a;border-color:#2b3a50}
+.vc-broadcast-nav>button>svg,.vc-broadcast-top>button>svg{flex:none}
+.vc-broadcast-nav>button:hover,.vc-broadcast-top>button:hover{background:#193048;border-color:#586b85}
+.vc-broadcast-nav>button[aria-current],.vc-broadcast-top>button[aria-current]{
+ background:linear-gradient(140deg,#f51a44,#9b0524 89%);border-color:#f55973;color:#fff;
+ box-shadow:0 0 14px #fb245a35,inset 0 0 9px #ff81952e;
+}
+.vc-arena-broadcast-menu .vc-console-tabs>button[aria-selected=true]{
+ background:linear-gradient(140deg,#ec1640,#890a27);border-color:#ff6984
+}
+.vc-arena-broadcast-menu .vc-arena-feature{
+ position:relative;isolation:isolate;overflow:hidden;min-height:118px;color:#fff;margin-bottom:9px;border-radius:11px;
+ background:linear-gradient(90deg,#070e19 0%,#0d182ab8 52%,#101e3780),url('/vida-de-craque-media/estadio-carreira.webp') center 53%/cover;
+ border-color:#384c68;box-shadow:inset 0 -10px 25px #0008
+}
+.vc-arena-broadcast-menu .vc-arena-feature::after{
+ content:"";position:absolute;z-index:-1;left:4%;width:45%;bottom:10px;height:5px;
+ background:linear-gradient(90deg,transparent,#fb1f4a 18%,#b80030 60%,transparent);transform:skew(-26deg)
+}
+.vc-arena-broadcast-menu .vc-arena-feature h1{font-size:clamp(29px,4vw,62px);line-height:1;letter-spacing:-.055em}
+.vc-arena-broadcast-menu .vc-arena-feature span{color:#e1ebf8}
+.vc-arena-broadcast-menu .vc-arena-round{background:#0a111fd9;border-color:#465570;color:#fff}
+.vc-arena-broadcast-menu .vc-console-matchline{border-color:#324663;border-left-color:#fa2350;background:#0a1423}
+.vc-arena-broadcast-menu .vc-console-matchline i{background:#f82450}
+.vc-arena-broadcast-menu .vc-arena-side .vc-arena-player{
+ background:radial-gradient(ellipse at 24% 10%,#2f548866,transparent 57%),linear-gradient(150deg,#101e31,#07101c);
+ border-color:#3d5270;box-shadow:0 13px 28px #0006
+}
+.vc-arena-broadcast-menu .vc-pro-status>.vc-pro-stats{
+ grid-template-columns:minmax(57px,.85fr) minmax(56px,.8fr) minmax(85px,1.25fr);gap:5px
+}
+.vc-arena-broadcast-menu .vc-pro-status>.vc-pro-stats>div{
+ background:linear-gradient(155deg,#243855,#0c1526);border-color:#405773
+}
+.vc-arena-broadcast-menu .vc-pro-status>.vc-pro-stats>div:first-child{
+ background:linear-gradient(155deg,#910a2a,#360718);border-color:#dc3152
+}
+.vc-arena-broadcast-menu .vc-console-value dd{font-size:clamp(12px,1.2vw,17px);font-variant-numeric:tabular-nums;white-space:normal;overflow-wrap:normal}
+.vc-arena-broadcast-menu :is(.vc-console-goal,.vc-console-shortcut){
+ color:#f4f8ff;background:linear-gradient(150deg,#172941,#0a1525);border-color:#405673
+}
+.vc-arena-broadcast-menu .vc-console-goal p{color:#d9e5f4}
+.vc-arena-broadcast-menu .vc-console-shortcut>svg{color:#ffc669}
+.vc-broadcast-finances{padding:14px!important;border:1px solid #3d5270!important;background:linear-gradient(145deg,#14253b,#091525)!important;color:#f5f8ff}
+.vc-broadcast-finances h3,.vc-broadcast-finances p{display:flex;align-items:center;gap:8px}
+.vc-broadcast-finances h3{font-size:1.1rem;margin:0 0 12px}
+.vc-broadcast-finances p{color:#d8e2f2;font-size:.9rem}
+.vc-broadcast-finances>dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(133px,1fr));gap:7px;margin:0 0 12px}
+.vc-broadcast-finances>dl>div{padding:10px;border:1px solid #364d6a;border-radius:7px;background:#101f34}
+.vc-broadcast-finances dt{font-size:.85rem;color:#d0e3ff}.vc-broadcast-finances dd{font-size:1.14rem;font-weight:800;margin:3px 0 0}
+.vc-broadcast-options{color:#fff;background:#111f31;border:1px solid #56708e;border-radius:13px;width:min(calc(100% - 24px),440px);padding:18px;margin:auto}
+.vc-broadcast-options::backdrop{background:#000a}
+.vc-broadcast-options header{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.vc-broadcast-options h2{font-size:1.3rem;margin:0}
+.vc-broadcast-options button{min-height:44px;border:1px solid #526983;border-radius:7px;background:#1b314d;color:#fff;padding:8px;cursor:pointer}
+.vc-broadcast-options button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.vc-broadcast-options .vc-broadcast-option{margin-top:8px;display:flex;width:100%;align-items:center;gap:10px;text-align:left}
+.vc-broadcast-options section>p{color:#e5effc;line-height:1.5;margin:9px 0 7px}
+@media(min-width:1180px){
+ .vc-arena-broadcast-menu .vc-console-mast .vc-console-tabs{display:none}
+ .vc-arena-broadcast-menu :is(.vc-console-exit,.vc-console-pro){display:none!important}
+ .vc-broadcast-top{display:flex;align-items:center;justify-content:center;gap:clamp(1px,.55vw,10px);min-width:0}
+ .vc-broadcast-top>button{justify-content:center;white-space:nowrap;font-size:clamp(.74rem,1vw,.95rem);padding-inline:clamp(5px,.6vw,12px)}
+ .vc-broadcast-season,.vc-broadcast-settings{
+  display:flex;align-items:center;justify-content:center;gap:7px;color:#f8fbff;background:linear-gradient(145deg,#203047,#0a1422);
+  border:1px solid #3e506a;border-radius:8px;padding:7px 9px;min-height:42px;font-size:.84rem;font-weight:800;white-space:nowrap
+ }
+ .vc-broadcast-settings{width:44px;cursor:pointer}
+ .vc-arena-broadcast-menu .vc-arena-desk{
+  grid-template-columns:minmax(93px,.48fr) minmax(188px,1.05fr) minmax(0,3fr) minmax(179px,.95fr);
+  align-items:start;gap:clamp(7px,.9vw,15px)
+ }
+ .vc-broadcast-nav{
+  display:grid;gap:3px;background:linear-gradient(165deg,#0e192a,#070d17 70%,#200b18);
+  border:1px solid #283951;border-radius:8px;overflow:visible;padding:8px 4px
+ }
+ .vc-broadcast-nav>button{white-space:normal;background:transparent;border-color:transparent;padding-inline:5px;font-size:clamp(.72rem,.92vw,.9rem);gap:5px}
+ .vc-arena-broadcast-menu .vc-arena-side{grid-column:2}
+ .vc-arena-broadcast-menu .vc-arena-main{grid-column:3}
+ .vc-arena-broadcast-menu .vc-pro-player{min-height:clamp(220px,23vw,344px)}
+ .vc-arena-broadcast-menu .vc-pro-player-identity p{font-size:clamp(10px,1vw,14px)}
+}
+@media(min-width:721px) and (max-width:1179px){
+ .vc-arena-broadcast-menu .vc-arena-desk{grid-template-columns:minmax(194px,.34fr) minmax(0,1fr)}
+ .vc-broadcast-nav{grid-column:1/-1}
+}
+@media(max-width:1179px){
+ .vc-arena-broadcast-menu .vc-console-mast{grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;padding-block:6px}
+ .vc-arena-broadcast-menu .vc-console-mast .vc-console-tabs{grid-column:1/-1;grid-row:2}
+}
+@media(max-width:720px){
+ .vc-arena-broadcast-menu .vc-arena-player{display:block;padding:7px}
+ .vc-arena-broadcast-menu .vc-pro-player{min-height:135px}
+ .vc-arena-broadcast-menu .vc-pro-player-identity h2{font-size:clamp(19px,5.9vw,28px)}
+ .vc-arena-broadcast-menu .vc-pro-status>.vc-pro-stats{margin-top:6px}
+ .vc-arena-broadcast-menu .vc-pro-status>.vc-pro-stats>div{min-height:48px;padding:3px 5px}
+ .vc-arena-broadcast-menu .vc-arena-feature{min-height:82px;padding:8px}
+ .vc-arena-broadcast-menu .vc-arena-feature .vc-arena-round{min-height:30px;font-size:.68rem;padding:3px 5px}
+}
+@media(min-width:1180px){.vc-arena-broadcast-menu .vc-arena-right{grid-column:4}}
+@media(max-width:1179px){.vc-arena-broadcast-menu .vc-arena-right{grid-column:1/-1}}
+.vc-arena-broadcast-menu .vc-arena-side .vc-pro-stats>.vc-pro-stat-ovr>dd{
+ font-size:clamp(25px,2.65vw,38px);line-height:.98;white-space:nowrap;overflow-wrap:normal
+}
+.vc-arena-broadcast-menu .vc-arena-side .vc-pro-player{
+ background:linear-gradient(150deg,#0f2b49cf,#080f1c 74%);
+}
+.vc-arena-broadcast-menu .vc-arena-side .vc-pro-player::after{
+ background:linear-gradient(0deg,#0a1423 2%,#0a142303 48%),linear-gradient(90deg,transparent 50%,#071120bd 100%)
+}
+@media(min-width:1180px){
+ .vc-arena-broadcast-menu .vc-arena-side .vc-pro-shirt-portrait{width:91%;inset:0 auto 12% -6%}
+ .vc-arena-broadcast-menu .vc-arena-side .vc-pro-player-club{width:34%;right:4%}
+}
+.vc-console-foot>span{display:inline-flex;align-items:center;gap:6px}
+.vc-arena-broadcast-menu .vc-console-foot{justify-content:space-between;flex-wrap:wrap;row-gap:4px}
+.vc-broadcast-footer-guide{display:flex;align-items:center;flex-wrap:wrap;gap:12px;color:#e0ebf8}
+.vc-broadcast-footer-guide :is(span,button){display:inline-flex;align-items:center;gap:5px}
+.vc-broadcast-footer-guide kbd{
+ padding:2px 5px;background:#152944;border:1px solid #58708c;border-radius:4px;font-size:.76rem;color:white
+}
+.vc-broadcast-footer-guide button{min-height:42px;padding:4px 6px;background:none;border:0;color:#def5ff;cursor:pointer}
+@media(max-width:720px){.vc-broadcast-footer-guide>span{display:none}}
+@media(min-width:1180px){
+ .vc-arena-broadcast-menu .vc-arena-side .vc-pro-player-club{
+  width:38%;right:3%;font-size:clamp(12px,1.03vw,16px);text-wrap:balance
+ }
+}
