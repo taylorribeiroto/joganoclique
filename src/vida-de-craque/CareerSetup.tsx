@@ -1,3 +1,5 @@
+import PressLanguagePreference from './PressLanguagePreference'
+import type { PressLanguage } from './press-language'
 import AgentPicker from './AgentPicker'
 import type { RenownedAgentId } from './renowned-agents'
 import LifestylePicker, { LifestyleSummary } from './LifestylePicker'
@@ -36,6 +38,7 @@ type Props = {
   lifestyle:Lifestyle;setLifestyle:Dispatch<SetStateAction<Lifestyle>>
   mode:SetupMode;setMode:Dispatch<SetStateAction<SetupMode>>;professional?:boolean
   appearance?:AthleteAppearance;setAppearance?:Dispatch<SetStateAction<AthleteAppearance>>
+  pressLanguage:PressLanguage;setPressLanguage:(value:PressLanguage)=>void
   onStart:()=>void;onBackToCover:()=>void;onExit:()=>void
 }
 const FIELD_POSITIONS=[
@@ -260,6 +263,7 @@ export default function CareerSetup(props:Props){
         </button>
        })}
       </div>
+      <PressLanguagePreference value={props.pressLanguage} onChange={props.setPressLanguage}/>
       {props.mode==='lenda'&&<>
        <button type="button" className="vc-appearance-open" aria-haspopup="dialog" onClick={()=>appearanceDialog.current?.showModal()}>
         {mobile?<span aria-hidden="true"><AthletePortrait appearance={appearance} number={props.shirtNumber}/></span>:<Pencil size={18} aria-hidden="true"/>}

@@ -90,9 +90,10 @@ export function createProfessionalCareer(career:Career,enhanced=false):Professio
  if(!career||typeof career.name!=='string'||typeof career.position!=='string'||!Number.isInteger(career.seed))
   throw new Error('Dados do atleta profissional inválidos')
  // Nunca sobe carreira, atributos, caixa ou resultados do modo curto para o modo autenticado.
- const independent=createCareer(career.name,career.position,'lenda',career.seed>>>0,
+ const independent={...createCareer(career.name,career.position,'lenda',career.seed>>>0,
   career.shirtName,career.dominantFoot,career.shirtNumber,career.clubId,
-  career.nationality,career.startAge,career.agent,career.lifestyle,career.renownedAgentId)
+  career.nationality,career.startAge,career.agent,career.lifestyle,career.renownedAgentId),
+  ...(career.pressLanguage!==undefined?{pressLanguage:career.pressLanguage}:{})}
  return {version:1,career:activateStoryPack(activateDilemmas(enhanced?activateCareerVariety(independent):independent)),decisionCount:0,
   seasonProgress:0,routine:fresh(),recentRoutine:[],seasonRoutine:[],...(enhanced?{matchChoicesVersion:1}:{})}
 }
