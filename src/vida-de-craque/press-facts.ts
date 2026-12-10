@@ -135,6 +135,12 @@ const familiar=new Set(['noitada','familia','saudade','estudos','investimento','
 const relationships=new Set(['convite-modelo','vida-modelo','vida-casamento','ctx-atriz-novela'])
 function classify(n:NewsOutcome):[PressKind,PressCategory]{
  const id=n.eventId
+ if(id==='story-vida-publica-marca-cuecas')return ['sponsor','Patrocínios']
+ if(id==='story-vida-publica-trair-relacao')return ['relationship','Vida pessoal']
+ if(id.startsWith('story-contrato-'))return ['transfer','Mercado']
+ if(id.startsWith('story-campo-volta-medica'))return ['injury','Lesões']
+ if(id.startsWith('story-campo-'))return ['coach','Bastidores']
+ if(id.startsWith('story-vida-publica-')&&n.edition!=='polemica')return ['choice','Vida pessoal']
  if(id==='aposentadoria')return ['retirement','Legado']
  if(id==='naturalizacao-esportiva')return ['naturalization','Seleção']
  if(id==='convocacao-selecao'||n.edition==='selecao')return ['selection','Seleção']

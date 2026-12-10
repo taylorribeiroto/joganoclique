@@ -7,13 +7,14 @@ import CountryFlag from './CountryFlag'
 import PlayerJersey from './PlayerJersey'
 import { CoverageImage, editorialArt } from './EditorialFront'
 import { newsPhoto } from './career-visuals'
+import { contractMarketCopy } from './story-market'
 import { withoutContractAmounts } from './career-copy'
 import './market-board.css'
 
 const brl=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0})
 const money=(value:number)=>brl.format(value)
 const isLoan=(offer:Offer)=>offer.kind==='loan'||offer.id.startsWith('loan:')
-const offerType=(offer:Offer)=>offer.isStay?'Renovação':isLoan(offer)?'Empréstimo':'Transferência'
+const offerType=(offer:Offer,story=false)=>offer.isStay?(story?'Manter vínculo':'Renovação'):isLoan(offer)?'Empréstimo':'Transferência'
 const period=(seasons:number)=>seasons===1?'1 temporada':seasons+' temporadas'
 const SORTS={salario:'Maior salário',luvas:'Maiores luvas',duracao:'Maior duração',clube:'Nome do clube',original:'Ordem sugerida'} as const
 type Sort=keyof typeof SORTS
@@ -40,8 +41,9 @@ function Terms({offer,currentSalary,career}:{offer:Offer;currentSalary:number|un
     {offer.salary>currentSalary?'+':'−'}{money(Math.abs(offer.salary-currentSalary))} vs. atual
    </small>}</dd></div>
   <div><dt>Luvas na assinatura</dt><dd>{offer.bonus>0?money(offer.bonus):'Sem luvas'}</dd></div>
-  <div><dt>Duração</dt><dd>{period(offerDuration(offer))}</dd></div>
+  <div><dt>Duração</dt><dd>{career.pendingMarket?.storyContract&&offer.isStay?'Contrato atual':period(offerDuration(offer))}</dd></div>
   {!!offer.fee&&offer.fee>0&&<div><dt>Valor entre clubes</dt><dd>{money(offer.fee)}</dd></div>}
+  {!offer.isStay&&career.pendingMarket?.storyContract?.action==='rescindir'&&<div><dt>Valor entre clubes</dt><dd>Sem taxa por acordo</dd></div>}
   <div><dt>Papel previsto</dt><dd>{offer.projectedRole??(offer.isStay&&career.squadRole?roleName(career.squadRole):'Não informado')}</dd></div>
   {isLoan(offer)&&<div><dt>Fim do empréstimo</dt><dd>Retorno ao {career.club}</dd></div>}
  </dl>
@@ -58,6 +60,9 @@ export default function MarketBoard({career,onAccept,onRetire,onAthlete,onJourna
  const marketSeason=market?.season
  useEffect(()=>{setPicked(undefined);dialog.current?.close()},[marketSeason])
  if(!market)return null
+ const story=market.storyContract
+ const storyCopy=story?contractMarketCopy[story.action]:undefined
+ const offerPeriod=(offer:Offer)=>story&&offer.isStay?'Contrato atual':period(offerDuration(offer))
  const currentClub=clubById(career.clubId??'')??clubByName(career.club)
  const currentSalary=career.monthlySalary
  const currentTrust=career.coachTrust
@@ -90,10 +95,10 @@ export default function MarketBoard({career,onAccept,onRetire,onAthlete,onJourna
  return <section className="vc-transfer-room" aria-label="Mercado da bola">
   <section className="vc-transfer-front" aria-label="Janela e propostas">
    <header className="vc-transfer-hero">
-    <div><span className="vc-transfer-kicker">Mercado da bola</span><h2>Janela de <em>transferências</em></h2>
-     <p>Analise as propostas e decida o próximo passo da sua carreira.</p>
+    <div><span className="vc-transfer-kicker">Mercado da bola</span><h2>{storyCopy?<em>{storyCopy.title}</em>:<>Janela de <em>transferências</em></>}</h2>
+     <p>{storyCopy?.intro??'Analise as propostas e decida o próximo passo da sua carreira.'}</p>
     </div>
-    <span className="vc-transfer-window"><CalendarDays size={19} aria-hidden="true"/><span><b>Janela aberta</b><small>Fim da temporada {market.season}</small></span></span>
+    <span className="vc-transfer-window"><CalendarDays size={19} aria-hidden="true"/><span><b>Janela aberta</b><small>{story?'Temporada ':'Fim da temporada '}{market.season}</small></span></span>
     <svg className="vc-transfer-arrows" viewBox="0 0 220 100" fill="none" aria-hidden="true">
      <path d="M20 100c53-26 76-57 78-77H65l43-22 33 53h-25C105 80 78 94 54 100Z" fill="#09a971" stroke="#1b996a"/>
      <path d="M101 100c33-25 49-47 52-70h-26l44-29 31 49h-24c-6 24-16 41-35 50Z" fill="#ba2d4d" stroke="#dc4868"/>
@@ -144,8 +149,8 @@ export default function MarketBoard({career,onAccept,onRetire,onAthlete,onJourna
        <CraqueCrest name={offer.club} size={36}/>
        <span className="vc-transfer-offer-club"><strong>{offer.club}</strong><small>{offer.league} · {offer.country}</small></span>
        <span className="vc-transfer-offer-pay"><small>Salário</small><strong>{money(offer.salary)}/mês</strong></span>
-       <span className="vc-transfer-offer-duration"><small>Contrato</small><strong>{period(offerDuration(offer))}</strong></span>
-       <span className="vc-transfer-type">{offerType(offer)}</span><ChevronRight size={16} aria-hidden="true"/>
+       <span className="vc-transfer-offer-duration"><small>Contrato</small><strong>{offerPeriod(offer)}</strong></span>
+       <span className="vc-transfer-type">{offerType(offer,!!story)}</span><ChevronRight size={16} aria-hidden="true"/>
       </button>)}
       {ordered.length===0&&<p className="vc-transfer-empty">Nenhuma proposta registrada nesta janela.</p>}
      </div>
@@ -200,12 +205,12 @@ export default function MarketBoard({career,onAccept,onRetire,onAthlete,onJourna
      <p>{selected.interest??(selected.isStay?'Você mantém o vínculo com o clube.':isLoan(selected)?'Você retorna ao clube de origem ao fim do empréstimo.':'Você passa a defender o novo clube.')}</p>
      <Terms offer={selected} currentSalary={currentSalary} career={career}/>
      <button type="button" className="vc-transfer-sign" onClick={()=>accept(selected)}>
-      <Check size={17} aria-hidden="true"/>{selected.isStay?'Confirmar renovação':isLoan(selected)?'Confirmar empréstimo':'Assinar com '+selected.club}
+      <Check size={17} aria-hidden="true"/>{selected.isStay?(story?'Recusar propostas e ficar':'Confirmar renovação'):isLoan(selected)?'Confirmar empréstimo':'Assinar com '+selected.club}
      </button>
     </>}
     {mode==='compare'&&<div className="vc-transfer-comparison">
      {ordered.map(offer=><section key={offer.id} aria-label={'Comparação: '+offer.club}>
-      <h4><CraqueCrest name={offer.club} size={30}/> {offer.club} <small>{offerType(offer)}</small></h4>
+      <h4><CraqueCrest name={offer.club} size={30}/> {offer.club} <small>{offerType(offer,!!story)}</small></h4>
       <Terms offer={offer} currentSalary={currentSalary} career={career}/>
       <button type="button" onClick={()=>show('offer',offer)}>Ver condições de {offer.club} <ChevronRight size={15} aria-hidden="true"/></button>
      </section>)}

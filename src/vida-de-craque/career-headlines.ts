@@ -12,6 +12,7 @@ export const EDITION_LABELS:Record<NewsEdition,string>={
 export function decisionEdition(c:Career,event:Event,choice:Choice,injured:boolean):Pick<NewsOutcome,'edition'> & Partial<Pick<NewsOutcome,'headline'|'summary'>>{
  if(injured)return {edition:'lesao'}
  const first=event.choices[0]===choice
+ if(/^story-vida-publica-(presidencia-pais|presidente-clube|jornalista-debate|organizada|jornal-inventa|trair-relacao|agenda-produtora)$/.test(event.id))return {edition:'polemica'}
  if(event.id==='convite-modelo'&&first){
   return {edition:'polemica',headline:c.name+' é flagrado com modelo antes do jogo',
    summary:'Fotógrafos registraram '+c.name+' saindo de um jantar com uma modelo na semana da partida. O flagra ganhou espaço no jornal e aumentou a cobrança sobre a preparação do atleta.'}
