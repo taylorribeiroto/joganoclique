@@ -1,7 +1,7 @@
 import { withoutContractAmounts } from './career-copy'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, BookOpen, ChevronRight, Heart, HeartPulse, RotateCcw, Sparkles, Trophy, Zap, Newspaper } from 'lucide-react'
-import { activeRecovery, injuryLabel, fameRating, playerOverall, careerRoleThresholds, activateDilemmas, createCareer, currentEvent, decide, acknowledgeNews, finishAutomaticMatch, continueVeteran, retireCareer, canRetireCareer, MIN_RETIREMENT_AGE, MAX_RETIREMENT_AGE, resolveMarket, resolveRoleDecision, roleName, ROLE_CHOICES, SAVE_KEY, totalSteps, validCareer, type Career, type Foot, type Mode, type AgentType, type Stat } from './engine'
+import { activeRecovery, injuryLabel, fameRating, playerOverall, careerRoleThresholds, activateDilemmas, createCareer, currentEvent, decide, acknowledgeNews, finishAutomaticMatch, continueVeteran, veteranEvent, decideVeteran, retireCareer, canRetireCareer, MIN_RETIREMENT_AGE, MAX_RETIREMENT_AGE, resolveMarket, resolveRoleDecision, roleName, ROLE_CHOICES, SAVE_KEY, totalSteps, validCareer, type Career, type Foot, type Mode, type AgentType, type Stat } from './engine'
 import { CareerIdentity } from './StadiumScene'
 import CareerSetup from './CareerSetup'
 import GameCover, {gameSharePath} from './GameCover'
@@ -26,7 +26,6 @@ import './premium.css'
 import './gameface.css'
 const statNames: Record<Stat,string> = {talento:'Técnica',fisico:'Físico',mental:'Mental',reputacao:'Reputação',familia:'Família',disciplina:'Disciplina'}
 const colors: Record<Stat,string>={talento:'#22e6a0',fisico:'#38bdf8',mental:'#c084fc',reputacao:'#fbbf24',familia:'#fb7185',disciplina:'#a3e635'}
-const money=(n:number)=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0}).format(n)
 function readSave(): Career|null { try {const raw=localStorage.getItem(SAVE_KEY); if(!raw)return null; const data:unknown=JSON.parse(raw);return validCareer(data)?finishAutomaticMatch(activateDilemmas(data)):null}catch{return null} }
 function StatCard({title,value,color}:{title:string;value:number;color:string}){return <div className="vc-stat rounded-xl bg-white/[.035] border border-white/10 p-3"><div className="flex items-center justify-between text-xs font-bold text-slate-200"><span>{title}</span><span>{value}</span></div><div className="mt-2 h-2 bg-white/10 rounded-full overflow-hidden"><div className="h-full rounded-full transition-all duration-300" style={{width:value+'%',backgroundColor:color}}/></div></div>}
 export default function VidaDeCraque({goHome}:{goHome:()=>void}){
@@ -99,13 +98,15 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  }
  const steps=career?totalSteps(career):0
  const event=career&&!career.completed&&!career.pendingNews&&!career.pendingMarket&&!career.pendingFixture&&!career.pendingRoleDecision&&career.phase<totalSteps(career)?currentEvent(career):null
+ const veteranChoice=career&&career.phase>=steps?veteranEvent(career):undefined
+ const chooseVeteran=(i:number)=>setCareer(prev=>prev&&prev===career?decideVeteran(prev,i):prev)
  const threshold=career?careerRoleThresholds(career):undefined
  const stats=career?.stats
  const recovery=career?activeRecovery(career):undefined
  const stepAnchor=useRef<HTMLDivElement>(null)
  const stage=career?.pendingNews?'Resultado da escolha':career?.completed?'Fim de carreira':
    career?.pendingRoleDecision?'Definição de titularidade':career?.pendingFixture?'Partida simulada':
-   career?.pendingMarket?'Janela de transferências':event?.title??'Próxima etapa da carreira'
+   career?.pendingMarket?'Janela de transferências':event?.title??veteranChoice?.title??'Próxima etapa da carreira'
  const stepKey=career&&!showCover ? [career.seed,career.phase,career.year,stage].join(':') : null
  const previousStep=useRef(stepKey)
  useEffect(()=>{
@@ -156,7 +157,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
            <strong>DESAFIO · {challenge} OVR</strong><span>{peak>challenge?'Desafio superado':peak===challenge?'Meta alcançada':`Seu recorde: ${peak}`}</span>
           </div>}
           {!career.pendingNews&&!career.completed&&<>
-           <div className="vc-focus-club"><CraqueCrest name={career.club} size={30}/><div><strong>{career.club}</strong><small>{career.age} anos · {roleName(career.squadRole)}</small></div><a href="#jornal-do-craque"><Newspaper size={16}/> Jornal</a></div>
+           <div className="vc-focus-club"><CraqueCrest name={career.club} size={30}/><div><strong>{career.club}</strong><small>{career.age} anos · {roleName(career.squadRole)}{career.captainClub===career.club?' · Capitão':''}</small></div><a href="#jornal-do-craque"><Newspaper size={16}/> Jornal</a></div>
            <OverallProgress career={career}/>
            {recovery&&<div className="vc-status-strip vc-injury-strip" aria-label="Recuperação do atleta">
             <HeartPulse size={16} aria-hidden="true"/><div><strong>{injuryLabel(recovery.kind)}</strong><small>{recovery.gamesRemaining} {recovery.gamesRemaining===1?'jogo restante':'jogos restantes'} de afastamento</small></div>
@@ -197,7 +198,19 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
           </div>
           :career.pendingFixture ? <p className="text-slate-300">Finalizando a simulação automática da temporada...</p>
           :career.pendingMarket ? <MarketBoard career={career} onAccept={id=>setCareer(prev=>prev?resolveMarket(prev,id):prev)} onRetire={()=>setCareer(prev=>prev?retireCareer(prev):prev)}/>
-          :career.phase>=steps ? <div className="vc-veteran-panel"><span className="vc-hub-kicker">CARREIRA VETERANA</span><h2>O próximo capítulo é seu</h2><p>Você está com {career.age} anos no {career.club}. Seu valor de mercado é {money(career.marketValue||0)}. {canRetireCareer(career)?'Você pode continuar jogando ou se aposentar.':`Você pode se aposentar aos ${MIN_RETIREMENT_AGE} anos. Até lá, siga jogando.`} Aos {MAX_RETIREMENT_AGE} anos a carreira se encerra automaticamente.</p><div className="vc-veteran-actions"><button type="button" onClick={()=>setCareer(prev=>prev?continueVeteran(prev):prev)}>Simular próxima temporada</button>{canRetireCareer(career)&&<button type="button" onClick={()=>setCareer(prev=>prev?retireCareer(prev):prev)}>Encerrar carreira agora</button>}</div></div>
+          :career.phase>=steps ? <section aria-label="Escolha da temporada veterana">
+            <span className="vc-scene-label vc-season-label"><Zap size={16}/> Temporada {career.year+1} · Carreira veterana</span>
+            {veteranChoice?<>{veteranChoice.quick?
+             <QuickDecision key={career.seed+'-'+career.year+'-'+veteranChoice.id} event={veteranChoice} onSelect={chooseVeteran}/>:
+             <><h2 className="vc-story-heading">{veteranChoice.title}</h2><p className="vc-story-narrative">{veteranChoice.story}</p>
+             <DecisionCards event={veteranChoice} onSelect={chooseVeteran}/></>}
+             <p className="vc-choice-footer">A escolha muda a temporada, que roda automaticamente. {career.age===MAX_RETIREMENT_AGE-1?'Esta é a última temporada: aos '+MAX_RETIREMENT_AGE+' a carreira termina.':
+              career.age<MIN_RETIREMENT_AGE?'A aposentadoria fica disponível aos '+MIN_RETIREMENT_AGE+' anos.':''}</p>
+            </>:<div className="vc-veteran-panel"><h2>Fim da trajetória</h2><p>Você atingiu o limite de idade. Seu legado já está pronto.</p>
+             <div className="vc-veteran-actions"><button type="button" onClick={()=>setCareer(prev=>prev?continueVeteran(prev):prev)}>Ver meu legado</button></div>
+            </div>}
+            {veteranChoice&&canRetireCareer(career)&&<button type="button" className="vc-retire-option mt-3" onClick={()=>setCareer(prev=>prev&&prev===career?retireCareer(prev):prev)}>Encerrar carreira aos {career.age} anos</button>}
+          </section>
                     :event&&<><div className="vc-scene-label vc-season-label"><Zap size={16}/> Temporada {career.year+1} · {careerStage(career.age)} · Decisão {career.phase+1}/{steps}</div>
             {event.quick?<QuickDecision key={career.seed+'-'+career.phase} event={event} onSelect={i=>setCareer(prev=>prev?decide(prev,i):prev)}/>:<><h2 className="vc-story-heading">{event.title}</h2><p className="vc-story-narrative">{event.story}</p><DecisionCards event={event} onSelect={i=>setCareer(prev=>prev?decide(prev,i):prev)}/></>}
             <p className="vc-choice-footer">Imprevistos podem alterar o resultado. O jogo salva sozinho.</p>
