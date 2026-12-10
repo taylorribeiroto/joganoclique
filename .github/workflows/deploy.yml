@@ -20,8 +20,8 @@ jobs:
           VITE_FIREBASE_CONFIG: >-
             ${{ vars.JNC_FIREBASE_PUBLIC_CONFIG || '{"apiKey":"AIzaSyAb6CeDZyy1DLRKDV3UUUhWh2I4r7-24K8","authDomain":"joga-no-clique.firebaseapp.com","projectId":"joga-no-clique","appId":"1:467444035755:web:d7573db8947c91c42747ee"}' }}
           # Habilitar somente depois de validar e implantar as regras do modo Profissional no Firebase.
-          # O save em produção só pode ser ativado após validação das regras no Firebase.
-          VITE_PROFESSIONAL_CLOUD_ENABLED: 'false'
+          # Regra privada validada e publicada no Firebase (Spark). Use a variável para pausar novas sessões.
+          VITE_PROFESSIONAL_CLOUD_ENABLED: ${{ vars.JNC_PROFESSIONAL_CLOUD_ENABLED || 'true' }}
           # Measurement ID público do GA4 (não é segredo); a tag só carrega
           # no navegador após consentimento de cookies do visitante.
           VITE_GA_ID: G-HL0GXZ0J5Y

@@ -10,6 +10,7 @@ on:
       - 'scripts/vida-*.mjs'
       - 'src/account-service.ts'
       - 'firestore.rules'
+      - '.github/workflows/deploy.yml'
       - '.github/workflows/vida-de-craque-ci.yml'
   workflow_dispatch:
 permissions: { contents: read }
