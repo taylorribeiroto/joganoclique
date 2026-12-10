@@ -17,7 +17,7 @@ export default function SponsorshipDesk({career,event}:{career:Career;event:Even
    <div className="vc-contract-photo"><CareerPhoto scene={signed?sponsorPhoto(career.sponsor):'career'}/></div>
    <p className="vc-contract-type">{offer?.sponsor?.category||'Contrato de imagem'}</p>
    <h3>{signed?career.sponsor:'Proposta de patrocínio'}</h3>
-   <p className="vc-contract-description">{signed?'Você tem um patrocinador ativo. Essa escolha faz parte da sua história.':'Compare as ofertas à esquerda. Os ganhos, as perdas e os riscos aparecem em cada cartão antes da assinatura.'}</p>
+   <p className="vc-contract-description">{signed?'Você tem um patrocinador ativo. Essa escolha faz parte da sua história.':'Abra uma das propostas para ver a foto, o bônus e os impactos na carreira antes de assinar.'}</p>
    {imageEffect!==undefined&&<p className="vc-contract-image">{imageEffect>0?'Melhorou sua imagem':'Prejudicou sua imagem'} na assinatura.</p>}
    <div className="vc-contract-rule"/>
    <span className="vc-contract-label">ASSINATURA DO JOGADOR</span>

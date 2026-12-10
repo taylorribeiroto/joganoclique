@@ -2,6 +2,7 @@ import type { Choice, Event, Stat } from './engine'
 import { ArrowUpRight, AlertTriangle, BarChart3, Banknote, ChevronDown, Heart, Handshake, UsersRound, Minus, TrendingDown, TrendingUp, type LucideIcon } from 'lucide-react'
 import './decision-cards.css'
 import CareerPhoto from './CareerPhoto'
+import SponsorOffers from './SponsorOffers'
 import { choicePhoto, type PhotoScene } from './career-visuals'
 
 const labels:Record<Stat,string>={talento:'Técnica',fisico:'Físico',mental:'Mental',reputacao:'Imagem',familia:'Família',disciplina:'Disciplina'}
@@ -40,21 +41,18 @@ export function DecisionPhoto({scene}:{scene:Scene}){
  return <div className="vc-choice-media"><CareerPhoto scene={scene}/></div>
 }
 export default function DecisionCards({event,onSelect}:{event:Event;onSelect:(index:number)=>void}){
- const sponsorship=event.id==='patrocinio'
+ if(event.id==='patrocinio')return <SponsorOffers event={event} onSelect={onSelect}/>
  const options=event.choices.map((choice,i)=>({choice,effects:effectsFor(choice),scene:choicePhoto(event,choice,i)}))
  return <div className="vc-decision-deck">
-  <div className={'vc-story-choices'+(sponsorship?' vc-sponsor-choices':'')+(event.quick?' vc-quick-actions':'')} role="group" aria-label="Escolha como agir">
+  <div className={'vc-story-choices'+(event.quick?' vc-quick-actions':'')} role="group" aria-label="Escolha como agir">
    {options.map(({choice,effects,scene},i)=>{
-    const bonus=sponsorship?effects.find(e=>e.key==='money'&&e.tone==='positive'):undefined
-    const image=sponsorship?effects.find(e=>e.key==='reputacao'):undefined
-    const gain=bonus&&image?.tone==='positive'?{...bonus,label:'Bônus + imagem'}:bonus??strongest(effects,'positive')
-    const cost=(image?.tone==='negative'?image:strongest(effects,'negative'))??strongest(effects,'risk')
+    const gain=strongest(effects,'positive')
+    const cost=strongest(effects,'negative')??strongest(effects,'risk')
     const preview=[gain,cost].filter((e):e is Effect=>!!e)
-    return <button type="button" className={'vc-story-choice'+(sponsorship?' vc-sponsor-option':'')} key={choice.label} onClick={()=>onSelect(i)}>
+    return <button type="button" className="vc-story-choice" key={choice.label} onClick={()=>onSelect(i)}>
      <span className="vc-play-image"><CareerPhoto scene={scene}/><span className="vc-play-index" aria-hidden="true">{String(i+1).padStart(2,'0')}</span></span>
      <span className="vc-play-info">
       <strong>{choice.label}</strong>
-      {sponsorship&&<span className="vc-play-category">{choice.sponsor?.category??'Sem contrato'}</span>}
       <span className="vc-play-trades">
        {preview.length?preview.map(e=><EffectChip key={e.key} effect={e}/>):<span className="vc-impact neutral">Sem mudança imediata</span>}
       </span>

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import { createCareer as engineCreateCareer, continueVeteran, retireCareer, updateMarketValue, playerOverall, activeRecovery, recoveryOverallLoss, currentEvent, quickMoment, QUICK_EVENTS, decide, acknowledgeNews, totalSteps, EVENTS, MODES, validCareer, outcome, FEET, POSITIONS, positionInfo, shirtLabel, finishAutomaticMatch, resolveFixture, resolveMarket, resolveRoleDecision, roleName, generateMarket, choiceHeadline, AGENT_OPTIONS, agentEvent } from '../src/vida-de-craque/engine.ts'
 import { CREST_IDS, BRAZIL_CREST_IDS } from '../src/vida-de-craque/crest-atlas.ts'
 import { simulateSeason } from "../src/vida-de-craque/season-simulation.ts"
+import { FOOTBALL_EVENTS, FOOTBALL_PLANS, eligibleFootballEvents, footballRole } from "../src/vida-de-craque/football-decisions.ts"
 import { random, DILEMMAS, activateDilemmas, mediaReaction as reactionText } from "../src/vida-de-craque/engine.ts"
 import { buildLegacy, careerChallenge, legacyShareText } from "../src/vida-de-craque/legacy-data.ts"
 import { readCareerChallenge } from "../src/vida-de-craque/challenge.ts"
@@ -1296,4 +1297,97 @@ test('ativa novos dilemas em saves em andamento sem reescrever escolhas anterior
  assert.deepEqual(upgraded.stats,legacy.stats)
  const finished={...legacy,completed:true}
  assert.equal(activateDilemmas(finished),finished)
+})
+
+test('decisões de futebol têm caminhos próprios de cada posição e convivem com patrocínios e vida pessoal',()=>{
+ assert.equal(FOOTBALL_EVENTS.length,16)
+ assert.equal(new Set(FOOTBALL_EVENTS.map(e=>e.id)).size,FOOTBALL_EVENTS.length)
+ assert.ok(FOOTBALL_EVENTS.every(e=>e.choices.length===3&&e.choices.every(
+   option=>FOOTBALL_PLANS[option.footballPlan]&&!!option.headline&&
+   Object.values(option.effects).some(n=>n>0)&&Object.values(option.effects).some(n=>n<0))))
+ const roleExamples=[['Goleiro','fut-goleiro-saida'],['Defensor','fut-zaga-altura'],['Ponta direita','fut-lado-corredor'],
+  ['Meia central','fut-meio-pressao'],['Centroavante','fut-ataque-movimento']]
+ for(const [position,id] of roleExamples){
+   const actor=createCareer('Atleta',position,'rapido',50)
+   const available=eligibleFootballEvents(actor,()=>true)
+   assert.ok(available.some(e=>e.id===id))
+   assert.ok(available.every(e=>!e.roles||e.roles.includes(footballRole(actor.position))))
+   assert.ok(!available.some(e=>e.id==='fut-ultima-etapa'))
+   assert.ok(eligibleFootballEvents({...actor,injurySeasons:1},()=>true).some(e=>e.id==='fut-ultima-etapa'))
+ }
+ for(const {id:mode} of MODES){
+  let totalFootball=0
+  for(let seed=0;seed<25;seed++){
+   let career=createCareer('Atleta',POSITIONS[seed%POSITIONS.length].name,mode,seed)
+   const seen=new Set()
+   while(career.phase<totalSteps(career)){
+    if(career.pendingMarket)career=resolveMarket(career,'stay')
+    career=acknowledgeNews(ready(career))
+    const event=currentEvent(career)
+    if(event.id.startsWith('fut-')){
+     assert.ok(!seen.has(event.id))
+     totalFootball++
+    }
+    seen.add(event.id)
+    career=decide(career,(seed+career.phase)%event.choices.length)
+   }
+   assert.ok(seen.has('patrocinio'))
+   assert.ok([...seen].some(id=>!id.startsWith('fut-')&&id!=='patrocinio'))
+  }
+  assert.ok(totalFootball>=90,mode+' deve trazer pelo menos 3,6 cenas esportivas novas em média')
+ }
+})
+
+test('um plano escolhido antes da mudança de ano sobrevive ao reload e só entra em um calendário',()=>{
+ let career
+ for(let seed=0;seed<120;seed++){
+   const candidate=createCareer('Atleta','Centroavante','lenda',seed)
+   if(currentEvent(candidate).id==='fut-ataque-movimento'){career=candidate;break}
+ }
+ assert.ok(career)
+ const finalization=decide(career,0)
+ const creation=decide(career,1)
+ const overworked=decide(career,2)
+ assert.equal(finalization.footballPlan,'finalizacao')
+ assert.equal(creation.footballPlan,'criacao')
+ assert.ok(finalization.stats.talento>creation.stats.talento)
+ assert.ok(creation.stats.mental>finalization.stats.mental)
+ assert.ok(overworked.stats.fisico<finalization.stats.fisico)
+ assert.ok(playerOverall(overworked)<playerOverall(finalization))
+ assert.match(finalization.pendingNews.future,/ficou salvo/)
+ assert.notEqual(finalization.pendingNews.headline,creation.pendingNews.headline)
+ let restored=acknowledgeNews(JSON.parse(JSON.stringify(finalization)))
+ assert.ok(validCareer(restored))
+ assert.equal(validCareer({...restored,footballPlan:'toString'}),false)
+ assert.ok(!currentEvent(restored).id.startsWith('fut-'),'não troca um plano antes de o aplicar')
+ restored=decide(restored,0)
+ assert.equal(restored.seasonHistory.at(-1).footballPlan,'finalizacao')
+ assert.equal(restored.footballPlan,undefined)
+ restored=decide(acknowledgeNews(restored),0)
+ assert.equal(restored.seasonHistory.at(-1).footballPlan,undefined)
+})
+
+test('planos mudam os minutos e as chances por 90 sem reembaralhar o calendário',()=>{
+ const baseline={age:24,role:'disputa',quality:.68,fitness:67,discipline:71,clubTier:3,
+   clubLeague:'Brasileirão',trust:64,goalsPer90:.48,assistsPer90:.33}
+ const run=(plan,seed)=>{
+   const p=FOOTBALL_PLANS[plan]
+   return simulateSeason({...baseline,selectionBoost:p?.selection,minutesAdjustment:p?.minutes,
+     goalsPer90:baseline.goalsPer90*(p?.goals??1),assistsPer90:baseline.assistsPer90*(p?.assists??1)},random(seed))
+ }
+ let goalImproved=0,creationImproved=0
+ for(let seed=0;seed<35;seed++){
+  const neutral=run(undefined,seed),long=run('ritmo',seed),protectedLoad=run('minutos',seed)
+  const assist=run('criacao',seed),finisher=run('finalizacao',seed)
+  assert.deepEqual(long.calendar,neutral.calendar)
+  assert.ok(long.matches>=neutral.matches)
+  assert.ok(long.minutes>neutral.minutes)
+  assert.ok(protectedLoad.minutes<neutral.minutes)
+  assert.equal(assist.minutes,finisher.minutes)
+  assert.ok(finisher.goals>=assist.goals)
+  assert.ok(assist.assists>=finisher.assists)
+  if(finisher.goals>assist.goals)goalImproved++
+  if(assist.assists>finisher.assists)creationImproved++
+ }
+ assert.ok(goalImproved>20&&creationImproved>18)
 })
