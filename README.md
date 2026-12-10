@@ -244,3 +244,8 @@ eventos GA4 `guia_visto`, `guia_clique`, `guia_clique_jogo`,
 - [ ] GameMonetize: estado de aprovação/pagamento no painel oficial.
 - [ ] Publicar só com deploy verde e verificação da URL ao vivo
       (home, uma categoria, um guia, um jogo) em tamanho de telemóvel.
+
+## Curadoria de títulos e Vida de Craque (2026-12-09)
+- Regras: nome lixo/genérico ganha nome PT descritivo (URL preservada); CAIXA ALTA vira Title Case preservando siglas; espaços/repetições limpos (`scripts/clean-titles.mjs`). Nomes próprios conhecidos mantidos para busca. Cards mostram categoria + selos Celular/Leve reais; sem avaliação inventada.
+- **Vida de Craque** (`/jogo/vida-de-craque/`): jogo original em canvas (`src/vida-de-craque.tsx`), 5 fases de pênaltis, recorde local, destaque na home e busca.
+- Prioridades seguintes: importar sinuca real, enriquecer guias, medir CWV/Lighthouse real, backend de avaliações só com dados reais.
