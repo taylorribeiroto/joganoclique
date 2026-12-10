@@ -285,6 +285,10 @@
    {
     "h": "Jogue contra um amigo",
     "p": "A coleção de futebol para dois jogadores coloca os dois no mesmo teclado, um de cada lado do campo. É a revanche perfeita depois do jogo de verdade. Favorite o seu título preferido e ele fica esperando no Continue jogando."
+   },
+   {
+    "h": "Quer viver a vida de jogador?",
+    "p": "Conheça o Vida de Craque, o simulador de carreira de jogador original do Joga no Clique: comece na várzea, suba de fase fazendo gols e chegue à final do campeonato, grátis e sem baixar."
    }
   ],
   "slug": "jogos-de-futebol-online-gratis",
@@ -421,5 +425,56 @@
    "Favorite para criar sua lista pessoal de melhores."
   ],
   "title": "Melhores jogos online grátis"
+ },
+ {
+  "categories": [
+   "futebol",
+   "penaltis"
+  ],
+  "description": "Simulador de carreira e vida de jogador de futebol online grátis, sem baixar: conheça o Vida de Craque e outros jogos de futebol de carreira no navegador.",
+  "faq": [
+   {
+    "a": "É o Vida de Craque, jogo original do portal: da várzea à final do campeonato, grátis e sem baixar.",
+    "q": "Qual é o simulador de carreira de jogador do Joga no Clique?"
+   },
+   {
+    "a": "Não. Roda no navegador do celular ou do computador, sem cadastro.",
+    "q": "Precisa baixar ou fazer cadastro?"
+   },
+   {
+    "a": "Sim, toque na tela para chutar. No computador, clique ou pressione Espaço.",
+    "q": "Dá para jogar no celular?"
+   }
+  ],
+  "intro": "Quem nunca sonhou em viver a vida de um jogador de futebol profissional? Neste guia do Joga no Clique, você encontra o Vida de Craque, nosso simulador de carreira de jogador original — da várzea à final do campeonato — e outros jogos de futebol para continuar a jornada, todos grátis e sem baixar.",
+  "metaTitle": "Guia: Simulador de Carreira de Jogador Online Grátis | Joga no Clique",
+  "prefer": "curated",
+  "related": [
+   "esportes",
+   "dois-jogadores",
+   "jogos-de-futebol-2-jogadores"
+  ],
+  "sections": [
+   {
+    "h": "O que é um simulador de carreira de jogador?",
+    "p": "É o tipo de jogo em que você não controla só uma partida: vive a trajetória de um atleta, subindo de nível, vencendo desafios e buscando o título. No Vida de Craque, essa jornada começa no terrão da várzea e avança fase a fase até a final do campeonato — cada cobrança é um passo na carreira, e o recorde fica salvo no seu aparelho para você tentar ir mais longe na próxima vez."
+   },
+   {
+    "h": "Vida de jogador sem baixar nada",
+    "p": "Muita gente procura jogo de vida de jogador ou simulador de futebol de carreira para celular e desiste no download. Aqui é diferente: o Vida de Craque roda direto no navegador, no celular ou no computador, sem cadastro. Toque para chutar, trave a força na zona verde e faça 3 ou mais gols em 5 cobranças para subir de fase."
+   },
+   {
+    "h": "Continue a jornada com mais futebol",
+    "p": "Depois da carreira solo, explore a lista abaixo: pênaltis, faltas e partidas rápidas da categoria de futebol, além do futebol para dois jogadores no mesmo teclado para decidir quem é o craque da casa. Favorite os preferidos e eles ficam esperando no Continue jogando."
+   }
+  ],
+  "slug": "simulador-de-carreira-de-jogador-online",
+  "tips": [
+   "No Vida de Craque, mire nos cantos: o goleiro cobre o meio do gol.",
+   "Trave a força dentro da zona verde — força demais manda a bola para fora.",
+   "3 gols em 5 chutes sobem de fase; jogue com calma nas cobranças decisivas.",
+   "Favorite o Vida de Craque para voltar à carreira em um clique."
+  ],
+  "title": "Simulador de Carreira de Jogador Online Grátis"
  }
 ]

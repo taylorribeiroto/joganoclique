@@ -71,7 +71,7 @@ const guideGames = (guide, n = 24) => {
 const guideLinks = guides.map(g => `<a href="/guias/${g.slug}/">${esc(g.title)}</a>`).join(' ')
 page('/', 'Joga no Clique — Jogos Online Grátis Sem Baixar',
   'Jogue jogos online grátis sem baixar no Joga no Clique: corrida, futebol, ação, aventura, maquiagem e a Seleção da casa com as Escolhas do editor. Clicou, jogou, se divertiu.',
-  `<h1>Jogos online grátis, sem baixar</h1><p><strong>Joga no Clique</strong> — portal brasileiro de jogos online gratuitos. Clicou, jogou, se divertiu: sem baixar, sem instalar e sem cadastro, no celular ou no computador.</p><h2>Vida de Craque — jogo original</h2><p><a href="/vida-de-craque/">Jogar o simulador de carreira</a> ou <a href="/jogo/vida-de-craque/">praticar pênaltis</a>.</p><h2>Melhores jogos — Seleção da casa</h2><p>Escolhas do editor: curadoria de qualidade, não ranking de audiência.</p><h2>Guias de jogos</h2><nav><a href="/guias/">Todos os guias</a> ${guideLinks}</nav><h2>Jogos online grátis por categoria</h2><nav>${exploreLinks(PRIORITY)}</nav><nav>${catLinks}</nav>${curated.slice(0, 120).map(card).join('')}`,
+  `<h1>Jogos online grátis, sem baixar</h1><p><strong>Joga no Clique</strong> — portal brasileiro de jogos online gratuitos. Clicou, jogou, se divertiu: sem baixar, sem instalar e sem cadastro, no celular ou no computador.</p><h2>Vida de Craque: simulador de carreira de jogador</h2><p>Viva a vida de jogador de futebol no nosso jogo original: da várzea à final do campeonato, grátis e sem baixar. <a href="/jogo/vida-de-craque/">Jogar Vida de Craque online grátis</a> ou leia o <a href="/guias/simulador-de-carreira-de-jogador-online/">guia do simulador de carreira de jogador</a>.</p><h2>Melhores jogos — Seleção da casa</h2><p>Escolhas do editor: curadoria de qualidade, não ranking de audiência.</p><h2>Guias de jogos</h2><nav><a href="/guias/">Todos os guias</a> ${guideLinks}</nav><h2>Jogos online grátis por categoria</h2><nav>${exploreLinks(PRIORITY)}</nav><nav>${catLinks}</nav>${curated.slice(0, 120).map(card).join('')}`,
   { '@context': 'https://schema.org', '@graph': [
     { '@type': 'WebSite', name: 'Joga no Clique', url: SITE + '/', slogan: 'Clicou, jogou, se divertiu.', inLanguage: 'pt-BR' },
     { '@type': 'Organization', name: 'Joga no Clique', url: SITE + '/', slogan: 'Clicou, jogou, se divertiu.', logo: SITE + '/icon-512.png' },
@@ -84,6 +84,7 @@ for (const c of cats) {
     (c.metaDescription || `${c.intro} Clicou, jogou, se divertiu.`).replace('{count}', String(list.length)).slice(0, 300),
     `<nav aria-label="Trilha"><a href="/">Início</a> &gt; <span>${esc(c.label)}</span></nav><h1>${esc(c.label)}</h1><p>${esc(c.intro)}</p>${list.length ? list.slice(0, 160).map(card).join('') : '<p>Novos jogos em breve.</p>'}`
     + (c.body?.length ? `<h2>${esc(anchor(c))} no Joga no Clique</h2>${c.body.map(p => `<p>${esc(p)}</p>`).join('')}` : '')
+    + (c.slug === 'futebol' ? `<h2>Vida de Craque: simulador de carreira de jogador</h2><p>Quer viver a vida de jogador de futebol? <a href="/jogo/vida-de-craque/">Jogue Vida de Craque online grátis</a>, o jogo de futebol de carreira original do Joga no Clique: da várzea à final do campeonato, sem baixar. Veja também o <a href="/guias/simulador-de-carreira-de-jogador-online/">guia do simulador de carreira de jogador</a>.</p>` : '')
     + `<h2>Explore também</h2><nav>${exploreLinks([...(RELATED[c.slug] || []), ...cats.filter(x => x.collection && x.slug !== c.slug).map(x => x.slug)])}</nav>`,
     { '@context': 'https://schema.org', '@graph': [
       { '@type': 'CollectionPage', name: c.label, url: SITE + '/categoria/' + c.slug + '/', description: c.intro, inLanguage: 'pt-BR' },
@@ -120,29 +121,36 @@ for (const g of games) {
     false, g.thumbUrl)
 }
 
-page('/vida-de-craque/', 'Vida de Craque: Simulador de Carreira de Futebol',
-  'Crie seu atleta, negocie propostas de clubes brasileiros e estrangeiros e construa sua carreira de futebol. Grátis no celular, sem baixar.',
-  '<nav aria-label="Trilha"><a href="/">Início</a> &gt; Vida de Craque</nav><h1>Vida de Craque — Simulador de Carreira</h1><p>Crie seu jogador, treine, compare contratos e jogue até a aposentadoria. O progresso fica salvo no aparelho.</p><p><a href="/jogo/vida-de-craque/">Experimente também o minigame de pênaltis</a>.</p>',
-  { '@context': 'https://schema.org', '@graph': [
-    { '@type': 'VideoGame', name: 'Vida de Craque', url: SITE + '/vida-de-craque/', image: SITE + '/vida-de-craque-media/cover-social.jpg', description: 'Simulador gratuito de carreira de futebol e escolhas.', inLanguage: 'pt-BR', isAccessibleForFree: true, gamePlatform: ['Web browser','Mobile'], genre: ['Simulação','Esporte','Escolhas'] },
-    breadcrumb([['Início', '/'], ['Vida de Craque','/vida-de-craque/']]),
-  ] }, false, SITE + '/vida-de-craque-media/cover-social.jpg')
-
-page('/jogo/vida-de-craque/', 'Vida de Craque — Jogar Online Grátis | Joga no Clique',
-  'Jogue Vida de Craque online grátis, o jogo original de futebol do Joga no Clique: da várzea à final, mire no alvo, trave a força e faça o gol. Sem baixar.',
+const VIDA_FAQ = [
+  ['O que é o Vida de Craque?', 'É o jogo original do Joga no Clique: um simulador de carreira de jogador de futebol em que você vive a jornada da várzea até a final do campeonato, fase a fase.'],
+  ['Vida de Craque é grátis?', 'Sim. É gratuito, sem baixar e sem cadastro, direto no navegador do celular ou do computador.'],
+  ['Como funciona a carreira no jogo?', 'Você começa no terrão da várzea e avança de fase fazendo gols: com 3 ou mais gols em 5 chutes, sobe para a próxima etapa rumo à final.'],
+  ['Como avanço de fase?', 'Faça pelo menos 3 gols em 5 chutes para subir da várzea até a final do campeonato.'],
+  ['Funciona no celular?', 'Sim, toque na tela para chutar. No computador, clique ou pressione Espaço.'],
+  ['Precisa baixar ou fazer cadastro?', 'Não. É só abrir a página e jogar; o recorde fica salvo neste aparelho.'],
+]
+page('/jogo/vida-de-craque/', 'Vida de Craque: Simulador de Carreira de Jogador Online Grátis | Joga no Clique',
+  'Jogue Vida de Craque online grátis: simulador de carreira e vida de jogador de futebol, da várzea à final do campeonato. Jogo de futebol de carreira sem baixar, no celular ou computador.',
   `<nav aria-label="Trilha"><a href="/">Início</a> &gt; <a href="/categoria/futebol/">Jogos de Futebol</a> &gt; <span>Vida de Craque</span></nav>`
-  + `<h1>Vida de Craque</h1><p>Jogo original do <strong>Joga no Clique</strong>. Você começa no terrão da várzea e só para na final do campeonato: 5 cobranças por fase, alvo verde no gol, barra de força e goleiro esperto.</p>`
-  + `<h2>Como jogar</h2><p>Toque na tela ou pressione Espaço quando a força estiver na zona verde. Faça 3 ou mais gols em 5 chutes para avançar de fase. Funciona no celular e no computador, sem baixar.</p>`
-  + `<h2>Perguntas frequentes</h2><h3>Vida de Craque é grátis?</h3><p>Sim, gratuito, sem baixar e sem cadastro.</p><h3>Como avanço de fase?</h3><p>Com 3 ou mais gols em 5 chutes.</p>`
+  + `<h1>Vida de Craque: simulador de carreira de jogador</h1>`
+  + `<p>Já imaginou viver a <strong>vida de um jogador de futebol profissional</strong>? No <strong>Vida de Craque</strong>, o jogo de futebol de carreira original do <strong>Joga no Clique</strong>, você começa no terrão da várzea e só para na final do campeonato. Em cada fase são 5 cobranças: mire no alvo verde, trave a força dentro da zona verde e fuja das mãos do goleiro. É um simulador de vida de jogador direto ao ponto — grátis, sem baixar e sem cadastro, no celular ou no computador.</p>`
+  + `<h2>Como jogar o simulador de carreira</h2><ol><li>Observe o alvo verde no gol e o goleiro se mexendo.</li><li>Toque na tela (ou pressione Espaço) quando a barra de força estiver na zona verde.</li><li>Força fraca ou forte demais erra; se o goleiro estiver no alvo, ele defende.</li><li>3 ou mais gols em 5 chutes sobem você de fase, da várzea rumo à final.</li></ol>`
+  + `<h2>A jornada: da várzea à final do campeonato</h2><p>Todo craque começa em algum lugar — e aqui o começo é a várzea, com a torcida colada no alambrado. A cada fase vencida, a pressão aumenta: goleiro mais esperto, alvo mais disputado e a final cada vez mais perto. Quem procura um <strong>jogo de vida de jogador</strong> ou um <strong>simulador de futebol de carreira</strong> para jogar rapidinho no navegador encontra no Vida de Craque a emoção da decisão sem instalar nada. Seu recorde fica salvo neste aparelho: volte e tente superar a própria carreira.</p>`
+  + `<h2>Perguntas frequentes sobre o Vida de Craque</h2>${VIDA_FAQ.map(([q, a]) => `<h3>${q}</h3><p>${a}</p>`).join('')}`
+  + `<h2>Quem procura também joga</h2><nav><a href="/guias/simulador-de-carreira-de-jogador-online/">Simulador de carreira de jogador</a> <a href="/categoria/futebol/">Jogos de futebol online grátis</a> <a href="/categoria/penaltis/">Jogos de pênaltis</a> <a href="/guias/jogos-de-futebol-online-gratis/">Guia de jogos de futebol</a> <a href="/categoria/esportes/">Jogos de esporte</a> <a href="/categoria/jogos-de-futebol-2-jogadores/">Futebol para dois jogadores</a></nav>`
   + `<h2>Mais jogos de futebol</h2>${games.filter(g => g.categories.includes('futebol')).sort(byRank).slice(0, 8).map(card).join('')}`,
   { '@context': 'https://schema.org', '@graph': [
-    { '@type': 'VideoGame', name: 'Vida de Craque', url: SITE + '/jogo/vida-de-craque/', description: 'Jogo original de futebol do Joga no Clique: carreira da várzea à final em cobranças de pênalti.', genre: 'Futebol', gamePlatform: ['Web browser', 'Mobile'], inLanguage: 'pt-BR', offers: { '@type': 'Offer', price: '0', priceCurrency: 'BRL' } },
-    { '@type': 'FAQPage', mainEntity: [
-      { '@type': 'Question', name: 'Vida de Craque é grátis?', acceptedAnswer: { '@type': 'Answer', text: 'Sim, gratuito, sem baixar e sem cadastro.' } },
-      { '@type': 'Question', name: 'Como avanço de fase?', acceptedAnswer: { '@type': 'Answer', text: 'Faça 3 ou mais gols em 5 chutes.' } },
-    ] },
+    { '@type': 'VideoGame', name: 'Vida de Craque',
+      alternateName: ['Simulador de carreira de jogador', 'Vida de jogador de futebol', 'Jogo de futebol de carreira'],
+      url: SITE + '/jogo/vida-de-craque/', image: SITE + '/icon-512.png',
+      description: 'Simulador de carreira de jogador de futebol online grátis: da várzea à final do campeonato, jogo original do Joga no Clique.',
+      genre: ['Futebol', 'Simulador de carreira', 'Esporte'], gamePlatform: ['Web browser', 'Mobile'], inLanguage: 'pt-BR',
+      author: { '@type': 'Organization', name: 'Joga no Clique', url: SITE + '/' },
+      publisher: { '@type': 'Organization', name: 'Joga no Clique', url: SITE + '/' },
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'BRL', availability: 'https://schema.org/InStock' } },
+    { '@type': 'FAQPage', mainEntity: VIDA_FAQ.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
     breadcrumb([['Início', '/'], ['Jogos de Futebol', '/categoria/futebol/'], ['Vida de Craque', '/jogo/vida-de-craque/']]),
-  ] })
+  ] }, false, SITE + '/icon-512.png')
 page('/guias/', 'Guias de Jogos Online Grátis — Joga no Clique',
   'Guias do Joga no Clique: melhores jogos de carros para celular, dois jogadores no mesmo teclado, PC fraco, maquiagem, terror e mais. Clicou, jogou, se divertiu.',
   `<nav aria-label="Trilha"><a href="/">Início</a> &gt; <span>Guias de jogos</span></nav><h1>Guias de jogos online grátis</h1><p>Não sabe o que jogar? Os guias do <strong>Joga no Clique</strong> juntam texto direto ao ponto com listas reais de jogos de cada tema — todos grátis, sem baixar. Clicou, jogou, se divertiu.</p>`
@@ -157,6 +165,8 @@ for (const guide of guides) {
   page('/guias/' + guide.slug + '/', guide.metaTitle, guide.description,
     `<nav aria-label="Trilha"><a href="/">Início</a> &gt; <a href="/guias/">Guias</a> &gt; <span>${esc(guide.title)}</span></nav>`
     + `<h1>${esc(guide.title)}</h1><p>${esc(guide.intro)}</p>`
+    + (guide.slug === 'simulador-de-carreira-de-jogador-online'
+      ? `<h2>Vida de Craque: viva a carreira de jogador</h2><p>Da várzea à final do campeonato, sem baixar e sem cadastro: <a href="/jogo/vida-de-craque/">jogar Vida de Craque online grátis</a>, o simulador de vida de jogador de futebol original do Joga no Clique.</p>` : '')
     + `<h2>Jogos recomendados</h2><p>Seleção real do catálogo do Joga no Clique, Escolhas do editor primeiro. Todos grátis e sem baixar.</p>${list.map(card).join('')}`
     + guide.sections.map(sec => `<h2>${esc(sec.h)}</h2><p>${esc(sec.p)}</p>`).join('')
     + `<h2>Dicas rápidas</h2><ul>${guide.tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`
@@ -175,7 +185,7 @@ for (const guide of guides) {
 }
 const institutional = [['/sobre/', 'Sobre'], ['/compartilhar/', 'Compartilhe o Joga no Clique'], ['/contato/', 'Contato'], ['/privacidade/', 'Política de Privacidade'], ['/cookies/', 'Política de Cookies'], ['/termos/', 'Termos de Uso'], ['/direitos-autorais/', 'Direitos Autorais']]
 const institutionalBody = {
-  '/sobre/': '<p>O Joga no Clique (joganoclique.top) é um portal brasileiro de jogos online gratuitos. Clicou, jogou, se divertiu: sem baixar, sem instalar e sem cadastro, direto no navegador do celular ou do computador.</p><p>São milhares de jogos reais organizados por categoria e uma Seleção da casa com as Escolhas do editor. Os jogos são fornecidos pela GameMonetize e por seus desenvolvedores, incorporados por embed oficial.</p>',
+  '/sobre/': '<p>O Joga no Clique (joganoclique.top) é um portal brasileiro de jogos online gratuitos. Clicou, jogou, se divertiu: sem baixar, sem instalar e sem cadastro, direto no navegador do celular ou do computador.</p><p>São milhares de jogos reais organizados por categoria, uma Seleção da casa com as Escolhas do editor e o Vida de Craque, nosso simulador de carreira de jogador original. Os jogos são fornecidos pela GameMonetize e por seus desenvolvedores, incorporados por embed oficial.</p>',
   '/compartilhar/': '<p>Conhece alguém que adora jogar? Envie o Joga no Clique: jogos online grátis, sem baixar, no celular ou no computador. Clicou, jogou, se divertiu.</p>',
 }
 for (const [path, title] of institutional)
