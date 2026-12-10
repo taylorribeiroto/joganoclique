@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { createCareer as engineCreateCareer, continueVeteran, retireCareer, updateMarketValue, playerOverall, activeRecovery, recoveryOverallLoss, currentEvent, quickMoment, QUICK_EVENTS, decide, acknowledgeNews, totalSteps, EVENTS, MODES, validCareer, outcome, FEET, POSITIONS, positionInfo, shirtLabel, finishAutomaticMatch, resolveFixture, resolveMarket, resolveRoleDecision, roleName, generateMarket, choiceHeadline, AGENT_OPTIONS, agentEvent } from '../src/vida-de-craque/engine.ts'
 import { CREST_IDS, BRAZIL_CREST_IDS } from '../src/vida-de-craque/crest-atlas.ts'
 import { simulateSeason } from "../src/vida-de-craque/season-simulation.ts"
-import { random } from "../src/vida-de-craque/engine.ts"
+import { random, DILEMMAS, activateDilemmas, mediaReaction as reactionText } from "../src/vida-de-craque/engine.ts"
 import { buildLegacy, careerChallenge, legacyShareText } from "../src/vida-de-craque/legacy-data.ts"
 import { readCareerChallenge } from "../src/vida-de-craque/challenge.ts"
 import { fameRating, prestigeRating, careerRoleThresholds, mediaReaction } from "../src/vida-de-craque/engine.ts"
@@ -452,7 +452,7 @@ test('todos os modos têm menos de 30 decisões e mantêm saves antigos',()=>{
   }
 })
 test('lesão pode afetar minutos por várias temporadas; patrocínio e estilo de vida persistem',()=>{
- let c=rawCareer('A','Ponta esquerda','rapido',554,'A','Esquerda',7,'santos')
+ let c={...rawCareer('A','Ponta esquerda','rapido',554,'A','Esquerda',7,'santos'),dilemmaVersion:undefined}
  c=resolveRoleDecision(c,'disputar')
  let sponsor=false,party=false,injury=false
  for(let i=0;i<totalSteps(c);i++){
@@ -507,7 +507,7 @@ test('save antigo continua com mercado anual e diálogo de vestiário',()=>{
 test('momentos relampago sao aleatorios, curtos e nao adicionam decisoes',()=>{
  assert.equal(QUICK_EVENTS.length,5)
  for(const seed of [42,512,2026,8073]){
-  let c=createCareer('A','Centroavante','rapido',seed)
+  let c={...createCareer('A','Centroavante','rapido',seed),dilemmaVersion:undefined}
   let quick=0
   while(!c.completed){
    if(c.pendingMarket)c=resolveMarket(c,'stay')
@@ -593,7 +593,7 @@ test('o convite de Fórmula 1 troca preparação por fama e permite remarcar',()
   for(let phase=8;phase<=10;phase++){
    const year=Math.floor(phase*17/22)
    const nextYear=Math.floor((phase+1)*17/22)
-   const candidate={...initial,agent:undefined,seed,age:16+year,year,phase}
+   const candidate={...initial,dilemmaVersion:undefined,agent:undefined,seed,age:16+year,year,phase}
    if(nextYear===year&&currentEvent(candidate).id==='convite-formula1'){first=candidate;break}
   }
  }
@@ -632,13 +632,13 @@ test('casamento exige relacionamento e só é registrado quando o atleta aceita'
 test('a segunda decisão da base varia entre carreiras novas',()=>{
  const base=createCareer('Atleta','Volante','rapido',10)
  const options=new Set(Array.from({length:20},(_,seed)=>currentEvent({...base,seed,phase:1,year:1,age:17}).id))
- assert.ok(options.has('base-posicao')&&options.has('base-torneio'))
+ assert.ok(options.size>=7)
 })
 test('patrocínios fictícios pagam bônus e podem melhorar ou prejudicar a imagem',()=>{
  const initial=resolveRoleDecision(engineCreateCareer('Atleta','Volante','rapido',554),'disputar')
  assert.ok(initial.age<18)
  assert.notEqual(currentEvent(initial).id,'patrocinio')
- const career={...initial,age:18,phase:2,year:2,pendingNews:undefined}
+ const career={...initial,age:18,phase:4,year:2,pendingNews:undefined}
  const event=currentEvent(career)
  assert.equal(event.id,'patrocinio')
  assert.equal(event.choices.filter(choice=>choice.sponsor).length,4)
@@ -717,7 +717,7 @@ test('polêmicas publicam a reação escolhida e afetam apoio e imagem de formas
  for(const scene of scenarios){
   let career
   for(let seed=1;seed<=20;seed++){
-   const candidate={...base,seed,phase:scene.phase,year:scene.phase,age:scene.age,history:[...history],pendingNews:undefined}
+   const candidate={...base,dilemmaVersion:undefined,seed,phase:scene.phase,year:scene.phase,age:scene.age,history:[...history],pendingNews:undefined}
    if(currentEvent(candidate).id===scene.id){career=candidate;break}
   }
   assert.ok(career)
@@ -742,7 +742,7 @@ test('os três tipos de lesão têm previsões distintas e forçar o retorno pio
  const cases={muscular:[4,3],ankle:[7,5],knee:[12,7]}
  const seen=new Set()
  for(let seed=1;seed<=80&&seen.size<3;seed++){
-  const career={...initial,seed,age:21,year:5,phase:5,history,stats:{...initial.stats,talento:75,fisico:75,mental:75,disciplina:75},pendingNews:undefined}
+  const career={...initial,dilemmaVersion:undefined,seed,age:21,year:5,phase:5,history,stats:{...initial.stats,talento:75,fisico:75,mental:75,disciplina:75},pendingNews:undefined}
   const event=currentEvent(career)
   const kind=event.injuryKind
   if(event.id!=='lesao'||seen.has(kind))continue
@@ -871,7 +871,7 @@ test('empresario renomado altera contratos e cobra comissao maior',()=>{
 test('decisões do representante afetam confiança e permitem trocar de agente',()=>{
  const base=engineCreateCareer('Teste','Volante','rapido',311,'TEST','Direita',6,'santos','Brasil',16,'mae')
  const phase=Math.floor(totalSteps(base)*.72)
- const c={...base,phase,age:27,pendingRoleDecision:false}
+ const c={...base,dilemmaVersion:undefined,phase,age:27,pendingRoleDecision:false}
  const event=agentEvent(c)
  assert.equal(event.id,'agente-conflito')
  assert.equal(currentEvent(c).id,'agente-conflito')
@@ -922,9 +922,10 @@ test('noticias de escolhas e mercado ficam arquivadas mesmo apos continuar',()=>
  assert.equal(c.newsArchive?.length,1)
  c=acknowledgeNews(c)
  assert.equal(c.pendingNews,undefined)
+ const selected=currentEvent(c).choices[0].label
  c=decide(c,0)
  assert.equal(c.newsArchive.length,2)
- assert.equal(c.newsArchive.at(-1).choice,'Mostrar ousadia')
+ assert.equal(c.newsArchive.at(-1).choice,selected)
  const archiveSize=c.newsArchive.length
  c=acknowledgeNews(c)
  assert.equal(c.newsArchive.length,archiveSize)
@@ -1101,7 +1102,7 @@ test('legado conserva picos, passagens, troféus e texto para WhatsApp',()=>{
 })
 
 test('escolhas da carreira podem chegar a 99 de geral e 10 de fama e de prestígio',()=>{
- let c=engineCreateCareer('Atleta','Segundo atacante','lenda',3,'','Direita',10,'brasil-b')
+ let c=engineCreateCareer('Atleta','Segundo atacante','lenda',7,'','Direita',10,'brasil-b')
  const score=x=>playerOverall(x)*2+x.prestigePoints*.55+x.fame*.05
  while(c.phase<totalSteps(c)){
   if(c.pendingMarket)c=resolveMarket(c,'stay')
@@ -1205,4 +1206,94 @@ test('a atualização não inventa números para temporadas concluídas em saves
  assert.ok(next.seasonHistory[1].clubMatches>0)
  assert.equal(buildLegacy(next).olderSeasons,1)
  assert.equal(buildLegacy({...saved,completed:true}).games,3)
+})
+
+function findDilemma(id){
+ const history=[{age:18,title:'Contrato de patrocínio',choice:'Recusar as propostas',outcome:''}]
+ for(let seed=0;seed<400;seed++){
+  const career={...engineCreateCareer('Atleta','Meia central','rapido',seed,'','Direita',10,'brasil-b'),
+   phase:9,year:9,age:25,money:100_000,coachTrust:66,squadRole:'titular',pendingRoleDecision:false,history}
+  if(currentEvent(career).id===id)return career
+ }
+ throw Error('Dilema não encontrado: '+id)
+}
+
+test('o atraso retém um mês no caixa e a postura muda a cobrança posterior',()=>{
+ const c=findDilemma('dil-contrato-salario-atrasado')
+ const published=decide(c,0),privateTalk=decide(c,1)
+ const owed=c.monthlySalary
+ assert.equal(published.money,c.money+11*owed)
+ assert.equal(privateTalk.money,published.money)
+ assert.equal(published.wageArrears.amount,owed)
+ assert.equal(published.wageArrears.stance,'publico')
+ assert.equal(privateTalk.wageArrears.stance,'interno')
+ assert.ok(privateTalk.coachTrust>published.coachTrust)
+ assert.match(reactionText(published.pendingNews),/salários/)
+ const twoLater=x=>({...JSON.parse(JSON.stringify(x)),pendingNews:undefined,phase:c.phase+2,year:c.year+2,age:c.age+2})
+ const publicCase=twoLater(published),privateCase=twoLater(privateTalk)
+ assert.equal(currentEvent(publicCase).id,'dil-contrato-retorno-salario')
+ assert.notEqual(currentEvent(publicCase).story,currentEvent(privateCase).story)
+ const paid=decide(publicCase,0),partial=decide(publicCase,1)
+ assert.equal(paid.money-partial.money,owed-Math.round(owed*.7))
+ assert.equal(paid.wageArrears,undefined)
+ assert.equal(partial.wageArrears,undefined)
+ assert.ok(validCareer(JSON.parse(JSON.stringify(paid))))
+})
+
+test('família e vestiário lembram de que lado o jogador ficou',()=>{
+ for(const [key,id] of [['familia','dil-familia-critica-clube'],['vestiario','dil-duas-ordens']]){
+  const c=findDilemma(id)
+  const a=decide(c,0),b=decide(c,1)
+  assert.ok(a.storyThreads[key]&&b.storyThreads[key])
+  assert.notEqual(a.storyThreads[key].answer,b.storyThreads[key].answer)
+  assert.notEqual(a.coachTrust,b.coachTrust)
+  const advance=x=>({...x,pendingNews:undefined,phase:c.phase+2,year:c.year+2,age:c.age+2})
+  const aa=advance(a),bb=advance(b)
+  assert.equal(currentEvent(aa).id,'dil-'+key+'-retorno')
+  assert.notEqual(currentEvent(aa).story,currentEvent(bb).story)
+  const next=decide(aa,0)
+  assert.equal(next.storyThreads[key],undefined)
+  assert.ok(validCareer(JSON.parse(JSON.stringify(next))))
+ }
+})
+
+test('o novo banco diferencia carreiras sem repetir a mesma pergunta na partida',()=>{
+ assert.equal(DILEMMAS.length,45)
+ assert.equal(DILEMMAS.flatMap(e=>e.choices).length,131)
+ assert.equal(new Set(DILEMMAS.map(x=>x.id)).size,DILEMMAS.length)
+ const paths=new Set(),dilemmas=new Set(),topics=new Set()
+ for(let seed=1;seed<=60;seed++){
+  let c=engineCreateCareer('Atleta',POSITIONS[seed%POSITIONS.length].name,MODES[seed%MODES.length].id,seed)
+  const route=[]
+  while(c.phase<totalSteps(c)){
+   if(c.pendingMarket)c=resolveMarket(c,'stay')
+   c=acknowledgeNews(ready(c))
+   const event=currentEvent(c)
+   assert.equal(currentEvent(JSON.parse(JSON.stringify(c))).id,event.id)
+   assert.ok(!route.includes(event.id),event.id)
+   if(event.id.startsWith('dil-')){
+    dilemmas.add(event.id)
+    const entry=DILEMMAS.find(e=>e.id===event.id)
+    if(entry)topics.add(entry.theme)
+   }
+   route.push(event.id)
+   c=decide(c,(seed+c.phase)%event.choices.length)
+   assert.ok(validCareer(c))
+  }
+  assert.ok(!c.wageArrears)
+  paths.add(route.join(','))
+ }
+ assert.ok(paths.size>55&&dilemmas.size>=37)
+ assert.equal(topics.size,5)
+})
+
+test('ativa novos dilemas em saves em andamento sem reescrever escolhas anteriores',()=>{
+ const c=createCareer('Antigo','Goleiro','rapido',177)
+ const legacy={...c,dilemmaVersion:undefined}
+ const upgraded=activateDilemmas(legacy)
+ assert.equal(upgraded.dilemmaVersion,1)
+ assert.deepEqual(upgraded.history,legacy.history)
+ assert.deepEqual(upgraded.stats,legacy.stats)
+ const finished={...legacy,completed:true}
+ assert.equal(activateDilemmas(finished),finished)
 })

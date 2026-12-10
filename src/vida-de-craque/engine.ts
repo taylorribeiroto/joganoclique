@@ -1,3 +1,7 @@
+import { LIFE_DILEMMAS } from './dilemmas-life.ts'
+import { CLUB_DILEMMAS } from './dilemmas-club.ts'
+import { SALARY_DILEMMA, WAGE_DELAY, WAGE_REPLY, THREAD_IDS, peopleFollowup, salaryFollowup } from './dilemmas-followups.ts'
+import type { Dilemma, DilemmaTheme, StoryThread, ThreadState, WageArrears, WageStance } from './dilemma-types.ts'
 import { simulateSeason, type SeasonWorkload } from './season-simulation.ts'
 import { VARIED_EVENTS, fitsTrajectory } from './varied-events.ts'
 import { CAREER_EVENTS } from './career-events.ts'
@@ -50,7 +54,7 @@ export type CareerVisual='training'|'rest'|'night'|'health'|'career'|'social'|'h
 export type Relationship='solteiro'|'namorando'|'casado'
 type EventCategory='campo'|'pessoal'|'imagem'
 export const NEWS_LIMIT=150
-export type Choice = { visual?:CareerVisual; fame?:number; readiness?:number; relationship?:Relationship; headline?:string; label: string; description: string; effects: Partial<Record<Stat, number>>; money?: number; risk?: number; sponsor?: Sponsor }
+export type Choice = { visual?:CareerVisual; fame?:number; readiness?:number; relationship?:Relationship; headline?:string; label: string; description: string; effects: Partial<Record<Stat, number>>; money?: number; risk?: number; sponsor?: Sponsor;coachTrust?:number;agentTrust?:number;thread?:StoryThread;wageStance?:WageStance;wageSettlement?:70|100 }
 const INJURY_PROFILES = {
   muscular: { label:'Lesão muscular', games:4, overall:3, diagnosis:'Você sentiu a posterior da coxa numa arrancada.' },
   ankle: { label:'Lesão no tornozelo', games:7, overall:5, diagnosis:'Você virou o tornozelo ao disputar a bola.' },
@@ -75,6 +79,7 @@ export type SeasonSummary = Partial<Omit<SeasonWorkload,'matches'|'goals'|'assis
 export type MarketValuePoint={season:number;age:number;club:string;value:number;previousValue?:number}
 export type Market = { season: number; summary: SeasonSummary; offers: Offer[] }
 export type Career = {
+  dilemmaVersion?:1; storyThreads?:Partial<Record<StoryThread,ThreadState>>; wageArrears?:WageArrears;
   version: 1; name: string; position: string; startAge?: 16 | 17; shirtName?: string; dominantFoot?: Foot; shirtNumber?: number; mode: Mode; seed: number; age: number;
   year: number; phase: number; club: string; level: number; squadRole?: SquadRole; coachTrust?: number; pendingRoleDecision?: boolean; roleDecisions?: number; pendingFixture?: Fixture; matchHistory?: Result[]; leaguePoints?: number; clubId?: string; monthlySalary?: number; pendingMarket?: Market; seasonHistory?: SeasonSummary[]; stats: Record<Stat, number>;
   money: number; goals: number; assists: number; trophies: number; injuries: number; seasonReports?: SeasonReport[]; awards?: CareerAward[]; milestones?: CareerMilestone[]; nationalCaps?: number; postCareer?: string; nationality?: string;
@@ -147,6 +152,8 @@ export function mediaReaction(news:NewsOutcome):string {
  const negative=news.impacts.filter(x=>x.direction==='down').length
  if(news.injury)return 'O boletim médico ganhou destaque entre os torcedores.'
  if(news.eventId.startsWith('polemica-')||news.tone==='ruim')return 'A reação virou assunto e gerou cobrança na torcida.'
+ if(news.eventId===WAGE_DELAY||news.eventId===WAGE_REPLY)return 'A situação dos salários movimentou os bastidores do clube.'
+ if(dilemmaTheme(news.eventId)==='vestiario'&&news.tone==='mista')return 'A imprensa acompanha como o elenco vai reagir.'
  if(news.eventId==='transferencia')return 'A notícia repercutiu no mercado e entre as torcidas.'
  if(news.tone==='boa'&&positive>=2)return 'A notícia rendeu elogios de torcedores e comentaristas.'
  if(positive&&negative)return 'A decisão dividiu opiniões entre os torcedores.'
@@ -323,7 +330,7 @@ export function createCareer(name: string, position: string, mode: Mode, seed = 
     ? starterClubId : STARTER_CLUB_IDS[(seed >>> 0) % STARTER_CLUB_IDS.length]
   const starter = clubById(starterId)!
   return {
-    version: 1, name: safe, position: info.name, shirtName: shirtLabel(safe, shirtName), agent:agentId,agentTrust:agentId==='pai'||agentId==='mae'?75:55,agentConflicts:0,
+    version: 1, dilemmaVersion:1, name: safe, position: info.name, shirtName: shirtLabel(safe, shirtName), agent:agentId,agentTrust:agentId==='pai'||agentId==='mae'?75:55,agentConflicts:0,
     dominantFoot: foot, shirtNumber: Math.min(99, Math.max(1, Math.round(shirtNumber) || 10)),
     mode, seed: seed >>> 0, startAge, age: startAge, year: 0, phase: 0,
     decisionLimit: MODES.find(m=>m.id===mode)!.steps, nightlife:'equilibrada', veteranExtension:true,
@@ -337,6 +344,7 @@ export function createCareer(name: string, position: string, mode: Mode, seed = 
   }
 }
 // Salvos antigos, sem decisionLimit, continuam com o tamanho de carreira original.
+export const activateDilemmas=(c:Career):Career=>c.completed||c.dilemmaVersion===1?c:{...c,dilemmaVersion:1}
 export const totalSteps = (c: Career) => c.decisionLimit ?? ({rapido:30,carreira:60,lenda:90} as Record<Mode,number>)[c.mode]
 const SEASON_STORY=['peneira','titular','patrocinio','noitada','lesao','transferencia',
   'selecao','vestiario','emprestimo','torcida','saudade','preparador','derby',
@@ -360,6 +368,23 @@ export const QUICK_EVENTS:Event[]=[
  C('Ir ao evento','Ganhar destaque, mas enfrentar cansaço.',{reputacao:5,fisico:-3,mental:-2},0,.1),
  C('Priorizar o jogo','Deixar o evento para depois.',{mental:4,disciplina:4})]}
 ]
+export const NEW_QUICK_DILEMMAS:Dilemma[]=[
+ {id:'dil-campo-reuniao-ultimo-minuto',title:'O capitão quer falar antes do treino',story:'O capitão percebe a queda de concentração e pede cinco minutos pra discutir o que a equipe precisa mudar.',category:'campo',theme:'vestiario',minAge:18,quick:true,visual:'career',choices:[
+  {label:'Apontar onde o time perdeu o controle',description:'Ajuda o grupo a ajustar o jogo, mas seu comentário pode incomodar quem se sentiu cobrado.',effects:{mental:6,reputacao:-3},coachTrust:3,readiness:4,visual:'training',headline:'Elenco discute ajustes antes de voltar ao gramado'},
+  {label:'Ouvir e reforçar o plano do capitão',description:'Preserva a relação com os colegas, mas você não testa a solução em que acredita.',effects:{familia:4,talento:-2},coachTrust:2,visual:'career',headline:'Atleta escuta o capitão e evita aumentar a tensão'}]},
+ {id:'dil-amigos-estreia-assistente',title:'O amigo vai apitar a primeira final dele',story:'Um amigo que trabalha na arbitragem conta que vai apitar uma final regional. Ele pede ajuda para ensaiar um discurso de abertura.',category:'pessoal',theme:'amizades',minAge:18,quick:true,visual:'home',choices:[
+  {label:'Ensaiar a fala com ele por chamada',description:'Fortalece a amizade e a confiança, mas encurta seu descanso.',effects:{familia:6,mental:2,fisico:-3},readiness:-2,visual:'home',headline:'Atleta apoia amigo antes da estreia em uma final'},
+  {label:'Enviar um áudio e dormir cedo',description:'Você participa de longe e preserva o físico, com menos tempo para conversar.',effects:{fisico:4,familia:-2},readiness:3,visual:'rest',headline:'Jogador apoia amigo à distância e mantém rotina de descanso'}]},
+ {id:'dil-contrato-erro-patrocinador',title:'A marca publicou seu nome errado',story:'Uma campanha acabou de sair com seu nome escrito errado. Seu agente pergunta se deve tirar a peça do ar agora.',category:'imagem',theme:'contrato',minAge:19,quick:true,visual:'social',when:c=>!!c.sponsor,choices:[
+  {label:'Pedir correção antes de republicar',description:'Protege sua imagem, mas esfria o lançamento.',effects:{disciplina:5,reputacao:-2},agentTrust:3,visual:'career',headline:'Atleta pede correção antes de retomar campanha'},
+  {label:'Corrigir com humor nas redes',description:'A resposta dá visibilidade, mas a marca fica desconfortável.',effects:{reputacao:5,mental:-2},fame:4,agentTrust:-3,visual:'social',headline:'Atleta leva erro de campanha com humor e chama atenção'}]},
+ {id:'dil-familia-viagem-temporada',title:'A família se perde na cidade do jogo',story:'Seus parentes vieram para a partida e se desencontraram a caminho do estádio. Você está prestes a sair para a concentração.',category:'pessoal',theme:'familia',minAge:18,quick:true,visual:'home',choices:[
+  {label:'Parar para orientar todo mundo',description:'A família se sente acolhida, mas você perde parte da preparação.',effects:{familia:7,mental:-2},readiness:-4,visual:'home',headline:'Atleta ajuda familiares antes de entrar na concentração'},
+  {label:'Pedir que o clube ajude na chegada',description:'Mantém o foco no jogo, mas deixa menos tempo para receber a família.',effects:{disciplina:5,familia:-2},readiness:3,visual:'career',headline:'Clube organiza chegada da família sem mudar a preparação'}]},
+]
+export const DILEMMAS:Dilemma[]=[...LIFE_DILEMMAS,...CLUB_DILEMMAS,...NEW_QUICK_DILEMMAS,SALARY_DILEMMA]
+const DILEMMA_BY_ID=new Map(DILEMMAS.map(scene=>[scene.id,scene]))
+
 // Três momentos rápidos substituem decisões comuns: não acrescentam cliques à carreira.
 export function quickMoment(c:Career):Event|null{
  if(c.decisionLimit===undefined||c.completed)return null
@@ -371,6 +396,17 @@ export function quickMoment(c:Career):Event|null{
  if(c.phase>=total)return null
  const index=slots.indexOf(c.phase)
  if(index<0)return null
+ if(c.dilemmaVersion===1){
+  if(c.age<18||r()>.8)return null
+  const used=new Set(c.history.map(h=>h.title))
+  const recent=(c.newsArchive??[]).slice(-6)
+  const alreadyHadInvite=recent.some(n=>QUICK_EVENTS.some(e=>e.id===n.eventId))
+  const fresh=NEW_QUICK_DILEMMAS.filter(e=>!used.has(e.title)&&(e.minAge??0)<=c.age&&(e.when?.(c)??true))
+  const classic=alreadyHadInvite?[]:QUICK_EVENTS.filter(e=>!used.has(e.title)&&(e.minAge??0)<=c.age&&
+   (e.id!=='convite-modelo'||!c.relationship||c.relationship==='solteiro'))
+  const pool=(classic.length&&(!fresh.length||r()>.75))?classic:fresh
+  return pool.length?pool[Math.floor(r()*pool.length)]:null
+ }
  const otherEvents=QUICK_EVENTS.filter(e=>e.id!=='convite-formula1')
  const shift=Math.floor(r()*otherEvents.length)
  const ordered=[...otherEvents.slice(shift),...otherEvents.slice(0,shift)]
@@ -443,7 +479,17 @@ const agentName=(c:Career)=>AGENT_OPTIONS.find(o=>o.id===c.agent)?.name||'Seu em
 /** As cenas do agente substituem decisões comuns, sem acrescentar passos. */
 export function agentEvent(c:Career):Event|null{
  if(!c.agent||c.phase<3||c.completed)return null
- const checkpoints=[Math.floor(totalSteps(c)*.4),Math.floor(totalSteps(c)*.72)]
+ const span=totalSteps(c)
+ const checkpoints=[Math.floor(span*.4),Math.floor(span*.72)]
+ if(c.dilemmaVersion===1){
+  const spread=random(seedHash(c.seed+'|empresario'))
+  const first=checkpoints[0]+Math.floor(spread()*3)-1
+  const second=checkpoints[1]+Math.floor(spread()*3)-1
+  const allowFirst=spread()<.66||(c.agentTrust??55)<40
+  const allowSecond=spread()<.55||(c.agentConflicts??0)>0||(c.agentTrust??55)<45
+  if((c.phase!==first||!allowFirst)&&(c.phase!==second||!allowSecond))return null
+  checkpoints[0]=first;checkpoints[1]=second
+ }
  if(!checkpoints.includes(c.phase))return null
  if(c.phase===checkpoints[0])return {id:'agente-publicidade',title:'Proposta arriscada nos bastidores',
    story:agentName(c)+' trouxe uma publicidade tentadora, mas o treinador teme distrações.',
@@ -460,7 +506,65 @@ export function agentEvent(c:Career):Event|null{
     C('Trocar de representante','Novas possibilidades e ruptura com o passado.',{reputacao:3,familia:-5,mental:2})
    ]}
 }
+export function dilemmaTheme(id:string):DilemmaTheme|undefined{
+ const authored=DILEMMA_BY_ID.get(id)?.theme
+ if(authored)return authored
+ if(id.startsWith('dil-familia-')||/familia|casamento|saudade|vida-modelo/.test(id))return 'familia'
+ if(id.startsWith('dil-vestiario-')||/treinador|vestiario|titular/.test(id))return 'vestiario'
+ if(id===WAGE_REPLY||/patrocinio|agente|transferencia|emprestimo/.test(id))return 'contrato'
+ if(/convite|polemica|noitada/.test(id))return 'amizades'
+ if(/treino|lesao|derby|selecao/.test(id))return 'campo'
+}
+function nextDilemma(c:Career):Event|undefined{
+ const salary=salaryFollowup(c)
+ if(salary)return salary
+ const ripple=peopleFollowup(c)
+ if(ripple)return ripple
+ const used=new Set(c.history.map(e=>e.title))
+ const seen=new Set((c.newsArchive??[]).map(e=>e.eventId))
+ const remaining=totalSteps(c)-c.phase
+ const crosses=Math.floor((c.phase+1)*17/totalSteps(c))>c.year
+ const ready=(e:Event)=>!used.has(e.title)&&!seen.has(e.id)&&c.age>=(e.minAge??0)&&c.age<=(e.maxAge??99)&&
+   (e.id!=='lesao'||!activeRecovery(c))&&
+   (e.id!=='vida-modelo'||!c.relationship||c.relationship==='solteiro')&&
+   (e.id!=='vida-casamento'||c.relationship==='namorando')
+ const classic=[...EVENTS,...VARIED_EVENTS].filter(e=>ready(e)&&fitsTrajectory(e,c))
+ const rng=random(seedHash(c.seed+'|dilemas|'+c.phase+'|'+c.club))
+ const pick=<T,>(pool:T[])=>pool[Math.floor(rng()*pool.length)]
+ if(c.year<2){
+  const base=classic.filter(e=>['peneira','titular','estudos'].includes(e.id)||e.id.startsWith('base-')||e.id.startsWith('var-base-'))
+  const additional=DILEMMAS.filter(e=>!e.quick&&e.id!==WAGE_DELAY&&ready(e)&&(e.when?.(c)??true)&&!(e.choices.some(x=>x.thread)&&remaining<4))
+  return pick(base.length?[...base,...additional.filter(e=>e.minAge===undefined||e.minAge<=17)]:additional)
+ }
+ // Empréstimo pode acabar nesta própria temporada; o dilema precisa sair enquanto o vínculo existe.
+ const loan=DILEMMA_BY_ID.get('dil-emprestimo-pai')
+ if(loan&&c.loanParentClub&&ready(loan)&&(loan.when?.(c)??true)&&rng()<.55)return loan
+ const sponsors=classic.find(e=>e.id==='patrocinio')
+ if(sponsors&&c.phase>=2+c.seed%3)return sponsors
+ if(c.age>=18){
+  const special=agentEvent(c)
+  if(special)return special
+  const quick=quickMoment(c)
+  if(quick)return quick
+ }
+ const recent=(c.newsArchive??[]).slice(-5).map(e=>dilemmaTheme(e.eventId)).filter(Boolean)
+ const common=DILEMMAS.filter(e=>!e.quick&&!e.followup&&ready(e)&&(e.when?.(c)??true)&&
+   (e.id!==WAGE_DELAY||(!c.wageArrears&&remaining>=4&&crosses&&!!c.monthlySalary))&&
+   !(e.choices.some(x=>x.thread&&(remaining<4||c.storyThreads?.[x.thread]))))
+ const tailored=common.filter(e=>!recent.slice(-2).includes(e.theme))
+ const sameTheme=(e:Event)=>dilemmaTheme(e.id)===recent.at(-1)
+ const classicPool=classic.filter(e=>!sameTheme(e)&&e.id!=='patrocinio'&&e.id!=='peneira')
+ if(common.length&&(!classicPool.length||rng()<.78||!recent.length))return pick(tailored.length?tailored:common)
+ return pick(classicPool.length?classicPool:classic.filter(e=>e.id!=='peneira'))??pick(common)
+}
 export function currentEvent(c: Career): Event {
+  if(c.dilemmaVersion===1){
+   const event=nextDilemma(c)
+   if(event){
+    const kind=event.id==='lesao'?injuryKind(c):undefined
+    return {...event,injuryKind:kind,story:kind?INJURY_PROFILES[kind].diagnosis+' O departamento médico confirmou o diagnóstico. Como vai lidar com a recuperação?':event.story,choices:event.choices.map(tradeoff)}
+   }
+  }
   const custom=agentEvent(c)
   if(custom)return custom
   const quick=quickMoment(c)
@@ -658,7 +762,7 @@ export function resolveMarket(c:Career,offerId:string):Career {
     impacts:(Object.keys(stats) as Stat[]).filter(k=>stats[k]!==c.stats[k]).map(stat=>({stat,direction:(stats[stat]>c.stats[stat]?'up':'down') as 'up'|'down'})),
     future:stay?'O entrosamento ajuda, mas ficar também significa abrir mão de novas experiências.':
       offer.level>c.level?'A vitrine é maior, mas a disputa por minutos será mais intensa.':'Você pode ganhar espaço mais cedo, mas terá menos exposição.',injury:false}
-  return recordCareer(c,{...c,pendingNews:marketNews,newsArchive:[...(c.newsArchive||[]),marketNews].slice(-NEWS_LIMIT),previousOverall:playerOverall(c),club:offer.club,clubId:stay?c.clubId:loan?offer.id.slice(5):offer.id,level:offer.level,
+  return recordCareer(c,{...c,storyThreads:stay?c.storyThreads:c.storyThreads?.familia?{familia:c.storyThreads.familia}:undefined,pendingNews:marketNews,newsArchive:[...(c.newsArchive||[]),marketNews].slice(-NEWS_LIMIT),previousOverall:playerOverall(c),club:offer.club,clubId:stay?c.clubId:loan?offer.id.slice(5):offer.id,level:offer.level,
     loanParentClub:loan?c.club:stay?c.loanParentClub:undefined,
     loanParentClubId:loan?c.clubId:stay?c.loanParentClubId:undefined,
     loanParentSalary:loan?c.monthlySalary:stay?c.loanParentSalary:undefined,contractUntilSeason,
@@ -754,7 +858,7 @@ function returnFromLoan(c:Career,summary:SeasonSummary):Career{
    summary:'O empréstimo ao '+old+' terminou e o atleta se reapresentou ao clube de origem.',
    tone:'mista',impacts:[],future:'A comissão técnica vai reavaliar seu papel no elenco.',injury:false,
  }
- return {...c,clubPath:[...(c.clubPath??[...(c.seasonHistory||[]).map(x=>x.club),old].filter((cl,i,a)=>cl!==a[i-1])),parent],club:parent,clubId:parentId,level:known?.tier||c.level,
+ return {...c,storyThreads:c.storyThreads?.familia?{familia:c.storyThreads.familia}:undefined,clubPath:[...(c.clubPath??[...(c.seasonHistory||[]).map(x=>x.club),old].filter((cl,i,a)=>cl!==a[i-1])),parent],club:parent,clubId:parentId,level:known?.tier||c.level,
     monthlySalary:c.loanParentSalary??known?.salary??c.monthlySalary,
     loanParentClub:undefined,loanParentClubId:undefined,loanParentSalary:undefined,loanUntilSeason:undefined,
     newsArchive:[...(c.newsArchive||[]),returnNews].slice(-NEWS_LIMIT),
@@ -835,7 +939,7 @@ export function decide(c: Career, index: number): Career {
     (choice.effects.mental||0)*.45+(choice.effects.reputacao||0)*.4+
     (choice.effects.fisico||0)*.3)
   const reaction=e.id==='titular'?(index===0?6:index===1?8:-12):0
-  const trust=clamp((c.coachTrust??45)+trustDelta+reaction)
+  const trust=clamp((c.coachTrust??45)+trustDelta+reaction+(choice.coachTrust??0))
   const steps=totalSteps(c), endStep=c.phase+1
   const seasons=17, newYear=Math.floor(endStep*seasons/steps)
   const crossed=newYear>c.year
@@ -879,7 +983,18 @@ export function decide(c: Career, index: number): Career {
   const assists=workload?.assists??0
   const won=crossed && performance>.62 && r()<Math.max(.06,(performance-.42)*.6)
   const salary=crossed?Math.round((c.monthlySalary||2500)*12):0
-  const money=Math.max(0,c.money+(choice.money ?? 0)+salary)
+  const delayed=e.id===WAGE_DELAY&&crossed&&choice.wageStance?Math.min(salary,Math.round(c.monthlySalary??2500)):0
+  const settlement=e.id===WAGE_REPLY&&c.wageArrears?Math.round(c.wageArrears.amount*(choice.wageSettlement??0)/100):0
+  const wageArrears:WageArrears|undefined=delayed&&choice.wageStance?{amount:delayed,club:c.club,readyAt:c.phase+2,stance:choice.wageStance}:e.id===WAGE_REPLY?undefined:c.wageArrears
+  const thread=choice.thread
+  const storyThreads=c.storyThreads||thread?{...c.storyThreads}:undefined
+  if(storyThreads){
+    for(const label of ['familia','vestiario'] as const)if(e.id===THREAD_IDS[label]||
+     (label==='vestiario'&&storyThreads[label]?.club!==c.club))delete storyThreads[label]
+    if(thread&&steps-endStep>=2)storyThreads[thread]={club:c.club,readyAt:c.phase+2,answer:choice.label,
+     alignment:thread==='familia'?(choice.effects.familia??0):(choice.coachTrust??0)}
+  }
+  const money=Math.max(0,c.money+(choice.money??0)+salary-delayed+settlement)
   const trophyCount=c.trophies+(won?1:0)
   const level=c.level
   const club=c.club
@@ -889,18 +1004,22 @@ export function decide(c: Career, index: number): Career {
   const consequence=newRecovery?injuryLabel(newRecovery.kind)+' · previsão de '+newRecovery.gamesRemaining+' jogos fora.':
     e.quick?(choice.headline?choice.description:index===0?'O convite trouxe exposição e cansaço antes do jogo.':'Você preservou o descanso e chegou mais preparado para jogar.'):
     e.id==='patrocinio'?(choice.sponsor?'Patrocínio fechado: '+choice.sponsor.name+'. '+choice.description:'Você recusou as propostas.'):
-    choice.headline?choice.description:
+    e.id.startsWith('dil-')||choice.headline?choice.description:
     e.id==='noitada'?(lifestyle==='farra'?'A farra prejudica recuperação e disciplina nos próximos anos.':lifestyle==='disciplinada'?'Sua rotina de atleta ajuda o condicionamento.':'Você manteve um equilíbrio fora de campo.'):
     won?'Sua temporada terminou com um título!':workload?`Temporada: ${workload.matches} jogos, ${goals} gols e ${assists} assistências.`:'A decisão influencia o futuro da carreira.'
   const history=[...c.history,{age:c.age,title:e.title,choice:choice.label,outcome:consequence}].slice(-120)
   const pendingNews=newsFor(c,e,choice,ns,newRecovery,momentum)
   if(newRecovery&&workload?.gamesMissed)pendingNews.future='Previsão inicial: '+newRecovery.gamesRemaining+' jogos fora. A lesão tirou você de '+workload.gamesMissed+' jogos do calendário.'+
     (recovery?' Ainda restam '+recovery.gamesRemaining+' jogos de recuperação.':' A recuperação terminou na simulação desta temporada.')
+  if(delayed)pendingNews.future='Um mês de salário não foi creditado no caixa. Você vai receber uma resposta do clube nas próximas decisões.'
+  else if(e.id===WAGE_REPLY)pendingNews.future='A cobrança foi encerrada e '+(choice.wageSettlement??0)+'% do valor em atraso entrou no caixa.'
+  else if(thread&&storyThreads?.[thread])pendingNews.future='O assunto ainda não terminou. Sua resposta vai mudar a próxima conversa.'
+  if(choice.coachTrust&&!newRecovery)pendingNews.summary+=choice.coachTrust>0?' Sua postura melhora a relação com o treinador.':' A relação com o treinador fica mais difícil.'
   if(growth)pendingNews.future+=' Uma boa rotina somou evolução aos atributos sem custo negativo nesta escolha.'
-  const agentTrust=clamp((c.agentTrust??55)+(e.id==='agente-publicidade'?(index===1?5:index===0?2:-3):e.id==='agente-conflito'?(index===0?7:index===1?-5:-20):0))
+  const agentTrust=clamp((c.agentTrust??55)+(choice.agentTrust??0)+(e.id==='agente-publicidade'?(index===1?5:index===0?2:-3):e.id==='agente-conflito'?(index===0?7:index===1?-5:-20):0))
   const agentConflicts=Math.min(40,(c.agentConflicts||0)+(e.id==='agente-conflito'&&index!==0?1:0))
   const agent=e.id==='agente-conflito'&&index===2?'independente':c.agent
-  const next:Career={...c,pendingNews,newsArchive:[...(c.newsArchive||[]),pendingNews].slice(-NEWS_LIMIT),previousOverall:playerOverall(c),nextMatchReadiness:crossed?undefined:readiness,relationship:choice.relationship??c.relationship,momentum,agent,agentTrust,agentConflicts,sponsor,nightlife:lifestyle,injurySeasons:undefined,recovery,coachTrust:finalTrust,squadRole:role,phase:endStep,year:newYear,age:(c.startAge??15)+newYear,stats:ns,money,goals:c.goals+goals,assists:c.assists+assists,trophies:trophyCount,injuries:c.injuries+(newRecovery?1:0),level,club,fame:Math.max(0,c.fame+(choice.fame??Math.round((ns.reputacao-c.stats.reputacao)*.35))+(won?10:0)+goals),history,completed:endStep>=steps,legacy:'',
+  const next:Career={...c,wageArrears,storyThreads,pendingNews,newsArchive:[...(c.newsArchive||[]),pendingNews].slice(-NEWS_LIMIT),previousOverall:playerOverall(c),nextMatchReadiness:crossed?undefined:readiness,relationship:choice.relationship??c.relationship,momentum,agent,agentTrust,agentConflicts,sponsor,nightlife:lifestyle,injurySeasons:undefined,recovery,coachTrust:finalTrust,squadRole:role,phase:endStep,year:newYear,age:(c.startAge??15)+newYear,stats:ns,money,goals:c.goals+goals,assists:c.assists+assists,trophies:trophyCount,injuries:c.injuries+(newRecovery?1:0),level,club,fame:Math.max(0,c.fame+(choice.fame??Math.round((ns.reputacao-c.stats.reputacao)*.35))+(won?10:0)+goals),history,completed:endStep>=steps,legacy:'',
     seasonHistory:summary?[...(c.seasonHistory||[]),summary]:c.seasonHistory}
   if(summary){
     // O jogador só toma decisões de vida/carreira; partidas e resultados são automáticos.
@@ -960,6 +1079,14 @@ export function validCareer(v: unknown): v is Career {
     (c.peakMarketValue===undefined||(Number.isFinite(c.peakMarketValue)&&c.peakMarketValue>=0&&c.peakMarketValue<=1e12))&&
     (c.prestigePoints===undefined||(Number.isInteger(c.prestigePoints)&&c.prestigePoints>=0&&c.prestigePoints<=100))&&
     (c.clubPath===undefined||(Array.isArray(c.clubPath)&&c.clubPath.length<=85&&c.clubPath.every(club=>typeof club==='string'&&club.length<=80)))&&
+    (c.dilemmaVersion===undefined||c.dilemmaVersion===1)&&
+    (c.wageArrears===undefined||(!!c.wageArrears&&Number.isInteger(c.wageArrears.amount)&&c.wageArrears.amount>0&&c.wageArrears.amount<=10000000&&
+      typeof c.wageArrears.club==='string'&&c.wageArrears.club.length<=80&&['publico','interno','aguardar'].includes(c.wageArrears.stance)&&
+      Number.isInteger(c.wageArrears.readyAt)&&c.wageArrears.readyAt>=0&&c.wageArrears.readyAt<=totalSteps(c as Career)))&&
+    (c.storyThreads===undefined||(!!c.storyThreads&&Object.entries(c.storyThreads).every(([key,entry])=>
+      (key==='familia'||key==='vestiario')&&!!entry&&typeof entry.club==='string'&&entry.club.length<=80&&
+      typeof entry.answer==='string'&&entry.answer.length<=140&&Number.isInteger(entry.alignment)&&Math.abs(entry.alignment)<=40&&
+      Number.isInteger(entry.readyAt)&&entry.readyAt>=0&&entry.readyAt<=totalSteps(c as Career))))&&
     (c.pendingMarket===undefined||validMarket(c.pendingMarket))&&
     (c.startAge===undefined||c.startAge===16||c.startAge===17)&&
     (c.decisionLimit===undefined||([17,19,22] as number[]).includes(c.decisionLimit))&&

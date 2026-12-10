@@ -1,5 +1,5 @@
 import type { Choice, Event, Stat } from './engine'
-import { ArrowUpRight, AlertTriangle, BarChart3, Banknote, ChevronDown, Heart, Minus, TrendingDown, TrendingUp, type LucideIcon } from 'lucide-react'
+import { ArrowUpRight, AlertTriangle, BarChart3, Banknote, ChevronDown, Heart, Handshake, UsersRound, Minus, TrendingDown, TrendingUp, type LucideIcon } from 'lucide-react'
 import './decision-cards.css'
 import CareerPhoto from './CareerPhoto'
 import { choicePhoto, type PhotoScene } from './career-visuals'
@@ -14,6 +14,9 @@ function effectsFor(choice:Choice):Effect[]{
  if(choice.fame)effects.push({key:'fame',label:'Exposição',tone:choice.fame>0?'positive':'negative',strength:Math.abs(choice.fame),icon:BarChart3})
  if(choice.readiness)effects.push({key:'readiness',label:'Preparação',tone:choice.readiness>0?'positive':'negative',strength:Math.abs(choice.readiness)})
  if(choice.money)effects.push({key:'money',label:choice.money>0?'Bônus':'Custo',tone:choice.money>0?'positive':'negative',strength:1,icon:Banknote})
+ if(choice.coachTrust)effects.push({key:'coach',label:'Treinador',tone:choice.coachTrust>0?'positive':'negative',strength:Math.abs(choice.coachTrust),icon:UsersRound})
+ if(choice.agentTrust)effects.push({key:'agent',label:'Agente',tone:choice.agentTrust>0?'positive':'negative',strength:Math.abs(choice.agentTrust),icon:Handshake})
+ if(choice.wageSettlement)effects.push({key:'settlement',label:choice.wageSettlement+'% do atraso',tone:'positive',strength:6,icon:Banknote})
  if(choice.relationship)effects.push({key:'relationship',label:'Vida a dois',tone:'neutral',strength:0,icon:Heart})
  if(choice.risk)effects.push({key:'risk',label:'Risco extra',tone:'risk',strength:1})
  return effects
