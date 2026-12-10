@@ -1,3 +1,5 @@
+import './vida-offline-audit.cases.mjs'
+import './vida-market-realism.cases.mjs'
 import './vida-league-awards.cases.mjs'
 import './vida-rapid-dismissal.cases.mjs'
 import './vida-rapid-signatures.cases.mjs'
@@ -1276,7 +1278,7 @@ function findDilemma(id){
  const history=[playedQuick,{age:18,title:'Contrato de patrocínio',choice:'Recusar as propostas',outcome:''}]
  for(let seed=0;seed<400;seed++){
   const career={...engineCreateCareer('Atleta','Meia central','rapido',seed,'','Direita',10,'brasil-b'),
-   phase:9,year:9,age:25,money:100_000,coachTrust:66,squadRole:'titular',pendingRoleDecision:false,history}
+   phase:9,year:9,age:25,contractUntilSeason:14,money:100_000,coachTrust:66,squadRole:'titular',pendingRoleDecision:false,history}
   if(currentEvent(career).id===id)return career
  }
  throw Error('Dilema não encontrado: '+id)
@@ -1347,7 +1349,7 @@ test('o novo banco diferencia carreiras sem repetir a mesma pergunta na partida'
   assert.ok(!c.wageArrears)
   paths.add(route.join(','))
  }
- assert.ok(paths.size>55&&dilemmas.size>=37)
+ assert.ok(paths.size>55&&dilemmas.size>=37,JSON.stringify({paths:paths.size,dilemmas:dilemmas.size}))
  assert.equal(topics.size,5)
 })
 

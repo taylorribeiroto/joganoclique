@@ -3,7 +3,8 @@ import { varietyHash } from './career-variety.ts'
 import { rapidAdultLife,rapidOpeningLife,RAPID_LIFE_OPENERS } from './rapid-life-opening.ts'
 import { lifeVarietyFor } from './variety-life.ts'
 import { rapidSignaturePersonal } from './rapid-signatures.ts'
-import { distanceOptions,lateChanceOptions,matchChoices,setPieceOptions,type Fixture } from './matches.ts'
+import { distanceOptions,lateChanceOptions,setPieceOptions,type Fixture } from './matches.ts'
+import { rapidPlayScene,rapidPlayVariant } from './rapid-play-actions.ts'
 
 export const rapidSeasonActive=(c:Career)=>c.mode==='rapido'&&c.decisionLimit===17&&!c.completed&&c.age<40
 export const rapidSeasonReady=(c:Career)=>rapidSeasonActive(c)&&!c.pendingNews&&!c.pendingRoleDecision&&
@@ -34,21 +35,27 @@ export function rapidSeasonPersonal(c:Career):Event|undefined{
  return pool[varietyHash(c.seed+'|rapido-temporada|'+c.year+'|'+c.club)%pool.length]
 }
 
-export function rapidMatchMoment(f:Fixture,available:boolean){
+export function rapidMatchMoment(f:Fixture,available:boolean,goalkeeper=false){
  if(f.distanceScenario)return {minute:81,title:'Longe do gol: chutar ou tocar?',
-  story:available?'A bola sobra na intermediária. Ainda está longe: arriscar o chute ou achar um companheiro mais perto do gol?':
+  story:goalkeeper?'A jogada está no ataque. Da sua área, você orienta o time: chutar de longe ou procurar o passe?':available?'A bola sobra na intermediária. Ainda está longe: arriscar o chute ou achar um companheiro mais perto do gol?':
    'Fora do lance, você orienta a jogada: chutar de longe ou procurar o passe para quem entra na área?',
-  options:available?distanceOptions:distanceOptions.map(option=>({
+  options:available&&!goalkeeper?distanceOptions:distanceOptions.map(option=>({
    ...option,detail:option.id==='chutar-de-longe'?'Recomende um chute de longe. Um rebote ruim pode puxar contra-ataque.':
     option.id==='tocar-na-infiltracao'?'Oriente o passe para quem entra na área. A conclusão é do companheiro.':option.detail,
   }))}
  // A disputa de bola parada ou o cruzamento só é oferecida a quem está no lance.
- if(available&&f.moment===1)return {
+ const roll=rapidPlayVariant(f)
+ if(!goalkeeper&&available&&f.moment===1&&roll%2===0)return {
   minute:57,title:'Falta perigosa',story:'O árbitro marcou falta perto da área. Quem vai bater?',options:setPieceOptions,
  }
- if(available&&f.moment===2&&f.scoreUs===0&&f.scoreThem===0)return {
+ if(!goalkeeper&&available&&f.moment===2&&f.scoreUs===0&&f.scoreThem===0&&roll%3===0)return {
   minute:81,title:'A bola chegou na área',story:'O jogo está empatado. Um cruzamento abre a chance de decidir.',options:lateChanceOptions,
  }
- return {minute:f.moment===1?57:81,title:'Decisão em campo',
-  story:'Seu time precisa decidir como jogar este lance. A escolha muda o que acontece na partida.',options:matchChoices}
+ const scene=rapidPlayScene(f,goalkeeper)
+ // Off-field choices remain tactical suggestions, not chances for a personal statistic.
+ const options=available?scene.options:scene.options.map(option=>({
+  ...option,detail:option.detail.replace('Se marcar, a assistência é sua.','Se marcar, conta para o time.').replace('com chance de assistência','para tentar o gol'),
+ }))
+ return {minute:f.moment===1?57:81,title:scene.title,story:available?scene.onField:scene.onBench,options}
+
 }

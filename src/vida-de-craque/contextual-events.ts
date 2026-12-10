@@ -1,4 +1,5 @@
-import { clubById, clubByName, NORTH_AMERICAN_CLUB_COUNTRIES } from './clubs.ts'
+import { NORTH_AMERICAN_CLUB_COUNTRIES } from './clubs.ts'
+import { careerClub } from './brazil-divisions.ts'
 import type { DilemmaTheme } from './dilemma-types.ts'
 import type { Career, Choice, Event } from './engine.ts'
 
@@ -6,9 +7,9 @@ const EUROPE = new Set(['Portugal','Países Baixos','França','Itália','Espanha
 const GULF = new Set(['Arábia Saudita','Catar','Emirados Árabes Unidos'])
 const EAST_ASIA = new Set(['Japão','Coreia do Sul'])
 export type ContextTier='serie-b'|'serie-a'|'gigante-br'|'europa'|'gigante-eu'|'argentina'|'golfo'|'asia'|'mls'|'outros'
-type ClubIdentity=Pick<Career,'clubId'|'club'|'level'>
+type ClubIdentity=Pick<Career,'clubId'|'club'|'level'|'brazilDivisions'>
 export function clubContext(c:ClubIdentity):ContextTier{
- const club=clubById(c.clubId??'')??clubByName(c.club)
+ const club=careerClub(c)
  if(!club)return 'outros'
  if(club.country==='Brasil'){
   if(club.league==='Série B')return 'serie-b'

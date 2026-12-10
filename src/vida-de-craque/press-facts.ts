@@ -4,7 +4,7 @@ import { withoutContractAmounts } from './career-copy.ts'
 import { newsPhoto, type PhotoScene } from './career-visuals.ts'
 import { nationalTeamName } from './national-teams.ts'
 import { sponsorshipByName } from './sponsorship.ts'
-import { featuredMatchRivals } from './rival-transfers.ts'
+import { recordedRivalryName } from './rival-transfers.ts'
 
 export const PRESS_CATEGORIES=['Mercado','Partidas','Lesões','Polêmicas','Vida pessoal','Seleção','Prêmios','Temporada','Patrocínios','Bastidores','Legado'] as const
 export type PressCategory=typeof PRESS_CATEGORIES[number]
@@ -268,11 +268,15 @@ export function collectPressFacts(c:Career):PressFact[]{
    ].join(' · '):undefined
   const seasonSummary=[status==='Campeão'?club+' conquistou a liga.':relegated?club+' terminou a liga rebaixado.':
    status==='Permaneceu'&&r?.stage!=='Sub-17'&&r?.stage!=='Sub-20'?club+' permaneceu na divisão.':'A temporada foi concluída no simulador.',
+   r?.divisionMove?.to==='Brasileirão'?'Acesso confirmado à Série A na próxima temporada.':
+    r?.divisionMove?.to==='Série B'?'O clube disputará a Série B na próxima temporada.':'',
    titles.length?'Títulos confirmados: '+titles.join(', ')+'.':'',numbers?numbers+'.':'',
    note!==undefined?'Nota média: '+note.toLocaleString('pt-BR')+'.':'',
    s?.gamesMissed?span(s.gamesMissed,'jogo perdido por lesão','jogos perdidos por lesão')+'.':''].filter(Boolean).join(' ')
   const stamp=audit.get('season-'+season)?.stamp
   facts.push(newFact({id:'season-'+season,kind:relegated?'relegation':won?'title':form??'season',category:'Temporada',headline:
+   r?.divisionMove?.to==='Brasileirão'?club+' é campeão da Série B e sobe à Série A':
+   r?.divisionMove?.to==='Série B'?club+' é rebaixado à Série B':
    relegated?club+' sofre rebaixamento na liga':status==='Campeão'?club+' conquista o título da liga':titles.length?club+' celebra '+(titles.length===1?'o título de '+titles[0]:titles.length+' títulos na temporada'):
    form==='strong-form'?c.name+' fecha temporada em alta':form==='weak-form'?c.name+' fecha temporada com nota média baixa':'Balanço da temporada de '+c.name,
    summary:seasonSummary,age,season,club,urgent:relegated||won,tone:relegated?'ruim':won||form==='strong-form'?'boa':form==='weak-form'?'ruim':'mista',
@@ -313,7 +317,7 @@ export function collectPressFacts(c:Career):PressFact[]{
   const stamp=m.press??audit.get(resultKey(m))?.stamp??audit.get(legacyResultKey(m))?.stamp
   const featured=m.featured===true
   const recordedClub=m.club??roundMatch?.[2]
-  const rivalry=recordedClub?featuredMatchRivals({club:recordedClub}).find(rival=>rival.club.name===m.opponent)?.label:undefined
+  const rivalry=recordedClub?recordedRivalryName(recordedClub,m.opponent):undefined
   const context=club?club+' '+score+' '+m.opponent:'Placar de '+score+' contra '+m.opponent
   facts.push(newFact({id:resultKey(m),kind:wins?'match-win':loss?'match-loss':'match-draw',category:'Partidas',
    headline:rivalry?rivalry+': '+context:featured?context:

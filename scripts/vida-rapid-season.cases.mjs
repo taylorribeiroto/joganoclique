@@ -74,3 +74,60 @@ test('um save que já jogou a escolha publicada no #88 continua direto para o fu
  const office=rapidSeasonOffice(legacy)
  assert.ok(rapidSeasonMatch(office?clean(resolveRapidSeasonOffice(legacy,office.choices.length-1)):legacy))
 })
+
+test('seis novos contextos preservam um lance por temporada e mudam a jogada sem inventar a autoria',async()=>{
+ const {createFixture,playMoment}=await import('../src/vida-de-craque/matches.ts')
+ const {rapidMatchMoment}=await import('../src/vida-de-craque/rapid-season.ts')
+ const {rapidPlays,isRapidPlayAction}=await import('../src/vida-de-craque/rapid-play-actions.ts')
+ const titles=new Set(),observed=new Set(),scored=new Set(),maskedScorer=new Set()
+ let accounts=0,passes=0,goals=0
+ for(let seed=1;seed<=100;seed++){
+  for(const [moment,scoreUs,scoreThem,keeper] of [[1,0,0,false],[2,1,1,false],[2,1,0,false],[2,0,1,false],[2,0,1,true]]){
+   const f={...createFixture(Math.imul(seed,1597334677)>>>0,5,'Flamengo',5,'flamengo'),moment,scoreUs,scoreThem}
+   const scene=rapidMatchMoment(f,true,keeper)
+   if(!isRapidPlayAction(scene.options[0]?.id))continue
+   const abs=rapidMatchMoment(f,false,keeper)
+   titles.add(scene.title)
+   assert.deepEqual(abs.options.map(x=>x.id),scene.options.map(x=>x.id))
+   assert.equal(new Set(scene.options.map(x=>x.label)).size,3)
+   for(const option of scene.options){
+    observed.add(option.id)
+    const next=playMoment(f,option.id,85,82,81,true,false,true)
+    const line=next.line.find(row=>row.rapidPlay===option.id)
+    assert.ok(line,option.id)
+    assert.equal(line.minute,scene.minute)
+    assert.equal(next.moment,f.moment+1)
+    assert.equal(next.scoreUs-scoreUs,Number(line.kind==='goal'))
+    assert.deepEqual(next,playMoment(JSON.parse(JSON.stringify(f)),option.id,85,82,81,true,false,true))
+    if(line.kind==='goal')scored.add(option.id)
+    if(line.scorer==='athlete'){goals++;assert.equal(line.assisted,undefined)}
+    if(line.assisted){passes++;assert.equal(line.scorer,'teammate')}
+    if(keeper)assert.ok(line.scorer!=='athlete'&&line.assisted===undefined)
+    const absent=playMoment(f,option.id,85,82,81,true,false,false)
+    const play=absent.line.find(row=>row.rapidPlay===option.id)
+    assert.ok(play.scorer!=='athlete'&&play.assisted===undefined)
+    if(play.kind==='goal')maskedScorer.add(option.id)
+    accounts++
+   }
+  }
+ }
+ assert.equal(titles.size,6)
+ assert.equal(observed.size,rapidPlays.length*3)
+ assert.ok(scored.size>=14&&maskedScorer.size>=14)
+ assert.ok(accounts>1100&&passes>0&&goals>0)
+})
+
+test('jogada decisiva só atribui vitória ou empate confirmado ao autor real',async()=>{
+ const {rapidDecisiveSummary}=await import('../src/vida-de-craque/rapid-play-actions.ts')
+ const score={scoreUs:1,scoreThem:1}
+ const play=(scorer,assisted)=>({minute:81,kind:'goal',text:'A partida continuou.',scorer,assisted})
+ const athlete=play('athlete'),assist=play('teammate',true),teammate=play('teammate')
+ assert.match(rapidDecisiveSummary(score,81,{scoreUs:2,scoreThem:1,line:[athlete]}),/Seu gol decidiu/)
+ assert.match(rapidDecisiveSummary(score,81,{scoreUs:2,scoreThem:1,line:[assist]}),/Sua assistência/)
+ assert.match(rapidDecisiveSummary(score,81,{scoreUs:2,scoreThem:1,line:[teammate]}),/sem gol ou assistência sua/)
+ assert.equal(rapidDecisiveSummary(score,81,{scoreUs:2,scoreThem:1,line:[{...athlete,minute:57},teammate]}).startsWith('Sua'),false)
+ assert.equal(rapidDecisiveSummary(score,81,{scoreUs:3,scoreThem:1,line:[athlete]}),'')
+ assert.equal(rapidDecisiveSummary(score,81,{scoreUs:2,scoreThem:2,line:[athlete]}),'')
+ assert.equal(rapidDecisiveSummary(score,81,{scoreUs:1,scoreThem:0,line:[{...athlete,kind:'save'}]}),'')
+ assert.match(rapidDecisiveSummary({scoreUs:0,scoreThem:1},81,{scoreUs:1,scoreThem:1,line:[athlete]}),/garantiu o empate/)
+})

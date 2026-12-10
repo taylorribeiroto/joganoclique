@@ -78,9 +78,11 @@ const europeanAccess=new Set(['Alemanha','Áustria','Bélgica','Bulgária','Chip
 export function professionalOfferFloor(club:Club,profile:MarketPlayerProfile):number {
  // MLS 2026: referência do elenco sênior, distinta de reserva e vagas DP.
  if(club.league==='MLS'&&profile.age>=18)return 50000
- // A referência de recrutamento extracomunitário da Eredivisie sobe aos 20.
+ // A regra publicada no Staatscourant 2025, 6118 estendeu a faixa reduzida até os 20 anos.
+ // Usamos a referência arredondada do IND (€300 mil/ano dos 18 aos 20,
+ // €600 mil a partir dos 21), não uma regra de visto. O câmbio do jogo é R$6/€.
  if(club.league==='Eredivisie'&&profile.age>=18&&profile.nationality&&!europeanAccess.has(profile.nationality))
-  return profile.age<20?150000:230000
+  return profile.age<21?150000:300000
  if(club.league==='Premier League'&&profile.age>=18)return 55000
  return 0
 }
@@ -137,9 +139,17 @@ export function quoteTransferTerms(input:TransferQuoteInput,rng:()=>number):Tran
 }
 
 // Renovar é uma proposta nova. Um grande contrato salvo nunca vira um corte silencioso.
-export function quoteRenewalSalary(currentSalary:number,club:Club|undefined,profile:MarketPlayerProfile,strength:number,rng:()=>number) {
- const raised=Math.max(currentSalary+1,Math.round(currentSalary*(1.03+rng()*.12)))
+export function quoteRenewalSalary(currentSalary:number,club:Club|undefined,profile:MarketPlayerProfile,strength:number,rng:()=>number,expired=false) {
+ // Uma renovação oferecida agora segue a faixa atual, sem regravar um acordo ativo.
+ const dutchFloor=club?.league==='Eredivisie'?professionalOfferFloor(club,profile):0
+ const raised=Math.max(dutchFloor,currentSalary+1,Math.round(currentSalary*(1.03+rng()*.12)))
  if(!club||profile.age<19)return raised
  const comparable=quoteTransferTerms({club,profile,strength,remaining:1,valuation:0},rng).salary
+ // Só a nova oferta pode cair: o contrato atual não é tocado. Veterano de
+ // baixo rendimento fora da faixa não recebe aumento automático todo ano.
+ if(expired&&profile.age>=32&&!recruitingProfile(profile).featured&&profile.form<12&&currentSalary>comparable*1.55){
+  const retention=bound(.88-(profile.age-32)*.02+profile.form*.004,.68,.93)
+  return Math.min(10000000,Math.max(dutchFloor,comparable,Math.round(currentSalary*retention)))
+ }
  return Math.min(10000000,Math.max(raised,Math.round(comparable*.82)))
 }

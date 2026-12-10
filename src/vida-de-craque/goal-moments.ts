@@ -1,7 +1,7 @@
 import type { Career, Log } from './engine.ts'
 import type { MatchLine } from './matches.ts'
 import { lifeStateOf } from './variety-life.ts'
-import { featuredMatchRivals } from './rival-transfers.ts'
+import { recordedRivalryName } from './rival-transfers.ts'
 
 export type GoalMoment = {
  kind:'first'|'decisive'; rivalAudience?:true; season:number; club:string; opponent?:string; minute?:number; turningPoint?:'winner'|'equalizer';
@@ -80,7 +80,7 @@ export function queueOfflineGoalMoment(before:Career,after:Career):Career {
  const recorded=match&&row&&match.season===after.year&&row.season===match.season&&row.opponent===match.opponent?
   {...match,club:row.club}:undefined
  // Offline rounds run automatically. Show a winner/equalizer only if a confirmed notable rival was involved.
- const noteworthy=recorded&&featuredMatchRivals({club:recorded.club}).some(r=>r.club.name===recorded.opponent)
+ const noteworthy=recorded&&recordedRivalryName(recorded.club,recorded.opponent)
  const first=before.goals===0&&after.goals>0
  const rapidFeatured=before.mode==='rapido'&&row?.featured===true
  const distance=recorded?.line.find(l=>l.distanceChance)

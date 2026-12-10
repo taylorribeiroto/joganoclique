@@ -1,3 +1,4 @@
+import './vida-pro-routine-effects.cases.mjs'
 import './vida-professional-match.test.mjs'
 import assert from 'node:assert/strict'
 import test from 'node:test'

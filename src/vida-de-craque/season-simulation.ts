@@ -23,8 +23,9 @@ const split=(league:number,cup:number,continental:number):CompetitionLoad=>({lea
 // QSL: qsl.qa/en/20262027 (22 rodadas). UAE: uaeproleague.ae/en/standings (14 clubes).
 // J1: jleague.co/en/standings/j1/ (20 clubes). K1: kleague.com/about/competition.do (33+5).
 // MLS 2026: mlssoccer.com/about/competition-guidelines (34 jogos antes dos playoffs).
+// AFA 2026: 16 jogos na fase de grupos do Apertura e 16 no Clausura, antes do mata-mata.
 const FIRST_TEAM_LEAGUE_MATCHES: Readonly<Record<string,number>>={
- 'Brasileirão':38,'Série B':38,'Premier League':38,'La Liga':38,'Serie A':38,'Liga Argentina':30,
+ 'Brasileirão':38,'Série B':38,'Premier League':38,'La Liga':38,'Serie A':38,'Liga Argentina':32,
  'Ligue 1':34,'Bundesliga':34,'Liga Portugal':34,'Eredivisie':34,
  'Saudi Pro League':34,'Qatar Stars League':22,'UAE Pro League':26,'J1 League':38,'K League 1':38,'MLS':34,
 }

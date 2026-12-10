@@ -4,10 +4,11 @@ import CareerPhoto from './CareerPhoto'
 import type { PhotoScene } from './career-visuals'
 import type { rapidSeasonMatch } from './engine'
 import type { MatchAction } from './matches'
+import { isRapidPlayAction,rapidPlayOption,type RapidPlayAction } from './rapid-play-actions'
 import './decision-cards.css'
 import './rapid-match-moment.css'
 
-const art:Record<MatchAction,PhotoScene>={
+const art:Record<Exclude<MatchAction,RapidPlayAction>,PhotoScene>={
  atacar:'training-drill',equilibrar:'training',segurar:'profissional-prancheta',
  'bater-falta':'training-drill','ceder-falta':'coach-talk','ensaiar-falta':'profissional-prancheta',
  'desviar-cruzamento':'training-drill','amortecer-e-servir':'training','proteger-e-rearmar':'career',
@@ -17,12 +18,13 @@ export default function RapidMatchMoment({match,onChoose}:{
  match:NonNullable<ReturnType<typeof rapidSeasonMatch>>;onChoose:(action:MatchAction)=>void
 }){
  const {fixture}=match
- const prompt=fixture.distanceScenario?(match.story.startsWith('Fora do lance')?'Do banco, qual jogada você recomenda?':'De fora da área, você chuta ou toca?'):
+ const sceneArt=isRapidPlayAction(match.options[0]?.id)?rapidPlayOption(match.options[0].id).photo:'training'
+ const prompt=isRapidPlayAction(match.options[0]?.id)?match.story:fixture.distanceScenario?(match.story.startsWith('Fora do lance')?'Do banco, qual jogada você recomenda?':'De fora da área, você chuta ou toca?'):
   match.minute===57&&match.options[0]?.id==='bater-falta'?'Quem vai cobrar?':
   match.options[0]?.id==='desviar-cruzamento'?'A bola vem no cruzamento. O que você faz?':'O que você faz neste lance?'
  return <section className="vc-rapid-match" aria-label="Lance decisivo da temporada">
   <div className="vc-pro-decision-heading vc-arena-decision-heading">
-   <span className="vc-pro-heading-art" aria-hidden="true"><CareerPhoto scene="training"/></span>
+   <span className="vc-pro-heading-art" aria-hidden="true"><CareerPhoto scene={sceneArt}/></span>
    <span className="vc-pro-tag"><Swords size={14} aria-hidden="true"/> Em campo · {match.minute}′</span>
    <div className="vc-rapid-score" role="group" aria-label="Placar no momento do lance">
     <span><CraqueCrest name={fixture.club} size={25}/>{fixture.club}</span>
@@ -35,7 +37,7 @@ export default function RapidMatchMoment({match,onChoose}:{
   <div className="vc-decision-deck">
    <div className="vc-story-choices" role="group" aria-label="Escolhas do lance">
     {match.options.map(choice=><button type="button" className="vc-story-choice" key={choice.id} onClick={()=>onChoose(choice.id)}>
-     <span className="vc-play-image"><CareerPhoto scene={art[choice.id]}/></span>
+     <span className="vc-play-image"><CareerPhoto scene={isRapidPlayAction(choice.id)?rapidPlayOption(choice.id).photo:art[choice.id]}/></span>
      <span className="vc-play-info"><strong>{choice.label}</strong></span>
      <ArrowUpRight className="vc-play-arrow" size={16} aria-hidden="true"/>
     </button>)}

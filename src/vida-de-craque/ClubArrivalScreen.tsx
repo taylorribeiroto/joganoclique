@@ -2,7 +2,7 @@ import { transferMoney } from './transfer-currency'
 import { useId, type CSSProperties } from 'react'
 import { ArrowRight, BadgeCheck, FileCheck2, MapPin, Shirt } from 'lucide-react'
 import { CraqueCrest } from './CareerHub'
-import { clubById, clubByName } from './clubs'
+import { brazilDivisionLabel, careerClub } from './brazil-divisions'
 import { professionalShirtKit } from './pro-shirt-kit'
 import { playerOverall, type Career } from './engine'
 import type { ClubArrival } from './club-arrival'
@@ -30,10 +30,10 @@ function luminance(hex:string){
 }
 export default function ClubArrivalScreen({career,arrival}:{career:Career;arrival:ClubArrival}){
  const title=useId(),profile=useId(),contract=useId()
- const club=clubById(career.clubId??'')??clubByName(arrival.club)
+ const club=careerClub({clubId:career.clubId,club:arrival.club,brazilDivisions:career.brazilDivisions})
  const lead=presentationPalette[club?.id??'']??professionalShirtKit(arrival.club).primary
  const darkOnLight=luminance(lead)>.179
- const location=[club?.league,club?.country].filter(Boolean).join(' · ')
+ const location=club?[brazilDivisionLabel(club.league),club.country].join(' · '):''
  const seasons=(career.seasonHistory??[]).filter(season=>Number.isInteger(season.matches)&&season.matches>=0)
  const appearanceTotal=seasons.length?seasons.reduce((total,season)=>total+season.matches,0):undefined
  const stats=[
