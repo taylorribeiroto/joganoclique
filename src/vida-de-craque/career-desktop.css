@@ -1,11 +1,7 @@
 /* Desktop keeper: styles stay within the career route. Mobile keeps its original UI. */
 @font-face{
- font-family:"VC Barlow Condensed";src:url("./fonts/barlow-condensed-latin-800.woff2") format("woff2");
- font-style:normal;font-weight:800;font-display:swap
-}
-@font-face{
- font-family:"VC Space Grotesk";src:url("./fonts/space-grotesk-latin-variable.woff2") format("woff2");
- font-style:normal;font-weight:300 700;font-display:swap
+ font-family:"VC DM Sans";src:url("./fonts/dm-sans-latin-variable.woff2") format("woff2");
+ font-style:normal;font-weight:100 1000;font-display:swap
 }
 .vc-pc-player-ledger{display:none}
 @media(min-width:1024px){
@@ -20,8 +16,8 @@
  .vida-craque-shell.vc-gameface.vc-console{
   --vc-electric:#d6fa71;--vc-violet:#c6c8ff;--vc-pc-accent:#d6fa71;--vc-pc-text:#f6f7ff;--vc-pc-muted:#b6bdd6;
   --vc-pc-surface:#141b30;--vc-pc-line:#384361;
-  --vc-pc-display:"VC Barlow Condensed","Arial Narrow",Bahnschrift,sans-serif;
-  --vc-pc-ui:"VC Space Grotesk","Segoe UI",sans-serif;
+  --vc-pc-display:"VC DM Sans","Segoe UI",sans-serif;
+  --vc-pc-ui:"VC DM Sans","Segoe UI",sans-serif;
   width:100%;max-width:1460px!important;padding:14px clamp(18px,2.4vw,42px) 16px!important;
   font-family:var(--vc-pc-ui);color:var(--vc-pc-text)
  }
@@ -39,7 +35,7 @@
   clip-path:polygon(0 0,100% 0,100% 65%,71% 100%,0 100%)
  }
  .vc-console .vc-console-brand p{
-  font-family:var(--vc-pc-display);font-weight:800;font-size:24px;letter-spacing:.035em;line-height:.9
+  font-family:var(--vc-pc-display);font-weight:800;font-size:20px;letter-spacing:-.025em;line-height:1
  }
  .vc-console .vc-console-brand p strong{font-weight:inherit}
  .vc-console .vc-console-overline{
@@ -63,7 +59,7 @@
   color:var(--vc-pc-accent);font-size:10px;letter-spacing:.17em;font-weight:700
  }
  .vc-console .vc-console-tunnel-copy>strong{
-  font:800 clamp(31px,3.35vw,49px)/.93 var(--vc-pc-display);text-transform:uppercase;letter-spacing:.015em
+  font:750 clamp(28px,2.85vw,42px)/1.04 var(--vc-pc-display);text-transform:none;letter-spacing:-.045em
  }
  .vc-console .vc-console-tunnel-copy>small{color:#d0d6ef;font-size:12px}
  .vc-console .vc-pc-player-ledger{display:flex;align-items:stretch;gap:1px;margin:0}
@@ -116,10 +112,10 @@
  .vc-console .vc-scene-label svg{color:var(--vc-pc-accent)}
  .vc-console .vc-story-heading,.vc-console .vc-entry-role>h2,.vc-console .vc-console-section-title h2,.vc-console .vc-clubpass-name h2,
  .vc-console :is(.vc-create-heading,.vc-next-stage-intro,.vc-signing-header,.vc-veteran-panel) :is(h2,h3){
-  font-family:var(--vc-pc-display);font-weight:800;letter-spacing:.012em;text-transform:uppercase
+  font-family:var(--vc-pc-display);font-weight:780;letter-spacing:-.035em;text-transform:none
  }
  .vc-console .vc-story-heading,.vc-console .vc-entry-role>h2{
-  font-size:clamp(36px,3.9vw,57px);line-height:.95;margin:3px 0 6px;overflow-wrap:anywhere
+  font-size:clamp(31px,3.3vw,47px);line-height:1.03;margin:3px 0 6px;overflow-wrap:anywhere
  }
  .vc-console .vc-story-narrative,.vc-console .vc-entry-role>p{max-width:76ch;font-size:clamp(13px,1.06vw,15px);line-height:1.38;color:#e2e7f8;margin-bottom:10px}
  .vida-craque-shell.vc-console .vc-entry-role .vc-trust-strip{display:none}
@@ -170,7 +166,7 @@
  }
  .vc-console .vc-clubpass-insignia>.vc-crest{width:45px!important;height:45px!important}
  .vc-console .vc-clubpass-name span{color:var(--vc-pc-accent);font-size:9px;letter-spacing:.14em}
- .vc-console .vc-clubpass-name h2{font-size:clamp(25px,2.45vw,35px);color:#fff;line-height:.88;margin-block:3px}
+ .vc-console .vc-clubpass-name h2{font-size:clamp(22px,2.05vw,30px);color:#fff;line-height:1.03;margin-block:3px}
  .vc-console .vc-clubpass-name p{color:#d5def6;font-size:11px}
  .vc-console .vc-clubpass-ovr{display:none}
  .vc-console .vc-desk-body{background:linear-gradient(145deg,#233053,#18223b 83%);padding:11px}
@@ -213,7 +209,7 @@
   background:linear-gradient(127deg,transparent 59%,#c2e96836 59.16%,transparent 59.5%),
     linear-gradient(127deg,transparent 61%,#cedbf92b 61.2%,transparent 62.5%)
  }
- .vc-console.vc-gameface .vc-cover h1{font:800 clamp(76px,10vw,142px)/.76 var(--vc-pc-display);letter-spacing:.01em;margin:10px 0 20px}
+ .vc-console.vc-gameface .vc-cover h1{font:850 clamp(60px,9vw,115px)/.85 var(--vc-pc-display);letter-spacing:-.07em;margin:10px 0 20px}
  .vc-console.vc-gameface .vc-cover h1 em{color:var(--vc-pc-accent)}
  .vc-console.vc-gameface .vc-cover p{max-width:34ch;color:#e2e9ff;font-size:15px}
  .vc-console.vc-gameface .vc-cover-copy{max-width:560px}
@@ -233,7 +229,7 @@
  .vc-console .vc-sponsor-offer,.vc-console .vc-market-offer{border-color:#65749d;background:linear-gradient(115deg,#263453,#1b2844)}
  .vc-console .vc-compact-main .vc-quick-event{background:#182542;border-color:#7c8bb8}
  .vida-craque-shell.vc-console .vc-compact-main .vc-story-heading{
-  font-size:clamp(37px,3.5vw,52px);line-height:1;letter-spacing:.012em
+  font-size:clamp(31px,3vw,45px);line-height:1.04;letter-spacing:-.04em
  }
  .vida-craque-shell.vc-console .vc-entry-role-options .vc-role-option{
   background:linear-gradient(110deg,#263756,#18243e 88%);border-color:#53698f;border-radius:2px
