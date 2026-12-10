@@ -1,5 +1,6 @@
 import { CheckCircle2, FileSignature, PenLine, ShieldCheck } from 'lucide-react'
-import { EVENTS, type Career, type Event } from './engine'
+import type { Career, Event } from './engine'
+import { sponsorshipByName } from './sponsorship'
 import './sponsorship-desk.css'
 import CareerPhoto from './CareerPhoto'
 import { sponsorPhoto } from './career-visuals'
@@ -8,7 +9,7 @@ export default function SponsorshipDesk({career,event}:{career:Career;event:Even
  const signed=!!career.sponsor
  if(!pending&&!signed)return null
  const name=career.shirtName||career.name
- const offer=EVENTS.find(e=>e.id==='patrocinio')?.choices.find(choice=>choice.sponsor?.name===career.sponsor && choice.sponsor)
+ const offer=sponsorshipByName(career.sponsor)
  const imageEffect=offer?.effects.reputacao
  return <section className="vc-contract-desk" aria-label="Painel do contrato de patrocínio">
   <div className="vc-contract-head"><span><FileSignature size={17}/> DOCUMENTO DO ATLETA</span><span className={signed?'signed':'pending'}>{signed?'ASSINADO':'EM ANÁLISE'}</span></div>
@@ -18,7 +19,7 @@ export default function SponsorshipDesk({career,event}:{career:Career;event:Even
    <p className="vc-contract-type">{offer?.sponsor?.category||'Contrato de imagem'}</p>
    <h3>{signed?career.sponsor:'Proposta de patrocínio'}</h3>
    <p className="vc-contract-description">{signed?'Você tem um patrocinador ativo. Essa escolha faz parte da sua história.':'Abra uma das propostas para ver a foto, o bônus e os impactos na carreira antes de assinar.'}</p>
-   {imageEffect!==undefined&&<p className="vc-contract-image">{imageEffect>0?'Melhorou sua imagem':'Prejudicou sua imagem'} na assinatura.</p>}
+   {imageEffect!==undefined&&imageEffect!==0&&<p className="vc-contract-image">{imageEffect>0?'Melhorou sua imagem':'Prejudicou sua imagem'} na assinatura.</p>}
    <div className="vc-contract-rule"/>
    <span className="vc-contract-label">ASSINATURA DO JOGADOR</span>
    <div className={'vc-contract-signature '+(signed?'is-signed':'')}>{signed?name:'Aguardando decisão'}</div>

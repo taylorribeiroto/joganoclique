@@ -46,3 +46,29 @@
   .vida-craque-shell .vc-breaking-news{padding:13px;gap:10px}
   .vida-craque-shell .vc-news-summary{font-size:13px}
 }
+
+.vida-craque-shell .vc-news-special{background:#142b34;border-color:#a3c4c073;border-radius:8px}
+.vida-craque-shell .vc-edition-paper{color:#151e25;background:#f8f0df;border:1px solid #cbb78c;
+ --edition-accent:#764622;box-shadow:0 6px 18px #050a0b70;min-width:0}
+.vida-craque-shell .vc-edition-premio .vc-edition-paper{--edition-accent:#76540b}
+.vida-craque-shell .vc-edition-selecao .vc-edition-paper{--edition-accent:#195f42}
+.vida-craque-shell .vc-edition-polemica .vc-edition-paper{--edition-accent:#983024}
+.vida-craque-shell .vc-edition-mast{display:flex;align-items:center;justify-content:space-between;gap:5px;
+ padding:6px 8px;color:#fff8e8;background:#192529;border-top:3px solid #f4d260;font-weight:950;font-size:9px;letter-spacing:.07em}
+.vida-craque-shell .vc-edition-mast b{color:#ffdf72;font-size:8px;white-space:nowrap}
+.vida-craque-shell .vc-edition-body{display:grid;gap:7px;padding:10px 9px}
+.vida-craque-shell .vc-edition-kicker{display:flex;align-items:center;gap:5px;color:var(--edition-accent);font-weight:950;
+ font-size:10px;letter-spacing:.08em;text-transform:uppercase}
+.vida-craque-shell .vc-edition-paper h2{font:900 clamp(23px,5.3vw,40px)/1.02 Georgia,serif;letter-spacing:-.03em;
+ color:#141d24;overflow-wrap:anywhere}
+.vida-craque-shell .vc-edition-media{height:clamp(88px,32vw,176px);overflow:hidden;background:#233940;border:1px solid #8b7a5f92}
+.vida-craque-shell .vc-edition-media .vc-choice-media,.vida-craque-shell .vc-edition-media .vc-career-photo{height:100%;min-height:0;border-radius:0}
+.vida-craque-shell .vc-edition-copy{font-size:13px;line-height:1.4;color:#25373d;overflow-wrap:anywhere}
+.vida-craque-shell .vc-edition-awards{display:flex;flex-wrap:wrap;gap:4px;list-style:none;padding:0}
+.vida-craque-shell .vc-edition-awards li{display:flex;align-items:center;gap:4px;color:#3d310c;background:#f1df9e;border:1px solid #c2a963;
+ padding:3px 5px;font-size:11px;font-weight:850}
+.vida-craque-shell .vc-news-special .vc-news-continue{background:#f8d75e;color:#192627;border-color:#ffe895;box-shadow:0 2px 0 #9b792a}
+.vida-craque-shell .vc-news-special .vc-news-continue:hover{background:#ffea9f}
+.vida-craque-shell .vc-news-special .vc-news-details .vc-overall-progress{margin:4px 6px 8px}
+.vida-craque-shell .vc-news-queued{color:#f3dc95;text-align:center;font-size:10px;font-weight:800}
+@media (max-width:350px){.vida-craque-shell .vc-edition-media{height:86px}}

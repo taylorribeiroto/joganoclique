@@ -1,12 +1,13 @@
 import type { Career, SeasonSummary } from './engine'
 import { ASIAN_CLUB_COUNTRIES, NORTH_AMERICAN_CLUB_COUNTRIES, clubById } from './clubs.ts'
+import { nationalSelection, nationalTeamName } from './national-teams.ts'
 
 export type CareerStage='Sub-17'|'Sub-20'|'Profissional'|'Veterano'
 export type CompetitionResult={name:string;result:string;champion:boolean}
 export type SeasonReport={
   season:number;age:number;club:string;stage:CareerStage;minutes:number;
   averageRating:number;competitions:CompetitionResult[];awards:string[];
-  calledUp:boolean;headline:string; squadRole:string; leagueStatus?:'Campeão'|'Permaneceu'|'Rebaixado'; marketValue?:number;
+  calledUp:boolean;nationalTeam?:string;headline:string; squadRole:string; leagueStatus?:'Campeão'|'Permaneceu'|'Rebaixado'; marketValue?:number;
 }
 export type CareerAward={season:number;title:string}
 export type CareerMilestone={season:number;age:number;title:string;detail:string}
@@ -70,8 +71,10 @@ export function createSeasonReport(c:Career,summary:SeasonSummary):SeasonReport{
   if(summary.goals>=16&&positionRoleGoals(c.position)>=.3)awards.push('Artilheiro da temporada')
   if(summary.assists>=10)awards.push('Líder de assistências')
   if(stage==='Sub-17'&&rating>=6.8)awards.push('Promessa da base')
-  const calledUp=summary.age>=19&&quality>=.70&&c.stats.reputacao>=45&&
+  const nation=nationalSelection(c)
+  const calledUp=!!nation&&summary.age>=19&&summary.matches>=10&&quality>=.70&&c.stats.reputacao>=45&&
     roll(c.seed,summary.season+'national')<.18+Math.min(.5,(quality-.65)*1.8)
+  const nationalTeam=calledUp?nation:undefined
   if(calledUp)awards.push('Convocação para a seleção')
   let headline=''
   if(stage==='Sub-17')headline=`Primeiros passos na base do ${c.club}. O futuro começa agora.`
@@ -80,9 +83,9 @@ export function createSeasonReport(c:Career,summary:SeasonSummary):SeasonReport{
   else headline=`Mais uma temporada profissional, com ${summary.goals} gols e ${summary.assists} assistências.`
   if(continentalWon)headline='Uma conquista continental inesquecível!'
   else if(leagueTitle)headline='Seu clube conquistou o título da liga!'
-  else if(calledUp)headline='Seu nome apareceu na lista da seleção!'
+  else if(nationalTeam)headline='Você foi convocado para a '+nationalTeamName(nationalTeam).replace(/^Seleção/,'seleção')+'!'
   return {season:summary.season,age:summary.age,club:summary.club,stage,minutes,
-    averageRating:rating,competitions:comps,awards,calledUp,headline,squadRole:role,leagueStatus,marketValue:c.marketValue}
+    averageRating:rating,competitions:comps,awards,calledUp,nationalTeam,headline,squadRole:role,leagueStatus,marketValue:c.marketValue}
 }
 function positionRoleGoals(position:string){return /Atacante|Ponta|Centroavante|ofensivo/.test(position)?.5:.15}
 export function newMilestones(c:Career,summary:SeasonSummary,report:SeasonReport):CareerMilestone[]{
@@ -92,7 +95,7 @@ export function newMilestones(c:Career,summary:SeasonSummary,report:SeasonReport
     result.push({season:summary.season,age:summary.age,title:'Estreia profissional',detail:'Seu primeiro ano como atleta profissional'})
   for(const competition of report.competitions.filter(x=>x.champion))
     result.push({season:summary.season,age:summary.age,title:'Campeão',detail:competition.name})
-  if(report.calledUp)result.push({season:summary.season,age:summary.age,title:'Seleção nacional',detail:'Primeira convocação ou retorno à seleção'})
+  if(report.calledUp)result.push({season:summary.season,age:summary.age,title:'Seleção nacional',detail:report.nationalTeam?nationalTeamName(report.nationalTeam):'Primeira convocação ou retorno à seleção'})
   for(const award of report.awards.filter(x=>x!=='Convocação para a seleção'))
     result.push({season:summary.season,age:summary.age,title:'Prêmio individual',detail:award})
   return result

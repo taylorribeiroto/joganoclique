@@ -46,7 +46,7 @@ export default function SponsorOffers({ event, onSelect }: { event: Event; onSel
  }
 
  return <div className="vc-sponsor-browser">
-  <p className="vc-sponsor-tip"><Image size={14} aria-hidden="true"/> Toque numa proposta para ampliar a foto e ver os detalhes.</p>
+  <p className="vc-sponsor-tip"><Image size={14} aria-hidden="true"/> Toque para ampliar a foto e comparar os efeitos.</p>
   <ul className="vc-sponsor-offers" aria-label="Propostas de patrocínio">
    {event.choices.map((offer, index) => {
     const effect = offer.effects.reputacao ?? 0
@@ -82,6 +82,8 @@ export default function SponsorOffers({ event, onSelect }: { event: Event; onSel
      <div><dt>Bônus na assinatura</dt><dd>{amount(choice)}</dd></div>
      {(Object.entries(choice.effects) as [Stat, number][]).filter(([, value]) => value !== 0).map(([stat, value]) =>
       <div key={stat}><dt>{labels[stat]}</dt><dd className={trend(value)}>{delta(value)} pts</dd></div>)}
+     {choice.fame!==undefined&&choice.fame!==0&&<div><dt>Exposição</dt><dd className={trend(choice.fame)}>{delta(choice.fame)} pts</dd></div>}
+     {choice.readiness!==undefined&&choice.readiness!==0&&<div><dt>Preparação</dt><dd className={trend(choice.readiness)}>{delta(choice.readiness)} pts</dd></div>}
     </dl>
     <p className="vc-sponsor-note">Propostas fictícias. Só confirmar muda sua carreira.</p>
     <button type="button" className="vc-sponsor-confirm" onClick={confirmChoice}>
