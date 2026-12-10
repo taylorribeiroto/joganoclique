@@ -34,6 +34,10 @@ const flags:Record<string,ReactNode>={
  FR:<><rect width="150" height="92" fill="#fff"/><rect width="50" height="92" fill="#153581"/><rect x="100" width="50" height="92" fill="#df223b"/></>,
  NL:<><rect width="150" height="92" fill="#fff"/><rect width="150" height="31" fill="#bd243b"/><rect y="61" width="150" height="31" fill="#23488d"/></>,
 }
+export function LegacyNationalityFlag({code,label}:{code?:string;label?:string}){
+ if(!code||!flags[code])return <span aria-label={label||'Nacionalidade não registrada'}>{label||'—'}</span>
+ return <svg viewBox="0 0 150 92" role="img" aria-label={'Bandeira: '+(label??code)} preserveAspectRatio="xMidYMid slice">{flags[code]}</svg>
+}
 function Flag({code}:{code?:string}){
  if(!code||!flags[code])return null
  return <g transform="translate(209 625)">
