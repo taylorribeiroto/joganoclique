@@ -75,3 +75,6 @@
 .vc-pro-season-progress{display:grid;gap:4px;margin-block:6px;color:var(--pro-muted);font-size:11px}
 .vc-pro-season-progress progress{inline-size:100%;block-size:8px;accent-color:var(--pro-accent)}
 @media(max-width:680px){.vc-pro-season-progress{grid-column:1/-1;margin-block:1px}}
+
+.vc-pro-sponsor{width:100%;min-width:0;margin:0;padding:0;border:0}
+.vc-pro-status .vc-pro-partners dd{font-size:.85rem;line-height:1.3;overflow-wrap:anywhere}

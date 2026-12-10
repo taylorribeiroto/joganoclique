@@ -1,3 +1,4 @@
+import { DEFAULT_ATHLETE_APPEARANCE, type AthleteAppearance } from './athlete-appearance'
 import { VETERAN_DEVELOPMENT_AGE, VETERAN_DEVELOPMENT_NOTE } from './veteran-development'
 import TrainingProfile from './TrainingProfile'
 import { AthleteLifestyle } from './LifestylePicker'
@@ -10,7 +11,7 @@ import { lazy, Suspense, useEffect, useRef, useState, type SetStateAction } from
 import { BookOpen, Heart, HeartPulse, RotateCcw, Sparkles, Trophy, Zap } from 'lucide-react'
 import RivalOffer from './RivalOffer'
 import { CareerBanner, CareerMasthead, CareerTabs, ClubOverview, ConsoleSidebar, type CareerTab } from './CareerConsole'
-import { earlyForeignOfferFor, resolveEarlyForeignOffer, resolveNaturalization, rivalWindowFor, resolveRivalWindow, activeRecovery, injuryLabel, fameRating, playerOverall, activateStoryPack, activateDilemmas, createCareer, currentEvent, decide, acknowledgeNews, finishAutomaticMatch, continueVeteran, veteranEvent, veteranStage, decideVeteran, retireCareer, canRetireCareer, MIN_RETIREMENT_AGE, MAX_RETIREMENT_AGE, resolveMarket, resolveRoleDecision, SAVE_KEY, totalSteps, validCareer, type Career, type Foot, type AgentType, type Stat } from './engine'
+import { earlyForeignOfferFor, resolveEarlyForeignOffer, resolveNaturalization, rivalWindowFor, resolveRivalWindow, activeRecovery, injuryLabel, fameRating, playerOverall, activateCareerVariety, activateStoryPack, activateDilemmas, createCareer, currentEvent, decide, acknowledgeNews, finishAutomaticMatch, continueVeteran, veteranEvent, veteranStage, decideVeteran, retireCareer, canRetireCareer, MIN_RETIREMENT_AGE, MAX_RETIREMENT_AGE, resolveMarket, resolveRoleDecision, SAVE_KEY, totalSteps, validCareer, type Career, type Foot, type AgentType, type Stat } from './engine'
 import { CareerIdentity } from './StadiumScene'
 import CareerSetup, {type SetupMode} from './CareerSetup'
 import { professionalSaveEnabled } from './use-professional-save'
@@ -67,7 +68,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  }
  const setCareer=(update:SetStateAction<Career|null>)=>commitCareer(previous=>{
   const result=typeof update==='function'?update(previous):update
-  return previous&&result&&result!==previous?activateStoryPack(stampPressTransition(previous,result)):result
+  return previous&&result&&result!==previous?activateCareerVariety(activateStoryPack(stampPressTransition(previous,result))):result
  })
  const [challenge]=useState(()=>typeof window==='undefined'?undefined:readCareerChallenge(window.location.search))
  const [showCover,setShowCover]=useState(()=>!career||challenge!==undefined)
@@ -87,6 +88,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  const [foot,setFoot]=useState<Foot>('Direita')
  const [mode,setMode]=useState<SetupMode>('rapido')
  const [agent,setAgent]=useState<AgentType>('pai')
+ const [appearance,setAppearance]=useState<AthleteAppearance>(DEFAULT_ATHLETE_APPEARANCE)
  const [lifestyle,setLifestyle]=useState<Lifestyle>(DEFAULT_LIFESTYLE)
  const [confirmReset,setConfirmReset]=useState(false)
  const [historyOpen,setHistoryOpen]=useState(false)
@@ -151,10 +153,11 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
     return
    }
    setShowCover(false);setTab('central');setOpenedTabs(new Set(['central']))
-   setCareer(activateStoryPack(createCareer(name,position,mode,undefined,shirtName,foot,shirtNumber,selectedClub.id,nationality,startAge,agent,lifestyle)));setConfirmReset(false)
+   const fresh=activateCareerVariety(activateStoryPack(createCareer(name,position,mode,undefined,shirtName,foot,shirtNumber,selectedClub.id,nationality,startAge,agent,lifestyle)))
+   setCareer(mode==='lenda'?{...fresh,appearance}:fresh);setConfirmReset(false)
  }
  const reset=()=>{
-   setLifestyle(DEFAULT_LIFESTYLE);setCareer(null);setConfirmReset(false);setHistoryOpen(false);setShowCover(true);setTab('central');setOpenedTabs(new Set(['central']))
+   setAppearance(DEFAULT_ATHLETE_APPEARANCE);setLifestyle(DEFAULT_LIFESTYLE);setCareer(null);setConfirmReset(false);setHistoryOpen(false);setShowCover(true);setTab('central');setOpenedTabs(new Set(['central']))
    selectCountry(nationality)
  }
  const steps=career?totalSteps(career):0
@@ -219,7 +222,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
      selectCountry={selectCountry} selectLeague={selectLeague} rotateClubs={rotateClubs}
      selectStarterClub={selectStarterClub}
      agent={agent} setAgent={setAgent}
-     lifestyle={lifestyle} setLifestyle={setLifestyle}
+     lifestyle={lifestyle} setLifestyle={setLifestyle} appearance={appearance} setAppearance={setAppearance}
      mode={mode} setMode={setMode} professional={professionalSaveEnabled} onStart={start} onBackToCover={()=>setShowCover(true)} onExit={goHome}
    /></div> : <>
       <CareerBanner career={career} onClub={()=>openPanel('clube')}/>
@@ -298,6 +301,14 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
          <TrainingProfile career={career}/>
          <AthleteLifestyle career={career} onChoose={value=>setCareer(prev=>prev?chooseLifestyle(prev,value):prev)}/>
          <section className="vc-panel p-5"><h3 className="text-lg font-black mb-4">Atributos</h3><div className="grid grid-cols-2 gap-3">{stats&&(Object.keys(statNames) as Stat[]).map(s=><StatCard key={s} title={statNames[s]} value={stats[s]} color={colors[s]}/>)}</div></section>
+         {career.lifeState&&<section className="vc-panel p-5" aria-label="Vida fora de campo do atleta">
+          <h3 className="text-lg font-black mb-4">Vida fora de campo</h3>
+          <div className="grid grid-cols-2 gap-3">
+           <StatCard title="Amizades" value={career.lifeState.friends} color="#38bdf8"/>
+           <StatCard title="Entrosamento" value={career.lifeState.lockerRoom} color="#22e6a0"/>
+          </div>
+          {career.lifeState.car&&<p className="text-sm mt-3">Seu carro: <strong>{career.lifeState.car==='esportivo'?'esportivo':'usado'}</strong></p>}
+         </section>}
          <CareerIdentity career={career}/>
          <section className="vc-panel p-5"><h3 className="text-lg font-black flex items-center gap-2 mb-3"><Trophy className="text-amber-300" size={20}/> Números da carreira</h3><div className="grid grid-cols-2 gap-y-4 text-sm"><div><span className="text-slate-400 block">Gols</span><strong className="text-2xl">{career.goals}</strong></div><div><span className="text-slate-400 block">Assistências</span><strong className="text-2xl">{career.assists}</strong></div><div><span className="text-slate-400 block">Lesões</span><strong className="text-2xl">{career.injuries}</strong></div><div><span className="text-slate-400 block">Fama</span><strong className="text-2xl">{fameRating(career)}/10</strong></div></div></section>
          <SponsorshipDesk career={career} event={event}/>

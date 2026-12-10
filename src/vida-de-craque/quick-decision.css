@@ -40,3 +40,5 @@
 .vida-craque-shell .vc-quick-recovery button{border:1px solid #baa5fb70;border-radius:7px;background:#473577;padding:3px 6px}
 .vida-craque-shell .vc-quick-recovery button:first-of-type{color:#242015;background:#dbfa8e;border-color:transparent}
 .vida-craque-shell .vc-quick-recovery button svg{flex:none}
+
+.vc-quick-event .vc-quick-options{display:block;min-width:0;width:100%;margin:0;padding:0;border:0}

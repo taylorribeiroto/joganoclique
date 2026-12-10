@@ -9,6 +9,9 @@ import PlayerJersey from './PlayerJersey'
 import CareerPhoto from './CareerPhoto'
 import CountryFlag from './CountryFlag'
 import SigningPortrait from './SigningPortrait'
+import AthletePortrait from './AthletePortrait'
+import { DEFAULT_ATHLETE_APPEARANCE, FACIAL_HAIR, HAIRCUTS, HAIR_COLORS, SKIN_TONES, type AthleteAppearance } from './athlete-appearance'
+import './athlete-appearance.css'
 import './career-setup.css'
 import './career-signing-desktop.css'
 import './career-identity-desktop.css'
@@ -28,6 +31,7 @@ type Props = {
   agent:AgentType;setAgent:Dispatch<SetStateAction<AgentType>>
   lifestyle:Lifestyle;setLifestyle:Dispatch<SetStateAction<Lifestyle>>
   mode:SetupMode;setMode:Dispatch<SetStateAction<SetupMode>>;professional?:boolean
+  appearance?:AthleteAppearance;setAppearance?:Dispatch<SetStateAction<AthleteAppearance>>
   onStart:()=>void;onBackToCover:()=>void;onExit:()=>void
 }
 const FIELD_POSITIONS=[
@@ -65,6 +69,12 @@ export default function CareerSetup(props:Props){
  const stageHeading=useRef<HTMLHeadingElement>(null)
  const kitDialog=useRef<HTMLDialogElement>(null)
  const modeGroup=useRef<HTMLDivElement>(null)
+ const appearanceDialog=useRef<HTMLDialogElement>(null)
+ const [localAppearance,setLocalAppearance]=useState<AthleteAppearance>(DEFAULT_ATHLETE_APPEARANCE)
+ const appearance=props.appearance??localAppearance
+ const setAppearance=props.setAppearance??setLocalAppearance
+ const updateAppearance=<K extends keyof AthleteAppearance>(key:K,value:AthleteAppearance[K])=>
+  setAppearance(previous=>({...previous,[key]:value}))
  useEffect(()=>{
   const query=window.matchMedia(MOBILE_QUERY)
   const update=()=>setMobile(query.matches)
@@ -248,7 +258,9 @@ export default function CareerSetup(props:Props){
    <LifestylePicker value={props.lifestyle} onChange={props.setLifestyle} namePrefix="criacao"/>
   </section>}
   {activeStep==='start'&&<div className="vc-last-stage">
-    <SigningPortrait name={displayName} number={props.shirtNumber}/>
+    {props.mode==='lenda'&&!mobile?
+     <div className="vc-last-shirt vc-lenda-signing-portrait"><AthletePortrait appearance={appearance} number={props.shirtNumber}/></div>:
+     <SigningPortrait name={displayName} number={props.shirtNumber}/>}
     <div className="vc-last-content">
       <div className="vc-signing-header">
        <div><span className="vc-create-kicker">Ficha de estreia</span><h3>{props.name.trim()||'Seu craque'}</h3>
@@ -279,6 +291,40 @@ export default function CareerSetup(props:Props){
         </button>
        })}
       </div>
+      {props.mode==='lenda'&&<>
+       <button type="button" className="vc-appearance-open" aria-haspopup="dialog" onClick={()=>appearanceDialog.current?.showModal()}>
+        {mobile?<span aria-hidden="true"><AthletePortrait appearance={appearance} number={props.shirtNumber}/></span>:<Pencil size={18} aria-hidden="true"/>}
+        <span><strong>Personalizar aparência</strong><small>Exclusivo do modo Lenda</small></span><ChevronRight size={18} aria-hidden="true"/>
+       </button>
+       <dialog className="vc-appearance-dialog" ref={appearanceDialog} aria-labelledby="vc-appearance-title">
+        <div className="vc-appearance-dialog-header">
+         <div><span>Modo Lenda</span><h2 id="vc-appearance-title">Visual do atleta</h2></div>
+         <form method="dialog"><button type="submit" aria-label="Fechar visual"><X size={20} aria-hidden="true"/></button></form>
+        </div>
+        <div className="vc-appearance-edit">
+         <AthletePortrait appearance={appearance} number={props.shirtNumber}/>
+         <div className="vc-appearance-fields">
+          <div><label htmlFor="vc-appearance-skin">Tom de pele</label><select id="vc-appearance-skin" value={appearance.skin} onChange={e=>updateAppearance('skin',e.target.value as AthleteAppearance['skin'])}>
+           {SKIN_TONES.map(x=><option key={x.id} value={x.id}>{x.label}</option>)}
+          </select></div>
+          <div><label htmlFor="vc-appearance-haircut">Corte de cabelo</label><select id="vc-appearance-haircut" value={appearance.haircut} onChange={e=>updateAppearance('haircut',e.target.value as AthleteAppearance['haircut'])}>
+           {HAIRCUTS.map(x=><option key={x.id} value={x.id}>{x.label}</option>)}
+          </select></div>
+          <div><label htmlFor="vc-appearance-hair-color">Cor do cabelo</label><select id="vc-appearance-hair-color" value={appearance.hairColor} onChange={e=>updateAppearance('hairColor',e.target.value as AthleteAppearance['hairColor'])}>
+           {HAIR_COLORS.map(x=><option key={x.id} value={x.id}>{x.label}</option>)}
+          </select></div>
+          <div><label htmlFor="vc-appearance-facial-hair">Barba e bigode</label><select id="vc-appearance-facial-hair" value={appearance.facialHair} onChange={e=>updateAppearance('facialHair',e.target.value as AthleteAppearance['facialHair'])}>
+           {FACIAL_HAIR.map(x=><option key={x.id} value={x.id}>{x.label}</option>)}
+          </select></div>
+         </div>
+        </div>
+        <p>O retrato aparece no perfil do atleta. O visual não muda seus atributos.</p>
+        <div className="vc-appearance-actions">
+         <button type="button" onClick={()=>setAppearance(DEFAULT_ATHLETE_APPEARANCE)}>Restaurar padrão</button>
+         <form method="dialog"><button type="submit"><Check size={17} aria-hidden="true"/> Concluir</button></form>
+        </div>
+       </dialog>
+      </>}
     </div>
   </div>}
   <footer className={'vc-create-footer'+(activeStep==='start'?' vc-signing-footer':'')}>

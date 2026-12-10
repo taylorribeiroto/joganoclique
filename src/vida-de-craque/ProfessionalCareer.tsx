@@ -4,6 +4,10 @@ import { activateStoryPack, createCareer, fameRating, playerOverall, POSITIONS, 
 import { COUNTRIES, clubById, starterClubs, starterLeagueForCountry } from './clubs'
 import { CraqueCrest } from './CareerHub'
 import WorldPressDesk from './WorldPressDesk'
+import { lifeStateOf } from "./variety-life"
+import QuickDecision from './QuickDecision'
+import SponsorOffers from './SponsorOffers'
+import SponsorshipDesk from './SponsorshipDesk'
 import { applyProfessionalChoice, createProfessionalCareer, professionalDecision, PROFESSIONAL_SEASON_TARGET, validProfessionalSave, type ProfessionalSave } from './professional-career'
 import { useProfessionalSave } from './use-professional-save'
 import './professional-career.css'
@@ -43,6 +47,7 @@ export default function ProfessionalCareer({draft,onBack}:{draft?:Career;onBack:
  const record=cloud.record
  const state=record?.state
  const career=state?.career
+ const social=career?.lifeState?lifeStateOf(career):undefined
  const decision=state?professionalDecision(state):null
  const busy=operation||cloud.status==='saving'
  const sessionUser=cloud.user?.uid
@@ -56,10 +61,10 @@ export default function ProfessionalCareer({draft,onBack}:{draft?:Career;onBack:
  },[nationality,seed,draft])
  const startingClub=clubs.find(c=>c.id===clubId)??clubs[0]
  const run=async(action:()=>Promise<unknown>,message?:string)=>{
-  if(block.current)return
+  if(block.current)return false
   block.current=true;setOperation(true);setFeedback(null)
-  try{await action();if(message)setFeedback({error:false,text:message})}
-  catch(error){setFeedback({error:true,text:humanError(error)})}
+  try{await action();if(message)setFeedback({error:false,text:message});return true}
+  catch(error){setFeedback({error:true,text:humanError(error)});return false}
   finally{block.current=false;setOperation(false)}
  }
  const authSubmit=(event:FormEvent<HTMLFormElement>)=>{
@@ -79,11 +84,11 @@ export default function ProfessionalCareer({draft,onBack}:{draft?:Career;onBack:
   if(!name.trim()||!startingClub||cloud.status!=='ready')return
   const useDraft=draft&&name.trim()===draft.name&&position===draft.position&&nationality===draft.nationality&&startingClub.id===draft.clubId
   const source=useDraft?draft:activateStoryPack(createCareer(name.trim(),position,'lenda',seed,name.trim(),'Direita',10,startingClub.id,nationality))
-  void run(()=>cloud.commit(createProfessionalCareer(source),'setup'),'Carreira criada. Seu progresso fica separado do modo sem conta.')
+  void run(()=>cloud.commit(createProfessionalCareer(source,true),'setup'),'Carreira criada. Seu progresso fica separado do modo sem conta.')
  }
  const pick=(id:string)=>{
-  if(!decision||!state||busy||cloud.status!=='ready')return
-  void run(()=>cloud.commit(applyProfessionalChoice(state,id),'progress'),'Decisão salva na sua conta.')
+  if(!decision||!state||busy||cloud.status!=='ready')return Promise.resolve(false)
+  return run(()=>cloud.commit(applyProfessionalChoice(state,id,true),'progress'),'Decisão salva na sua conta.')
  }
  const chooseAuth=(m:typeof login)=>{setLogin(m);setFeedback(null)}
  const onTab=(value:typeof tab)=>{setTab(value);setSelected(undefined)}
@@ -142,6 +147,16 @@ export default function ProfessionalCareer({draft,onBack}:{draft?:Career;onBack:
     <h2>{career.name}</h2><p>{career.position} · {career.age} anos</p>
     <dl><div><dt>Overall</dt><dd>{playerOverall(career)}</dd></div><div><dt>Fama</dt><dd>{fameRating(career)}/10</dd></div>
     <div><dt>Temporada</dt><dd>{Math.min(40,career.year+1)}</dd></div><div><dt>Caixa</dt><dd>{money.format(career.money)}</dd></div></dl>
+    {(career.sponsor||career.bootContract)&&<dl className="vc-pro-partners" aria-label="Acordos comerciais">
+     {career.sponsor&&<div><dt>Patrocínio geral</dt><dd>{career.sponsor}</dd></div>}
+     {career.bootContract&&<div><dt>{career.bootContract.untilYear>career.year?'Chuteiras':'Última marca de chuteiras'}</dt>
+      <dd>{career.bootContract.brand}{career.bootContract.untilYear>career.year&&' · até a T'+career.bootContract.untilYear}</dd></div>}
+    </dl>}
+    {social&&<dl className="vc-pro-partners" aria-label="Vida fora de campo">
+     <div><dt>Amizades</dt><dd>{social.friends}/100</dd></div>
+     <div><dt>Vestiário</dt><dd>{social.lockerRoom}/100</dd></div>
+     {social.car&&<div><dt>Seu carro</dt><dd>{social.car==='esportivo'?'Esportivo':'Usado'}</dd></div>}
+    </dl>}
     <label className="vc-pro-season-progress">Bloco da temporada <progress max={PROFESSIONAL_SEASON_TARGET} value={Math.min(state.seasonProgress,PROFESSIONAL_SEASON_TARGET)}/></label>
     <p className="vc-pro-saved"><Cloud size={15}/><span>{busy?'Salvando…':'Progresso na conta'}</span></p>
    </aside>
@@ -157,6 +172,13 @@ export default function ProfessionalCareer({draft,onBack}:{draft?:Career;onBack:
       <span><Check size={15}/> ÚLTIMA ESCOLHA</span><h3>{displayOutcome.title}</h3><p>{displayOutcome.summary}</p>
      </section>}
      {!decision?<><h2>Seu legado ficou registrado</h2><p>Confira as temporadas e as notícias que marcaram sua carreira.</p></>:
+      decision.event?.quick?<QuickDecision key={decision.id} disabled={busy||cloud.status!=='ready'} event={decision.event}
+       onSelect={index=>pick(decision.choices[index].id)}/>:
+      decision.event?<section aria-labelledby="vc-pro-decision-title"><span className="vc-pro-tag">{categoryName}</span>
+       <h2 id="vc-pro-decision-title">{decisionTitle}</h2><p>{decision.context}</p>
+       <fieldset className="vc-pro-sponsor" disabled={busy||cloud.status!=='ready'}>
+        <SponsorOffers key={decision.id} event={decision.event} onSelect={index=>void pick(decision.choices[index].id)}/>
+       </fieldset></section>:
       <section aria-labelledby="vc-pro-decision-title"><span className="vc-pro-tag">{categoryName}</span><h2 id="vc-pro-decision-title">{decisionTitle}</h2><p>{decision.context}</p>
        <div className="vc-pro-choices" aria-label="Escolhas da carreira">{decision.choices.map(c=><button key={c.id} type="button"
         aria-pressed={selected===c.id} disabled={busy||cloud.status!=='ready'} onClick={()=>setSelected(c.id)}><strong>{c.label}</strong><span>{c.description}</span></button>)}</div>
@@ -165,6 +187,8 @@ export default function ProfessionalCareer({draft,onBack}:{draft?:Career;onBack:
     </div>}
     {tab==='jornal'&&<WorldPressDesk career={career}/>}
     {tab==='diario'&&<section className="vc-pro-panel"><h2>Marcos da carreira</h2>
+     {(career.sponsor||career.bootContract)&&<details className="vc-pro-contracts"><summary>Meus contratos de imagem e chuteiras</summary>
+       <SponsorshipDesk career={career} event={decision?.event??null}/></details>}
      {career.history.length?<ol className="vc-pro-history">{career.history.slice(-35).reverse().map((x,i)=><li key={i}><span>{x.age} anos</span><strong>{x.title}</strong><p>{x.outcome}</p></li>)}</ol>:<p>Seu diário começa na primeira decisão.</p>}
     </section>}
    </div>

@@ -1,0 +1,60 @@
+import type { Choice } from './engine.ts'
+import type { PhotoScene } from './career-visuals.ts'
+
+export type SponsorProfile='comunidade'|'desempenho'|'vitrine'|'controversia'
+type Sector='educacao'|'saude'|'esporte'|'alimentacao'|'midia'|'moda'|'servicos'|'tecnologia'|'financas'|'lazer'
+export type SponsorSpec=readonly [
+ name:string, sector:Sector, category:string, profile:SponsorProfile, photo:PhotoScene, bonus:number,
+ copy:string, effects:Choice['effects'], add?:{fame?:number;readiness?:number;fanImpact?:number},
+]
+export const SPONSOR_PROFILES:Record<SponsorProfile,{label:string;note:string}>={
+ comunidade:{label:'Baixo risco de imagem',note:'A proposta favorece sua imagem, mas ocupa tempo que seria dedicado à rotina.'},
+ desempenho:{label:'Apoio ao desempenho',note:'O contrato oferece suporte ao futebol e exige uma contrapartida na rotina.'},
+ vitrine:{label:'Alta exposição',note:'A campanha atrai mais atenção; compare o alcance com o desgaste.'},
+ controversia:{label:'Risco de imagem',note:'O bônus é maior, mas existe custo de imagem pública ou de apoio da torcida.'},
+}
+
+// Marcas, campanhas e números ficcionais do jogo. O retrato é ilustrativo da atividade,
+// não uma foto de produto real. Cada categoria possui suas obrigações e efeitos próprios.
+export const SPONSOR_CATALOG:readonly SponsorSpec[]=[
+ ['Bola de Bairro','educacao','Campeonato comunitário','comunidade','bench',4100,'Você abre uma rodada do torneio de bairro. A torcida gosta da presença, mas o compromisso encurta sua folga em casa.',{reputacao:7,familia:-3},{fanImpact:2}],
+ ['Ponte do Saber','educacao','Projeto de bolsas','comunidade','private-support',4600,'A campanha associa seu nome a bolsas de estudo. Os encontros inspiram jovens e ocupam uma manhã de recuperação.',{reputacao:6,mental:2,fisico:-3}],
+ ['Mapa de Leitura','educacao','Editora de livros','comunidade','club-integrity',5200,'Você visita bibliotecas e recomenda leituras do acervo. A rotina de visitas ajuda na disciplina, mas toma tempo de família.',{disciplina:5,reputacao:4,familia:-3}],
+ ['Sementes do Jogo','esporte','Escola de goleiros','comunidade','training-drill',5600,'Você acompanha um treino aberto da escolinha. O encontro melhora sua imagem, mas reduz o descanso da semana.',{reputacao:7,fisico:-3},{fanImpact:2}],
+ ['Oficina das Ruas','servicos','Oficina comunitária','comunidade','coach-talk',4900,'A oficina convida você para inaugurar um espaço de aprendizado de jovens. A atividade aproxima o bairro, mas atrasa seu treino individual.',{reputacao:4,familia:4,talento:-2},{readiness:-1}],
+ ['Orla Inclusiva','lazer','Esporte adaptado','comunidade','bench',6400,'Você divulga uma jornada de esporte adaptado e acompanha a abertura. A agenda fortalece sua imagem, mas ocupa o horário da família.',{reputacao:9,familia:-4},{fanImpact:3}],
+ ['Feira Raiz','alimentacao','Feira de produtores','comunidade','private-support',5300,'Você apoia uma feira de produtores locais. A agenda comunitária melhora sua reputação, mas algumas visitas consomem tempo de treino.',{reputacao:5,familia:3,talento:-2}],
+ ['Casa do Reencontro','servicos','Centro de convivência','comunidade','private-support',3800,'A ação pede presença em conversas com idosos do bairro. Você ganha apoio comunitário, mas perde parte do descanso.',{familia:6,reputacao:3,fisico:-2}],
+ ['Roda de Vozes','midia','Rádio de bairro','comunidade','press-room',5900,'Você apresenta um quadro sobre futebol amador. O contato aproxima a torcida e exige regularidade, mas as gravações apertam a agenda.',{reputacao:6,disciplina:2,mental:-3},{fanImpact:2}],
+ ['Fio da Vila','moda','Costura comunitária','comunidade','gear-campo-norte',6700,'A cooperativa de costura quer lançar agasalhos de um projeto social. A ação fortalece a imagem, mas exige trabalho no fim de semana.',{reputacao:8,familia:-3,mental:-2}],
+ ['Sono de Jogo','saude','Rotina de descanso','desempenho','bench',8200,'O centro acompanha seu descanso e pede registros de sono. A recuperação melhora, mas sua família precisa se adaptar a horários mais rígidos.',{fisico:7,disciplina:3,familia:-3},{readiness:3}],
+ ['Força em Linha','esporte','Equipamento funcional','desempenho','training-drill',9100,'A marca oferece equipamento para fortalecer seu corpo. As sessões ajudam o físico, mas substituem parte dos exercícios técnicos.',{fisico:6,disciplina:3,talento:-3},{readiness:2}],
+ ['Olhar de Campo','tecnologia','Análise em vídeo','desempenho','coach-talk',10300,'A empresa cede acesso a relatórios de jogo e pede reuniões semanais. Sua leitura melhora, e a pressão dos relatórios testa sua paciência.',{talento:4,disciplina:5,mental:-4}],
+ ['Mesa de Treino','alimentacao','Refeições esportivas','desempenho','drink-pulso-iso',7800,'A cozinha monta refeições de treino, com horários fixos para as entregas. Você ganha regularidade e perde flexibilidade nas refeições de família.',{fisico:5,disciplina:4,familia:-3},{readiness:2}],
+ ['Passo Medido','saude','Avaliação esportiva','desempenho','training-drill',11400,'O laboratório acompanha sua mobilidade e organiza a carga. Isso favorece a recuperação, mas exige parar para fazer novas avaliações.',{fisico:6,mental:3,talento:-3},{readiness:3}],
+ ['Ponte Rápida','servicos','Mobilidade esportiva','desempenho','club-integrity',8600,'Um serviço de transporte facilita as idas ao clube. Você chega mais preparado, mas os compromissos com a marca comprimem a agenda familiar.',{disciplina:6,familia:-3},{readiness:4}],
+ ['Toque Fino','esporte','Materiais de precisão','desempenho','gear-campo-norte',9700,'A marca fornece bolas de treino para sessões individuais. A técnica avança, mas as demonstrações consomem parte da recuperação.',{talento:7,fisico:-3},{readiness:1}],
+ ['Pausa Ativa','saude','Centro de recuperação','desempenho','bench',12400,'A clínica coordena pausas no calendário para recuperar o físico. O acompanhamento ajuda, mas você abre mão de sessões de repetição técnica.',{fisico:8,disciplina:2,talento:-4},{readiness:3}],
+ ['Voz do Vestiário','tecnologia','Acessórios de áudio','desempenho','press-room',14200,'A empresa oferece um aplicativo de comunicação tática e pede relatórios em áudio. O treino fica organizado, mas sobra menos tempo mental.',{mental:-4,disciplina:6,talento:3},{readiness:2}],
+ ['Painel de Pulso','tecnologia','Monitoramento esportivo','desempenho','club-integrity',13000,'Você testa um painel de condição física com a equipe. Os números ajudam a preparar o jogo, mas o acompanhamento consome tempo fora do campo.',{fisico:5,mental:3,familia:-3},{readiness:4}],
+ ['Rede Horizonte','midia','Série documental','vitrine','press-room',17400,'Você permite acompanhar o cotidiano de uma temporada. A série destaca seu nome, mas é difícil descansar com compromissos de filmagem.',{reputacao:4,fisico:-4,familia:-2},{fame:8}],
+ ['Luz da Arquibancada','midia','Retratos esportivos','vitrine','press-room',16600,'Um estúdio propõe fotos para uma exposição. Os retratos aproximam torcedores, mas você perde duas partes da rotina de recuperação.',{reputacao:5,fisico:-4},{fame:7,fanImpact:2}],
+ ['Linha de Rua','moda','Tênis de passeio','vitrine','night-social',18200,'Você apresenta uma coleção casual em lançamentos noturnos. A campanha dá visibilidade, mas as noites encurtam seu descanso.',{reputacao:3,fisico:-5},{fame:9,readiness:-2}],
+ ['Tá na Mesa','alimentacao','Rede de cafés','vitrine','private-support',15700,'A marca quer encontros com fãs ao longo do calendário. Você vira assunto na cidade, mas as visitas limitam o tempo com a família.',{reputacao:4,familia:-4},{fame:6}],
+ ['Voo do Jogo','servicos','Turismo esportivo','vitrine','club-integrity',19200,'Você promove viagens de torcedores de várias cidades. As gravações ampliam sua exposição, mas os deslocamentos aumentam a carga de trabalho.',{reputacao:4,fisico:-4,mental:-2},{fame:10}],
+ ['Fita do Craque','tecnologia','Pontuação recreativa','vitrine','coach-talk',19700,'A marca grava desafios esportivos e publica seus desempenhos. A vitrine traz público, mas repetições adicionais pesam no físico.',{talento:4,fisico:-5,reputacao:2},{fame:8}],
+ ['Arena Postal','lazer','Coleção de cards','vitrine','gear-campo-norte',18300,'Sua imagem aparece em uma coleção de cartões do jogo. As sessões com fãs aumentam a fama, mas reduzem o tempo livre.',{reputacao:3,familia:-3},{fame:11}],
+ ['Telão da Praça','lazer','Festival de cinema','vitrine','night-social',21600,'Você apresenta uma sessão de filmes esportivos. A cobertura traz atenção e variedade à rotina, mas ocupa horas de sono.',{mental:3,fisico:-5},{fame:10,readiness:-2}],
+ ['Caixa de Voz','midia','Estúdio de podcasts','vitrine','press-room',14900,'Você assina um quadro de entrevistas sobre rotina de atleta. O público cresce, mas responder a perguntas delicadas aumenta a pressão.',{reputacao:5,mental:-4},{fame:6}],
+ ['Rota dos Heróis','servicos','Passeio histórico','vitrine','private-support',19800,'Um circuito promove estádios antigos com você como apresentador. A presença ganha divulgação, mas tira parte do tempo de concentração.',{reputacao:5,disciplina:-3,fisico:-2},{fame:9,readiness:-2}],
+ ['Controle Total','tecnologia','Rede de transmissões','controversia','press-room',27500,'A rede quer transmitir trechos da rotina quase sem intervalos. O bônus é alto, mas a exposição invade parte da vida privada e irrita a torcida.',{reputacao:-4,familia:-4,disciplina:3},{fame:12,fanImpact:-3}],
+ ['Noite Neon','lazer','Eventos noturnos','controversia','night-social',24300,'A campanha promove shows que terminam tarde. O contrato chama atenção e paga bem, mas traz desgaste e críticas sobre a preparação.',{reputacao:-5,fisico:-5,familia:3},{fame:10,readiness:-4}],
+ ['Saldo Relâmpago','financas','Serviço de crédito fictício','controversia','club-integrity',29600,'A marca vende uma imagem de crédito imediato e pede forte presença em anúncios. O cachê dá folga em casa, mas parte da torcida rejeita a campanha.',{reputacao:-8,familia:4,mental:-4},{fame:5,fanImpact:-4}],
+ ['Batida Turbo','alimentacao','Bebida açucarada','controversia','drink-alto-giro',25800,'A campanha desafia você a cumprir uma agenda de vídeos promocionais. O contrato melhora o caixa, mas é criticado por parte de quem acompanha sua rotina esportiva.',{reputacao:-7,familia:3,mental:-3},{fame:7,fanImpact:-3}],
+ ['Estrela Blindada','servicos','Segurança privada fictícia','controversia','contract-linha-onze',26600,'A campanha apresenta uma imagem de celebridade distante do público. O dinheiro ajuda em casa, mas a postura da peça desagrada torcedores próximos ao clube.',{reputacao:-6,familia:3,mental:-2},{fame:6,fanImpact:-4}],
+ ['Vitrine Fechada','moda','Clube de compras','controversia','night-social',28000,'A grife quer uma campanha de acesso restrito. Você ganha notoriedade, mas perde simpatia de torcedores que se sentiram excluídos.',{reputacao:-6,mental:2,familia:-3},{fame:12,fanImpact:-3}],
+ ['Promoção em Jogo','midia','Programa de manchetes','controversia','press-room',31000,'O programa transforma bastidores do futebol em chamadas provocativas. O cachê e a fama sobem, mas as manchetes desgastam sua relação com o elenco.',{reputacao:-8,familia:3,mental:-5},{fame:14,fanImpact:-3}],
+ ['Minuto Final','lazer','Desafio de celebridades','controversia','training-drill',23600,'Você grava provas físicas em meio à temporada. A divulgação cresce, mas as gravações deixam o corpo cansado e parte da torcida reclama.',{reputacao:-4,talento:3,fisico:-6},{fame:9,readiness:-5}],
+ ['Guichê Diamante','servicos','Ingresso premium fictício','controversia','club-integrity',29100,'A campanha usa sua imagem para divulgar áreas caras do estádio. O contrato traz dinheiro, mas a comunicação gera atrito com torcedores tradicionais.',{reputacao:-7,familia:4,mental:-2},{fame:8,fanImpact:-5}],
+ ['Caixa da Fama','financas','Clube de assinatura fictício','controversia','contract-linha-onze',33500,'A marca transforma encontros com você em conteúdo pago. A fama sobe rapidamente e o bônus ajuda em casa, mas a campanha divide o público e pressiona a família.',{reputacao:-9,disciplina:3,familia:-4},{fame:15,fanImpact:-4}],
+]

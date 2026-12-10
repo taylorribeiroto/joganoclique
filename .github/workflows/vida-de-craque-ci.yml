@@ -6,7 +6,8 @@ on:
       - 'src/App.tsx'
       - 'scripts/prerender.mjs'
       - 'scripts/vida-de-craque.test.mjs'
-      - 'scripts/vida-professional-*.mjs'
+      - 'scripts/vida-career-variety.test.mjs'
+      - 'scripts/vida-*.mjs'
       - 'src/account-service.ts'
       - 'firestore.rules'
       - '.github/workflows/vida-de-craque-ci.yml'
@@ -21,7 +22,7 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - name: Testar motor de carreira
-        run: node --experimental-strip-types --test scripts/vida-de-craque.test.mjs scripts/vida-professional-save.test.mjs scripts/vida-professional-career.cases.mjs
+        run: node --experimental-strip-types --test scripts/vida-career-variety.test.mjs scripts/vida-de-craque.test.mjs scripts/vida-professional-save.test.mjs scripts/vida-professional-career.cases.mjs
       - name: Compilar e prerenderizar portal completo
         run: npm run build
         env:

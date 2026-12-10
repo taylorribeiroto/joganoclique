@@ -48,3 +48,10 @@
 @media(min-width:980px){
  .vida-craque-shell .vc-sponsor-offers{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
 }
+
+.vida-craque-shell .vc-sponsor-preview>.vc-sponsor-profile{white-space:normal;background:#352f50;color:#f6e7c9}
+.vida-craque-shell .vc-sponsor-preview>.vc-sponsor-profile.controversia,.vida-craque-shell .vc-sponsor-risk.controversia{background:#572e3c;color:#ffdde4}
+.vida-craque-shell .vc-sponsor-preview>.vc-sponsor-profile.desempenho{background:#20495a;color:#d3f8ff}
+.vida-craque-shell .vc-sponsor-preview>.vc-sponsor-profile.vitrine{background:#4b3767;color:#f1e3ff}
+.vida-craque-shell .vc-sponsor-risk{margin:7px 0 0;padding:5px 7px;border-radius:6px;background:#352f50;color:#f6e7c9;font-size:11px;line-height:1.35}
+.vida-craque-shell .vc-sponsor-risk strong{font-weight:900}

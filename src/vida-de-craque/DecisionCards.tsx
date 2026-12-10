@@ -4,6 +4,7 @@ import { ArrowUpRight, AlertTriangle, BarChart3, Banknote, ChevronDown, Heart, H
 import './decision-cards.css'
 import CareerPhoto from './CareerPhoto'
 import SponsorOffers from './SponsorOffers'
+import { BOOT_SPONSORSHIP_EVENT_ID } from './boot-sponsorship'
 import { choicePhoto, type PhotoScene } from './career-visuals'
 
 const labels:Record<Stat,string>={talento:'Técnica',fisico:'Físico',mental:'Mental',reputacao:'Imagem',familia:'Família',disciplina:'Disciplina'}
@@ -49,7 +50,7 @@ export function DecisionPhoto({scene}:{scene:Scene}){
  return <div className="vc-choice-media"><CareerPhoto scene={scene}/></div>
 }
 export default function DecisionCards({event,onSelect}:{event:Event;onSelect:(index:number)=>void}){
- if(event.id==='patrocinio')return <SponsorOffers event={event} onSelect={onSelect}/>
+ if(event.id==='patrocinio'||event.id===BOOT_SPONSORSHIP_EVENT_ID)return <SponsorOffers event={event} onSelect={onSelect}/>
  const options=event.choices.map((choice,i)=>({choice,effects:effectsFor(choice),scene:choicePhoto(event,choice,i)}))
  return <div className="vc-decision-deck">
   <div className={'vc-story-choices'+(event.quick?' vc-quick-actions':'')} role="group" aria-label="Escolha como agir">

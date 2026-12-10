@@ -5,6 +5,9 @@ import { roleName, type Career, type Stat } from './engine'
 import { careerStage } from './progression'
 import { CraqueCrest } from './CareerHub'
 import PlayerJersey from './PlayerJersey'
+import AthletePortrait from './AthletePortrait'
+import { validAthleteAppearance } from './athlete-appearance'
+import './athlete-appearance.css'
 import PlayerRatings from './PlayerRatings'
 import './player-profile.css'
 
@@ -14,6 +17,7 @@ const relationships={solteiro:'Solteiro',namorando:'Namorando',casado:'Casado'}
 
 export default function PlayerProfile({career}:{career:Career}){
  const [tab,setTab]=useState<typeof tabs[number]>('Perfil')
+ const appearance=career.mode==='lenda'&&validAthleteAppearance(career.appearance)?career.appearance:undefined
  return <header className="vc-profile" aria-label="Perfil do atleta">
   <div className="vc-profile-stadium" onPointerMove={event=>{
    if(event.pointerType!=='mouse')return
@@ -33,7 +37,10 @@ export default function PlayerProfile({career}:{career:Career}){
      <div><strong>{career.club}</strong><span>{career.position} · {roleName(career.squadRole)}</span></div>
     </div>
    </div>
-   <div className="vc-profile-jersey"><PlayerJersey name={career.shirtName||career.name} number={career.shirtNumber||10}/></div>
+   {appearance?<figure className="vc-profile-portrait">
+    <AthletePortrait appearance={appearance} number={career.shirtNumber||10}/>
+    <figcaption>#{career.shirtNumber||10}{career.shirtName?' · '+career.shirtName:''}</figcaption>
+   </figure>:<div className="vc-profile-jersey"><PlayerJersey name={career.shirtName||career.name} number={career.shirtNumber||10}/></div>}
   </div>
   <nav className="vc-profile-nav" aria-label="Seções do perfil">
    {tabs.map((panel,i)=>{

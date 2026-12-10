@@ -17,3 +17,10 @@
 .vida-craque-shell .vc-contract-signature-line{height:1px;background:#869a93;width:100%}
 .vida-craque-shell .vc-contract-foot{display:flex;gap:6px;align-items:center;color:#395f55;font-size:10px;margin-top:9px;line-height:1.4}
 .vida-craque-shell .vc-contract-image{font-size:12px;font-weight:800;color:#263e39;margin-top:8px}
+
+.vida-craque-shell .vc-boot-desk{background:linear-gradient(145deg,#2e2b42,#1b3540)}
+.vida-craque-shell .vc-boot-signed-money{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:8px 0}
+.vida-craque-shell .vc-boot-signed-money>div{display:grid;gap:2px;min-width:0;padding:5px 6px;background:#e5ede4;border:1px solid #b5c8bc;border-radius:5px}
+.vida-craque-shell .vc-boot-signed-money dt{font-size:10px;line-height:1.25;color:#365651}
+.vida-craque-shell .vc-boot-signed-money dd{color:#173c36;font-size:13px;line-height:1.18;font-weight:900;margin:0;overflow-wrap:anywhere}
+.vida-craque-shell .vc-boot-status{color:#365651;font-size:11px;font-weight:750;line-height:1.35;margin:6px 0 0}
