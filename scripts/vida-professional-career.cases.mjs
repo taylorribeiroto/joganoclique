@@ -161,3 +161,15 @@ test('dois perfis completos têm mais de mil escolhas reais até os 40, sem repe
   assert.ok(Buffer.byteLength(JSON.stringify(s))<260000)
  }
 })
+
+test('a camisa acompanha o clube atual e mantém paletas e padrões distintos',async()=>{
+ const {professionalShirtKit}=await import('../src/vida-de-craque/pro-shirt-kit.ts')
+ const {CLUBS}=await import('../src/vida-de-craque/clubs.ts')
+ assert.equal(professionalShirtKit('Vila Nova').primary,'#cd1c32')
+ assert.equal(professionalShirtKit('Cruzeiro').primary,'#1847a0')
+ assert.equal(professionalShirtKit('Santos').primary,'#f0f0ea')
+ assert.equal(professionalShirtKit('Flamengo').pattern,'hoops')
+ assert.equal(professionalShirtKit('Juventus').pattern,'vertical')
+ assert.match(professionalShirtKit('Clube de save antigo').primary,/^#[0-9a-f]{6}$/)
+ assert.ok(CLUBS.every(c=>/^#[0-9a-f]{6}$/.test(professionalShirtKit(c.name).primary)))
+})

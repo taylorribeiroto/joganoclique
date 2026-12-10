@@ -576,3 +576,19 @@ img.vc-pro-player-avatar{
 @media(max-width:365px){
  .vc-pro-mast .vc-pro-nav>button>svg{display:none}
 }
+
+/* The back-print belongs to the saved athlete; the kit follows the active club. */
+.vc-pro-shirt-portrait{
+ position:absolute;z-index:-1;inset:0 auto 19% 0;width:68%;display:grid;place-items:center;
+ mask-image:linear-gradient(#000 80%,transparent 100%);pointer-events:none
+}
+.vc-pro-shirt-portrait svg{display:block;width:100%;height:100%}
+.vc-pro-shirt-name,.vc-pro-shirt-number{
+ fill:#fff5e9;text-anchor:middle;font-family:var(--pro-ui);font-weight:950;
+ paint-order:stroke;stroke:#201616;stroke-width:3px;stroke-linejoin:round
+}
+.vc-pro-shirt-number{font-size:111px;letter-spacing:-.04em;stroke-width:5px}
+@media(max-width:720px){
+ .vc-pro-player:has(.vc-pro-shirt-portrait){min-height:195px}
+ .vc-pro-shirt-portrait{inset:auto auto 22% 0;width:62%;height:78%}
+}
