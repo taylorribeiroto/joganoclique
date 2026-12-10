@@ -1,3 +1,7 @@
+import './vida-story-life.cases.mjs'
+import './vida-de-craque-story-market.cases.mjs'
+import './vida-story-schedule.cases.mjs'
+import './vida-story-football.cases.mjs'
 import './vida-club-crests.cases.mjs'
 import './vida-starter-balance.cases.mjs'
 import './vida-veteran-development.cases.mjs'
@@ -751,22 +755,24 @@ test('polêmicas publicam a reação escolhida e afetam apoio e imagem de formas
   history.push({age:scene.age,title:scene.title,choice:'Não se envolver',outcome:'Sem entrevista'})
  }
 })
-test('os três tipos de lesão têm previsões distintas e forçar o retorno piora ambas',()=>{
+test('os três tipos de lesão têm previsões distintas e voltar antes pode acelerar ou causar recaída',()=>{
  const initial=resolveRoleDecision(engineCreateCareer('Craque','Volante','rapido',781,'','Direita',10,'santos'),'disputar')
  const history=[playedQuick,...['Contrato de patrocínio','Um amigo é flagrado com drogas'].map(title=>({title,age:18,choice:'',outcome:''}))]
  const cases={muscular:[4,3],ankle:[7,5],knee:[12,7]}
- const seen=new Set()
- for(let seed=1;seed<=80&&seen.size<3;seed++){
+ const seen=new Set(),earlyPaths=new Set()
+ for(let seed=1;seed<=80;seed++){
   const career={...initial,dilemmaVersion:undefined,seed,age:21,year:5,phase:5,history,stats:{...initial.stats,talento:75,fisico:75,mental:75,disciplina:75},pendingNews:undefined}
   const event=currentEvent(career)
   const kind=event.injuryKind
-  if(event.id!=='lesao'||seen.has(kind))continue
+  if(event.id!=='lesao')continue
   const [games,loss]=cases[kind]
   const therapy=decide(career,0),early=decide(career,1)
   assert.equal(therapy.injuries,career.injuries+1)
   assert.equal(early.injuries,career.injuries+1)
   assert.equal(therapy.seasonHistory.at(-1).gamesMissed,games)
-  assert.equal(early.seasonHistory.at(-1).gamesMissed,games+4)
+  const earlyMissed=early.seasonHistory.at(-1).gamesMissed
+  assert.ok(earlyMissed===games+4||earlyMissed===games-Math.max(1,Math.round(games*.38)))
+  earlyPaths.add(earlyMissed>games?'recaída':'antecipado')
   assert.equal(recoveryOverallLoss(therapy),0)
   assert.equal(recoveryOverallLoss(early),0)
   assert.match(therapy.pendingNews.future,new RegExp(games+' jogos fora'))
@@ -775,11 +781,13 @@ test('os três tipos de lesão têm previsões distintas e forçar o retorno pio
   seen.add(kind)
  }
  assert.equal(seen.size,3)
+ assert.equal(earlyPaths.size,2)
 })
 test('a simulação desconta os jogos previstos e retira o efeito no overall ao fim da recuperação',()=>{
  const initial=resolveRoleDecision(engineCreateCareer('Craque','Volante','rapido',553,'','Direita',10,'santos'),'disputar')
  const ready={...initial,pendingNews:undefined,recovery:{kind:'knee',gamesRemaining:12,overallPenalty:7}}
- const after=decide(ready,1)
+ const medical=currentEvent(ready)
+ const after=decide(ready,Math.max(0,medical.choices.findIndex(choice=>choice.recoveryApproach==='integral')))
  const played=after.seasonHistory.at(-1)
  assert.ok(played.gamesMissed>0)
  assert.equal(activeRecovery(after)?.gamesRemaining??0,12-played.gamesMissed)

@@ -10,7 +10,7 @@ import { useEffect, useRef, useState, type SetStateAction } from 'react'
 import { BookOpen, Heart, HeartPulse, RotateCcw, Sparkles, Trophy, Zap } from 'lucide-react'
 import RivalOffer from './RivalOffer'
 import { CareerBanner, CareerMasthead, CareerTabs, ClubOverview, ConsoleSidebar, type CareerTab } from './CareerConsole'
-import { earlyForeignOfferFor, resolveEarlyForeignOffer, resolveNaturalization, rivalWindowFor, resolveRivalWindow, activeRecovery, injuryLabel, fameRating, playerOverall, activateDilemmas, createCareer, currentEvent, decide, acknowledgeNews, finishAutomaticMatch, continueVeteran, veteranEvent, veteranStage, decideVeteran, retireCareer, canRetireCareer, MIN_RETIREMENT_AGE, MAX_RETIREMENT_AGE, resolveMarket, resolveRoleDecision, SAVE_KEY, totalSteps, validCareer, type Career, type Foot, type Mode, type AgentType, type Stat } from './engine'
+import { earlyForeignOfferFor, resolveEarlyForeignOffer, resolveNaturalization, rivalWindowFor, resolveRivalWindow, activeRecovery, injuryLabel, fameRating, playerOverall, activateStoryPack, activateDilemmas, createCareer, currentEvent, decide, acknowledgeNews, finishAutomaticMatch, continueVeteran, veteranEvent, veteranStage, decideVeteran, retireCareer, canRetireCareer, MIN_RETIREMENT_AGE, MAX_RETIREMENT_AGE, resolveMarket, resolveRoleDecision, SAVE_KEY, totalSteps, validCareer, type Career, type Foot, type Mode, type AgentType, type Stat } from './engine'
 import { CareerIdentity } from './StadiumScene'
 import CareerSetup from './CareerSetup'
 import GameCover, {gameSharePath} from './GameCover'
@@ -51,7 +51,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  const [career,commitCareer]=useState<Career|null>(readSave)
  const setCareer=(update:SetStateAction<Career|null>)=>commitCareer(previous=>{
   const result=typeof update==='function'?update(previous):update
-  return previous&&result?stampPressTransition(previous,result):result
+  return previous&&result&&result!==previous?activateStoryPack(stampPressTransition(previous,result)):result
  })
  const [challenge]=useState(()=>typeof window==='undefined'?undefined:readCareerChallenge(window.location.search))
  const [showCover,setShowCover]=useState(()=>!career||challenge!==undefined)
@@ -131,7 +131,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  const start=()=>{
    if(!selectedClub)return
    setShowCover(false);setTab('central');setOpenedTabs(new Set(['central']))
-   setCareer(createCareer(name,position,mode,undefined,shirtName,foot,shirtNumber,selectedClub.id,nationality,startAge,agent,lifestyle));setConfirmReset(false)
+   setCareer(activateStoryPack(createCareer(name,position,mode,undefined,shirtName,foot,shirtNumber,selectedClub.id,nationality,startAge,agent,lifestyle)));setConfirmReset(false)
  }
  const reset=()=>{
    setLifestyle(DEFAULT_LIFESTYLE);setCareer(null);setConfirmReset(false);setHistoryOpen(false);setShowCover(true);setTab('central');setOpenedTabs(new Set(['central']))

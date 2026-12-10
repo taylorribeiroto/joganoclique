@@ -1,0 +1,210 @@
+import type { Career, Choice, Event } from './engine.ts'
+import { footballRole } from './football-decisions.ts'
+
+export type PlayingStyle='forte'|'tecnico'|'agressivo'
+export type FreeKickFocus='direta'|'levantamento'
+export type SportingState={style?:PlayingStyle;freeKicks?:FreeKickFocus;coachUntil?:number}
+export type SportingDecision={style?:PlayingStyle;freeKicks?:FreeKickFocus;outsideCoach?:true}
+export type RecoveryApproach='integral'|'adiantada'|'controlada'
+export type FootballStoryStage='regular'|'veteran-opening'|'veteran-training'
+
+const STYLES:Record<PlayingStyle,{selection:number;minutes:number;goals:number;assists:number;wear:number}>={
+ forte:{selection:.012,minutes:4,goals:1,assists:.97,wear:.94},
+ tecnico:{selection:0,minutes:0,goals:.98,assists:1.14,wear:.96},
+ agressivo:{selection:.026,minutes:-3,goals:1.10,assists:.98,wear:1.29},
+}
+const NEUTRAL={selection:0,minutes:0,goals:1,assists:1,wear:1}
+export function validSportingState(value:unknown,year:number){
+ if(!value||typeof value!=='object')return false
+ const s=value as SportingState
+ return (s.style===undefined||Object.hasOwn(STYLES,s.style))&&
+  (s.freeKicks===undefined||s.freeKicks==='direta'||s.freeKicks==='levantamento')&&
+  (s.coachUntil===undefined||(Number.isInteger(s.coachUntil)&&s.coachUntil>=1&&s.coachUntil<=year+2))
+}
+export function applySportingDecision(c:Career,decision?:SportingDecision):SportingState|undefined{
+ if(!decision)return c.sportingState
+ return {...c.sportingState,
+  ...(decision.style?{style:decision.style}:{}),
+  ...(decision.freeKicks?{freeKicks:decision.freeKicks}:{}),
+  ...(decision.outsideCoach?{coachUntil:c.year+2}:{}),
+ }
+}
+export function sportingModifiers(
+ c:Pick<Career,'position'|'age'>,season:number,trust:number,talent:number,state?:SportingState,
+){
+ const base=state?.style?STYLES[state.style]:NEUTRAL
+ const coachActive=(state?.coachUntil??0)>=season
+ const freeKick=trust>=52&&c.position!=='Goleiro'?state?.freeKicks:undefined
+ return {
+  ...base,
+  wear:base.wear*(coachActive?.73:1)*(c.age>=31&&state?.style==='agressivo'?1.07:1),
+  minutes:base.minutes+(coachActive?1:0),
+  goalBonus:freeKick==='direta'?.032+talent*.00055:0,
+  assistBonus:freeKick==='levantamento'?.04+talent*.00051:0,
+  coachActive,
+ }
+}
+
+type Scene=Event&{when?:(c:Career)=>boolean}
+const op=(label:string,description:string,headline:string,effects:Choice['effects'],extra:Partial<Choice>={}):Choice=>
+ ({label,description,headline,effects,...extra})
+const scene=(id:string,title:string,story:string,choices:Choice[],when?:Scene['when']):Scene=>
+ ({id:'story-campo-'+id,title,story,choices,category:'campo',visual:'training',when})
+const fit=(c:Career)=>!c.recovery&&!c.injurySeasons
+const hasCoach=(c:Career)=>(c.sportingState?.coachUntil??0)>c.year
+const canLead=(c:Career)=>c.age>=21&&c.squadRole!=='reserva'&&(c.coachTrust??0)>=54&&c.captainClub!==c.club
+export const SPORTING_CAPTAIN_EVENT_ID='story-campo-bracadeira'
+export const RETURN_TO_PLAY_ID='story-campo-volta-medica'
+
+function optionsForStyle(c:Career):Scene{
+ const role=footballRole(c.position)
+ const version={
+  goleiro:{area:'a área',strong:'Ganhar presença nas bolas aéreas',technical:'Virar uma saída de passe para o time',aggressive:'Antecipar nas costas da zaga'},
+  zaga:{area:'a defesa',strong:'Vencer duelos no corpo e pelo alto',technical:'Conduzir e melhorar o primeiro passe',aggressive:'Saltar na pressão e antecipar'},
+  lado:{area:'o corredor',strong:'Segurar contato e sustentar a faixa',technical:'Trabalhar drible e cruzamento',aggressive:'Pressionar alto e atacar em transição'},
+  meio:{area:'o meio-campo',strong:'Proteger a bola nos duelos',technical:'Cadenciar e melhorar o último passe',aggressive:'Morder na pressão e acelerar'},
+  ataque:{area:'o ataque',strong:'Ganhar no corpo e fazer o pivô',technical:'Trabalhar domínio e combinação curta',aggressive:'Atacar a profundidade em velocidade'},
+ }[role]
+ const older=c.age>=30
+ return scene('perfil-'+role,'Que tipo de jogador você quer ser?',
+  `A comissão quer que você defina sua identidade em ${version.area}. ${older?'Seu corpo já exige mais controle da carga.':'Uma especialidade construída agora pode acompanhar você por toda a carreira.'}`,[
+   op(version.strong,'Prioriza força e constância. O físico aumenta e você tende a sustentar mais minutos, mas cede parte das repetições de criação.',
+    'Jogador direciona o trabalho a duelos e resistência',{fisico:6,disciplina:3,talento:-3},
+    {sporting:{style:'forte'},coachTrust:1,readiness:2}),
+   op(version.technical,role==='goleiro'?'Especializa a saída de bola e a leitura. A comissão vê um goleiro mais técnico, mas o foco tira parte do treino de força.':'Ganha técnica e leitura. Seu estilo tende a aumentar as assistências por 90 minutos, em troca de treinar menos força.',
+    'Treino técnico vira marca do atleta',{talento:6,mental:4,fisico:-3},
+    {sporting:{style:'tecnico'},coachTrust:2,readiness:1}),
+   op(version.aggressive,role==='goleiro'?'A postura adiantada aumenta as chances de entrar no jogo, mas a intensidade cobra desgaste.':'A intensidade abre mais chances de entrar e finalizar, mas cobra desgaste e aumenta o risco de lesões por carga.',
+    'Atleta adota estilo de pressão e antecipação',{mental:4,talento:3,disciplina:-4,fisico:-4},
+    {sporting:{style:'agressivo'},readiness:-2,risk:older?.12:.065}),
+ ],c=>fit(c)&&!c.sportingState?.style)
+}
+function outsideCoach(c:Career):Scene{
+ const price=Math.min(18000,Math.max(4500,Math.round((c.monthlySalary??5000)*.3/100)*100))
+ const formatted=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0}).format(price)
+ return scene('preparador','Confiar no plano do clube ou contratar ajuda?',
+  'A comissão acredita que você precisa treinar mais. Você não está convencido: a carga das últimas semanas atrapalhou sua recuperação. Um preparador particular propõe acompanhar seu calendário por duas temporadas.',[
+   op('Contratar preparador particular',
+    `Custa ${formatted} no caixa, uma só vez. O apoio reduz o desgaste em duas temporadas, mas a comissão não gosta de saber que ficou de fora do plano.`,
+    'Atleta contrata preparador particular após desacordo sobre a carga',{fisico:5,mental:3,familia:-2},
+    {money:-price,coachTrust:-8,readiness:2,sporting:{outsideCoach:true},visual:'health'}),
+   op('Pedir uma revisão com o preparador do clube',
+    'Você não gasta dinheiro e reconstrói parte da confiança. Em troca, ajusta a carga apenas para a temporada que vem, com menos minutos.',
+    'Atleta e clube concordam em rever a carga de trabalho',{disciplina:5,fisico:4,talento:-3},
+    {coachTrust:6,readiness:3,footballPlan:'minutos',visual:'career'}),
+   op('Seguir a carga proposta sem contestar',
+    'A comissão valoriza que você aceite a agenda. A carga extra mantém ritmo, mas pesa no físico e pode causar um afastamento.',
+    'Atleta mantém plano original apesar do desgaste',{talento:5,disciplina:3,fisico:-6},
+    {coachTrust:4,readiness:-2,risk:.12,footballPlan:'ritmo'}),
+ ],c=>c.age>=24&&fit(c)&&!hasCoach(c)&&c.money>=price&&(c.coachTrust??45)<68&&(c.age>=30||c.stats.fisico<=67))
+}
+const freeKickScene=scene('faltas','A bola parada ficou sem dono',
+ 'O principal cobrador deixou o clube. O treinador vai definir quem fica com as faltas diretas e quem prepara os levantamentos.',[
+  op('Treinar e pedir faltas diretas','Você melhora sua finalização e vira opção para faltas diretas. Com a confiança da comissão, isso aumenta a chance real de marcar. O treino extra pesa nas pernas.',
+   'Comissão inclui atleta na disputa pelas faltas diretas',{talento:6,disciplina:2,fisico:-4},
+   {sporting:{freeKicks:'direta'},coachTrust:2,readiness:-1}),
+  op('Assumir os cruzamentos de falta','Você trabalha a entrega na área. Quando a comissão confia no seu trabalho, a especialidade aumenta suas chances de assistência, mas não os chutes diretos.',
+   'Atleta passa a ensaiar cruzamentos de bola parada',{talento:4,mental:4,fisico:-3},
+   {sporting:{freeKicks:'levantamento'},coachTrust:3,readiness:1}),
+  op('Deixar as cobranças para o companheiro','Você mantém foco na sua função e ganha condição para jogar. Abre mão das faltas e da exposição que elas podem dar.',
+   'Jogador escolhe manter seu papel e deixa a bola parada para o elenco',{fisico:5,disciplina:3,reputacao:-3},{coachTrust:2,readiness:3}),
+ ],c=>fit(c)&&c.age>=19&&c.position!=='Goleiro'&&c.squadRole!=='reserva'&&(c.coachTrust??0)>=48&&!c.sportingState?.freeKicks)
+const captainScene=scene('bracadeira','Quem disputa a braçadeira?',
+ 'O treinador vai ouvir candidatos antes de nomear a liderança. Para levar a faixa, é preciso estar entre os titulares e ter disciplina e confiança no clube.',[
+  op('Conversar com o treinador e pedir a faixa','Você coloca seu nome na disputa. O resultado depende da sua trajetória e da confiança da comissão, não só da conversa.',
+   'Atleta se candidata à braçadeira',{mental:4,reputacao:3,disciplina:-2},{readiness:-1,visual:'career'}),
+  op('Apoiar o outro nome e orientar o elenco','Você aumenta sua confiança com a comissão e lidera sem oficializar a faixa, mas abre mão do destaque público.',
+   'Jogador apoia outro candidato e assume papel no vestiário',{mental:5,disciplina:4,reputacao:-3},{coachTrust:5,readiness:2,visual:'career'}),
+  op('Não disputar e focar na minha vaga','Você preserva a preparação, mas fica fora da conversa de liderança desta vez.',
+   'Atleta prefere manter foco na vaga em vez de disputar a faixa',{fisico:4,disciplina:2,reputacao:-3},{readiness:3,visual:'rest'}),
+ ],canLead)
+const veteranTempo=scene('ritmo-veterano','Fôlego ou inteligência de jogo?',
+ 'Você já não precisa correr cada metro para mandar no jogo. A comissão quer medir a carga e escolher o que você vai priorizar na próxima temporada.',[
+  op('Investir no físico e sustentar minutos','Você fortalece o corpo e tende a jogar mais. A carga custa um pouco de técnica e de descanso depois do treino.',
+   'Veterano reforça o físico para sustentar a minutagem',{fisico:7,disciplina:3,talento:-4},{footballPlan:'ritmo',readiness:1,coachTrust:2}),
+  op('Afiar a técnica e cadenciar o jogo','Menos corridas e mais controle de bola. A criação ganha espaço, mas você participa de menos chegadas para finalizar e trabalha menos força.',
+   'Veterano troca intensidade por passe e controle de ritmo',{talento:5,mental:6,fisico:-3},{footballPlan:'criacao',readiness:2,coachTrust:2}),
+  op('Administrar carga e pedir minutos limitados','Você preserva o corpo para a sequência e reduz desgaste, mas sai de campo mais cedo.',
+   'Comissão programa minutos mais curtos para o veterano',{fisico:5,mental:2,talento:-2},{footballPlan:'minutos',readiness:3,visual:'health'}),
+ ],c=>c.age>=30&&fit(c))
+const mentorship=scene('mentor-ou-vaga','Ensinar ou defender sua vaga?',
+ 'Um jogador da base subiu na sua posição. O treinador quer que você decida entre ajudar na transição ou disputar cada minuto de treino com ele.',[
+  op('Ser mentor do talento da base','Você ganha leitura e confiança da comissão. Divide os ensaios e parte dos minutos com o jovem, em vez de jogar sempre até o fim.',
+   'Veterano vira referência para jovem da base',{mental:7,disciplina:3,talento:-3},{footballPlan:'minutos',coachTrust:7,readiness:2,visual:'career'}),
+  op('Disputar a vaga com força total','Você reforça os fundamentos e busca mais minutos. O esforço extra pesa no corpo e aumenta o risco de lesão.',
+   'Veterano decide brigar por cada minuto com a promessa',{talento:7,mental:2,fisico:-6},{footballPlan:'ritmo',readiness:-2,risk:.14}),
+  op('Combinar funções diferentes no coletivo','Você propõe dividir o campo sem dividir a mesma vaga. Mais opções para entrar, menos tempo treinando sua função de origem.',
+   'Treinador ensaia jovem e veterano em funções complementares',{mental:5,disciplina:3,talento:-3},{footballPlan:'polivalencia',coachTrust:4,readiness:1}),
+ ],c=>c.age>=30&&fit(c))
+
+function mix(s:string){
+ let v=2166136261
+ for(const ch of s)v=Math.imul(v^ch.charCodeAt(0),16777619)>>>0
+ return v>>>0
+}
+export function storyFootballEvent(c:Career,ready:(event:Event)=>boolean,stage:FootballStoryStage):Event|undefined{
+ if(c.completed)return
+ const style=optionsForStyle(c)
+ const coach=outsideCoach(c)
+ const draw=mix([c.seed,c.phase,c.year,c.club,stage,'story-campo'].join('|'))
+ const pool=stage==='veteran-training'?[veteranTempo,coach,style,freeKickScene]:
+   stage==='veteran-opening'?[mentorship,captainScene,coach,style,freeKickScene]:
+   [style,freeKickScene,captainScene,coach,veteranTempo,mentorship]
+ const eligible=pool.filter(e=>ready(e)&&(e.when?.(c)??true)&&(!c.footballPlan||e.choices.every(ch=>!ch.footballPlan)))
+ if(stage==='regular'){
+  if(c.year<1)return
+  const justPlayed=(c.newsArchive??[]).slice(-5).some(n=>n.eventId.startsWith('story-campo-'))
+  if(justPlayed||draw%100>=(c.age>=30?46:33))return
+ }else if(draw%100>=(stage==='veteran-training'?64:44))return
+ if(!eligible.length)return
+ const starvingStyle=eligible.find(x=>x.id===style.id)
+ if(stage==='regular'&&c.age<=19&&starvingStyle)return starvingStyle
+ const personalCoach=eligible.find(x=>x.id===coach.id)
+ if(personalCoach&&draw%3!==0)return personalCoach
+ return eligible[(draw>>>8)%eligible.length]
+}
+
+// Reuse the same recovery decision for a new diagnosis or a saved active injury.
+export const MEDICAL_RETURN_CHOICES:Choice[]=[
+ op('Esperar ficar 100%','Você mantém o prazo indicado pelo departamento médico. Protege a recuperação e volta sem abreviar a reabilitação.',
+  'Atleta prioriza recuperação integral',{disciplina:5,fisico:3,reputacao:-2},{recoveryApproach:'integral',coachTrust:2,visual:'health'}),
+ op('Aceitar uma volta adiantada','Se o teste de retorno na simulação der certo, você perde menos jogos. Uma recaída, porém, pode prolongar o afastamento e afetar seu geral.',
+  'Atleta tenta antecipar a volta com acompanhamento médico',{reputacao:4,disciplina:-4,mental:-2},
+  {recoveryApproach:'adiantada',coachTrust:-2,visual:'health'}),
+ op('Voltar com minutos controlados','Você não antecipa a liberação. Depois de voltar, entra por períodos mais curtos para controlar a carga.',
+  'Atleta combina retorno com minutos controlados',{mental:5,fisico:2,talento:-2},
+  {recoveryApproach:'controlada',footballPlan:'retorno',coachTrust:3,visual:'health'}),
+]
+export function medicalReturnEvent(c:Career):Event|undefined{
+ if(c.completed)return
+ const games=c.recovery?.gamesRemaining??(c.injurySeasons??0)*4
+ if(!games||c.recovery?.approach)return
+ return {id:RETURN_TO_PLAY_ID,title:'O retorno pode esperar?',story:'O departamento médico prevê mais '+games+(games===1?' jogo fora. ':' jogos fora. ')+
+  'Você pode cumprir o prazo integral, aceitar um retorno monitorado mais cedo ou combinar minutos controlados após a liberação.',
+  choices:c.footballPlan?MEDICAL_RETURN_CHOICES.map(({footballPlan:_,...x})=>x.recoveryApproach==='controlada'
+   ?{...x,recoveryApproach:'integral',label:'Cumprir o afastamento e ajudar no vídeo',description:'Você mantém a reabilitação e o plano tático já combinado, apoiando o elenco na preparação.',headline:'Atleta acompanha preparação do elenco durante reabilitação'}
+   :x):MEDICAL_RETURN_CHOICES,visual:'health',category:'campo'}
+}
+
+export type MedicalRecovery={gamesRemaining:number;overallPenalty:number;approach?:RecoveryApproach}
+export function recoveryDecision<T extends MedicalRecovery>(base:T|undefined,approach:RecoveryApproach|undefined,age:number,fitness:number,roll:number,coachActive=false):{
+ recovery:T|undefined;setback:boolean;detail?:string
+}{
+ if(!base||!approach||base.approach)return {recovery:base,setback:false}
+ const suffix=(games:number)=>games+(games===1?' jogo':' jogos')
+ if(approach!=='adiantada'){
+  const detail=approach==='integral'
+   ?'A equipe médica mantém a previsão de '+suffix(base.gamesRemaining)+' fora; o atleta optou por voltar só após a recuperação integral.'
+   :'A equipe médica mantém a previsão de '+suffix(base.gamesRemaining)+' fora. A volta será administrada depois da liberação.'
+  return {recovery:{...base,approach},setback:false,detail}
+ }
+ const risk=Math.max(.26,Math.min(.63,.38+base.gamesRemaining*.012+(age>=32?.055:0)+(fitness<48?.065:0)-(coachActive?.06:0)))
+ if(roll<risk){
+  const gamesRemaining=Math.min(16,base.gamesRemaining+4)
+  return {recovery:{...base,gamesRemaining,overallPenalty:Math.min(9,base.overallPenalty+2),approach},setback:true,
+   detail:'A tentativa de antecipar a volta provocou uma recaída na simulação. A previsão sobe de '+suffix(base.gamesRemaining)+' para '+suffix(gamesRemaining)+' fora.'}
+ }
+ const gamesRemaining=Math.max(0,base.gamesRemaining-Math.max(1,Math.round(base.gamesRemaining*.38)))
+ return {recovery:gamesRemaining?{...base,gamesRemaining,overallPenalty:Math.max(1,base.overallPenalty-1),approach}:undefined,setback:false,
+  detail:'O teste de retorno na simulação correu bem. A previsão caiu de '+suffix(base.gamesRemaining)+' para '+suffix(gamesRemaining)+' fora.'}
+}

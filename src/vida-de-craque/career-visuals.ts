@@ -23,6 +23,14 @@ export function choicePhoto(event:Pick<Event,'id'|'title'|'visual'>,choice:Pick<
  const {id,title}=event
  const label=choice.label
  const action=label.toLowerCase()
+ if(/^story-vida-publica-(presidencia-pais|presidente-clube|jornalista-debate|jornal-inventa|entrevista-tradutor)$/.test(id))return 'press-room'
+ if(id==='story-vida-publica-organizada')return 'club-integrity'
+ if(id==='story-vida-publica-marca-cuecas')return 'fashion'
+ if(id==='story-vida-publica-trair-relacao')return 'private-support'
+ if(id==='story-vida-publica-agenda-produtora')return 'contract-linha-onze'
+ if(id==='story-campo-volta-medica')return 'health'
+ if(id.startsWith('story-campo-'))return choice.visual??'training-drill'
+
  const context=(id+' '+title).toLowerCase()
  if(id==='patrocinio') return sponsorPhoto(choice.sponsor?.name??(label.startsWith('Recusar')?undefined:label))
  const incident=incidentPhoto(id,label)
@@ -63,6 +71,10 @@ export function newsPhoto(news:NewsOutcome):PhotoScene{
  if(news.edition==='selecao')return 'training'
  if(news.edition==='mercado'&&news.eventId.startsWith('transferencia'))return 'press-room'
  if(news.edition==='polemica'){
+  if(news.eventId==='story-vida-publica-trair-relacao')return 'private-support'
+  if(news.eventId==='story-vida-publica-organizada')return 'club-integrity'
+  if(news.eventId==='story-vida-publica-agenda-produtora')return 'contract-linha-onze'
+
   if(news.eventId==='polemica-apostas')return 'club-integrity'
   if(nightHeadlines.has(news.eventId))return 'night-social'
   if(news.eventId==='ctx-piloto-f1'||news.eventId==='convite-formula1')return 'racing'

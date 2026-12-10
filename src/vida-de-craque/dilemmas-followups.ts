@@ -1,5 +1,6 @@
 import type { Career, Choice } from './engine.ts'
 import type { Dilemma, StoryThread } from './dilemma-types.ts'
+import { canRequestContractMove } from './story-market.ts'
 
 export const WAGE_DELAY='dil-contrato-salario-atrasado'
 export const WAGE_REPLY='dil-contrato-retorno-salario'
@@ -8,7 +9,7 @@ export const THREAD_IDS:Record<StoryThread,string>={familia:'dil-familia-retorno
 export const SALARY_DILEMMA:Dilemma={
  id:WAGE_DELAY,category:'imagem',theme:'contrato',minAge:19,visual:'career',
  title:'O salário deste mês não caiu',
- story:'Nesta carreira simulada, o clube deve um mês de salário. Parte do elenco quer falar com a imprensa; a diretoria pede que a cobrança fique em particular.',
+ story:'Na crise financeira fictícia desta carreira, o clube não pagou um mês de salário. Parte do elenco quer falar com a imprensa; a diretoria pede que a cobrança fique em particular.',
  choices:[
   {label:'Cobrar publicamente',description:'Dá visibilidade à cobrança, mas piora a relação com a comissão. O pagamento continua pendente.',effects:{reputacao:5,mental:-4},coachTrust:-7,fame:6,wageStance:'publico',visual:'social',headline:'Atleta torna atraso salarial público e diretoria responde'},
   {label:'Negociar com o elenco em reunião',description:'A cobrança coletiva fortalece o grupo, mas exige tempo de preparação. O pagamento continua pendente.',effects:{disciplina:5,mental:-2},coachTrust:3,agentTrust:5,readiness:-3,wageStance:'interno',visual:'career',headline:'Elenco cobra uma resposta sobre salários nos bastidores'},
@@ -28,6 +29,11 @@ export function salaryFollowup(c:Career):Dilemma|undefined{
    {label:'Receber o salário integral e encerrar o assunto',description:'Recebe 100% do que ficou pendente. O processo consome tempo de concentração.',effects:{familia:5,mental:-3},coachTrust:owed.stance==='publico'?-3:2,wageSettlement:100,visual:'career',headline:'Atraso salarial é quitado após nova conversa'},
    {label:'Aceitar 70% e encerrar já',description:'Recebe parte do que estava pendente e termina a cobrança. Abre mão dos demais 30%.',effects:{mental:5,reputacao:-3},coachTrust:6,wageSettlement:70,visual:'rest',headline:'Atleta aceita acordo parcial e volta o foco para o campo'},
    {label:'Receber tudo e pedir garantias por escrito',description:'Recebe 100% e registra a cobrança, mas o desgaste com a diretoria custa espaço.',effects:{disciplina:4,mental:-4},coachTrust:-6,agentTrust:5,wageSettlement:100,visual:'social',headline:'Atleta recebe o atraso e cobra compromissos da diretoria'},
+   ...(owed.club===c.club&&canRequestContractMove(c)?[{
+    label:'Aceitar 70% e negociar rescisão',description:'Recebe 70% do atraso e abre propostas sem taxa. Se assinar com outro time, encerra o vínculo e perde apoio de parte da torcida.',
+    effects:{mental:-4,familia:3,reputacao:-2},coachTrust:-7,wageSettlement:70,contractAction:'rescindir',visual:'career',
+    headline:'Atleta recebe parte do atraso e avalia saída por acordo simulado',
+   } satisfies Choice]:[]),
   ],
  }
 }
