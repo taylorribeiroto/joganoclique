@@ -26,7 +26,7 @@ export default function ArenaRightRail({career,onJournal,onClub,stage}:Props){
    <h3><Radio size={17} aria-hidden="true"/> Notícias</h3>
    {active?<article key={active.id} aria-live="polite" className="vc-arena-rail-article">
     <div className="vc-arena-rail-photo" aria-hidden="true">
-     <CoverageImage art={active.art} visual={active.visual}/>
+     <CoverageImage art={active.art} kind={active.kind} visual={active.visual}/>
      <span data-urgent={active.urgent}>{active.urgent?'Destaque':active.category}</span>
     </div>
     <h4>{active.headline}</h4><p>{pressDateLabel(active)}</p>

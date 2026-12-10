@@ -13,7 +13,7 @@ import { COUNTRIES, clubById, starterClubs, starterLeagueForCountry } from './cl
 import CareerPhoto from './CareerPhoto'
 import BaseOffers from './BaseOffers'
 import CareerMomentHero from './CareerMomentHero'
-import { ArenaPlayerPortrait, ClubOverview } from './CareerConsole'
+import { ArenaPlayerPortrait, ClubOverview, MarketValueIndicator } from './CareerConsole'
 import { ArenaFinances, ArenaRail, ArenaSeason, ArenaTopNav, type ArenaDestination } from './ArenaNavigation'
 import ArenaRightRail from './ArenaRightRail'
 import CareerDashboard from './CareerDashboard'
@@ -37,7 +37,6 @@ import { useProfessionalSave } from './use-professional-save'
 import type { ProfessionalChoice } from './professional-career'
 import './professional-career.css'
 
-const money=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0})
 const humanError=(err:unknown)=>{
  const code=typeof err==='object'&&err!==null&&'code' in err?String(err.code):''
  switch(code){
@@ -263,7 +262,7 @@ export default function ProfessionalCareer({draft,onBack}:{draft?:Career;onBack:
     <dl className="vc-pro-stats">
      <div className="vc-pro-stat-ovr"><dt>Overall</dt><dd>{playerOverall(career)}</dd></div>
      <div className="vc-pro-stat-fame"><dt>Fama</dt><dd>{fameRating(career)}/10</dd></div>
-     <div className="vc-pro-stat-market"><dt>Valor de mercado</dt><dd>{career.marketValue===undefined?'—':money.format(career.marketValue)}</dd></div>
+     <MarketValueIndicator className="vc-pro-stat-market" value={career.marketValue}/>
     </dl>
     {career.coachTrust!==undefined&&<div className="vc-pro-broadcast-trust">
      <div><span>Confiança do técnico</span><strong>{career.coachTrust}/100</strong></div>

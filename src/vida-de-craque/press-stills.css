@@ -1,0 +1,21 @@
+/* Editorial still-lifes only. Game scenes and player portraits are not used in the press. */
+.vc-editorial-still-fallback{position:absolute;inset:0;margin:auto;color:#acd0ec}
+.vc-world-press .vc-press-photo-credit{
+ position:absolute;z-index:3;inset:auto 0 0;min-width:0;display:flex;justify-content:space-between;align-items:end;
+ padding:8px;gap:8px;pointer-events:none;color:#fff
+}
+.vc-press-photo-signature{
+ align-self:end;min-width:26px;padding:4px 5px;text-align:center;
+ border-top:2px solid var(--press-accent);border-radius:2px;
+ background:#081422eb;font:900 11px/1 var(--press-display);letter-spacing:.075em
+}
+.vc-press-photo-credit-club{
+ display:flex;align-items:center;min-width:0;gap:6px;padding:4px 6px;border-radius:2px;
+ border-bottom:2px solid var(--press-accent);background:#07121bed;font:780 clamp(10px,1.1vw,14px)/1.15 var(--press-body);
+}
+.vc-press-photo-credit-club .vc-crest{flex:none}
+.vc-press-photo-credit-club b{overflow-wrap:anywhere}
+@media(max-width:760px){
+ .vc-world-press .vc-press-photo-credit{padding:5px}
+ .vc-press-photo-credit-club .vc-crest{width:17px!important;height:17px!important}
+}

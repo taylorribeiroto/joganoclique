@@ -1,7 +1,9 @@
 import { ArrowUpRight, ChevronDown, Radio, TrendingDown, TrendingUp, Goal, Newspaper, Trophy } from 'lucide-react'
 import { useState, type CSSProperties, type ReactNode } from 'react'
 import type { Career, NewsOutcome, Stat } from './engine'
-import CareerPhoto from './CareerPhoto'
+import { pressStillFor } from './press-stills'
+import type { PressKind } from './press-facts'
+import './press-stills.css'
 import { newsPhoto, type PhotoScene } from './career-visuals'
 import { EDITION_LABELS, NEWSPAPER_BRAND } from './career-headlines'
 import { withoutContractAmounts } from './career-copy'
@@ -16,13 +18,14 @@ export function editorialArt(news:Pick<NewsOutcome,'edition'|'eventId'>):string|
 export const editorialSection=(news:NewsOutcome)=>news.eventId==='patrocinio'?'Patrocínios':
  (news.edition?EDITION_LABELS[news.edition]:news.injury?'Saúde':'Manchete do craque')
 
-export function CoverageImage({visual,art,loading='lazy'}:{visual:PhotoScene;art?:string;loading?:'lazy'|'eager'}){
+export function CoverageImage({visual,art,kind,loading='lazy'}:{visual:PhotoScene;art?:string;kind?:PressKind;loading?:'lazy'|'eager'}){
+ const still=pressStillFor(visual,art,kind)
+ const url=import.meta.env.BASE_URL+'vida-de-craque-media/editorial-'+still+'.webp'
  const [failed,setFailed]=useState<string>()
- const url=art&&failed!==art?import.meta.env.BASE_URL+art:undefined
- return <span className={'vc-editorial-photo'+(url?' has-full-art':'')}
-  style={url?{'--press-photo-wash':`url("${url}")`} as CSSProperties:undefined} aria-hidden="true">
-  {url?<img className="vc-editorial-photo-art" alt="" src={url} loading={loading} decoding="async" onError={()=>setFailed(art)}/>:
-   <CareerPhoto scene={visual} framed loading={loading}/>}
+ return <span className="vc-editorial-photo has-full-art vc-editorial-still" data-press-still={still}
+  style={failed!==url?{'--press-photo-wash':`url("${url}")`} as CSSProperties:undefined} aria-hidden="true">
+  {failed!==url?<img className="vc-editorial-photo-art" alt="" src={url} loading={loading} decoding="async" onError={()=>setFailed(url)}/>:
+   <Newspaper className="vc-editorial-still-fallback" size={44} focusable="false"/>}
  </span>
 }
 type Props={

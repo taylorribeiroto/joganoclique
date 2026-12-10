@@ -1,6 +1,6 @@
 import { pressBrandForCountry } from './press-brands'
 import { ArrowLeft, ArrowUpRight, CalendarDays, ChevronRight, Columns3, Coins, Gauge, Newspaper, Shield, Shirt, Trophy, UsersRound } from 'lucide-react'
-import type { KeyboardEvent, ReactNode, RefObject } from 'react'
+import { Fragment, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
 import { careerRoleThresholds, fameRating, MODES, playerOverall, prestigeRating, roleName, type Career } from './engine'
 import { CraqueCrest } from './CareerHub'
 import { clubById, clubByName } from './clubs'
@@ -18,6 +18,18 @@ export type CareerTab=typeof TABS[number]['id']
 function clubData(c:Career){return clubById(c.clubId??'')??clubByName(c.club)}
 const info=(c:Career)=>[clubData(c)?.league,clubData(c)?.country].filter(Boolean).join(' · ')
 const money=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0})
+export function MarketValueIndicator({value,className}:{value?:number;className:string}){
+ const formatted=value===undefined?undefined:money.format(value)
+ return <div className={className}>
+  <dt>Valor de mercado</dt>
+  <dd className="vc-market-value-amount" title={formatted}>
+   {value===undefined?'—':money.formatToParts(value).map(({type,value:part},i)=><Fragment key={i}>
+    {type==='literal'?part.replace(/\u00a0/g,' '):part}{type==='group'&&<wbr/>}
+   </Fragment>)}
+  </dd>
+ </div>
+}
+
 export const careerModeLabel=(career:Career)=>MODES.find(mode=>mode.id===career.mode)?.name??'Modo carreira'
 
 export function CareerMasthead({career,onExit,onProfessional,navigation,actions}:{career?:Career;onExit:()=>void;onProfessional?:()=>void;navigation?:ReactNode;actions?:ReactNode}){
@@ -114,7 +126,7 @@ export function ConsoleSidebar({career,open,broadcast=false}:{career:Career;open
    <dl className="vc-pro-stats" aria-label="Indicadores da carreira">
     <div className="vc-pro-stat-ovr"><dt>Overall</dt><dd>{playerOverall(career)}</dd></div>
     <div><dt>Fama</dt><dd>{fameRating(career)}/10</dd></div>
-    {broadcast?<div className="vc-console-value"><dt>Valor de mercado</dt><dd>{career.marketValue===undefined?'—':money.format(career.marketValue)}</dd></div>:<>
+    {broadcast?<MarketValueIndicator className="vc-console-value" value={career.marketValue}/>:<>
      <div><dt>Prestígio</dt><dd>{prestigeRating(career)}/10</dd></div>
      <div className="vc-pro-stat-cash"><Coins size={18} aria-hidden="true"/><dt>Caixa</dt><dd>{money.format(career.money)}</dd></div>
     </>}

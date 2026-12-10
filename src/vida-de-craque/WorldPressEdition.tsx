@@ -1,6 +1,7 @@
 import { useId, useRef, useState, type CSSProperties, type ReactNode, type TouchEvent } from 'react'
 import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight, ClipboardList, Languages, Radio, Search } from 'lucide-react'
 import { CoverageImage } from './EditorialFront'
+import type { PressKind } from './press-facts'
 import { CraqueCrest } from './CareerHub'
 import type { PhotoScene } from './career-visuals'
 import type { PressBrand } from './press-brands'
@@ -25,6 +26,8 @@ export interface WorldPressStory {
  place?:string
  urgent?:boolean
  visual:PhotoScene
+ kind?:PressKind
+ club?:string
  art?:string
  photoContext?:{club?:string;label?:string;choice?:string;date:string}
  followUp?:string
@@ -54,7 +57,7 @@ export interface WorldPressEditionProps extends Omit<WorldPressStory,'id'> {
 }
 
 export default function WorldPressEdition({
- brand,articleLocale,readingControl,articleId,headline,deck,body,original,section,date,place,urgent,visual,art,photoContext,followUp,heading:Title='h2',
+ brand,articleLocale,readingControl,articleId,headline,deck,body,original,section,date,place,urgent,visual,kind,club,art,photoContext,followUp,heading:Title='h2',
  related=[],onSelectRelated,navigation,sections=[],reach,tools,toolsOpen,onTools,children,controls,format='site',onFormat,
 }:WorldPressEditionProps){
  const titleId=useId()
@@ -63,7 +66,7 @@ export default function WorldPressEdition({
  const brandLocale=pressLocaleForBrand(brand)
  const l=articleLocale??brandLocale
  const ui=(key:PressUIKey)=>pressUI('br',key)
- const stories=[{id:rootId,headline,deck,body,original,section,date,place,urgent,visual,art,photoContext,followUp},...related.filter(item=>item.id!==rootId)]
+ const stories=[{id:rootId,headline,deck,body,original,section,date,place,urgent,visual,kind,club,art,photoContext,followUp},...related.filter(item=>item.id!==rootId)]
  const rootKey=brand.id+'|'+rootId
  const [preview,setPreview]=useState<{root:string;id:string}|null>(null)
  const selectedIndex=preview?.root===rootKey?Math.max(0,stories.findIndex(story=>story.id===preview.id)):0
@@ -163,7 +166,11 @@ export default function WorldPressEdition({
      {current.deck&&<p>{current.deck}</p>}
     </header>
     <figure className={'vc-press-image'+(current.photoContext?' has-story-context':'')}>
-     <CoverageImage visual={current.visual} art={isTV&&current.photoContext?'vida-de-craque-media/estadio-carreira.webp':current.art} loading="eager"/>
+     <CoverageImage visual={current.visual} art={current.art} kind={current.kind} loading="eager"/>
+     {!current.photoContext&&<figcaption className="vc-press-photo-credit">
+      <span className="vc-press-photo-signature" aria-hidden="true">{brand.monogram}</span>
+      {current.club&&<span className="vc-press-photo-credit-club"><CraqueCrest name={current.club} size={23}/><b>{current.club}</b></span>}
+     </figcaption>}
      {current.photoContext&&<figcaption className="vc-press-photo-context">
       <div className="vc-press-photo-club">
        {current.photoContext.club&&<CraqueCrest name={current.photoContext.club} size={37}/>}
@@ -185,7 +192,7 @@ export default function WorldPressEdition({
     {!!rail.length&&<div className="vc-press-related-list"><h3>{ui('latest')}</h3>
     <ul>{rail.map(item=><li key={item.id}>
      <button type="button" className="vc-press-related" onClick={()=>select(item)}>
-      <span className="vc-press-minipic" aria-hidden="true"><CoverageImage visual={item.visual} art={item.art}/></span>
+      <span className="vc-press-minipic" aria-hidden="true"><CoverageImage visual={item.visual} art={item.art} kind={item.kind}/></span>
       <span className="vc-press-related-text"><small {...contentLang}>{item.section}</small><b {...contentLang}>{item.headline}</b><span>{item.date}</span></span>
       <ArrowRight size={16} aria-hidden="true"/>
      </button>
