@@ -38,7 +38,7 @@ function track(event: string, params: Record<string, unknown> = {}) {
   if (!w.gtag) w.gtag = (...a: unknown[]) => { w.dataLayer!.push(a) }
   w.gtag('event', event, params)
 }
-const norm = (t: string) => t.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+const norm = (t: string) => t.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/-/g, ' ').replace(/\s+/g, ' ').trim(); const cleanQuery = (t: string) => norm(t).replace(/\b(jogos?|de|para|online|gratis|gratuito|sem baixar)\b/g, ' ').replace(/\s+/g, ' ').trim() || norm(t); const aliasFor = (t: string) => SEARCH_ALIASES[cleanQuery(t)] || SEARCH_ALIASES[norm(t)] || []
 // "Novo" honesto: últimos 20 jogos adicionados ao catálogo (maior feedOrder).
 let MAX_FEED_ORDER = 0
 const isNewGame = (g: { feedOrder: number }) => MAX_FEED_ORDER > 0 && g.feedOrder > MAX_FEED_ORDER - 20 && g.feedOrder <= MAX_FEED_ORDER
@@ -469,9 +469,9 @@ export default function App() {
   else page = <NotFound />
 
   const qNorm = norm(query.trim())
-  const aliasCats = SEARCH_ALIASES[qNorm] || []
+  const aliasCats = aliasFor(query)
   const suggestions = query
-    ? visible.filter(g => norm(g.title).includes(qNorm) || g.categories.some(c => aliasCats.includes(c)))
+    ? visible.filter(g => norm(g.title).includes(cleanQuery(query)) || g.categories.some(c => norm(categoryLabel(c)).includes(cleanQuery(query))) || g.categories.some(c => aliasCats.includes(c)))
         .sort((a, b) => Number(norm(b.title).startsWith(qNorm)) - Number(norm(a.title).startsWith(qNorm)) || byEditorRank(a, b)).slice(0, 6) : []
   const catSuggestions = query
     ? categories.filter(c => aliasCats.includes(c.slug) || norm(c.label).includes(qNorm) || norm(c.seo).includes(qNorm)).slice(0, 3) : []
@@ -952,8 +952,8 @@ function Home(ctx: Ctx) {
   useEffect(() => setMeta('Joga no Clique — Jogos Online Grátis Sem Baixar',
     'Jogue jogos online grátis sem baixar: corrida, futebol, ação, aventura, jogos para celular e computador. Clicou, jogou, se divertiu.', '/'), [])
   const v: GameLight[] = ctx.visible
-  const aliasCats = SEARCH_ALIASES[norm(ctx.query.trim())] || []
-  const searched = ctx.query ? v.filter(g => norm(g.title).includes(norm(ctx.query)) || g.categories.some(c => aliasCats.includes(c) || norm(categoryLabel(c)).includes(norm(ctx.query))))
+  const aliasCats = aliasFor(ctx.query)
+  const searched = ctx.query ? v.filter(g => norm(g.title).includes(cleanQuery(ctx.query)) || g.categories.some(c => aliasCats.includes(c) || norm(categoryLabel(c)).includes(cleanQuery(ctx.query))))
     .sort((a, b) => Number(norm(b.title).startsWith(norm(ctx.query))) - Number(norm(a.title).startsWith(norm(ctx.query))) || byEditorRank(a, b)) : null
   if (searched) return (
     <>
