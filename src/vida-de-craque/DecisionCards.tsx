@@ -1,3 +1,4 @@
+import { HABIT_KEYS, HABITS, habitPreview } from './training-habits'
 import type { Choice, Event, Stat } from './engine'
 import { ArrowUpRight, AlertTriangle, BarChart3, Banknote, ChevronDown, Heart, Handshake, UsersRound, Minus, TrendingDown, TrendingUp, type LucideIcon } from 'lucide-react'
 import './decision-cards.css'
@@ -21,6 +22,13 @@ function effectsFor(choice:Choice):Effect[]{
  if(choice.relationship)effects.push({key:'relationship',label:'Vida a dois',tone:'neutral',strength:0,icon:Heart})
  if(choice.risk)effects.push({key:'risk',label:'Risco extra',tone:'risk',strength:1})
  return effects
+}
+
+function habitText(shift:Choice['habitShift']){
+ return HABIT_KEYS.flatMap(k=>{
+  const value=shift?.[k]
+  return value?[HABITS[k].title+': '+habitPreview(k,value)]:[]
+ }).join(' · ')
 }
 
 function EffectChip({effect,expanded=false}:{effect:Effect;expanded?:boolean}){
@@ -53,6 +61,7 @@ export default function DecisionCards({event,onSelect}:{event:Event;onSelect:(in
      <span className="vc-play-image"><CareerPhoto scene={scene}/><span className="vc-play-index" aria-hidden="true">{String(i+1).padStart(2,'0')}</span></span>
      <span className="vc-play-info">
       <strong>{choice.label}</strong>
+      {choice.habitShift&&<span className="vc-play-training-copy">{choice.description}</span>}
       <span className="vc-play-trades">
        {preview.length?preview.map(e=><EffectChip key={e.key} effect={e}/>):<span className="vc-impact neutral">Sem mudança imediata</span>}
       </span>
@@ -70,6 +79,7 @@ export default function DecisionCards({event,onSelect}:{event:Event;onSelect:(in
      <div className="vc-impact-list" aria-label="Impactos conhecidos da escolha">
       {effects.length?effects.map(e=><EffectChip key={e.key} effect={e} expanded/>):<span className="vc-impact neutral">Sem mudança imediata</span>}
      </div>
+     {choice.habitShift&&<p className="vc-play-habit-effects">{habitText(choice.habitShift)}</p>}
     </li>)}
    </ul>
   </details>

@@ -1,0 +1,13 @@
+.vida-craque-shell .vc-training-profile{padding:clamp(13px,3vw,22px);min-width:0}
+.vida-craque-shell .vc-training-profile h3{display:flex;gap:8px;align-items:center;font-size:1.125rem;font-weight:900;color:#fff}
+.vida-craque-shell .vc-training-profile h3 svg{color:#e7cd7c}
+.vida-craque-shell .vc-training-profile>p{margin:6px 0 10px;font-size:.84rem;line-height:1.4;color:#c4d1db}
+.vida-craque-shell .vc-training-profile dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.vida-craque-shell .vc-training-profile dl>div{min-width:0;padding:7px 8px;background:#16232c;border:1px solid #3b474d;border-radius:8px}
+.vida-craque-shell .vc-training-profile dt{color:#c4d1db;font-size:.73rem}
+.vida-craque-shell .vc-training-profile dd{margin:2px 0 0;font-size:.81rem;font-weight:750;overflow-wrap:anywhere}
+.vida-craque-shell .vc-training-meter{display:block;position:relative;height:5px;background:#414f58;border-radius:4px;margin:6px 0 2px}
+.vida-craque-shell .vc-training-meter:after{content:'';position:absolute;left:calc(50% - 1px);width:2px;height:5px;background:#a9bac5}
+.vida-craque-shell .vc-training-meter i{height:5px;position:absolute;top:0;background:#e7cd7c;border-radius:4px}
+.vida-craque-shell .vc-play-info .vc-play-training-copy{display:block;color:#c9d5df;font-size:.78rem;line-height:1.32;white-space:normal;overflow:visible;margin:3px 0}
+.vida-craque-shell .vc-play-details-list .vc-play-habit-effects{color:#eed491;font-weight:700;font-size:.8rem;margin-top:7px}
