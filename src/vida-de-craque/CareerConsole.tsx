@@ -1,4 +1,4 @@
-import { NEWSPAPER_NAME } from './career-headlines'
+import { pressBrandForCountry } from './press-brands'
 import { ArrowLeft, ArrowUpRight, CalendarDays, ChevronRight, Columns3, Gauge, Goal, Newspaper, Shield, Shirt, Trophy, UsersRound } from 'lucide-react'
 import type { KeyboardEvent, RefObject } from 'react'
 import { careerRoleThresholds, fameRating, playerOverall, prestigeRating, roleName, type Career } from './engine'
@@ -106,7 +106,7 @@ export function ConsoleSidebar({career,open}:{career:Career;open:(tab:CareerTab)
   <ClubOverview career={career}/>
   {latest&&<button type="button" className="vc-console-lead" onClick={()=>open('jornal')}>
    <Newspaper size={19} aria-hidden="true"/>
-   <span><small>{NEWSPAPER_NAME}</small><strong>{latest.headline}</strong></span><ArrowUpRight size={18} aria-hidden="true"/>
+   <span><small>{pressBrandForCountry(latest.press?.country??clubByName(latest.club??career.club)?.country).name}</small><strong>{latest.headline}</strong></span><ArrowUpRight size={18} aria-hidden="true"/>
   </button>}
   <button type="button" className="vc-console-shortcut" onClick={()=>open('atleta')}>
    <Gauge size={18} aria-hidden="true"/> Ver ficha do atleta <ChevronRight size={16} aria-hidden="true"/>

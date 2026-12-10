@@ -1442,3 +1442,5 @@ test('aposentadoria: formato curto antigo não pode encerrar automaticamente aos
  assert.equal(c.age,34)
  assert.ok(validCareer(JSON.parse(JSON.stringify(c))))
 })
+
+import './vida-press-facts.test.mjs'

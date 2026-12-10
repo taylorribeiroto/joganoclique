@@ -6,7 +6,7 @@ import EarlyForeignOfferCard from './EarlyForeignOfferCard'
 import NaturalizationChoice from './NaturalizationChoice'
 import { naturalizationOffer } from './national-teams'
 import { withoutContractAmounts } from './career-copy'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type SetStateAction } from 'react'
 import { BookOpen, Heart, HeartPulse, RotateCcw, Sparkles, Trophy, Zap } from 'lucide-react'
 import RivalOffer from './RivalOffer'
 import { CareerBanner, CareerMasthead, CareerTabs, ClubOverview, ConsoleSidebar, type CareerTab } from './CareerConsole'
@@ -21,12 +21,12 @@ import DecisionCards from './DecisionCards'
 import CareerPhoto from './CareerPhoto'
 import RookieRolePicker from './RookieRolePicker'
 import QuickDecision from './QuickDecision'
-import { EditorialRail } from './EditorialFront'
+import { stampPressTransition } from './press-facts'
 import ConsequenceNews from './ConsequenceNews'
 import OverallProgress from './OverallProgress'
 import LegacyCard from './LegacyCard'
 import SponsorshipDesk from './SponsorshipDesk'
-import SportsNewspaper from './SportsNewspaper'
+import WorldPressDesk from './WorldPressDesk'
 import PlayerProfile from './PlayerProfile'
 import { careerStage } from './progression'
 import { POST_CAREERS, choosePostCareer } from './progression'
@@ -43,7 +43,11 @@ const colors: Record<Stat,string>={talento:'#22e6a0',fisico:'#38bdf8',mental:'#c
 function readSave(): Career|null { try {const raw=localStorage.getItem(SAVE_KEY); if(!raw)return null; const data:unknown=JSON.parse(raw);return validCareer(data)?finishAutomaticMatch(activateDilemmas(data)):null}catch{return null} }
 function StatCard({title,value,color}:{title:string;value:number;color:string}){return <div className="vc-stat rounded-xl bg-white/[.035] border border-white/10 p-3"><div className="flex items-center justify-between text-xs font-bold text-slate-200"><span>{title}</span><span>{value}</span></div><div className="mt-2 h-2 bg-white/10 rounded-full overflow-hidden"><div className="h-full rounded-full transition-all duration-300" style={{width:value+'%',backgroundColor:color}}/></div></div>}
 export default function VidaDeCraque({goHome}:{goHome:()=>void}){
- const [career,setCareer]=useState<Career|null>(readSave)
+ const [career,commitCareer]=useState<Career|null>(readSave)
+ const setCareer=(update:SetStateAction<Career|null>)=>commitCareer(previous=>{
+  const result=typeof update==='function'?update(previous):update
+  return previous&&result?stampPressTransition(previous,result):result
+ })
  const [challenge]=useState(()=>typeof window==='undefined'?undefined:readCareerChallenge(window.location.search))
  const [showCover,setShowCover]=useState(()=>!career||challenge!==undefined)
  const setupAnchor=useRef<HTMLDivElement>(null)
@@ -190,7 +194,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
       <CareerBanner career={career} onClub={()=>openPanel('clube')}/>
       <CareerTabs tab={tab} select={selectTab} listRef={tabList}/>
       <section id="vc-screen-central" role="tabpanel" aria-labelledby="vc-nav-central" hidden={tab!=='central'} className="vc-console-panel">
-       <div className={'vc-compact-game-grid vc-career-focus'+(career.completed&&!career.pendingNews?' vc-career-finished':'')}>
+       <div className={'vc-compact-game-grid vc-career-focus'+(career.completed&&!career.pendingNews?' vc-career-finished':'')+(career.pendingNews?' vc-world-focus':'')}>
         <section className="vc-panel vc-main-panel vc-compact-main">
           <div className="vc-console-matchline"><span>{career.completed?'ARQUIVO DA CARREIRA':'EM CAMPO'}</span><span>{stage}</span><i aria-hidden="true"/></div>
           <div className="vc-career-step" ref={stepAnchor} tabIndex={-1} role="region" aria-label={stage}>
@@ -251,7 +255,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
           </div>}
           {!career.pendingNews&&historyOpen&&<ol className="mt-5 space-y-3 max-h-[380px] overflow-auto" aria-label="Diário de decisões">{[...career.history].reverse().map((h,i)=><li key={i} className="border-l-2 border-emerald-400/50 pl-3 text-sm"><span className="text-slate-400">{h.age} anos · {h.title}</span><strong className="block">{h.choice}</strong><span className="text-emerald-200">{withoutContractAmounts(h.outcome)}</span></li>)}</ol>}
         </section>
-        {career.pendingNews?<EditorialRail career={career} current={career.pendingNews} onOpenJournal={()=>openPanel('jornal')}/>:<ConsoleSidebar career={career} open={openPanel}/>}
+        {!career.pendingNews&&<ConsoleSidebar career={career} open={openPanel}/>}
        </div>
       </section>
       <section id="vc-screen-atleta" role="tabpanel" aria-labelledby="vc-nav-atleta" hidden={tab!=='atleta'} tabIndex={0} className="vc-console-panel vc-console-detail">
@@ -282,7 +286,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
       <section id="vc-screen-jornal" role="tabpanel" aria-labelledby="vc-nav-jornal" hidden={tab!=='jornal'} tabIndex={0} className="vc-console-panel vc-console-detail">
        {openedTabs.has('jornal')&&<>
         <div className="sr-only"><h2>Central de notícias</h2></div>
-        <SportsNewspaper career={career}/>
+        <WorldPressDesk career={career}/>
        </>}
       </section>
     </>}
