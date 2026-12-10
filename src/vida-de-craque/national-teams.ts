@@ -92,7 +92,7 @@ export function nationalCallNews(c:Career,report:SeasonReport):NewsOutcome|undef
   age:report.age,club:report.club,visual:'trophy',choice:'Convocação · '+country,
   headline:c.name+' é convocado para a '+description,
   summary:team+' incluiu '+c.name+' na lista de convocados após a temporada pelo '+report.club+'.',
-  future:'A convocação foi registrada na carreira. O jogo não simula partidas pela seleção.',
+  future:'A convocação foi registrada. Os amistosos interativos da seleção ficam separados das estatísticas do clube.',
   tone:'boa',impacts:[],injury:false,
  }
 }

@@ -1,4 +1,4 @@
-import type { Career } from './engine.ts'
+import type { Career, NewsOutcome } from './engine.ts'
 
 export type ClubArrivalKind='transfer'|'loan'|'return'
 export type ClubArrival = {
@@ -38,11 +38,11 @@ export function isCurrentClubArrival(career:{club:string;completed:boolean},edit
 }
 
 /** O leitor pode dispensar matérias secundárias sem pular uma chegada confirmada. */
-export function acknowledgeKeepingClubArrivals(career:Career):Career {
+export function acknowledgeKeepingClubArrivals(career:Career,keepEdition?:(edition:NewsOutcome)=>boolean):Career {
  if(!career.pendingNews&&!career.newsQueue?.length)return career
  const seen=new Set<string>(career.pendingNews?[career.pendingNews.id]:[])
  const [next,...remaining]=(career.newsQueue??[]).filter(edition=>{
-  if(seen.has(edition.id)||!isCurrentClubArrival(career,edition))return false
+  if(seen.has(edition.id)||(!isCurrentClubArrival(career,edition)&&!keepEdition?.(edition)))return false
   seen.add(edition.id)
   return true
  })

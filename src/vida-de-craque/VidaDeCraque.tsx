@@ -1,7 +1,9 @@
 import { DEFAULT_ATHLETE_APPEARANCE, type AthleteAppearance } from './athlete-appearance'
+import NationalMomentHeading from './NationalMomentHeading'
+import { isNationalMoment, nationalMomentEvent } from './national-moments'
 import { debutMemoryEvent } from './debut-memory'
 import { acknowledgeKeepingClubArrivals } from './club-arrival'
-import { resolveDebutMemory } from './engine'
+import { resolveDebutMemory,resolveNationalMoment } from './engine'
 import { VETERAN_DEVELOPMENT_AGE, VETERAN_DEVELOPMENT_NOTE } from './veteran-development'
 import TrainingProfile from './TrainingProfile'
 import { AthleteLifestyle } from './LifestylePicker'
@@ -35,7 +37,7 @@ import QuickDecision from './QuickDecision'
 import { stampPressTransition } from './press-facts'
 import ConsequenceNews from './ConsequenceNews'
 import CurrentPlayerCard from './CurrentPlayerCard'
-import { stampDecisionPresentation } from './press-pacing'
+import { queuedImportantHeadline, stampDecisionPresentation } from './press-pacing'
 import LegacyCard from './LegacyCard'
 import SponsorshipDesk from './SponsorshipDesk'
 import WorldPressDesk from './WorldPressDesk'
@@ -64,6 +66,7 @@ const newClubDraw=(country:string,league:string)=>({
 function ArenaDecision({event,label,onSelect,career}:{event:Event;label:string;onSelect:(i:number)=>void;career:Career}){
  const moment=event.id==='primeiro-contrato'?'contract':event.id==='memoria-da-estreia'?'debut':undefined
  if(moment)return <div className="vc-moment-focus"><CareerMomentHero kind={moment} title={event.title} description={event.story} club={moment==='debut'?career.debutMemory?.club:career.club} season={moment==='debut'?career.debutMemory?.season:career.year+1}/><DecisionCards event={event} onSelect={onSelect}/></div>
+ if(isNationalMoment(event.id))return <><NationalMomentHeading career={career} id={event.id} title={event.title} story={event.story}/><DecisionCards event={event} onSelect={onSelect}/></>
  const photo=event.choices[0]?choicePhoto(event,event.choices[0],0):'training-drill'
  return <>
   <div className="vc-pro-decision-heading vc-arena-decision-heading">
@@ -188,6 +191,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  const steps=career?totalSteps(career):0
  const earlyOffer=career?earlyForeignOfferFor(career):undefined
  const naturalization=career?naturalizationOffer(career):undefined
+ const nationalMoment=career?nationalMomentEvent(career):undefined
  const debut=career?debutMemoryEvent(career):undefined
  const event=career&&!earlyOffer&&!naturalization&&!career.completed&&!career.pendingNews&&!career.pendingMarket&&!career.pendingFixture&&!career.pendingRoleDecision&&career.phase<totalSteps(career)?currentEvent(career):null
  const rival=career?rivalWindowFor(career):undefined
@@ -207,7 +211,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  const recovery=career?activeRecovery(career):undefined
  const stepAnchor=useRef<HTMLDivElement>(null)
  const stage=career?.pendingNews?'Resultado da escolha':career?.pendingGoalMoment?'Comemoração do gol':career?.completed?'Fim de carreira':
-   debut?'Memória da estreia':
+   debut?'Memória da estreia':nationalMoment?'Seleção nacional':
    career?.pendingRoleDecision?'Definição de titularidade':career?.pendingFixture?'Partida simulada':
    career?.pendingMarket?'Janela de transferências':earlyOffer?'Primeira proposta do exterior':naturalization?'Naturalização':rival?'Janela intermediária':event?.title??veteranChoice?.title??'Próxima etapa da carreira'
  const stepKey=career&&!showCover ? [career.seed,career.phase,career.year,stage,career.pendingNews?.id,rival?.revised?'revisada':''].join(':') : null
@@ -280,7 +284,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
             <HeartPulse size={16} aria-hidden="true"/><div><strong>{injuryLabel(recovery.kind)}</strong><small>{recovery.gamesRemaining} {recovery.gamesRemaining===1?'jogo restante':'jogos restantes'} de afastamento</small></div>
            </div>}
           </>}
-          {career.pendingNews ? <ConsequenceNews career={career} news={career.pendingNews} onOpenJournal={()=>openPanel('jornal')} onContinue={()=>commitCareer(prev=>prev&&prev===career?acknowledgeKeepingClubArrivals(prev):prev)}/>
+          {career.pendingNews ? <ConsequenceNews career={career} news={career.pendingNews} onOpenJournal={()=>openPanel('jornal')} onContinue={()=>commitCareer(prev=>prev&&prev===career?acknowledgeKeepingClubArrivals(prev,edition=>queuedImportantHeadline(prev,edition)):prev)}/>
            :career.pendingGoalMoment ? <GoalCelebration key={career.pendingGoalMoment.kind+'-'+career.pendingGoalMoment.season}
             moment={career.pendingGoalMoment} title={goalMomentTitle(career.pendingGoalMoment)} context={goalMomentStory(career.pendingGoalMoment)}
             choices={celebrationOptions(career.pendingGoalMoment)} onConfirm={id=>setCareer(prev=>prev&&prev===career?resolveOfflineGoalMoment(prev,id):prev)}/>
@@ -298,6 +302,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
 {career.postCareer&&<p className="text-emerald-300 mt-5 font-bold">Seu novo caminho: {career.postCareer}</p>}
 </div>
           :debut ? <ArenaDecision career={career} event={debut} label="Memória da estreia" onSelect={i=>setCareer(prev=>prev&&prev===career?resolveDebutMemory(prev,i):prev)}/>
+          :nationalMoment ? <ArenaDecision career={career} event={nationalMoment} label="Seleção nacional" onSelect={i=>setCareer(prev=>prev&&prev===career?resolveNationalMoment(prev,i):prev)}/>
           :career.pendingRoleDecision ? <RookieRolePicker career={career}
             onPick={choice=>setCareer(prev=>prev&&prev===career?resolveRoleDecision(prev,choice):prev)}/>
           :career.pendingFixture ? <p className="text-slate-300">Finalizando a simulação automática da temporada...</p>

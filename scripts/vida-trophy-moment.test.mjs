@@ -72,16 +72,28 @@ test('modo Profissional só recebe taça depois do placar final da simulação e
   const base=createProfessionalCareer(guest(seed),true)
   const s={...base,career:{...base.career,stats:strong,coachTrust:80,squadRole:'titular',pendingRoleDecision:false,phase:1},
    decisionCount:PROFESSIONAL_SEASON_TARGET,seasonProgress:PROFESSIONAL_SEASON_TARGET}
-  const prep=applyProfessionalChoice(s,professionalDecision(s).choices[0].id,true)
+  let prep=applyProfessionalChoice(s,professionalDecision(s).choices[0].id,true)
   if(!prep.pendingMatch)continue
   assert.equal(prep.career.decisionPresentation?.teamTitles,undefined)
+  const week=professionalDecision(prep)
+  if(week.match?.status==='week'){
+   prep=applyProfessionalChoice(prep,week.choices[0].id,true)
+   assert.equal(prep.career.decisionPresentation?.teamTitles,undefined)
+  }
   const attacking=professionalDecision(prep).choices.find(choice=>choice.id.endsWith(':atacar'))
   if(!attacking)continue
   const live=applyProfessionalChoice(prep,attacking.id,true)
   assert.equal(live.lastOutcome.match.status,'live')
   assert.equal(live.career.decisionPresentation?.teamTitles,undefined)
-  const second=professionalDecision(live).choices.find(choice=>choice.id.endsWith(':equilibrar'))
-  const full=copy(applyProfessionalChoice(live,second.id,true))
+  const midway=professionalDecision(live)
+  const second=midway.choices.find(choice=>choice.id.endsWith(':equilibrar'))??midway.choices[0]
+  let full=copy(applyProfessionalChoice(live,second.id,true))
+  if(full.pendingMatch){
+   assert.equal(full.career.decisionPresentation?.teamTitles,undefined)
+   const late=professionalDecision(full)
+   assert.equal(late.match?.nextMinute,81)
+   full=copy(applyProfessionalChoice(full,late.choices[0].id,true))
+  }
   if(!full.career.decisionPresentation?.teamTitles)continue
   assert.ok(validProfessionalSave(full))
   assert.equal(full.pendingMatch,undefined)

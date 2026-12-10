@@ -2,9 +2,34 @@ import { CLUBS, clubById } from './clubs.ts'
 
 export type MatchChoice='atacar'|'equilibrar'|'segurar'
 export type SetPieceChoice='bater-falta'|'ceder-falta'|'ensaiar-falta'
-export type MatchAction=MatchChoice|SetPieceChoice
+export type LateChance='desviar-cruzamento'|'amortecer-e-servir'|'proteger-e-rearmar'
+export type DerbyPreparation='foco-treino'|'declaracao-classico'|'estudo-rival'
+export type MatchAction=MatchChoice|SetPieceChoice|LateChance
+export const derbyPreparations:{id:DerbyPreparation;label:string;detail:string;confirmed:string}[]=[
+ {id:'foco-treino',label:'Evitar entrevistas e focar no treino',detail:'Você preserva energia e chega mais concentrado, sem ampliar a pressão diante da torcida.',
+  confirmed:'Você fechou a semana de preparação sem dar entrevista. A concentração extra vale para este clássico.'},
+ {id:'declaracao-classico',label:'Falar o que a torcida sente',detail:'Você assume a cobrança em público. O apoio vai depender do resultado; a exposição aumenta independentemente do placar.',
+  confirmed:'Você falou em público sobre o peso do clássico. A reação da torcida só aparece depois do placar final.'},
+ {id:'estudo-rival',label:'Estudar os últimos jogos do rival',detail:'O vídeo melhora a leitura e ajuda a reduzir os espaços que o rival costuma explorar.',
+  confirmed:'Você revisou a saída de bola e as transições do rival. Essa leitura entra na simulação deste clássico.'},
+]
+export const isDerbyPreparation=(v:unknown):v is DerbyPreparation=>derbyPreparations.some(o=>o.id===v)
+export const lateChanceOptions:{id:LateChance;label:string;detail:string}[]=[
+ {id:'desviar-cruzamento',label:'Girar e finalizar de primeira',detail:'Você tenta o gol mesmo com o corpo mal posicionado. Uma perda limpa pode abrir o contra-ataque.'},
+ {id:'amortecer-e-servir',label:'Amortecer no peito e tocar para quem chega',detail:'Você procura um chute melhor para o companheiro. Se ele acertar, a assistência é sua.'},
+ {id:'proteger-e-rearmar',label:'Proteger a bola e recomeçar a jogada',detail:'A posse fica menos exposta ao contra-ataque, mas o rival ganha tempo para fechar a área.'},
+]
+export const isLateChance=(v:unknown):v is LateChance=>lateChanceOptions.some(o=>o.id===v)
+export function derbyFeedback(preparation:DerbyPreparation|undefined,ours:number,theirs:number){
+ if(preparation==='declaracao-classico')return ours>theirs
+  ?{fame:3,fans:4,text:'A vitória deu força à sua declaração e melhorou o apoio da torcida.'}
+  :ours<theirs?{fame:1,fans:-4,text:'A declaração ganhou repercussão, mas o resultado pesou contra você na torcida.'}
+  :{fame:1,fans:0,text:'A declaração aumentou sua exposição. Com o empate, o apoio da torcida não mudou por causa dela.'}
+ if(preparation==='foco-treino')return {fame:0,fans:0,text:'A semana sem entrevistas entrou na partida como preparação, não como repercussão pública.'}
+ if(preparation==='estudo-rival')return {fame:0,fans:0,text:'A leitura do adversário obtida no vídeo foi aplicada aos lances do clássico.'}
+}
 export type MatchLine={ minute:number; text:string; kind:'goal'|'save'|'chance'|'event';
- scorer?:'athlete'|'teammate'|'opponent'; assisted?:true; setPiece?:SetPieceChoice }
+ scorer?:'athlete'|'teammate'|'opponent'; assisted?:true; setPiece?:SetPieceChoice; lateChance?:LateChance }
 export const setPieceOptions:{id:SetPieceChoice;label:string;detail:string}[]=[
  {id:'bater-falta',label:'Assumir a cobrança',detail:'Você bate direto. Se marcar, ganha força para virar opção nas próximas faltas; se perder a chance, custa confiança.'},
  {id:'ceder-falta',label:'Deixar com o cobrador do time',detail:'O especialista fica com a batida direta. Respeitar a ordem melhora a confiança da comissão.'},
@@ -15,7 +40,7 @@ export type TableRow={ club:string; played:number; win:number; draw:number; loss
 export type Fixture={
   season:number; round:number; home:string; away:string; club:string; opponent:string; opponentTier:number;
   scoreUs:number; scoreThem:number; moment:number; finished:boolean;
-  line:MatchLine[]; standings:TableRow[]; seed:number; readiness?:number
+  line:MatchLine[]; standings:TableRow[]; seed:number; readiness?:number; derbyPrep?:DerbyPreparation
 }
 export type Result={season:number;opponent:string;scoreUs:number;scoreThem:number;points:number; playerGoals:number;playerAssists:number;line:MatchLine[];standings:TableRow[]}
 
@@ -69,20 +94,30 @@ export function playMoment(f:Fixture,choice:MatchAction,talent:number,mental:num
  specialist=false):Fixture {
   if(f.finished)throw Error('Partida encerrada')
   const isSetPiece=isSetPieceChoice(choice)
-  if(!isSetPiece&&!matchChoices.some(x=>x.id===choice))throw Error('Tática inválida')
+  const late=isLateChance(choice)
+  if(!isSetPiece&&!late&&!matchChoices.some(x=>x.id===choice))throw Error('Tática inválida')
   const i=f.moment
-  if(i<0||i>=3||(isSetPiece&&(i!==1||!manual)))throw Error('Momento inválido')
+  if(i<0||i>=3||(isSetPiece&&(i!==1||!manual))||(late&&(i!==2||!manual||f.scoreUs!==0||f.scoreThem!==0)))throw Error('Momento inválido')
   const r=rng(f.seed ^ Math.imul(i+1,2654435761))
+  const prep=f.derbyPrep
+  // Match-only effects: the preparation is not an increase in the player's permanent attributes.
+  const attackShift=prep==='foco-treino'?.04:prep==='declaracao-classico'?.025:prep==='estudo-rival'?.025:0
+  const dangerShift=prep==='foco-treino'?-.03:prep==='declaracao-classico'?.02:prep==='estudo-rival'?-.07:0
   const openPlay=.26+talent/270+mental/650+physical/900-f.opponentTier*.035+
     (choice==='atacar'?.16:choice==='segurar'?-.10:.045)
   const special=choice==='bater-falta'?.10+talent/550+mental/1800+(specialist?.075:0)-f.opponentTier*.016:
    choice==='ceder-falta'?.28-f.opponentTier*.022:
    .14+talent/630+mental/720-f.opponentTier*.021
-  const chance=Math.max(isSetPiece?.08:.12,Math.min(isSetPiece?.44:.82,isSetPiece?special:openPlay))
+  const lateChance=choice==='desviar-cruzamento'?.09+talent/410+mental/1150-f.opponentTier*.015:
+   choice==='amortecer-e-servir'?.10+talent/760+mental/655-f.opponentTier*.013:
+   .10+mental/840-f.opponentTier*.012
+  const chance=Math.max(late?.06:isSetPiece?.08:.12,Math.min(late?.48:isSetPiece?.44:.82,(late?lateChance:isSetPiece?special:openPlay)+attackShift))
   const attack=r()<chance
-  const danger=r()<(isSetPiece
+  const danger=r()<((late
+   ?(choice==='desviar-cruzamento'?.33:choice==='amortecer-e-servir'?.21:.105)+f.opponentTier*.013
+   :isSetPiece
    ?(choice==='ensaiar-falta'?.32:choice==='ceder-falta'?.18:.22)+f.opponentTier*.016
-   :.27+(choice==='atacar'?.22:choice==='segurar'?-.15:0)+f.opponentTier*.017)
+   :.27+(choice==='atacar'?.22:choice==='segurar'?-.15:0)+f.opponentTier*.017)+dangerShift)
   let scoreUs=f.scoreUs,scoreThem=f.scoreThem
   const minute=matchMoments[i].minute
   const line=[...f.line]
@@ -93,6 +128,13 @@ export function playMoment(f:Fixture,choice:MatchAction,talent:number,mental:num
     attack?'GOL! Seu passe na falta ensaiada deixa o companheiro em condição de marcar.':'A defesa lê a jogada ensaiada e corta seu passe.'
    line.push({minute,text,kind:attack?'goal':'chance',setPiece:choice,
     ...(attack?{scorer:choice==='bater-falta'?'athlete':'teammate',...(choice==='ensaiar-falta'?{assisted:true}:{})}:{})})
+  }else if(late){
+   const text=choice==='desviar-cruzamento'?(attack?'GOL! Você gira o corpo e desvia o cruzamento de primeira.':'Você consegue o toque de primeira, mas a bola sai sem direção.'):
+    choice==='amortecer-e-servir'?(attack?'GOL! Você amortece e serve o companheiro, que finaliza para a rede.':'Você ajeita o cruzamento, mas a conclusão do companheiro é bloqueada.'):
+    attack?'GOL do time! A posse recomeça, o time inverte a jogada e encontra um chute limpo.':
+     'Você protege a bola e o time recomeça a jogada, mas a defesa fecha o espaço antes do chute.'
+   line.push({minute,text,kind:attack?'goal':'chance',lateChance:choice,
+    ...(attack?{scorer:choice==='desviar-cruzamento'?'athlete':'teammate',...(choice==='amortecer-e-servir'?{assisted:true}:{})}:{})})
   }else if(attack){
    line.push({minute,text:manual?'GOOOL! O time aproveita a oportunidade após sua decisão.':'GOOOL! O time aproveita a oportunidade no lance simulado.',kind:'goal'})
   }else{

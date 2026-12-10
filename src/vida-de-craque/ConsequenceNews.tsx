@@ -1,8 +1,9 @@
 import { ArrowRight, ClipboardCheck, Newspaper } from 'lucide-react'
-import { useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { playerOverall, type Career, type NewsOutcome } from './engine'
 import { formatPressImpactValue, type PressFact, type PressImpact } from './press-facts'
-import { currentEditorialStory } from './press-pacing'
+import { currentEditorialStory, opensEditorialStoryAutomatically } from './press-pacing'
+import { alreadyReadHeadline, rememberHeadline } from './headline-receipt'
 import { WorldBreakingNews } from './WorldPressDesk'
 import CurrentPlayerCard from './CurrentPlayerCard'
 import ClubArrivalScreen from './ClubArrivalScreen'
@@ -28,10 +29,39 @@ export function DecisionConsequence({career,title,detail,choice,tone,impacts,sto
  career:Career;title:string;detail:string;choice?:string;tone?:NewsOutcome['tone'];impacts:readonly PressImpact[];
  story?:PressFact;onContinue:()=>void;onOpenJournal?:()=>void;feature?:ReactNode;teamTitles?:readonly TeamTitle[];trophyScope?:TrophyScope
 }){
- const [paper,setPaper]=useState(false)
+ const [manualPaper,setManualPaper]=useState<string>()
+ const [closedPaper,setClosedPaper]=useState<string>()
  const [viewedTitle,setViewedTitle]=useState(false)
  const resultAnchor=useRef<HTMLElement>(null)
+ const headlineAnchor=useRef<HTMLElement>(null)
  const freshTitles=!viewedTitle&&teamTitles?.length?unseenTeamTitles(trophyScope,career.seed,teamTitles):[]
+ const available=story&&closedPaper!==story.id&&!alreadyReadHeadline(trophyScope,career,story.id)?story:undefined
+ const automatic=!!available&&opensEditorialStoryAutomatically(available)
+ const openPaper=available&&!freshTitles.length&&(automatic||manualPaper===available.id)?available:undefined
+ useEffect(()=>{
+  if(!openPaper)return
+  const frame=requestAnimationFrame(()=>{
+   const node=headlineAnchor.current
+   if(!node)return
+   node.focus({preventScroll:true})
+   if(window.matchMedia('(max-width:700px)').matches)node.scrollIntoView({block:'start',behavior:'instant'})
+  })
+  return ()=>cancelAnimationFrame(frame)
+ },[openPaper?.id])
+ const leavePaper=()=>{
+  if(!openPaper)return
+  rememberHeadline(trophyScope,career,openPaper.id)
+  setClosedPaper(openPaper.id)
+ }
+ const showResult=()=>{
+  leavePaper()
+  requestAnimationFrame(()=>{
+   const node=resultAnchor.current
+   if(!node)return
+   node.focus({preventScroll:true})
+   if(window.matchMedia('(max-width:700px)').matches)node.scrollIntoView({block:'start',behavior:'instant'})
+  })
+ }
  if(freshTitles.length)return <TrophyMoment titles={freshTitles} onContinue={()=>{
   rememberTeamTitles(trophyScope,career.seed,freshTitles)
   setViewedTitle(true)
@@ -39,9 +69,11 @@ export function DecisionConsequence({career,title,detail,choice,tone,impacts,sto
  }}/>
  const values=sortedImpacts(impacts).filter(i=>i.key!=='rating')
  const previousOverall=impacts.find(i=>i.key==='rating')?.before??(career.decisionPresentation?playerOverall(career):career.previousOverall)
- if(paper&&story)return <section className="vc-world-pending vc-result-newspaper" aria-label="Manchete da carreira">
-  <WorldBreakingNews career={career} story={story} onOpenJournal={onOpenJournal}
-   controls={<button type="button" className="vc-world-continue" onClick={onContinue}>Continuar minha carreira <ArrowRight size={19} aria-hidden="true"/></button>}/>
+ if(openPaper)return <section ref={headlineAnchor} tabIndex={-1} className="vc-world-pending vc-result-newspaper" aria-label="Manchete da carreira">
+  <WorldBreakingNews career={career} story={openPaper} onOpenJournal={onOpenJournal?()=>{leavePaper();onOpenJournal()}:undefined}
+   controls={<button type="button" className="vc-world-continue" onClick={automatic?showResult:()=>{leavePaper();onContinue()}}>
+    {automatic?'Ver a consequência':'Continuar minha carreira'} <ArrowRight size={19} aria-hidden="true"/>
+   </button>}/>
  </section>
  return <section className="vc-result-sheet" ref={resultAnchor} tabIndex={-1} aria-label="Consequência da escolha">
   <div className="vc-result-overline"><ClipboardCheck size={17} aria-hidden="true"/> CONSEQUÊNCIA DA ESCOLHA</div>
@@ -55,7 +87,7 @@ export function DecisionConsequence({career,title,detail,choice,tone,impacts,sto
   {values.length>0&&<ImpactRows values={values.slice(0,4)}/>}
   {values.length>4&&<details className="vc-result-more"><summary>Mais alterações</summary><ImpactRows values={values.slice(4)}/></details>}
   <div className="vc-result-actions">
-   {story?<><button type="button" className="vc-world-continue" onClick={()=>setPaper(true)}><Newspaper size={18} aria-hidden="true"/> Ver manchete <ArrowRight size={18} aria-hidden="true"/></button>
+   {available?<><button type="button" className="vc-world-continue" onClick={()=>setManualPaper(available.id)}><Newspaper size={18} aria-hidden="true"/> Ver manchete <ArrowRight size={18} aria-hidden="true"/></button>
     <button type="button" className="vc-result-skip" onClick={onContinue}>Seguir sem ler</button></>:
    <button type="button" className="vc-world-continue" onClick={onContinue}>Continuar minha carreira <ArrowRight size={18} aria-hidden="true"/></button>}
   </div>

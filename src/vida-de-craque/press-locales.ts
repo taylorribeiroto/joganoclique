@@ -112,9 +112,25 @@ export function pressRole(fact:PressFact):'starter'|'bench'|'minutes'|'other'{
 }
 export const pressRoleLabel=(brand:Vehicle,fact:PressFact)=>pressLocaleForBrand(brand).roles[pressRole(fact)]
 const kindHead:Record<PressFact['kind'],PressHeadlineKey>={
- start:'start',debut:'debut',transfer:'transferTalk',sponsor:'decision',injury:'injury',selection:'selection',naturalization:'naturalTalk',
+ start:'start',debut:'debut','first-goal':'strong',transfer:'transferTalk',sponsor:'decision',injury:'injury',selection:'selection','national-match':'season',naturalization:'naturalTalk',
  award:'award',title:'title',relegation:'relegation',season:'season','strong-form':'strong','weak-form':'weak','match-win':'win','match-draw':'draw',
  'match-loss':'loss','market-value':'rising',offers:'offers',controversy:'controversy',relationship:'relationship',coach:'coach',retirement:'retirement',choice:'decision',
+}
+const firstGoalHeadline:Record<PressLanguage,string>={
+ 'pt-BR':'{athlete} marca o primeiro gol da carreira','pt-PT':'{athlete} marca o primeiro golo da carreira',
+ 'en-GB':'{athlete} scores first career goal','en-US':'{athlete} scores first career goal',
+ 'es-ES':'{athlete} marca su primer gol','es-AR':'{athlete} marca su primer gol',
+ 'it-IT':'{athlete} segna il primo gol in carriera','fr-FR':'{athlete} inscrit son premier but en carrière',
+ 'de-DE':'{athlete} erzielt das erste Tor der Karriere','nl-NL':'{athlete} maakt eerste doelpunt in de carrière',
+ ar:'{athlete} يسجل الهدف الأول في مسيرته','ja-JP':'{athlete}がキャリア初ゴール','ko-KR':'{athlete}, 커리어 첫 골',
+}
+const nationalMatchHeadlines:Record<PressLanguage,readonly [string,string]>={
+ 'pt-BR':['Estreia pela seleção','Resultado do amistoso internacional'],'pt-PT':['Estreia pela seleção','Resultado do jogo amigável'],
+ 'en-GB':['International debut','International friendly result'],'en-US':['International debut','International friendly result'],
+ 'es-ES':['Debut con la selección','Resultado del amistoso internacional'],'es-AR':['Debut con la selección','Resultado del amistoso internacional'],
+ 'it-IT':['Esordio in nazionale','Risultato dell’amichevole internazionale'],'fr-FR':['Débuts en sélection','Résultat du match amical international'],
+ 'de-DE':['Debüt in der Nationalmannschaft','Ergebnis des Länderspiels'],'nl-NL':['Debuut in het nationale elftal','Uitslag van de oefeninterland'],
+ ar:['الظهور الأول مع المنتخب','نتيجة المباراة الدولية الودية'],'ja-JP':['代表デビュー','国際親善試合の結果'],'ko-KR':['국가대표 데뷔','국제 친선 경기 결과'],
 }
 const medicalUpdate:Record<PressLanguage,string>={
  'pt-BR':'Boletim médico de {athlete}','pt-PT':'Boletim clínico de {athlete}',
@@ -191,6 +207,10 @@ export function localizedPressStory(fact:PressFact,brand:PressBrand,athleteName?
   const source=cleanup(fact.body===fact.summary?'':fact.body.startsWith(fact.summary)?fact.body.slice(fact.summary.length):fact.body)
   return {headline:fact.headline,deck:fact.summary,body:source,source:''}
  }
+ if(fact.kind==='first-goal')return {headline:fill(firstGoalHeadline[locale.group],data),deck:fact.club,
+  body:pressLocalizedDate(brand,fact),source:fact.body}
+ if(fact.kind==='national-match')return {headline:nationalMatchHeadlines[locale.group][fact.news?.eventId==='estreia-pela-selecao-confirmada'?0:1],
+  deck:fact.headline,body:pressLocalizedDate(brand,fact),source:fact.body}
  const salt=seedHash(fact.id+'|'+brand.id)
  const alias=({signed:'signedAlt',sponsor:'sponsorAlt',injury:'injuryAlt',win:'winAlt'} as Partial<Record<PressHeadlineKey,PressHeadlineKey>>)[type]
  const head=context?locale.context[context]:type==='injury'&&fact.news&&!fact.news.injury?medicalUpdate[locale.group]:locale.headlines[alias&&salt%2?alias:type]

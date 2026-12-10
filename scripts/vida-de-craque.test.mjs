@@ -1,3 +1,6 @@
+import './vida-press-auto.test.mjs'
+import './vida-national-moments.test.mjs'
+import './vida-health-stories.cases.mjs'
 import './vida-debut-memory.test.mjs'
 import './vida-trophy-moment.test.mjs'
 import './vida-club-arrival.cases.mjs'

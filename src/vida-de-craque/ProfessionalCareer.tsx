@@ -1,3 +1,5 @@
+import NationalMomentHeading from './NationalMomentHeading'
+import { isNationalMoment } from './national-moments'
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import {
  ArrowLeft,ArrowRight,Award,BedDouble,BriefcaseBusiness,CalendarDays,Check,ChevronDown,Cloud,Coins,Footprints,
@@ -284,7 +286,7 @@ export default function ProfessionalCareer({draft,onBack}:{draft?:Career;onBack:
         <SponsorOffers key={decision.id} event={decision.event} onSelect={index=>void pick(decision.choices[index].id)}/>
        </fieldset></section>:
       <section className={'vc-pro-decision-standard'+(focusMoment?' vc-moment-focus':'')} aria-labelledby="vc-pro-decision-title">
-       {focusMoment?<CareerMomentHero kind={focusMoment} headingId="vc-pro-decision-title" title={focusMoment==='rookie'?'Conquiste sua vaga':decision.title} description={decision.context} club={focusMoment==='debut'?career.debutMemory?.club:career.club} season={focusMoment==='debut'?career.debutMemory?.season:season}/>:<div className="vc-pro-decision-heading">
+       {isNationalMoment(decision.id)?<NationalMomentHeading career={career} id={decision.id} title={decision.title} story={decision.context} headingId="vc-pro-decision-title"/>:focusMoment?<CareerMomentHero kind={focusMoment} headingId="vc-pro-decision-title" title={focusMoment==='rookie'?'Conquiste sua vaga':decision.title} description={decision.context} club={focusMoment==='debut'?career.debutMemory?.club:career.club} season={focusMoment==='debut'?career.debutMemory?.season:season}/>:<div className="vc-pro-decision-heading">
         <span className="vc-pro-heading-art" aria-hidden="true">{travelHeading?<img className="vc-pro-heading-photo" src={travelArt} alt=""/>:<CareerPhoto scene={decisionHeroArt}/>}</span>
         <span className="vc-pro-tag">{decision.category==='saude'&&<HeartPulse size={16} aria-hidden="true"/>}{categoryName}</span>
         <h2 id="vc-pro-decision-title">{decisionTitle}</h2>

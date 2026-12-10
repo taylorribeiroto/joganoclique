@@ -1,6 +1,7 @@
 import type { CareerVisual, Choice, Event, NewsOutcome, RoleChoice } from './engine'
 import { sponsorshipByName } from './sponsorship.ts'
 import { BOOT_SPONSORSHIP_EVENT_ID, bootSponsorByName } from './boot-sponsorship.ts'
+import { lockerMedicineId } from './locker-medicine.ts'
 
 export const editorialPhotos = [
  'gear-campo-norte','drink-pulso-iso','contract-linha-onze','drink-alto-giro','contract-declined',
@@ -23,6 +24,8 @@ function incidentPhoto(id:string,label:string):PhotoScene|undefined{
 }
 export function choicePhoto(event:Pick<Event,'id'|'title'|'visual'>,choice:Pick<Choice,'label'|'visual'|'sponsor'>,index:number):PhotoScene{
  const {id,title}=event
+ if(/^(provocacao|repercussao)-da-selecao$/.test(id))return 'press-room'
+ if(id==='estreia-da-selecao')return 'training'
  if(id.startsWith('podcast-'))return 'press-room'
  if(id==='torcida'||id==='story-vida-publica-organizada'||/torcida cobra|protesto da torcida/i.test(title))return 'torcida-cobranca'
  const label=choice.label
@@ -31,7 +34,7 @@ export function choicePhoto(event:Pick<Event,'id'|'title'|'visual'>,choice:Pick<
  if(id==='story-vida-publica-marca-cuecas')return 'fashion'
  if(id==='story-vida-publica-trair-relacao')return 'private-support'
  if(id==='story-vida-publica-agenda-produtora')return 'contract-linha-onze'
- if(id==='story-campo-volta-medica')return 'health'
+ if(id==='story-campo-volta-medica'||lockerMedicineId(id))return 'health'
  if(id.startsWith('story-campo-'))return choice.visual??'training-drill'
 
  const context=(id+' '+title).toLowerCase()

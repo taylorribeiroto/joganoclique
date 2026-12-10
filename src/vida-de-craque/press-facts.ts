@@ -8,7 +8,7 @@ import { featuredMatchRivals } from './rival-transfers.ts'
 
 export const PRESS_CATEGORIES=['Mercado','Partidas','Lesões','Polêmicas','Vida pessoal','Seleção','Prêmios','Temporada','Patrocínios','Bastidores','Legado'] as const
 export type PressCategory=typeof PRESS_CATEGORIES[number]
-export type PressKind='start'|'debut'|'transfer'|'sponsor'|'injury'|'selection'|'naturalization'|'award'|'title'|'relegation'|'season'|'strong-form'|'weak-form'|'match-win'|'match-draw'|'match-loss'|'market-value'|'offers'|'controversy'|'relationship'|'coach'|'retirement'|'choice'
+export type PressKind='start'|'debut'|'first-goal'|'transfer'|'sponsor'|'injury'|'selection'|'national-match'|'naturalization'|'award'|'title'|'relegation'|'season'|'strong-form'|'weak-form'|'match-win'|'match-draw'|'match-loss'|'market-value'|'offers'|'controversy'|'relationship'|'coach'|'retirement'|'choice'
 type Metric='cash'|'friends'|'locker'|'fans'|'fame'|'exposure'|'reputation'|'mental'|'fitness'|'market'|'coach'|'recovery'|'rating'|'prestige'|'technique'|'discipline'|'family'|'preparation'|'offers'
 export type PressImpact={key:Metric;label:string;before:number;after:number;delta:number;unit:'pts'|'R$'|'jogos'|'clubes';direction:'up'|'down'}
 export type PressDetails={
@@ -150,6 +150,7 @@ export function stampPressTransition(before:Career,after:Career):Career{
 
 const familiar=new Set(['noitada','familia','saudade','estudos','investimento','educacao-financeira','midia','instituto','auge-comunidade','veterano-despedida',...QUICK_EVENTS.map(e=>e.id)])
 const relationships=new Set(['convite-modelo','vida-modelo','vida-casamento','ctx-atriz-novela'])
+export const isNationalMatchEdition=(id:string)=>id==='estreia-pela-selecao-confirmada'||id==='amistoso-da-selecao'
 function classify(n:NewsOutcome):[PressKind,PressCategory]{
  const id=n.eventId
  if(id==='story-vida-publica-marca-cuecas')return ['sponsor','Patrocínios']
@@ -160,6 +161,8 @@ function classify(n:NewsOutcome):[PressKind,PressCategory]{
  if(id.startsWith('story-vida-publica-')&&n.edition!=='polemica')return ['choice','Vida pessoal']
  if(id==='aposentadoria')return ['retirement','Legado']
  if(id==='naturalizacao-esportiva')return ['naturalization','Seleção']
+ if(isNationalMatchEdition(id))return ['national-match','Seleção']
+ if(id==='estreia-da-selecao'||id==='repercussao-da-selecao')return ['choice','Seleção']
  if(id==='convocacao-selecao'||n.edition==='selecao')return ['selection','Seleção']
  if(id==='patrocinio'||id==='patrocinio-chuteira'||id==='agente-publicidade')return ['sponsor','Patrocínios']
  if(n.injury||n.edition==='lesao'||id==='lesao'||id==='recuperacao')return ['injury','Lesões']
@@ -236,6 +239,16 @@ export function collectPressFacts(c:Career):PressFact[]{
   facts.push(newFact({id:'debut-'+debut.season,kind:'debut',category:'Partidas',headline:c.name+' chega ao futebol profissional',
    summary:(club?club+' registra':'A carreira registra')+' a primeira temporada profissional do atleta, aos '+debut.age+' anos.',
    age:debut.age,season:debut.season,club,urgent:false,tone:'boa',visual:'training-drill',seq:20}))
+ }
+ // O total do atleta e a temporada documentam o marco. Não conjecture jogo, minuto ou placar.
+ const firstGoal=(c.seasonHistory??[]).find(s=>s.goals>0)
+ if(c.goals>0&&firstGoal){
+  const club=firstGoal.clubSpells?.find(s=>s.goals>0)?.club??firstGoal.club
+  const stamp=audit.get('season-'+firstGoal.season)?.stamp
+  facts.push(newFact({id:'first-goal-'+firstGoal.season,kind:'first-goal',category:'Partidas',
+   headline:c.name+' marca o primeiro gol da carreira',
+   summary:'O primeiro gol de '+c.name+' ficou registrado na temporada '+firstGoal.season+', pelo '+club+'.',
+   age:firstGoal.age,season:firstGoal.season,club,fame:stamp?.fame,urgent:false,tone:'boa',visual:'training-drill',seq:71}))
  }
  for(const season of new Set([...reportBySeason.keys(),...seasonByNumber.keys()])){
   const s=seasonByNumber.get(season),r=reportBySeason.get(season)

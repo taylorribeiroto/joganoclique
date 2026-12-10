@@ -10,11 +10,12 @@ const hydrate=s=>JSON.parse(JSON.stringify(s))
 const decision=s=>professionalDecision(s)
 const choose=(s,id)=>applyProfessionalChoice(s,id,true)
 const tactic=(s,name)=>decision(s).choices.find(c=>c.id.endsWith(':'+name))?.id
-function toMatch(seed=11,club='brasil-b5',base=false){
+function toMatch(seed=11,club='brasil-b5',base=false,stage='legacy'){
  const draft=createCareer('Lara Teste','Meia central','lenda',seed,undefined,undefined,undefined,club)
  let s=createProfessionalCareer(draft,!base)
  for(let i=0;i<60;i++){
-  if(decision(s)?.match?.status==='pre')return s
+  if(s.pendingMatch&&stage==='legacy')return {...s,pendingMatch:{...s.pendingMatch,featuredChoices:undefined}}
+  if(decision(s)?.match?.status===stage)return s
   s=choose(s,decision(s).choices[0].id)
  }
  throw Error('Primeira rodada em destaque não encontrada')
@@ -108,6 +109,7 @@ test('escolhas da rodada também aparecem no calendário veterano',()=>{
  s=choose(s,d.choices[0].id)
  assert.equal(s.pendingMatch?.stage,'veteran')
  assert.equal(decision(s).match?.season,19)
+ s={...s,pendingMatch:{...s.pendingMatch,featuredChoices:undefined}}
  s=choose(s,tactic(s,'equilibrar'))
  s=hydrate(choose(s,tactic(s,'atacar')))
  assert.ok(validProfessionalSave(s))
@@ -220,4 +222,82 @@ test('modo local salva o primeiro gol e a comemoração não muda fase, gols ou 
  assert.equal(done.year,pending.year)
  assert.equal(done.matchHistory.length,pending.matchHistory.length)
  assert.throws(()=>resolveOfflineGoalMoment(done,'grupo'),/comemoração pendente/)
+})
+
+test('semana de clássico joga a preparação no adversário real e repercussão só vem com o placar',()=>{
+ const compared=[]
+ for(let seed=0;seed<30&&new Set(compared).size<3;seed++){
+  const week=toMatch(seed*1343+3,'brasil-b5',false,'week')
+  const d=decision(week)
+  assert.equal(d.match.opponent,'Atlético-GO')
+  assert.equal(d.match.derby,'Clássico goiano')
+  assert.equal(d.choices.length,3)
+  assert.ok(d.choices.every(o=>!o.description.includes('%')))
+  const id=tactic(week,'declaracao-classico')
+  const voice=hydrate(choose(week,id))
+  const focus=choose(week,tactic(week,'foco-treino'))
+  assert.equal(voice.career.goals,week.career.goals)
+  assert.equal(voice.career.fame,week.career.fame)
+  assert.equal(voice.career.pressMatches?.length,week.career.pressMatches?.length)
+  assert.ok(validProfessionalSave(voice))
+  assert.equal(decision(voice).match.status,'pre')
+  assert.equal(previewSeasonChoice(voice.career,voice.pendingMatch).pendingFixture.derbyPrep,'declaracao-classico')
+  assert.equal(previewSeasonChoice(focus.career,focus.pendingMatch).pendingFixture.derbyPrep,'foco-treino')
+  assert.throws(()=>choose(voice,id),/não está disponível/)
+  const signed=choose(voice,tactic(voice,'automatico'))
+  const match=signed.lastOutcome.match
+  const verdict=match.scoreUs===match.scoreThem?'empate':match.scoreUs>match.scoreThem?'vitória':'derrota'
+  compared.push(verdict)
+  assert.ok(signed.lastOutcome.summary.includes(verdict==='empate'?'não mudou por causa dela':
+   verdict==='vitória'?'A vitória deu força':'pesou contra você'))
+  assert.equal(signed.career.pressMatches.at(-1).opponent,d.match.opponent)
+  assert.ok(signed.career.history.some(h=>h.title==='Semana do clássico · Atlético-GO'&&h.choice==='Falar o que a torcida sente'&&signed.lastOutcome.summary.includes(h.outcome)))
+ }
+ assert.equal(new Set(compared).size,3)
+ const notADerby=toMatch(35,'vila-nova',false,'pre')
+ assert.ok(!decision(notADerby).match.derby)
+})
+
+test('o cruzamento final aparece só no 0–0 e pode resultar em gol, assistência ou finalização sem gol',()=>{
+ let opportunities=0,goals=0,assists=0,misses=0
+ for(let seed=0;seed<128;seed++){
+  const pre=toMatch(seed*1873+1117,'brasil-b5',false,'pre')
+  const live=choose(pre,tactic(pre,'segurar'))
+  const short=tactic(live,'segurar')??tactic(live,'ceder-falta')
+  const late=hydrate(choose(live,short))
+  if(!late.pendingMatch?.during)continue
+  opportunities++
+  assert.ok(validProfessionalSave(late))
+  const board=decision(late)
+  assert.equal(board.match.status,'live')
+  assert.deepEqual([board.match.scoreUs,board.match.scoreThem],[0,0])
+  assert.equal(board.match.nextMinute,81)
+  assert.ok(board.match.line.some(l=>l.minute===57))
+  assert.equal(board.choices.length,3)
+  for(const [choice,expected] of [['desviar-cruzamento','athlete'],['amortecer-e-servir','teammate'],['proteger-e-rearmar','teammate']]){
+   const final=hydrate(choose(late,tactic(late,choice)))
+   const match=final.lastOutcome.match
+   const cruzamento=match.line.find(l=>l.lateChance===choice)
+   assert.ok(validProfessionalSave(final))
+   assert.equal(cruzamento.minute,81)
+   assert.equal(final.career.matchHistory.length,1)
+   assert.equal(final.career.goals,final.career.seasonHistory.at(-1).goals)
+   assert.equal(final.career.assists,final.career.seasonHistory.at(-1).assists)
+   assert.equal(final.career.matchHistory[0].playerGoals,Number(match.line.some(l=>l.scorer==='athlete')))
+   if(cruzamento.kind==='goal'){
+    assert.equal(cruzamento.scorer,expected)
+    if(choice==='desviar-cruzamento')goals++
+    if(choice==='amortecer-e-servir'){
+     assert.equal(cruzamento.assisted,true)
+     assert.equal(final.career.matchHistory[0].playerAssists,1)
+     assists++
+    }
+   }else{
+    assert.equal(cruzamento.scorer,undefined)
+    misses++
+   }
+  }
+  if(opportunities>=10&&goals&&assists&&misses)break
+ }
+ assert.ok(opportunities>=5&&goals>0&&assists>0&&misses>0,{opportunities,goals,assists,misses})
 })
