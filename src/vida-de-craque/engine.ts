@@ -1,3 +1,4 @@
+import { validDecisionPresentation, type DecisionPresentation } from './decision-presentation.ts'
 import { applyLifeState, validLifeState, type LifeState } from './variety-life.ts'
 import { BOOT_SPONSORSHIP_EVENT_ID, bootSponsorshipEvent, bootChoiceUpdate, bootSeasonBonus, validBootSponsorship, type BootContract } from './boot-sponsorship.ts'
 import { validAthleteAppearance, type AthleteAppearance } from './athlete-appearance.ts'
@@ -106,6 +107,7 @@ export type MarketValuePoint={season:number;age:number;club:string;value:number;
 export type Market = { season: number; summary: SeasonSummary; offers: Offer[]; storyContract?:StoryMarketTag }
 export type Career = {
   sportingState?:SportingState;
+  decisionPresentation?:DecisionPresentation;
   varietyVersion?:1; lifeState?:LifeState; podcast?:PodcastState; appearance?:AthleteAppearance; seenVariety?:string[]; bootContract?:BootContract; bootNextOfferYear?:number;
   veteranForm?:VeteranForm;
   trainingHabits?:TrainingHabits;fanAffinity?:number;scheduledStories?:ScheduledStoryHistory;storyPackVersion?:1;
@@ -1782,7 +1784,8 @@ export const SAVE_KEY='jnc:vida-de-craque:v1'
 export function validCareer(v: unknown): v is Career {
   if(!v||typeof v!=='object')return false
   const c=v as Partial<Career>
-  return (c.varietyVersion===undefined||c.varietyVersion===1)&&
+  return (c.decisionPresentation===undefined||validDecisionPresentation(c.decisionPresentation))&&
+    (c.varietyVersion===undefined||c.varietyVersion===1)&&
     validBootSponsorship(c)&&
     (c.lifeState===undefined||validLifeState(c.lifeState))&&
     (c.podcast===undefined||validPodcastState(c.podcast))&&

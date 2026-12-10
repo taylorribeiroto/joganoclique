@@ -1,5 +1,5 @@
 import { ArrowUpRight, ChevronDown, Radio, TrendingDown, TrendingUp, Goal, Newspaper, Trophy } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import type { Career, NewsOutcome, Stat } from './engine'
 import CareerPhoto from './CareerPhoto'
 import { newsPhoto, type PhotoScene } from './career-visuals'
@@ -17,7 +17,13 @@ export const editorialSection=(news:NewsOutcome)=>news.eventId==='patrocinio'?'P
  (news.edition?EDITION_LABELS[news.edition]:news.injury?'Saúde':'Manchete do craque')
 
 export function CoverageImage({visual,art,loading='lazy'}:{visual:PhotoScene;art?:string;loading?:'lazy'|'eager'}){
- return art?<img alt="" src={import.meta.env.BASE_URL+art} loading={loading} decoding="async"/>:<CareerPhoto scene={visual}/>
+ const [failed,setFailed]=useState<string>()
+ const url=art&&failed!==art?import.meta.env.BASE_URL+art:undefined
+ return <span className={'vc-editorial-photo'+(url?' has-full-art':'')}
+  style={url?{'--press-photo-wash':`url("${url}")`} as CSSProperties:undefined} aria-hidden="true">
+  {url?<img className="vc-editorial-photo-art" alt="" src={url} loading={loading} decoding="async" onError={()=>setFailed(art)}/>:
+   <CareerPhoto scene={visual} framed loading={loading}/>}
+ </span>
 }
 type Props={
  headline:string;summary:string;section:string;meta:string;visual:PhotoScene;art?:string;edition?:NewsOutcome['edition'];heading?:'h2'|'h3';

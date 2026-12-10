@@ -27,7 +27,8 @@ import RookieRolePicker from './RookieRolePicker'
 import QuickDecision from './QuickDecision'
 import { stampPressTransition } from './press-facts'
 import ConsequenceNews from './ConsequenceNews'
-import OverallProgress from './OverallProgress'
+import CurrentPlayerCard from './CurrentPlayerCard'
+import { stampDecisionPresentation } from './press-pacing'
 import LegacyCard from './LegacyCard'
 import SponsorshipDesk from './SponsorshipDesk'
 import WorldPressDesk from './WorldPressDesk'
@@ -68,7 +69,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  }
  const setCareer=(update:SetStateAction<Career|null>)=>commitCareer(previous=>{
   const result=typeof update==='function'?update(previous):update
-  return previous&&result&&result!==previous?activateCareerVariety(activateStoryPack(stampPressTransition(previous,result))):result
+  return previous&&result&&result!==previous?activateCareerVariety(activateStoryPack(stampDecisionPresentation(previous,stampPressTransition(previous,result)))):result
  })
  const [challenge]=useState(()=>typeof window==='undefined'?undefined:readCareerChallenge(window.location.search))
  const [showCover,setShowCover]=useState(()=>!career||challenge!==undefined)
@@ -167,6 +168,16 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  const rival=career?rivalWindowFor(career):undefined
  const veteranChoice=career&&career.phase>=steps?veteranEvent(career):undefined
  const chooseVeteran=(i:number)=>setCareer(prev=>prev&&prev===career?decideVeteran(prev,i):prev)
+ const chooseRival=(action:Parameters<typeof resolveRivalWindow>[1])=>setCareer(prev=>{
+  if(!prev||prev!==career)return prev
+  const next=resolveRivalWindow(prev,action)
+  if(action!=='counter'||next.pendingNews||next===prev)return next
+  // Increasing a bid does not change the club until the player signs.
+  return {...next,pendingNews:{id:prev.seed+'-rival-counter-'+prev.year,eventId:'rival-contraproposta',
+   age:prev.age,club:prev.club,headline:'Proposta revisada',choice:'Pedir condições melhores',
+   summary:'O rival melhorou a oferta. Seu contrato atual segue igual até você decidir se aceita a proposta revisada.',
+   future:'Você pode aceitar ou recusar os novos valores.',injury:false,tone:'mista',impacts:[]}}
+ })
  const stats=career?.stats
  const recovery=career?activeRecovery(career):undefined
  const stepAnchor=useRef<HTMLDivElement>(null)
@@ -236,13 +247,13 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
            <strong>DESAFIO · {challenge} OVR</strong><span>{peak>challenge?'Desafio superado':peak===challenge?'Meta alcançada':`Seu recorde: ${peak}`}</span>
           </div>}
           {!career.pendingNews&&!career.completed&&<>
-           <OverallProgress career={career}/>
+           <CurrentPlayerCard career={career}/>
            {career.age>=VETERAN_DEVELOPMENT_AGE&&<p className="mb-3 px-2 py-1.5 rounded-sm border-l-2 border-current text-xs leading-snug text-slate-200" aria-label="Evolução após os 32">{VETERAN_DEVELOPMENT_NOTE}</p>}
            {recovery&&<div className="vc-status-strip vc-injury-strip" aria-label="Recuperação do atleta">
             <HeartPulse size={16} aria-hidden="true"/><div><strong>{injuryLabel(recovery.kind)}</strong><small>{recovery.gamesRemaining} {recovery.gamesRemaining===1?'jogo restante':'jogos restantes'} de afastamento</small></div>
            </div>}
           </>}
-          {career.pendingNews ? <ConsequenceNews career={career} news={career.pendingNews} onOpenJournal={()=>openPanel('jornal')} onContinue={()=>setCareer(prev=>prev&&prev===career?acknowledgeNews(prev,true):prev)}/>
+          {career.pendingNews ? <ConsequenceNews career={career} news={career.pendingNews} onOpenJournal={()=>openPanel('jornal')} onContinue={()=>setCareer(prev=>prev&&prev===career?acknowledgeNews(prev):prev)}/>
            :career.completed ? <div className="vc-legado-end"><LegacyCard career={career}/>{!career.postCareer&&<details className="vc-next-career">
   <summary>E depois da aposentadoria?</summary>
   <p className="text-slate-300 text-sm mb-4">Sua história continua. Escolha o próximo capítulo para registrar seu legado.</p>
@@ -264,7 +275,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
           :earlyOffer ? <EarlyForeignOfferCard key={earlyOffer.offer.id} proposal={earlyOffer} onResolve={action=>setCareer(prev=>prev&&prev===career?resolveEarlyForeignOffer(prev,action):prev)}/>
           :naturalization ? <NaturalizationChoice key={naturalization.to} offer={naturalization} onChoose={action=>setCareer(prev=>prev&&prev===career?resolveNaturalization(prev,action):prev)}/>
           :rival ? <RivalOffer key={rival.season+'-'+rival.offer.id+'-'+Number(!!rival.revised)} window={rival}
-            canCounter={!rival.revised} onResolve={action=>setCareer(prev=>prev&&prev===career?resolveRivalWindow(prev,action):prev)}/>
+            canCounter={!rival.revised} onResolve={chooseRival}/>
           :career.phase>=steps ? <section aria-label="Escolha da temporada veterana">
             <span className="vc-scene-label vc-season-label"><Zap size={16}/> Temporada {career.year+1} · Carreira veterana · Escolha {veteranStage(career)} de 2</span>
             {veteranChoice?<>{veteranChoice.quick?
@@ -298,6 +309,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
         <div className="vc-console-section-title"><span>PERFIL PROFISSIONAL</span><h2>Meu atleta</h2></div>
         <div className="vc-console-modules">
          <PlayerProfile career={career}/>
+         <div className="vc-athlete-current-card"><CurrentPlayerCard career={career} variant="profile" showDelta/></div>
          <TrainingProfile career={career}/>
          <AthleteLifestyle career={career} onChoose={value=>setCareer(prev=>prev?chooseLifestyle(prev,value):prev)}/>
          <section className="vc-panel p-5"><h3 className="text-lg font-black mb-4">Atributos</h3><div className="grid grid-cols-2 gap-3">{stats&&(Object.keys(statNames) as Stat[]).map(s=><StatCard key={s} title={statNames[s]} value={stats[s]} color={colors[s]}/>)}</div></section>

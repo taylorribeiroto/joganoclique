@@ -1,0 +1,8 @@
+# Painel profissional e jornal da carreira
+
+- A interface do Profissional segue o painel de estádio da referência: retrato e dados do atleta à esquerda, quatro abas na faixa superior, painel da decisão à direita, opções ilustradas e botão de confirmação. O layout se adapta a telefones e não usa os valores impressos na referência.
+- A carta do Atleta usa o Overall efetivo, não o maior da carreira. A tela de consequência mostra a variação do Overall e os valores realmente alterados. Se a simulação fechou uma temporada, isso é informado.
+- O jornal fica separado do diário. A consequência aparece primeiro em todos os modos. Quando há notícia relevante, o jogador pode abrir a edição diretamente nessa tela ou seguir sem ler. No máximo uma edição é sugerida a cada duas decisões. Outras notícias legítimas continuam no Jornal. Ler, pular, trocar de idioma/veículo ou formato não grava jogadas.
+- As 16 redações usam o idioma do veículo para interface e dados confirmados da notícia. Quando uma narrativa antiga não tem tradução verificável, o original em português está disponível separadamente; não se inventam aspas, placares ou contratações.
+- As fotos de Site e TV usam a arte completa, enquadrada com laterais tratadas. Os recortes de atlas respeitam os limites de cada imagem.
+- Novas artes originais geradas para o jogo: `profissional-atleta.webp` (retrato fictício em camisa vermelha), `profissional-viagem.webp` (ônibus de equipe de madrugada) e `opcoes/profissional-descanso.webp` e `opcoes/profissional-prancheta.webp` (hotel e tática), em `public/vida-de-craque-media/`. As imagens são decorativas; o texto, os escudos, as decisões e os atributos continuam dinâmicos.

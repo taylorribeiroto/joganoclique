@@ -10,11 +10,18 @@ export type PressCategory=typeof PRESS_CATEGORIES[number]
 export type PressKind='start'|'debut'|'transfer'|'sponsor'|'injury'|'selection'|'naturalization'|'award'|'title'|'relegation'|'season'|'strong-form'|'weak-form'|'match-win'|'match-draw'|'match-loss'|'market-value'|'offers'|'controversy'|'relationship'|'coach'|'retirement'|'choice'
 type Metric='cash'|'friends'|'locker'|'fans'|'fame'|'exposure'|'reputation'|'mental'|'fitness'|'market'|'coach'|'recovery'|'rating'|'prestige'|'technique'|'discipline'|'family'|'preparation'|'offers'
 export type PressImpact={key:Metric;label:string;before:number;after:number;delta:number;unit:'pts'|'R$'|'jogos'|'clubes';direction:'up'|'down'}
+export type PressDetails={
+ score?:{home:number;away:number}
+ playerGoals?:number;playerAssists?:number;minutes?:number;matches?:number;gamesMissed?:number;averageRating?:number
+ prizes?:readonly string[];competitions?:readonly string[];nationalTeam?:string
+ sponsor?:string;bonus?:number;transferType?:'transfer'|'loan';contractSeasons?:number
+}
 export type PressFact={
  id:string;kind:PressKind;category:PressCategory;headline:string;summary:string;body:string;age:number;season:number;club:string
  country?:string;opponent?:string;opponentCountry?:string;phase?:number;round?:number;fame?:number;urgent:boolean;
  tone:NewsOutcome['tone'];visual:PhotoScene;art?:string;news?:NewsOutcome;impacts:PressImpact[];scope?:'transition'|'season'|'match';seq:number
  offers?:string[]
+ details?:PressDetails
 }
 export type PressMeta={season:number;phase?:number;round?:number;country?:string;fame?:number;impacts?:PressImpact[];scope?:PressFact['scope']}
 type PressStamp=PressMeta
@@ -53,6 +60,9 @@ export function capturePressChanges(before:Career,after:Career):PressImpact[]{
   impact('discipline','Disciplina',before.stats.disciplina,after.stats.disciplina),
   impact('family','Família',before.stats.familia,after.stats.familia),
   impact('preparation','Preparação',before.nextMatchReadiness??0,after.nextMatchReadiness??0),
+  impact('cash','Caixa',before.money,after.money,'R$'),
+  impact('friends','Amizades',before.lifeState?.friends??50,after.lifeState?.friends??50),
+  impact('locker','Entrosamento',before.lifeState?.lockerRoom??50,after.lifeState?.lockerRoom??50),
  ]
  return result.filter((p):p is PressImpact=>p!==undefined)
 }
@@ -176,11 +186,18 @@ export function pressFactForNews(c:Career,n:NewsOutcome,seq=0):PressFact{
  const country=st?.country??clubByName(club)?.country
  const valuableTransfer=kind==='transfer'&&/^Assinar com |^Ir por empréstimo/i.test(n.choice)
  const urgent=(kind==='injury'&&n.injury)||kind==='selection'||kind==='retirement'||valuableTransfer
+ const report=(kind==='selection'||kind==='award')?c.seasonReports?.find(report=>report.season===knownSeason(c,n)):undefined
+ const contractSeasons=valuableTransfer?Number(n.summary.match(/\b(\d+)\s*temporada/i)?.[1])||undefined:undefined
+ const details:PressDetails|undefined=valuableTransfer?{
+  transferType:/^Ir por empréstimo/i.test(n.choice)?'loan':'transfer',contractSeasons,
+ }:kind==='sponsor'&&bonus&&Number.isFinite(bonus)&&bonus>0?{sponsor:sponsor?.sponsor.name??n.choice,bonus}:
+  kind==='selection'&&report?.nationalTeam?{nationalTeam:nationalTeamName(report.nationalTeam)}:
+  kind==='award'&&(n.editionItems?.length||report?.awards?.length)?{prizes:n.editionItems??report?.awards?.filter(v=>v!=='Convocação para a seleção')}:undefined
  return {id:'news-'+newsKey(n),kind,category,headline:n.headline,summary,
   body:[summary+sponsorBonus,extra].filter(Boolean).join(' '),
   age:n.age,season:knownSeason(c,n),club,country,phase:st?.phase,round:st?.round,fame:st?.fame,urgent,tone:n.tone,visual:newsPhoto(n),
   art:valuableTransfer?'vida-de-craque-media/imprensa-apresentacao.webp':undefined,
-  news:n,impacts:exact,scope:st?.scope,seq}
+  news:n,impacts:exact,scope:st?.scope,seq,details}
 }
 function clubFact(x:Omit<PressFact,'impacts'>&{impacts?:PressImpact[]}):PressFact{
  return {...x,country:x.country??clubByName(x.club)?.country,impacts:x.impacts??[]}
@@ -238,20 +255,21 @@ export function collectPressFacts(c:Career):PressFact[]{
    relegated?club+' sofre rebaixamento na liga':status==='Campeão'?club+' conquista o título da liga':titles.length?club+' celebra '+(titles.length===1?'o título de '+titles[0]:titles.length+' títulos na temporada'):
    form==='strong-form'?c.name+' fecha temporada em alta':form==='weak-form'?c.name+' fecha temporada com nota média baixa':'Balanço da temporada de '+c.name,
    summary:seasonSummary,age,season,club,urgent:relegated||won,tone:relegated?'ruim':won||form==='strong-form'?'boa':form==='weak-form'?'ruim':'mista',
-   visual:won?'trophy':relegated?'bench':'training',impacts:knownImpacts(stamp?.impacts),scope:stamp?.scope,fame:stamp?.fame,seq:70}))
+   visual:won?'trophy':relegated?'bench':'training',impacts:knownImpacts(stamp?.impacts),scope:stamp?.scope,fame:stamp?.fame,seq:70,
+   details:{competitions:titles,averageRating:note,matches:s?.matches,playerGoals:s?.goals,playerAssists:s?.assists,minutes:r?.minutes,gamesMissed:s?.gamesMissed}}))
   if(relegated&&titles.length)
    facts.push(newFact({id:'titles-'+season,kind:'title',category:'Temporada',headline:club+' conquista '+titles.join(' e '),
-    summary:'Apesar do rebaixamento na liga, o clube conquistou '+titles.join(' e ')+'.',age,season,club,urgent:true,tone:'boa',visual:'trophy',fame:stamp?.fame,seq:65}))
+    summary:'Apesar do rebaixamento na liga, o clube conquistou '+titles.join(' e ')+'.',age,season,club,urgent:true,tone:'boa',visual:'trophy',fame:stamp?.fame,seq:65,details:{competitions:titles}}))
   if(r?.calledUp&&!facts.some(f=>f.kind==='selection'&&f.season===season)){
    const team=r.nationalTeam?nationalTeamName(r.nationalTeam):'seleção nacional'
    facts.push(newFact({id:'call-'+season,kind:'selection',category:'Seleção',headline:c.name+' recebe convocação da '+team,
     summary:'O relatório da temporada confirma que o atleta foi convocado. A carreira não simula jogos pela seleção.',
-    age,season,club,urgent:true,tone:'boa',visual:'training',fame:stamp?.fame,seq:76}))
+    age,season,club,urgent:true,tone:'boa',visual:'training',fame:stamp?.fame,seq:76,details:{nationalTeam:reportBySeason.get(season)?.nationalTeam?team:undefined}}))
   }
   const awards=r?.awards?.filter(a=>a!=='Convocação para a seleção')??[]
   if(awards.length&&!facts.some(f=>f.kind==='award'&&f.season===season))
    facts.push(newFact({id:'awards-'+season,kind:'award',category:'Prêmios',headline:c.name+' recebe '+(awards.length===1?'prêmio individual':awards.length+' prêmios individuais'),
-    summary:'O relatório da temporada registra: '+awards.join(', ')+'.',age,season,club,urgent:false,tone:'boa',visual:'trophy',fame:stamp?.fame,seq:76}))
+    summary:'O relatório da temporada registra: '+awards.join(', ')+'.',age,season,club,urgent:false,tone:'boa',visual:'trophy',fame:stamp?.fame,seq:76,details:{prizes:awards}}))
  }
  const storedMatches=[...new Map([...(c.matchHistory??[]),...(c.pressMatches??[])].filter(Boolean).map(m=>[resultKey(m),m])).values()]
  for(const r0 of storedMatches){
@@ -272,7 +290,8 @@ export function collectPressFacts(c:Career):PressFact[]{
    headline:performance?c.name+' registra '+performance+' contra '+m.opponent:club?club+(wins?' vence ':loss?' perde para ':' empata com ')+m.opponent:context,
    summary:context+'.'+(performance?' Na partida, '+c.name+' somou '+performance+'.':'')+(typeof m.minutes==='number'&&Number.isFinite(m.minutes)&&m.minutes>=0?' Minutagem do atleta: '+span(m.minutes,'minuto','minutos')+'.':'')+' '+span(m.points,'ponto','pontos')+' na rodada.',
    age,season:m.season,club,country:stamp?.country,opponent:m.opponent,opponentCountry:clubByName(m.opponent)?.country,round,urgent:false,
-   tone:wins?'boa':loss?'ruim':'mista',visual:loss?'bench':'training-drill',impacts:knownImpacts(stamp?.impacts),scope:stamp?.scope,fame:stamp?.fame,seq:60}))
+   tone:wins?'boa':loss?'ruim':'mista',visual:loss?'bench':'training-drill',impacts:knownImpacts(stamp?.impacts),scope:stamp?.scope,fame:stamp?.fame,seq:60,
+   details:{score:{home:m.scoreUs,away:m.scoreThem},playerGoals:m.playerGoals,playerAssists:m.playerAssists,minutes:m.minutes}}))
  }
  for(const v of c.valueHistory??[]){
   if(!v||v.previousValue===undefined)continue

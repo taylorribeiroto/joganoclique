@@ -1,0 +1,36 @@
+.vc-result-sheet{
+ display:grid;gap:.85rem;align-content:start;width:100%;min-width:0;margin-inline:auto;
+ max-width:51rem;padding:clamp(1rem,3.25vw,1.85rem);border:1px solid #314a61;border-radius:17px;
+ background:linear-gradient(148deg,rgba(25,47,67,.86),rgba(11,23,36,.98) 65%);
+ box-shadow:0 13px 38px rgba(0,9,20,.23);color:#f4f8fc;
+}
+.vc-result-overline{display:flex;gap:.5rem;align-items:center;font-size:.71rem;font-weight:850;letter-spacing:.13em;color:#a5c8d9}
+.vc-result-sheet h2{font-size:clamp(1.18rem,2.2vw,1.65rem);font-weight:820;line-height:1.17;margin:0}
+.vc-result-detail,.vc-result-choice{margin:0;font-size:.94rem;line-height:1.5;color:#d0dde7;overflow-wrap:anywhere}
+.vc-result-choice{font-size:.83rem;color:#a8c2d3}
+.vc-result-tone{justify-self:start;font-size:.72rem;color:#edf4fc;padding:.24rem .56rem;border-radius:999px;background:#36485a;font-weight:720}
+.vc-result-tone[data-tone=boa]{background:#174b3b;color:#c2f7dc}
+.vc-result-tone[data-tone=ruim]{background:#5a3540;color:#ffd4dd}
+.vc-result-impacts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem;margin:0;padding:0;list-style:none}
+.vc-result-impacts li{min-width:0;padding:.56rem .7rem;border-radius:9px;display:flex;justify-content:space-between;align-items:center;gap:.35rem;background:#132339;border:1px solid #30465b;font-size:.83rem}
+.vc-result-impacts small{display:block;color:#a8bed1;font-size:.7rem;font-weight:570;overflow-wrap:anywhere}
+.vc-result-impacts strong{color:#9cf1cb;font-size:.78rem;text-align:end}
+.vc-result-impacts li[data-trend=down] strong{color:#ffc1ce}
+.vc-result-more{padding:.35rem 0;font-size:.82rem;color:#b9d1e1}
+.vc-result-more[open] summary{margin-bottom:.6rem}
+.vc-result-more summary{cursor:pointer}
+.vc-result-actions{display:flex;flex-wrap:wrap;gap:.55rem;align-items:center;margin-top:.2rem}
+.vc-result-skip{min-height:44px;color:#c6d8e6;padding:.6rem .8rem;border-radius:8px;font-weight:720;font-size:.85rem}
+.vc-result-skip:hover,.vc-result-skip:focus-visible{background:#284157}
+.vc-pro-decision:has(.vc-result-newspaper){padding-inline:clamp(.25rem,1.2vw,.95rem)}
+.vc-result-newspaper{min-width:0}
+@media(max-width:435px){
+ .vc-result-sheet{padding:.8rem}
+ .vc-result-impacts{grid-template-columns:minmax(0,1fr)}
+ .vc-result-actions>*{width:100%;justify-content:center}
+}
+
+.vc-athlete-current-card{display:grid;justify-items:center;align-content:center;padding:.3rem .5rem;min-width:0}
+.vc-pro-status > .vc-live-card{grid-column:1/-1;margin-bottom:.55rem}
+.vc-pro-result-anchor{outline:none;scroll-margin-block-start:1rem}
+.vc-pro-result-anchor:focus-visible{outline:2px solid #8ed2ef;outline-offset:4px}

@@ -1,8 +1,15 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { ArrowLeft, ArrowRight, CalendarDays, Check, Cloud, Newspaper, ShieldCheck, Trophy, UserRound } from 'lucide-react'
+import {
+ ArrowLeft,ArrowRight,Award,BedDouble,BriefcaseBusiness,CalendarDays,Check,ChevronDown,Cloud,Coins,Footprints,
+ HeartPulse,Infinity as InfinityIcon,MapPin,Newspaper,ShieldCheck,Star,TrafficCone,Trophy,UsersRound,
+} from 'lucide-react'
 import { activateStoryPack, createCareer, fameRating, playerOverall, POSITIONS, type Career } from './engine'
 import { COUNTRIES, clubById, starterClubs, starterLeagueForCountry } from './clubs'
 import { CraqueCrest } from './CareerHub'
+import CountryFlag from './CountryFlag'
+import CareerPhoto from './CareerPhoto'
+import { DecisionConsequence } from './ConsequenceNews'
+import { currentEditorialStory } from './press-pacing'
 import WorldPressDesk from './WorldPressDesk'
 import { lifeStateOf } from "./variety-life"
 import QuickDecision from './QuickDecision'
@@ -10,6 +17,7 @@ import SponsorOffers from './SponsorOffers'
 import SponsorshipDesk from './SponsorshipDesk'
 import { applyProfessionalChoice, createProfessionalCareer, professionalDecision, PROFESSIONAL_SEASON_TARGET, validProfessionalSave, type ProfessionalSave } from './professional-career'
 import { useProfessionalSave } from './use-professional-save'
+import type { ProfessionalChoice } from './professional-career'
 import './professional-career.css'
 
 const money=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0})
@@ -29,13 +37,36 @@ const humanError=(err:unknown)=>{
   default:return 'Não consegui concluir. Confira sua conexão e tente de novo.'
  }
 }
+type ProTab='carreira'|'jornal'|'diario'|'conquistas'
+const proTabs=[{key:'carreira',label:'Carreira',Icon:BriefcaseBusiness},
+ {key:'jornal',label:'Jornal',Icon:Newspaper},{key:'diario',label:'Trajetória',Icon:Trophy},
+ {key:'conquistas',label:'Conquistas',Icon:Award}] as const
+const sceneIcon=[BedDouble,TrafficCone,UsersRound] as const
+const playerArt=import.meta.env.BASE_URL+'vida-de-craque-media/profissional-atleta.webp'
+const travelArt=import.meta.env.BASE_URL+'vida-de-craque-media/profissional-viagem.webp'
+const socialNumber=(n:number|undefined)=>n??50
+
+function ProChoiceCopy({choice,index}:{choice:ProfessionalChoice;index:number}){
+ const Icon=sceneIcon[index%sceneIcon.length]
+ const fragments=choice.description.split(' · ')
+ const quantified=fragments.length>0&&fragments.every(p=>/[+−-]\s*\d+$/.test(p.trim()))
+ return <>
+   <span className="vc-pro-choice-art" aria-hidden="true"><CareerPhoto scene={choice.photo}/><span className="vc-pro-choice-icon"><Icon size={26}/></span></span>
+   <span className="vc-pro-choice-copy"><strong>{choice.label}</strong>
+    {quantified?<span className="vc-pro-choice-effects" role="list">{fragments.map((part,i)=><span role="listitem" data-effect={/\+\s*\d+$/.test(part)?'up':'down'} key={i}><ChevronDown size={15} aria-hidden="true"/>{part}</span>)}</span>:<span>{choice.description}</span>}
+   </span>
+ </>
+}
+
 export default function ProfessionalCareer({draft,onBack}:{draft?:Career;onBack:()=>void}){
  const cloud=useProfessionalSave<ProfessionalSave>(validProfessionalSave)
  const [login,setLogin]=useState<'login'|'register'|'reset'>('login')
- const [tab,setTab]=useState<'carreira'|'jornal'|'diario'>('carreira')
+ const [tab,setTab]=useState<ProTab>('carreira')
  const [operation,setOperation]=useState(false)
  const block=useRef(false)
  const [feedback,setFeedback]=useState<{error:boolean;text:string}|null>(null)
+ const [dismissed,setDismissed]=useState<string>()
+ const resultAnchor=useRef<HTMLDivElement>(null)
  const [selected,setSelected]=useState<string>()
  const [confirmErase,setConfirmErase]=useState(false)
  const [name,setName]=useState(draft?.name??'')
@@ -88,19 +119,53 @@ export default function ProfessionalCareer({draft,onBack}:{draft?:Career;onBack:
  }
  const pick=(id:string)=>{
   if(!decision||!state||busy||cloud.status!=='ready')return Promise.resolve(false)
-  return run(()=>cloud.commit(applyProfessionalChoice(state,id,true),'progress'),'Decisão salva na sua conta.')
+  return run(()=>cloud.commit(applyProfessionalChoice(state,id,true),'progress'))
  }
  const chooseAuth=(m:typeof login)=>{setLogin(m);setFeedback(null)}
  const onTab=(value:typeof tab)=>{setTab(value);setSelected(undefined)}
  const displayOutcome=state?.lastOutcome
+ const resultKey=displayOutcome?sessionUser+':'+displayOutcome.atDecision:undefined
+ const showingResult=!!displayOutcome&&dismissed!==resultKey
+ const resultStory=useMemo(()=>showingResult&&career?currentEditorialStory(career):undefined,[showingResult,career])
+ useEffect(()=>{
+  if(!showingResult||tab!=='carreira')return
+  const frame=requestAnimationFrame(()=>{
+   const node=resultAnchor.current
+   if(!node)return
+   node.focus({preventScroll:true})
+   if(window.matchMedia('(max-width: 700px)').matches)node.scrollIntoView({block:'start',behavior:'instant'})
+  })
+  return ()=>cancelAnimationFrame(frame)
+ },[resultKey,showingResult,tab])
  const decisionTitle=decision?.title
  const categoryName=decision?({treino:'Treino',elenco:'Elenco',saude:'Saúde','vida-pessoal':'Vida pessoal',imprensa:'Imprensa',clube:'Clube',mercado:'Mercado',carreira:'Carreira'} as Record<string,string>)[decision.category]??decision.category:null
 
- return <div className="vc-console-scene vc-pro-arena"><main className="vida-craque-shell vc-console vc-pro" aria-label="Modo Profissional">
+ const season=career?Math.min(40,career.year+1):1
+ const progress=state?Math.min(state.seasonProgress,PROFESSIONAL_SEASON_TARGET):0
+ const blockOfSeason=Math.min(10,1+Math.floor(progress*10/PROFESSIONAL_SEASON_TARGET))
+ const progressPct=Math.round(progress/PROFESSIONAL_SEASON_TARGET*100)
+ const socialPoints=[{label:'Amizades',value:socialNumber(social?.friends),Icon:UsersRound},
+  {label:'Vestiário',value:socialNumber(social?.lockerRoom),Icon:Footprints}]
+ const actualTitles=career?.seasonReports?.flatMap(r=>(r.competitions??[]).filter(c=>c.champion).map(c=>({season:r.season,title:c.name,club:r.club})))??[]
+ const travelHeading=!!decisionTitle&&/delegaç|viaj|ônibus|hotel|aeroporto|madrugada/i.test(decisionTitle)
+ const decisionHeroArt=decision?.choices[0]?.photo??'training-drill'
+ return <div className="vc-console-scene vc-pro-arena"><main className={'vida-craque-shell vc-console vc-pro'+(career?' vc-pro-has-career':'')} aria-label="Modo Profissional">
   <header className="vc-pro-mast">
-   <button type="button" className="vc-pro-secondary" onClick={onBack} disabled={busy}><ArrowLeft size={16} aria-hidden="true"/> Vida de Craque</button>
-   <div className="vc-pro-id"><Trophy aria-hidden="true"/><div><span>VIDA DE CRAQUE</span><h1>Profissional</h1></div></div>
-   {cloud.user?.emailVerified&&<button type="button" className="vc-pro-secondary" onClick={()=>void run(cloud.signOut)} disabled={busy}>Sair da conta</button>}
+   {career&&state?<>
+    <button type="button" className="vc-pro-lockup" onClick={onBack} disabled={busy} aria-label="Voltar ao Vida de Craque">
+     <strong className="vc-pro-vc-mark" aria-hidden="true">VC</strong><span><b>VIDA DE CRAQUE</b><small>MODO PROFISSIONAL</small></span>
+    </button>
+    <nav className="vc-pro-nav" aria-label="Seções do Profissional">
+     {proTabs.map(({key,label,Icon})=><button key={key} type="button" onClick={()=>onTab(key)} aria-pressed={tab===key}><Icon size={21} aria-hidden="true"/> {label}</button>)}
+    </nav>
+    <div className="vc-pro-round" aria-label={`Temporada ${season}, bloco ${blockOfSeason} de 10`}>
+     <CalendarDays size={25} aria-hidden="true"/><span><strong>Temporada {season}</strong><small>Bloco {blockOfSeason} / 10</small></span>
+    </div>
+   </>:<>
+    <button type="button" className="vc-pro-secondary" onClick={onBack} disabled={busy}><ArrowLeft size={16} aria-hidden="true"/> Vida de Craque</button>
+    <div className="vc-pro-id"><Trophy aria-hidden="true"/><div><span>VIDA DE CRAQUE</span><h1>Profissional</h1></div></div>
+    {cloud.user?.emailVerified&&<button type="button" className="vc-pro-secondary" onClick={()=>void run(cloud.signOut)} disabled={busy}>Sair da conta</button>}
+   </>}
   </header>
   {!career&&<div className="vc-pro-intro">
    <div><span className="vc-pro-tag">CARREIRA DE LONGA DURAÇÃO</span><h2>Sua carreira, no seu ritmo.</h2>
@@ -143,35 +208,47 @@ export default function ProfessionalCareer({draft,onBack}:{draft?:Career;onBack:
   </section>}
   {career&&state&&<div className="vc-pro-desk">
    <aside className="vc-pro-status" aria-label="Resumo da carreira">
-    <div className="vc-pro-club"><CraqueCrest name={career.club} size={47}/><strong>{career.club}</strong></div>
-    <h2>{career.name}</h2><p>{career.position} · {career.age} anos</p>
-    <dl><div><dt>Overall</dt><dd>{playerOverall(career)}</dd></div><div><dt>Fama</dt><dd>{fameRating(career)}/10</dd></div>
-    <div><dt>Temporada</dt><dd>{Math.min(40,career.year+1)}</dd></div><div><dt>Caixa</dt><dd>{money.format(career.money)}</dd></div></dl>
+    <div className="vc-pro-player">
+     <img className="vc-pro-player-avatar" src={playerArt} alt="" decoding="async" fetchPriority="high"/>
+     <div className="vc-pro-player-club"><CraqueCrest name={career.club} size={92}/><b>{career.club}</b></div>
+     <div className="vc-pro-player-identity"><h2>{career.name}</h2><p>{career.position} · {career.age} anos {career.nationality&&<CountryFlag country={career.nationality}/>}</p></div>
+    </div>
+    <dl className="vc-pro-stats">
+     <div className="vc-pro-stat-ovr"><dt>Overall</dt><dd>{playerOverall(career)}</dd></div>
+     <div className="vc-pro-stat-fame"><dt>Fama <span className="vc-pro-fame-stars" aria-hidden="true">
+      {[0,1,2,3,4].map(i=><Star size={10} key={i} fill={i<Math.floor(fameRating(career)/2)?'currentColor':'none'}/>)}</span></dt>
+      <dd>{fameRating(career)}/10</dd></div>
+     <div><dt>Temporada</dt><dd>{season}</dd></div>
+     <div className="vc-pro-stat-cash"><Coins size={20} aria-hidden="true"/><dt>Caixa</dt><dd>{money.format(career.money)}</dd></div>
+    </dl>
     {(career.sponsor||career.bootContract)&&<dl className="vc-pro-partners" aria-label="Acordos comerciais">
+     {career.bootContract&&<div className="vc-pro-gear"><Footprints size={27} aria-hidden="true"/><dt>{career.bootContract.untilYear>career.year?'Chuteiras':'Última marca de chuteiras'}</dt>
+      <dd>{career.bootContract.brand}{career.bootContract.untilYear>career.year&&<small>até a T{career.bootContract.untilYear}</small>}</dd></div>}
      {career.sponsor&&<div><dt>Patrocínio geral</dt><dd>{career.sponsor}</dd></div>}
-     {career.bootContract&&<div><dt>{career.bootContract.untilYear>career.year?'Chuteiras':'Última marca de chuteiras'}</dt>
-      <dd>{career.bootContract.brand}{career.bootContract.untilYear>career.year&&' · até a T'+career.bootContract.untilYear}</dd></div>}
     </dl>}
-    {social&&<dl className="vc-pro-partners" aria-label="Vida fora de campo">
-     <div><dt>Amizades</dt><dd>{social.friends}/100</dd></div>
-     <div><dt>Vestiário</dt><dd>{social.lockerRoom}/100</dd></div>
-     {social.car&&<div><dt>Seu carro</dt><dd>{social.car==='esportivo'?'Esportivo':'Usado'}</dd></div>}
-    </dl>}
-    <label className="vc-pro-season-progress">Bloco da temporada <progress max={PROFESSIONAL_SEASON_TARGET} value={Math.min(state.seasonProgress,PROFESSIONAL_SEASON_TARGET)}/></label>
-    <p className="vc-pro-saved"><Cloud size={15}/><span>{busy?'Salvando…':'Progresso na conta'}</span></p>
+    {socialPoints.map(({label,value,Icon})=><div className="vc-pro-social" key={label}>
+     <Icon size={17} aria-hidden="true"/><span>{label}</span><progress value={value} max={100} aria-label={label}/><strong>{value}/100</strong>
+    </div>)}
+    {social?.car&&<p className="vc-pro-car">Seu carro: <strong>{social.car==='esportivo'?'Esportivo':'Usado'}</strong></p>}
+    <div className="vc-pro-progress-meta">
+     <p className="vc-pro-saved"><Cloud size={16}/><span>{busy?'Salvando…':'Progresso na conta'}</span><strong>{progressPct}%</strong></p>
+     <progress max={PROFESSIONAL_SEASON_TARGET} value={progress} aria-label="Bloco da temporada"/>
+    </div>
    </aside>
    <div className="vc-pro-main">
-    <nav className="vc-pro-nav" aria-label="Seções do Profissional">
-     <button type="button" onClick={()=>onTab('carreira')} aria-pressed={tab==='carreira'}><CalendarDays size={16}/> Carreira</button>
-     <button type="button" onClick={()=>onTab('jornal')} aria-pressed={tab==='jornal'}><Newspaper size={16}/> Jornal</button>
-     <button type="button" onClick={()=>onTab('diario')} aria-pressed={tab==='diario'}><UserRound size={16}/> Trajetória</button>
-    </nav>
+    <header className="vc-pro-feature"><span>VIDA DE CRAQUE</span><h1>Modo Profissional</h1></header>
     {tab==='carreira'&&<div className="vc-pro-panel vc-pro-decision">
-     <div className="vc-pro-meter" aria-label="Progresso da carreira" aria-live="polite"><span><CalendarDays size={16}/> {state.decisionCount} decisões na carreira</span><b>Sem limite diário</b></div>
-     {displayOutcome&&<section className="vc-pro-outcome" aria-label="Última consequência" aria-live="polite">
-      <span><Check size={15}/> ÚLTIMA ESCOLHA</span><h3>{displayOutcome.title}</h3><p>{displayOutcome.summary}</p>
-     </section>}
-     {!decision?<><h2>Seu legado ficou registrado</h2><p>Confira as temporadas e as notícias que marcaram sua carreira.</p></>:
+     <div className="vc-pro-meter" aria-label="Progresso da carreira" aria-live="polite"><span><CalendarDays size={20} aria-hidden="true"/> {state.decisionCount} decisões na carreira</span><b><InfinityIcon size={22} aria-hidden="true"/> Sem limite diário</b></div>
+     {!showingResult&&displayOutcome&&<div className="vc-pro-last-choice" aria-label="Última escolha">
+      <Check size={20} aria-hidden="true"/><span><strong>ÚLTIMA ESCOLHA</strong><small>{displayOutcome.title}</small></span>
+      <span className="vc-pro-last-status">Decisão tomada <ArrowRight size={16} aria-hidden="true"/></span>
+     </div>}
+     {showingResult&&displayOutcome?<div ref={resultAnchor} tabIndex={-1} className="vc-pro-result-anchor">
+       <DecisionConsequence key={resultKey} career={career} title={displayOutcome.title} detail={displayOutcome.summary}
+        choice={displayOutcome.choice} tone={displayOutcome.tone} impacts={career.decisionPresentation?.impacts??[]}
+        story={resultStory} onContinue={()=>setDismissed(resultKey)} onOpenJournal={()=>onTab('jornal')}/>
+     </div>:null}
+     {!showingResult&&(!decision?<><h2>Seu legado ficou registrado</h2><p>Confira as temporadas e as notícias que marcaram sua carreira.</p></>:
       decision.event?.quick?<QuickDecision key={decision.id} disabled={busy||cloud.status!=='ready'} event={decision.event}
        onSelect={index=>pick(decision.choices[index].id)}/>:
       decision.event?<section aria-labelledby="vc-pro-decision-title"><span className="vc-pro-tag">{categoryName}</span>
@@ -179,11 +256,23 @@ export default function ProfessionalCareer({draft,onBack}:{draft?:Career;onBack:
        <fieldset className="vc-pro-sponsor" disabled={busy||cloud.status!=='ready'}>
         <SponsorOffers key={decision.id} event={decision.event} onSelect={index=>void pick(decision.choices[index].id)}/>
        </fieldset></section>:
-      <section aria-labelledby="vc-pro-decision-title"><span className="vc-pro-tag">{categoryName}</span><h2 id="vc-pro-decision-title">{decisionTitle}</h2><p>{decision.context}</p>
-       <div className="vc-pro-choices" aria-label="Escolhas da carreira">{decision.choices.map(c=><button key={c.id} type="button"
-        aria-pressed={selected===c.id} disabled={busy||cloud.status!=='ready'} onClick={()=>setSelected(c.id)}><strong>{c.label}</strong><span>{c.description}</span></button>)}</div>
-       <button type="button" className="vc-pro-primary" disabled={!selected||busy||cloud.status!=='ready'} onClick={()=>{if(selected)pick(selected)}}>Confirmar decisão <ArrowRight size={17}/></button>
-      </section>}
+      <section className="vc-pro-decision-standard" aria-labelledby="vc-pro-decision-title">
+       <div className="vc-pro-decision-heading">
+        <span className="vc-pro-heading-art" aria-hidden="true">{travelHeading?<img className="vc-pro-heading-photo" src={travelArt} alt=""/>:<CareerPhoto scene={decisionHeroArt}/>}</span>
+        <span className="vc-pro-tag">{decision.category==='saude'&&<HeartPulse size={16} aria-hidden="true"/>}{categoryName}</span>
+        <h2 id="vc-pro-decision-title">{decisionTitle}</h2>
+        <p className="vc-pro-decision-meta"><MapPin size={16} aria-hidden="true"/> Temporada {season} · Bloco {blockOfSeason}/10 · {career.club}</p>
+        <p>{decision.context.replace(/^Temporada \d+ · bloco \d+\/10 · [^.]+\.\s*/i,'')}</p>
+       </div>
+       <div className="vc-pro-choices" aria-label="Escolhas da carreira">{decision.choices.map((c,i)=><button key={c.id} type="button"
+        aria-pressed={selected===c.id} disabled={busy||cloud.status!=='ready'} onClick={()=>setSelected(c.id)}>
+        <ProChoiceCopy choice={c} index={i}/>
+       </button>)}</div>
+       <div className="vc-pro-confirm"><button type="button" className="vc-pro-primary" disabled={!selected||busy||cloud.status!=='ready'} onClick={()=>{if(selected)pick(selected)}}>
+        <Check size={21} aria-hidden="true"/> Confirmar decisão <ArrowRight size={20} aria-hidden="true"/>
+       </button></div>
+       {state.decisionCount===0&&<p className="vc-pro-press-note"><Newspaper size={16} aria-hidden="true"/> As manchetes aparecem aqui depois de acontecimentos importantes.</p>}
+      </section>)}
     </div>}
     {tab==='jornal'&&<WorldPressDesk career={career}/>}
     {tab==='diario'&&<section className="vc-pro-panel"><h2>Marcos da carreira</h2>
@@ -191,8 +280,15 @@ export default function ProfessionalCareer({draft,onBack}:{draft?:Career;onBack:
        <SponsorshipDesk career={career} event={decision?.event??null}/></details>}
      {career.history.length?<ol className="vc-pro-history">{career.history.slice(-35).reverse().map((x,i)=><li key={i}><span>{x.age} anos</span><strong>{x.title}</strong><p>{x.outcome}</p></li>)}</ol>:<p>Seu diário começa na primeira decisão.</p>}
     </section>}
+    {tab==='conquistas'&&<section className="vc-pro-panel vc-pro-achievements">
+     <h2>Conquistas</h2><p>{career.trophies} {career.trophies===1?'título coletivo':'títulos coletivos'} · {career.awards?.length??0} prêmios registrados</p>
+     {actualTitles.length>0&&<><h3>Títulos do clube</h3><ol className="vc-pro-history">{[...actualTitles].reverse().map((x,i)=><li key={x.season+'-'+i}><span>Temporada {x.season} · {x.club}</span><strong>{x.title}</strong></li>)}</ol></>}
+     {!!career.awards?.length&&<><h3>Prêmios individuais</h3><ol className="vc-pro-history">{[...career.awards].reverse().map((x,i)=><li key={x.season+'-'+i}><span>Temporada {x.season}</span><strong>{x.title}</strong></li>)}</ol></>}
+     {!actualTitles.length&&!career.awards?.length&&<p>As conquistas aparecem aqui ao longo da sua carreira.</p>}
+    </section>}
    </div>
   </div>}
+  {career&&cloud.user?.emailVerified&&<div className="vc-pro-session"><button type="button" className="vc-pro-secondary" onClick={()=>void run(cloud.signOut)} disabled={busy}>Sair da conta</button></div>}
   {career&&cloud.status==='ready'&&<details className="vc-pro-data">
    <summary>Gerenciar este save</summary>
    {!confirmErase?<button type="button" className="vc-pro-secondary" disabled={busy} onClick={()=>setConfirmErase(true)}>Apagar carreira Profissional</button>:

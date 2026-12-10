@@ -5,6 +5,7 @@ import { BOOT_SPONSORSHIP_EVENT_ID, bootSponsorByName } from './boot-sponsorship
 export const editorialPhotos = [
  'gear-campo-norte','drink-pulso-iso','contract-linha-onze','drink-alto-giro','contract-declined',
  'bench','training-drill','coach-talk','press-room','private-support','club-integrity','night-social',
+ 'profissional-descanso','profissional-prancheta',
 ] as const
 export type PhotoScene=CareerVisual|typeof editorialPhotos[number]
 

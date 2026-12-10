@@ -1,0 +1,88 @@
+.vc-live-card{
+ --vc-card-gold:#ffe69a;--vc-card-muted:#e1dbee;--vc-card-dark:#221b3b;
+ --vc-card-rim:linear-gradient(132deg,#fff0aa 1%,#ab6c26 23%,#ffe19a 38%,#694325 65%,#d69b4e 82%,#fbe4a7);
+ position:relative;box-sizing:border-box;min-width:0;max-width:100%;padding:2px;
+ color:#fff9ef;background:var(--vc-card-rim);isolation:isolate;
+ font-family:inherit
+}
+.vc-live-card-inner{
+ position:relative;box-sizing:border-box;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;
+ gap:10px;min-height:70px;padding:6px 10px;overflow:hidden;isolation:isolate;
+ background:
+  linear-gradient(121deg,transparent 15%,#d4acfe22 15.3%,transparent 26%,#7755ab38 26.2%,transparent 36%),
+  linear-gradient(110deg,#151425,#221937 64%,#2c214a)
+}
+.vc-live-card-art{position:absolute;pointer-events:none;inset:0;z-index:-2;overflow:hidden}
+.vc-live-card-art img{display:block;width:100%;height:100%;object-fit:cover;object-position:65% 16%}
+.vc-live-card-art .vc-athlete-portrait{display:block;width:100%;height:100%;object-fit:contain;object-position:right center}
+.vc-live-card-art::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#17122bf9 4%,#17122be8 55%,#17122b44 82%,#17122bb0)}
+.vc-live-card--compact,.vc-live-card--compact .vc-live-card-inner{border-radius:8px 3px 8px 3px}
+.vc-live-card--compact .vc-live-card-art{left:24%}
+.vc-live-card--compact .vc-live-card-art img{object-fit:cover;object-position:70% 19%;opacity:.64}
+.vc-live-card--compact .vc-live-card-art:has(.vc-athlete-portrait){left:auto;width:135px}
+.vc-live-card--compact .vc-live-card-art .vc-athlete-portrait{height:125px;transform:translateY(-9px)}
+.vc-live-card-grade{align-self:center;display:grid;justify-items:center;line-height:1;color:var(--vc-card-gold);min-width:0}
+.vc-live-card-grade>span:first-child{font-size:8px;font-weight:900;letter-spacing:.06em;white-space:nowrap}
+.vc-live-card-grade>strong{display:block;margin-top:1px;font:900 37px/.92 var(--vc-pc-display,system-ui,sans-serif);font-variant-numeric:tabular-nums;letter-spacing:-.065em;text-shadow:0 1px 6px #171122}
+.vc-live-card-identity{min-width:0;isolation:isolate}
+.vc-live-card-identity>strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#fff7ed;font-size:clamp(14px,3.85vw,20px);font-weight:900;line-height:1.15}
+.vc-live-card-club{display:flex;align-items:center;gap:5px;min-width:0;color:var(--vc-card-muted);font-size:11px;line-height:1.2;margin-top:3px}
+.vc-live-card-club>span:last-child{min-width:0;overflow-wrap:anywhere}
+.vc-live-card-club>span[aria-hidden],.vc-live-card-crest{display:inline-flex;align-items:center}
+.vc-live-card-delta{
+ display:inline-flex;align-items:center;justify-content:center;gap:3px;min-width:0;padding:4px 6px;
+ color:#ede8f0;border:1px solid #a9a1b499;border-radius:4px;background:#221b35;font-size:11px;line-height:1
+}
+.vc-live-card-delta[data-direction='up']{color:#c8fdb2;border-color:#89e9768c;background:#193521}
+.vc-live-card-delta[data-direction='down']{color:#ffd5de;border-color:#f88c9c91;background:#3a1b29}
+.vc-live-card-delta>b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.vc-live-card-grade abbr{text-decoration:none}
+.vc-live-card--profile{
+ --vc-card-shield:polygon(10% 0,90% 0,100% 9%,100% 84%,90% 94%,50% 100%,10% 94%,0 84%,0 9%);
+ width:min(100%,272px);padding:3px;margin-inline:auto;clip-path:var(--vc-card-shield)
+}
+.vc-live-card--profile .vc-live-card-inner{
+ display:grid;grid-template:1fr auto / 1fr;align-items:end;gap:0;
+ min-height:304px;padding:15px 16px 27px;clip-path:var(--vc-card-shield)
+}
+.vc-live-card--profile .vc-live-card-inner::after{
+ content:"";position:absolute;inset:5px;z-index:-1;clip-path:var(--vc-card-shield);pointer-events:none;
+ background:
+  linear-gradient(62deg,transparent 15%,#f8c77f75 15.4%,transparent 16.2%) bottom left/37% 50% no-repeat,
+  linear-gradient(119deg,transparent 62%,#f6c77591 62.4%,transparent 64%) top right/47% 50% no-repeat,
+  linear-gradient(26deg,transparent 64%,#d6a3f46b 64.6%,transparent 65.5%) right center/28% 55% no-repeat;
+ box-shadow:inset 0 0 0 1px #ffe29868
+}
+.vc-live-card--profile .vc-live-card-art{bottom:28%}
+.vc-live-card--profile .vc-live-card-art img{object-position:68% 15%}
+.vc-live-card--profile .vc-live-card-art .vc-athlete-portrait{width:83%;height:auto;max-width:none;margin-left:21%;margin-top:-7px}
+.vc-live-card--profile .vc-live-card-art::after{background:linear-gradient(90deg,#1a13308f,transparent 57%),linear-gradient(0deg,#211734 1%,transparent 42%)}
+.vc-live-card--profile .vc-live-card-grade{
+ align-self:start;justify-self:start;justify-items:center;min-width:55px;padding-top:5px
+}
+.vc-live-card--profile .vc-live-card-grade>span:first-child{font-size:9px}
+.vc-live-card--profile .vc-live-card-grade>strong{font-size:58px;margin-top:2px}
+.vc-live-card--profile .vc-live-card-grade abbr{
+ color:#ffedb5;font-size:13px;font-weight:900;letter-spacing:.06em;margin-top:5px
+}
+.vc-live-card--profile .vc-live-card-crest{
+ justify-content:center;width:41px;height:41px;margin-top:6px;border-radius:20%;background:#17132bd8;border:1px solid #edd08375
+}
+.vc-live-card--profile .vc-live-card-identity{text-align:center}
+.vc-live-card--profile .vc-live-card-identity>strong{
+ font:900 23px/.99 var(--vc-pc-display,system-ui,sans-serif);padding-top:5px;color:#fff0b7;text-transform:uppercase;white-space:normal;overflow-wrap:anywhere
+}
+.vc-live-card--profile .vc-live-card-club{display:block;font-size:11px}
+.vc-live-card--profile .vc-live-card-club>span{display:block}
+.vc-live-card--profile .vc-live-card-delta{position:absolute;right:10px;top:15px}
+.vc-live-card-attributes{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-top:1px solid #e6bb665c;margin:9px 0 0;padding-top:6px
+}
+.vc-live-card-attributes>div+div{border-left:1px solid #d2b98357}
+.vc-live-card-attributes dt{font-size:10px;color:#ede4f2;line-height:1.15}
+.vc-live-card-attributes dd{margin:2px 0 0;color:#ffe69a;font-size:17px;font-weight:900;line-height:1}
+@media(max-width:370px){
+ .vc-live-card-inner{gap:7px;padding-inline:7px}
+ .vc-live-card--profile{width:min(100%,242px)}
+ .vc-live-card--profile .vc-live-card-inner{min-height:287px}
+}
