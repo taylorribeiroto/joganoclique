@@ -57,7 +57,11 @@
 .vc-arena-broadcast-menu .vc-pro-status>.vc-pro-stats>div:first-child{
  background:linear-gradient(155deg,#910a2a,#360718);border-color:#dc3152
 }
-.vc-arena-broadcast-menu .vc-console-value dd{font-size:clamp(12px,1.2vw,17px);font-variant-numeric:tabular-nums;white-space:normal;overflow-wrap:normal}
+/* Keep the exact price; allow the currency sign and thousands groups to wrap in a narrow stat tile. */
+.vc-arena-broadcast-menu .vc-pro-status>.vc-pro-stats>div>.vc-market-value-amount{
+ min-width:0;max-width:100%;font-size:clamp(.78rem,1.05vw,.94rem);line-height:1.18;
+ font-variant-numeric:tabular-nums;white-space:normal;overflow-wrap:anywhere;word-break:normal
+}
 .vc-arena-broadcast-menu :is(.vc-console-goal,.vc-console-shortcut){
  color:#f4f8ff;background:linear-gradient(150deg,#172941,#0a1525);border-color:#405673
 }

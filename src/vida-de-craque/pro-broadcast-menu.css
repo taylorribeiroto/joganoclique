@@ -46,7 +46,6 @@
 }
 .vc-pro-broadcast .vc-pro-status>.vc-pro-stats>div>dt{margin:0 0 3px;color:#e6edf9;line-height:1.15}
 .vc-pro-broadcast .vc-pro-status>.vc-pro-stats>div>dd{margin:0;line-height:1.12}
-.vc-pro-broadcast .vc-pro-status>.vc-pro-stats>.vc-pro-stat-market>dd{font-size:clamp(.77rem,1vw,.97rem);overflow-wrap:normal}
 .vc-pro-broadcast .vc-pro-broadcast-trust{
  padding:7px;margin:7px 0;border:1px solid #40546e;border-radius:5px;background:#101d2c;color:#ecf5ff
 }

@@ -36,7 +36,7 @@ function presentation(fact:PressFact,brand:PressBrand,athlete:string,isOpen=fals
  const copy=localizedPressStory(fact,brand,athlete)
  const br=pressLocaleForBrand(brand).group==='pt-BR'
  return {id:fact.id,headline:copy.headline,deck:copy.deck,section:pressCategoryLabel(brand,fact.category),date,
-  place:fact.club||pressCountryLabel(brand,brand.country),urgent:fact.urgent,visual:fact.visual,
+  place:fact.club||pressCountryLabel(brand,brand.country),urgent:fact.urgent,visual:fact.visual,kind:fact.kind,club:fact.club||undefined,
   art:fact.art??(art?'vida-de-craque-media/imprensa-'+art+'.webp':undefined),
   body:isOpen?copy.body:undefined,original:isOpen?copy.source:undefined,
   photoContext:isRole?{club:fact.club||undefined,label:pressRoleLabel(brand,fact),choice:br?fact.news?.choice:undefined,date}:undefined,
