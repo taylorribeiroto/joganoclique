@@ -1,3 +1,4 @@
+import TrainingProfile from './TrainingProfile'
 import { AthleteLifestyle } from './LifestylePicker'
 import { DEFAULT_LIFESTYLE, chooseLifestyle, type Lifestyle } from './lifestyle'
 import EarlyForeignOfferCard from './EarlyForeignOfferCard'
@@ -228,7 +229,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
             {veteranChoice&&canRetireCareer(career)&&<button type="button" className="vc-retire-option mt-3" onClick={()=>setCareer(prev=>prev&&prev===career?retireCareer(prev):prev)}>Encerrar carreira aos {career.age} anos</button>}
           </section>
                     :event&&<><div className="vc-scene-label vc-season-label"><Zap size={16}/> Temporada {career.year+1} · {careerStage(career.age)} · Decisão {career.phase+1}/{steps}</div>
-            {event.quick?<QuickDecision key={career.seed+'-'+career.phase} event={event} onSelect={i=>setCareer(prev=>prev?decide(prev,i):prev)}/>:<><h2 className="vc-story-heading">{event.title}</h2><p className="vc-story-narrative">{event.story}</p><DecisionCards event={event} onSelect={i=>setCareer(prev=>prev?decide(prev,i):prev)}/></>}
+            {event.quick?<QuickDecision key={career.seed+'-'+career.phase} event={event} onSelect={i=>setCareer(prev=>prev&&prev===career?decide(prev,i):prev)}/>:<><h2 className="vc-story-heading">{event.title}</h2><p className="vc-story-narrative">{event.story}</p><DecisionCards event={event} onSelect={i=>setCareer(prev=>prev&&prev===career?decide(prev,i):prev)}/></>}
             <p className="vc-choice-footer">Imprevistos podem alterar o resultado. O jogo salva sozinho.</p>
             {canRetireCareer(career)&&<button type="button" className="vc-retire-option mt-3" onClick={()=>setCareer(prev=>prev?retireCareer(prev):prev)}>Encerrar carreira aos {career.age} anos</button>}
           </>}
@@ -247,6 +248,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
         <div className="vc-console-section-title"><span>PERFIL PROFISSIONAL</span><h2>Meu atleta</h2></div>
         <div className="vc-console-modules">
          <PlayerProfile career={career}/>
+         <TrainingProfile career={career}/>
          <AthleteLifestyle career={career} onChoose={value=>setCareer(prev=>prev?chooseLifestyle(prev,value):prev)}/>
          <section className="vc-panel p-5"><h3 className="text-lg font-black mb-4">Atributos</h3><div className="grid grid-cols-2 gap-3">{stats&&(Object.keys(statNames) as Stat[]).map(s=><StatCard key={s} title={statNames[s]} value={stats[s]} color={colors[s]}/>)}</div></section>
          <CareerIdentity career={career}/>
