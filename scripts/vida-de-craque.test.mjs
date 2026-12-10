@@ -1,3 +1,4 @@
+import './vida-renowned-agents.test.mjs'
 import './vida-press-auto.test.mjs'
 import './vida-national-moments.test.mjs'
 import './vida-health-stories.cases.mjs'

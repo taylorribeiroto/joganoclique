@@ -91,7 +91,7 @@ export function createProfessionalCareer(career:Career,enhanced=false):Professio
  // Nunca sobe carreira, atributos, caixa ou resultados do modo curto para o modo autenticado.
  const independent=createCareer(career.name,career.position,'lenda',career.seed>>>0,
   career.shirtName,career.dominantFoot,career.shirtNumber,career.clubId,
-  career.nationality,career.startAge,career.agent,career.lifestyle)
+  career.nationality,career.startAge,career.agent,career.lifestyle,career.renownedAgentId)
  return {version:1,career:activateStoryPack(activateDilemmas(enhanced?activateCareerVariety(independent):independent)),decisionCount:0,
   seasonProgress:0,routine:fresh(),recentRoutine:[],seasonRoutine:[],...(enhanced?{matchChoicesVersion:1}:{})}
 }
