@@ -7,6 +7,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { gameMetaDescription, gamePageTitle } from '../src/seo-meta.mjs'
+import { slugifyTitle } from '../src/slug.mjs'
 const games = JSON.parse(readFileSync('src/data/games.json', 'utf8'))
 const cats = JSON.parse(readFileSync('src/data/categories.json', 'utf8'))
 const guides = JSON.parse(readFileSync('src/data/guides.json', 'utf8'))
@@ -19,6 +20,11 @@ function page(path, title, desc, body, jsonld, noindex = false, ogImage = null) 
     .replace(/<title>.*?<\/title>/, `<title>${esc(title)}</title>`)
     .replace(/<meta name="description" content="[^"]*"\s*\/?>/, `<meta name="description" content="${esc(desc)}"/>`)
     .replace('</head>', `<link rel="canonical" href="${SITE}${path}"/>`
+      // O app sempre busca o índice leve no mount; começar o download já no HTML
+      // (em paralelo ao JS) tira esse request do caminho crítico. Página de jogo
+      // também antecipa o arquivo pequeno do próprio jogo.
+      + `<link rel="preload" as="fetch" href="/data/index.json" crossorigin="anonymous" fetchpriority="low"/>`
+      + (path.startsWith('/jogo/') ? `<link rel="preload" as="fetch" href="/data/game/${path.split('/')[2]}.json" crossorigin="anonymous"/>` : '')
       + `<meta property="og:title" content="${esc(title)}"/><meta property="og:description" content="${esc(desc)}"/>`
       + `<meta property="og:type" content="website"/><meta property="og:url" content="${SITE}${path}"/>`
       + `<meta property="og:site_name" content="Joga no Clique"/><meta property="og:locale" content="pt_BR"/>`
@@ -185,28 +191,37 @@ const isMobile = g => g.tags.some(t => ['mobile', 'android'].includes(t.toLowerC
 const isLight = g => (g.tags.some(t => ['2d', 'hypercasual', 'clicker', 'casual'].includes(t.toLowerCase()))
   || ['Hypercasual', 'Clicker'].includes(g.sourceCategory))
   && !g.tags.some(t => ['3d', '3d games', 'webgl', 'unity3d', 'unity'].includes(t.toLowerCase()))
-// Índice compacto v2 (tuplos + dicionário de categorias + só o hash da
-// thumb padrão GameMonetize): metade do peso em mobile com 5000 jogos.
+// Índice compacto v3: tuplos [título, thumb, categorias, flags, editorRank(, slug)].
+// O slug só vai no tuplo quando difere de slugifyTitle(título) (hoje: nenhum
+// dos 5.000), e o id foi removido (o app usa o slug) — ≈25% menos bytes que a v2.
+// Dicionário de categorias + só o hash da thumb padrão GameMonetize.
 // feedOrder = posição no array. flags: 1 featured, 2 mobile, 4 light.
 const catIndex = new Map(cats.map((c, i) => [c.slug, i]))
 writeFileSync('dist/data/index.json', JSON.stringify({
-  v: 2, cats: cats.map(c => c.slug),
-  games: games.map(g => [
-    g.id, g.slug, g.title,
-    g.thumbUrl.match(/^https:\/\/img\.gamemonetize\.com\/([a-z0-9]+)\/512x384\.jpg$/)?.[1] || g.thumbUrl,
-    g.categories.map(c => catIndex.get(c)),
-    (g.featured ? 1 : 0) | (isMobile(g) ? 2 : 0) | (isLight(g) ? 4 : 0),
-    g.editorRank || 0,
-  ]),
+  v: 3, cats: cats.map(c => c.slug),
+  games: games.map(g => {
+    const row = [
+      g.title,
+      g.thumbUrl.match(/^https:\/\/img\.gamemonetize\.com\/([a-z0-9]+)\/512x384\.jpg$/)?.[1] || g.thumbUrl,
+      g.categories.map(c => catIndex.get(c)),
+      (g.featured ? 1 : 0) | (isMobile(g) ? 2 : 0) | (isLight(g) ? 4 : 0),
+      g.editorRank || 0,
+    ]
+    if (g.slug !== slugifyTitle(g.title)) row.push(g.slug)
+    return row
+  }),
 }))
-writeFileSync('dist/data/details.json', JSON.stringify({
-  games: Object.fromEntries(games.map(g => [g.slug, {
-    descriptionPt: g.descriptionPt, instructionsPt: g.instructionsPt, embedUrl: g.embedUrl,
-    width: g.width, height: g.height, tags: g.tags,
-    embedHttpStatus: g.embedHttpStatus, thumbHttpStatus: g.thumbHttpStatus, validatedAt: g.validatedAt,
-    ...(g.tipsPt ? { tipsPt: g.tipsPt, faqPt: g.faqPt } : {}),
-  }])),
-}))
+// details.json completo (só admin) + um arquivo pequeno por jogo em
+// dist/data/game/<slug>.json, que é o que a página de jogo realmente baixa.
+mkdirSync('dist/data/game', { recursive: true })
+const details = Object.fromEntries(games.map(g => [g.slug, {
+  descriptionPt: g.descriptionPt, instructionsPt: g.instructionsPt, embedUrl: g.embedUrl,
+  width: g.width, height: g.height, tags: g.tags,
+  embedHttpStatus: g.embedHttpStatus, thumbHttpStatus: g.thumbHttpStatus, validatedAt: g.validatedAt,
+  ...(g.tipsPt ? { tipsPt: g.tipsPt, faqPt: g.faqPt } : {}),
+}]))
+for (const [slug, detail] of Object.entries(details)) writeFileSync(join('dist/data/game', slug + '.json'), JSON.stringify(detail))
+writeFileSync('dist/data/details.json', JSON.stringify({ games: details }))
 // Sitemap: um arquivo até 5000 URLs; acima disso, índice + partes.
 const urlset = list => `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${list.map(u => `<url><loc>${u}</loc><lastmod>${TODAY}</lastmod></url>`).join('\n')}\n</urlset>\n`
 if (urls.length <= 5000) {

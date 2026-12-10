@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Baby, Bike, Box, Brain, Brush, Bus, Calculator, CalendarDays, Car, Check, ChevronRight, Clock, Compass, Construction, EllipsisVertical,
   Crosshair, Crown, Download, Flag, Flame, Footprints, Gamepad2, Ghost, Globe, GraduationCap, Hammer, Heart, History,
@@ -6,9 +6,11 @@ import {
   Minimize, MonitorCog, MousePointerClick, PanelLeftClose, PanelLeftOpen, Play, Puzzle, Rocket, RotateCcw, Search, Share, Share2, Shapes, Shield, Shirt, Shuffle, Siren, Skull, Smartphone, Spade, SquarePlus, Trash2, Upload, UserRound,
   Sparkles, SquareParking, BookOpen, Star, Swords, Target, Tent, Tractor, Trophy, Truck, Users, Volleyball, X, Zap, Award, CalendarCheck, ChefHat, CircleDot, Feather, Keyboard, Layers3, Paintbrush, type LucideIcon,
 } from 'lucide-react'
-import VidaDeCraque from './vida-de-craque/VidaDeCraque'
+import { PRERENDERED } from './prerendered'
+// Vida de Craque (~280 KB de código) só baixa quando a pessoa abre /vida-de-craque.
+const VidaDeCraque = lazy(() => import('./vida-de-craque/VidaDeCraque'))
 import { gameMetaDescription, gamePageTitle } from './seo-meta.mjs'
-import { byEditorRank, categories, categoryAnchor, categoryLabel, categoryMeta, curatedFirst, FAMOUS_SLUGS, gamesIn, guideGames, guides, isAllowedEmbed, loadCatalogDetails, loadCatalogIndex, PRIORITY_CATEGORIES, relatedCategories, SEARCH_ALIASES, SITE_URL, type Game, type GameDetail, type GameLight } from './catalog'
+import { byEditorRank, categories, categoryAnchor, categoryLabel, categoryMeta, curatedFirst, FAMOUS_SLUGS, gamesIn, guideGames, guides, isAllowedEmbed, loadCatalogDetails, loadCatalogIndex, loadGameDetail, PRIORITY_CATEGORIES, relatedCategories, SEARCH_ALIASES, SITE_URL, type Game, type GameDetail, type GameLight } from './catalog'
 import { achievements, bestStreak, currentStreak, dayKey, formatDuration, formatWhen, loadProfile, normalizeProfile, recordPlayDay, saveProfile, totalPlays, totalSeconds, weeklyChallenge, type PlayerProfile } from './player'
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, '')
@@ -21,6 +23,17 @@ const ls = {
 const normalizePath = (p: string) => p.replace(/\/+$/, '') || '/'
 function route() { return normalizePath(location.pathname.replace(BASE, '') || '/') }
 function go(path: string) { history.pushState({}, '', BASE + normalizePath(path)); dispatchEvent(new PopStateEvent('popstate')); scrollTo({ top: 0 }) }
+// Conteúdo pré-gerado (SSG) mostrado enquanto o catálogo carrega; ver prerendered.ts.
+function PrerenderedFallback({ cards = false, fallback }: { cards?: boolean; fallback: React.ReactNode }) {
+  const html = cards ? PRERENDERED.cards : PRERENDERED.html
+  if (!html || PRERENDERED.path !== route()) return <>{fallback}</>
+  const onClick = (e: React.MouseEvent) => {
+    const href = (e.target as HTMLElement).closest('a')?.getAttribute('href')
+    if (!href || !href.startsWith('/') || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return
+    e.preventDefault(); go(href)
+  }
+  return <div className={'jnc-prerendered' + (cards ? ' jnc-prerendered-cards' : '')} onClick={onClick} dangerouslySetInnerHTML={{ __html: html }} />
+}
 function goAnchor(id: string) {
   if (route() !== '/') { history.pushState({}, '', BASE + '/'); dispatchEvent(new PopStateEvent('popstate')) }
   setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60)
@@ -415,7 +428,10 @@ export default function App() {
   const gameMatch = path.match(/^\/jogo\/([\w-]+)\/?$/)
   const catMatch = path.match(/^\/categoria\/([\w-]+)\/?$/)
   const guideMatch = path.match(/^\/guias\/([\w-]+)\/?$/)
-  if (path === '/vida-de-craque') page = <VidaDeCraque goHome={() => go('/')} />
+  if (path === '/vida-de-craque') page = (
+    <Suspense fallback={<PrerenderedFallback fallback={<p className="text-slate-400 font-semibold" aria-live="polite">Carregando…</p>} />}>
+      <VidaDeCraque goHome={() => go('/')} />
+    </Suspense>)
   else if (path === '/admin') page = <Admin {...ctx} />
   else if (gameMatch) page = <GamePage slug={gameMatch[1]} {...ctx} />
   else if (catMatch) page = <CategoryPage slug={catMatch[1]} {...ctx} />
@@ -949,13 +965,13 @@ function Home(ctx: Ctx) {
     </>
   )
   if (ctx.catalogState === 'loading') return (
-    <>
+    <PrerenderedFallback fallback={<>
       <div className="skeleton rounded-[22px] h-44 mb-5" aria-hidden="true" />
       <p className="text-slate-400 font-semibold" aria-live="polite">Carregando jogos…</p>
       <div className={GRID + ' mt-4'} aria-hidden="true">
         {Array.from({ length: 12 }).map((_, i) => <div key={i} className="skeleton rounded-2xl aspect-[4/3]" />)}
       </div>
-    </>
+    </>} />
   )
   if (ctx.catalogState === 'error') return (
     <div className="rounded-[22px] bg-[#141B2D] border border-white/[.08] p-8 text-center">
@@ -1226,7 +1242,7 @@ function CategoryPage({ slug, ...ctx }: Ctx) {
         </div>
       </header>
       {cat.collection && <p className="text-sm text-slate-400 -mt-2 mb-4">Coleção do <strong className="text-slate-200">Joga no Clique</strong> com {all.length} jogos reais do catálogo. Clicou, jogou, se divertiu.</p>}
-      {ctx.catalogState === 'loading' && <p className="text-slate-400 font-semibold" aria-live="polite">Carregando jogos…</p>}
+      {ctx.catalogState === 'loading' && <PrerenderedFallback cards fallback={<p className="text-slate-400 font-semibold" aria-live="polite">Carregando jogos…</p>} />}
       {all.length > 0 && (
         <div className="flex gap-1.5 mb-3" role="group" aria-label="Filtrar por dispositivo">
           <button className={chip(device === 'todos')} onClick={() => { setDevice('todos'); setShow(60) }}>Todos</button>
@@ -1295,8 +1311,16 @@ function ListPage({ title, games: gs, empty, icon, path = '/favoritos', ...ctx }
 function GamePage({ slug, ...ctx }: Ctx) {
   const light = (ctx.visible as GameLight[]).find(x => x.slug === slug)
   const customGame = (ctx.custom as Game[]).find(x => x.slug === slug)
-  useEffect(() => { ctx.ensureDetails() }, [])
-  const detail: GameDetail | undefined = ctx.details?.[slug] || (customGame ? {
+  const [gameResult, setGameResult] = useState<{ slug: string; detail?: GameDetail }>()
+  useEffect(() => {
+    if (customGame) return
+    let active = true
+    loadGameDetail(slug).then(
+      detail => { if (active) setGameResult({ slug, detail }) },
+      () => { if (active) setGameResult({ slug }) })
+    return () => { active = false }
+  }, [slug])
+  const detail: GameDetail | undefined = (gameResult && gameResult.slug === slug ? gameResult.detail : undefined) || (customGame ? {
     descriptionPt: customGame.descriptionPt, instructionsPt: customGame.instructionsPt,
     embedUrl: customGame.embedUrl, width: customGame.width, height: customGame.height,
     tags: customGame.tags, embedHttpStatus: 0, thumbHttpStatus: 0, validatedAt: '',
@@ -1384,17 +1408,17 @@ function GamePage({ slug, ...ctx }: Ctx) {
       gameMetaDescription(g.title, g.descriptionPt), '/jogo/' + g.slug)
   }, [slug])
   if (!g) return ctx.catalogState === 'loading'
-    ? <p className="text-slate-400 font-semibold" aria-live="polite">Carregando jogo…</p>
+    ? <PrerenderedFallback fallback={<p className="text-slate-400 font-semibold" aria-live="polite">Carregando jogo…</p>} />
     : <NotFound />
   const similar = curatedFirst((ctx.visible as GameLight[]).filter(x => x.slug !== g.slug && x.categories.some(c => g.categories.includes(c) && !['melhores-jogos','jogos-leves'].includes(c)))).slice(0, 10)
   const shareUrl = SITE_URL + '/jogo/' + g.slug
   const start = async () => {
-    // details.json (embedUrl) carrega async: tocar antes de chegar NÃO é
+    // Os dados do jogo (embedUrl) carregam async: tocar antes de chegar NÃO é
     // jogo indisponível — aguardar e só então decidir.
     let embedUrl = g.embedUrl
     if (!embedUrl) {
       setStarting(true)
-      try { embedUrl = (await ctx.ensureDetails())?.[slug]?.embedUrl || '' } catch { embedUrl = '' }
+      try { embedUrl = (await loadGameDetail(slug)).embedUrl || '' } catch { embedUrl = '' }
       setStarting(false)
     }
     if (!embedUrl || !isAllowedEmbed(embedUrl)) { setError(true); return }
