@@ -1,3 +1,4 @@
+import { transferMoney } from './transfer-currency.ts'
 import { lockerMedicineEvent, lockerMedicineId } from './locker-medicine.ts'
 import { medicalReturnEvent } from './story-football.ts'
 import { activeClubArrival, validClubArrival, type ClubArrival } from './club-arrival.ts'
@@ -139,7 +140,7 @@ function option(kind:ActionKind,key:string,label:string,description:string,targe
 function renderOffer(offer:Offer){
  const type=offer.kind==='loan'?'Empréstimo':offer.isStay?'Permanência':'Transferência'
  const term=offerDuration(offer)
- const amounts=money(offer.salary)+'/mês'+(offer.bonus?' · '+money(offer.bonus)+' em luvas brutas':'')
+ const amounts=transferMoney(offer.salary,offer.country)+'/mês'+(offer.bonus?' · '+transferMoney(offer.bonus,offer.country)+' em luvas brutas':'')
  return [type,offer.country,offer.league,amounts,term+' '+(term===1?'temporada':'temporadas'),offer.projectedRole,offer.interest].filter(Boolean).join(' · ')
 }
 function marketLabel(offer:Offer){

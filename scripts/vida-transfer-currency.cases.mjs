@@ -1,0 +1,34 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { CLUBS,clubById } from '../src/vida-de-craque/clubs.ts'
+import { quoteTransferTerms } from '../src/vida-de-craque/transfer-markets.ts'
+import { transferCurrency,transferMoney } from '../src/vida-de-craque/transfer-currency.ts'
+
+test('moeda de transferência segue o clube e cobre todo o catálogo',()=>{
+ const expected=['BRL','GBP','EUR','USD','CAD','ARS','SAR','QAR','AED','JPY','KRW']
+ assert.deepEqual([...new Set(CLUBS.map(c=>transferCurrency(c.country)))].sort(),expected.sort())
+ const format=(amount,currency)=>new Intl.NumberFormat('pt-BR',{style:'currency',currency,minimumFractionDigits:0,maximumFractionDigits:2}).format(amount)
+ assert.equal(transferMoney(15900,'Brasil'),format(15900,'BRL'))
+ assert.equal(transferMoney(15900,'Países Baixos'),format(2650,'EUR'))
+ assert.equal(transferMoney(21000,'Inglaterra'),format(3000,'GBP'))
+ assert.equal(transferMoney(6000,'Itália'),transferMoney(6000,'Países Baixos'))
+ assert.notEqual(transferCurrency('Canadá'),transferCurrency('Estados Unidos'))
+})
+
+test('mercados ajustam salário pelo nível e pela liga, sem confundir luvas com taxa de passe',()=>{
+ const player={age:18,overall:56,form:6,matches:16,prestige:1,fame:1,caps:0,nationality:'Brasil'}
+ const quote=(id,profile=player,remaining=2)=>quoteTransferTerms({
+  club:clubById(id),profile,strength:profile.overall+profile.form,remaining,valuation:5000000,
+ },()=>.5)
+ const holland=quote('ned-az')
+ assert.ok(holland.salary>=150000)
+ assert.ok(quote('ned-az',{...player,age:22}).salary>=230000)
+ assert.ok(quote('ned-az',{...player,nationality:'Portugal'}).salary<holland.salary)
+ assert.ok(quote('mls-dallas').salary>=50000)
+ assert.ok(quote('arsenal').salary>quote('flamengo').salary)
+ assert.ok(quote('flamengo',{...player,age:25,overall:83}).salary>quote('flamengo',{...player,age:25}).salary)
+ assert.ok(holland.fee>0&&holland.bonus>0)
+ const free=quote('ned-az',player,0)
+ assert.equal(free.fee,0)
+ assert.ok(free.bonus>0)
+})

@@ -1,3 +1,5 @@
+import { transferMoney } from './transfer-currency'
+import { clubById,clubByName } from "./clubs"
 import { useEffect, useId, useRef, useState } from 'react'
 import {
  ArrowLeft, Activity, CornerDownLeft, BarChart3, BriefcaseBusiness, CalendarDays, ChartNoAxesColumnIncreasing,
@@ -69,7 +71,7 @@ export function ArenaFinances({career}:{career:Career}){
   <h3><Coins size={20} aria-hidden="true"/> Finanças da carreira</h3>
   <dl>
    <div><dt>Caixa disponível</dt><dd>{cash.format(career.money)}</dd></div>
-   <div><dt>Salário mensal atual</dt><dd>{career.monthlySalary===undefined?'Não registrado':cash.format(career.monthlySalary)}</dd></div>
+   <div><dt>Salário mensal atual</dt><dd>{career.monthlySalary===undefined?'Não registrado':transferMoney(career.monthlySalary,(clubById(career.clubId??'')??clubByName(career.club))?.country)}</dd></div>
    <div><dt>Valor de mercado</dt><dd>{career.marketValue===undefined?'Não registrado':cash.format(career.marketValue)}</dd></div>
   </dl>
   {career.agent&&<p><BriefcaseBusiness size={16} aria-hidden="true"/> Representante: {representativeLabel(career.agent,career.renownedAgentId)} · {Math.round(representativeCommission(career.agent,career.renownedAgentId)*100)}% das luvas</p>}

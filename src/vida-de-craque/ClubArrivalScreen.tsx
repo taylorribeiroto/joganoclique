@@ -1,3 +1,4 @@
+import { transferMoney } from './transfer-currency'
 import { useId, type CSSProperties } from 'react'
 import { ArrowRight, BadgeCheck, FileCheck2, MapPin, Shirt } from 'lucide-react'
 import { CraqueCrest } from './CareerHub'
@@ -7,7 +8,6 @@ import { playerOverall, type Career } from './engine'
 import type { ClubArrival } from './club-arrival'
 import './club-arrival.css'
 
-const cash=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0})
 const fmt=new Intl.NumberFormat('pt-BR')
 // Mantém a cor de identidade quando o uniforme ilustrativo usa um tom alternativo.
 const presentationPalette:Record<string,string>={
@@ -45,8 +45,8 @@ export default function ClubArrivalScreen({career,arrival}:{career:Career;arriva
  const terms=[
   ...(arrival.term?[{label:arrival.kind==='loan'?'Duração do empréstimo':'Duração do contrato',value:arrival.term+(arrival.term===1?' temporada':' temporadas')}]:[]),
   ...(arrival.untilSeason?[{label:'Vínculo atual',value:'Até a temporada '+arrival.untilSeason}]:[]),
-  ...(arrival.salary===undefined?[]:[{label:'Salário mensal',value:cash.format(arrival.salary)}]),
-  ...(arrival.bonus?[{label:'Luvas brutas',value:cash.format(arrival.bonus)}]:[]),
+  ...(arrival.salary===undefined?[]:[{label:'Salário mensal',value:transferMoney(arrival.salary,club?.country)}]),
+  ...(arrival.bonus?[{label:'Luvas brutas',value:transferMoney(arrival.bonus,club?.country)}]:[]),
  ]
  return <section className="vc-arrival" data-arrival-kind={arrival.kind} aria-labelledby={title}>
   <div className="vc-arrival-hero" data-surface={darkOnLight?'light':'dark'} style={{'--arrival-club':lead} as CSSProperties}>
