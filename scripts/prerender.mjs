@@ -6,6 +6,7 @@
 // catálogo completo NÃO entra no bundle JS inicial.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { gameMetaDescription, gamePageTitle } from '../src/seo-meta.mjs'
 const games = JSON.parse(readFileSync('src/data/games.json', 'utf8'))
 const cats = JSON.parse(readFileSync('src/data/categories.json', 'utf8'))
 const guides = JSON.parse(readFileSync('src/data/guides.json', 'utf8'))
@@ -102,8 +103,8 @@ for (const c of cats) {
 for (const g of games) {
   const similar = games.filter(x => x.slug !== g.slug && x.categories.some(c => g.categories.includes(c) && !['melhores-jogos', 'jogos-leves'].includes(c)))
     .sort((a, b) => (a.editorRank ?? 9999) - (b.editorRank ?? 9999) || a.feedOrder - b.feedOrder).slice(0, 8)
-  page('/jogo/' + g.slug + '/', `${g.title} — Jogar Online Grátis | Joga no Clique`,
-    `Jogue ${g.title} online grátis sem baixar. ${g.descriptionPt}`.slice(0, 300),
+  page('/jogo/' + g.slug + '/', gamePageTitle(g.title),
+    gameMetaDescription(g.title, g.descriptionPt),
     `<h1>${esc(g.title)}</h1>${g.editorRank ? `<p>Escolha do editor — Seleção da casa do Joga no Clique #${g.editorRank}.</p>` : ''}<img src="${g.thumbUrl}" alt="Imagem do jogo ${esc(g.title)}" width="512" height="384"/><p>${esc(g.descriptionPt)}</p><h2>Como jogar</h2><p>${esc(g.instructionsPt)}</p>`
     + (g.tipsPt?.length ? `<h2>Dicas para jogar melhor</h2><ul>${g.tipsPt.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : '')
     + (g.faqPt?.length ? `<h2>Perguntas frequentes</h2>${g.faqPt.map(f => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join('')}` : '')
