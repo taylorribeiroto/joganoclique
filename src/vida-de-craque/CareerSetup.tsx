@@ -1,14 +1,15 @@
 import LifestylePicker, { LifestyleSummary } from './LifestylePicker'
 import { HOBBIES, PERSONALITIES, type Lifestyle } from './lifestyle'
 import { useEffect, useMemo, useRef, useState, type Dispatch, type KeyboardEvent, type SetStateAction } from 'react'
-import { ArrowLeft, ArrowRight, Check, ChevronRight, RefreshCw, Search, ShieldCheck, Sparkles, Trophy, BriefcaseBusiness, Crown, Gamepad2, Goal, Rocket, Scale, UserRound, IdCard, Shield, Users, Activity, CirclePlay, Globe2, Target, Pencil, X, Zap } from 'lucide-react'
-import { COUNTRIES, leaguesForCountry, clubsForLeague, clubDifficulty, BRAZIL_SEASON, MIXED_BRAZIL_LEAGUE, type Club } from './clubs'
+import { ArrowLeft, ArrowRight, Check, ChevronRight, Search, ShieldCheck, Sparkles, Trophy, BriefcaseBusiness, Crown, Gamepad2, Goal, Rocket, Scale, UserRound, IdCard, Shield, Users, Activity, CirclePlay, Globe2, Target, Pencil, X, Zap } from 'lucide-react'
+import { COUNTRIES, type Club } from './clubs'
 import { FEET, MODES, POSITIONS, AGENT_OPTIONS, initialPlayerStats, playerOverall, shirtLabel, type Foot, type Mode, type AgentType } from './engine'
 import { CraqueCrest } from './CareerHub'
 import PlayerJersey from './PlayerJersey'
 import CareerPhoto from './CareerPhoto'
 import CountryFlag from './CountryFlag'
 import SigningPortrait from './SigningPortrait'
+import BaseOffers from './BaseOffers'
 import AthletePortrait from './AthletePortrait'
 import { DEFAULT_ATHLETE_APPEARANCE, FACIAL_HAIR, HAIRCUTS, HAIR_COLORS, SKIN_TONES, type AthleteAppearance } from './athlete-appearance'
 import './athlete-appearance.css'
@@ -209,36 +210,7 @@ export default function CareerSetup(props:Props){
    {positionCard}</>}
   </div>}
   {activeStep==='position'&&positionCard}
-  {activeStep==='club'&&<div className="vc-next-stage">
-    <div className="vc-next-stage-intro vc-arena-club-intro"><span className="vc-create-kicker vc-arena-setup-kicker">OLHEIRO DA BASE</span>{!mobile&&<h3>Escolha onde sua carreira começa</h3>}<p>A liga inicial segue sua nacionalidade. Para começar fora, mude o país do clube.</p></div>
-    {mobile&&<div className="vc-base-player" aria-label="Resumo do atleta">
-     <div className="vc-base-overall"><span>Overall</span><strong>{initialOverall}</strong></div>
-     <div className="vc-base-player-identity"><strong>{displayName}</strong>
-      <span className="vc-country-inline"><CountryFlag country={props.nationality}/> #{props.shirtNumber} {position} · {props.startAge} anos</span>
-     </div>
-    </div>}
-    <div className="vc-league-controls">
-      <div><label htmlFor="vc-start-country">País do clube</label><select id="vc-start-country" value={props.country} onChange={e=>props.selectCountry(e.target.value)}>{COUNTRIES.map(c=><option key={c}>{c}</option>)}</select></div>
-      <div><label htmlFor="vc-start-league">Liga</label><select id="vc-start-league" value={props.league} onChange={e=>props.selectLeague(e.target.value)}>{leaguesForCountry(props.country).map(l=><option key={l}>{l}</option>)}</select></div>
-    </div>
-    <div className="vc-age-choice">
-      <div><strong>Com quantos anos começa?</strong><small>Sua carreira começa nas categorias de base.</small></div>
-      <div role="radiogroup" aria-label="Idade inicial">
-        {([16,17] as const).map(age=><button key={age} type="button" role="radio" aria-checked={props.startAge===age} className={props.startAge===age?'chosen':''} onClick={()=>props.setStartAge(age)}>{age} anos</button>)}
-      </div>
-    </div>
-    <div className="vc-clubs-heading"><div><h4>{mobile?'Ofertas de base':currentClubs.length+' clubes sorteados para começar'}</h4><p>{props.league===MIXED_BRAZIL_LEAGUE?'Dois clubes por divisão, com elencos do Brasileirão de 2027.':props.country==='Brasil'?`Clubes confirmados para ${BRAZIL_SEASON}.`:'Compare a dificuldade para encontrar mais chances de ganhar minutos.'}</p></div>{clubsForLeague(props.country,props.league).length>currentClubs.length&&<button type="button" onClick={props.rotateClubs}><RefreshCw size={16}/> Sortear novamente</button>}</div>
-    <div className="vc-club-grid" role="radiogroup" aria-label="Clube de base">
-      {currentClubs.map(club=><button type="button" role="radio" aria-checked={props.starterClubId===club.id} className={props.starterClubId===club.id?'chosen':''} data-division={club.country==='Brasil'?(club.league==='Série B'?'B':'A'):undefined} key={club.id} onClick={()=>props.selectStarterClub(club.id)}>
-        <CraqueCrest name={club.name} size={52}/>
-        <strong>{club.name}</strong>
-        <span className="vc-club-league"><CountryFlag country={club.country}/> {club.country==='Brasil'&&club.league==='Brasileirão'?'Série A':club.league}</span>
-        <small>{clubDifficulty(club).difficulty} · {clubDifficulty(club).description}</small>
-        {props.starterClubId===club.id&&<Check className="vc-club-check" size={19}/>}
-      </button>)}
-    </div>
-    <div className="vc-base-info"><ShieldCheck size={18}/><span>Você começará aos <strong>{props.startAge} anos</strong> como reserva no <strong>{selectedClub?.name||'clube escolhido'}</strong>. {selectedClub?clubDifficulty(selectedClub).description+'. ':''}Os times mais fortes exigem mais confiança do treinador para conquistar espaço.</span></div>
-  </div>}
+  {activeStep==='club'&&<BaseOffers {...props} name={displayName} position={position} overall={initialOverall}/>}
   {activeStep==='agent'&&<section className="vc-agent-stage" aria-label="Escolha quem vai representar seu jogador">
     <div className="vc-next-stage-intro"><span className="vc-create-kicker">AS PESSOAS POR TRÁS DO CRAQUE</span>
       <h3>Quem vai cuidar da sua carreira?</h3>

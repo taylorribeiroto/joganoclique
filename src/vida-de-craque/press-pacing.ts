@@ -1,4 +1,6 @@
 import type { Career, NewsOutcome } from './engine.ts'
+import { newTeamTitles } from './trophy-moment.ts'
+import { isCurrentClubArrival } from './club-arrival.ts'
 import { capturePressChanges, collectPressFacts, pressFactForNews, type PressFact } from './press-facts.ts'
 
 const transferAccepted=/^(?:assinar com |ir por empréstimo|retornar ao |voltar ao )/i
@@ -18,6 +20,7 @@ export function editorialNewsScore(news:NewsOutcome,fact:PressFact):number{
  if(fact.kind==='retirement')return 100
  if(news.eventId==='veterano-temporada'&&/^Fim de carreira/.test(news.headline))return 100
  if(fact.kind==='selection')return 95
+ if(fact.kind==='national-match')return 94
  if(fact.kind==='award')return 90
  // The transfer ID is also used when staying or declining. Do not turn those into signings.
  if(fact.kind==='transfer'&&transferAccepted.test(news.choice))return 92
@@ -47,6 +50,7 @@ function generatedScore(fact:PressFact):number{
   case 'relegation':return 89
   case 'title':return 88
   case 'debut':return 83
+  case 'first-goal':return 85
   case 'match-win':case 'match-draw':case 'match-loss':{
    // Only concluded matches from the simulator reach this adapter. A named rivalry, a
    // standout player contribution or a clear blowout is material; ordinary 1–0 isn't.
@@ -72,6 +76,20 @@ function generatedScore(fact:PressFact):number{
 }
 const priority=(fact:PressFact)=>fact.news?editorialNewsScore(fact.news,fact):generatedScore(fact)
 
+/** Reserve unsolicited editions for actual milestones and material results, not every archive story. */
+export function opensEditorialStoryAutomatically(fact:PressFact):boolean{
+ if(!priority(fact))return false
+ if(matchFact(fact))return !!fact.details?.score
+ if(fact.kind==='sponsor')return amount(fact.details?.bonus)>=50_000
+ if(fact.kind==='injury')return !!fact.news?.injury
+ if(fact.kind==='controversy'||fact.kind==='relationship')return !!fact.news&&pressExposure(fact.news)>=7
+ return ['title','relegation','debut','first-goal','retirement','transfer','selection','national-match','award','naturalization'].includes(fact.kind)
+}
+function breaksEditorialSpacing(fact:PressFact):boolean{
+ return opensEditorialStoryAutomatically(fact)&&(!matchFact(fact)||!!fact.details?.featured)&&
+  !['injury','controversy','relationship'].includes(fact.kind)
+}
+
 /** The newspaper is editorial. The player diary and original simulation history stay complete. */
 export function collectEditorialFacts(c:Career):PressFact[]{
  const used=new Set<string>()
@@ -90,7 +108,8 @@ const matchChanged=(before:Career,after:Career)=>before.pressMatches!==after.pre
 function turnCandidates(before:Career,after:Career):PressFact[]{
  const already=new Set(uniqueNews(before).map(n=>n.id))
  const fresh=uniqueNews(after).filter(n=>!already.has(n.id)).map(n=>pressFactForNews(after,n))
- const seasonClosed=after.year>before.year
+ const seasonClosed=after.year>before.year||!!(before.pendingFixture&&!after.pendingFixture&&after.year===before.year&&
+  after.seasonReports?.some(r=>r.season===after.year)&&!before.seasonReports?.some(r=>r.season===after.year))
  const newRetirement=after.completed&&!before.completed
  const newMatchRecords=matchChanged(before,after)
  if(!seasonClosed&&!newRetirement&&!newMatchRecords)return fresh
@@ -99,7 +118,8 @@ function turnCandidates(before:Career,after:Career):PressFact[]{
  const oldMatchIds=newMatchRecords?new Set(collectPressFacts(before).filter(matchFact).map(f=>f.id)):new Set<string>()
  const generated=collectPressFacts(after).filter(n=>!n.news&&(
   (newMatchRecords&&matchFact(n)&&!oldMatchIds.has(n.id))||
-  (seasonClosed&&n.season===after.year&&['title','relegation','debut','strong-form','weak-form','market-value'].includes(n.kind))||
+  (seasonClosed&&n.season===after.year&&(['title','relegation','debut','strong-form','weak-form','market-value','selection','award'].includes(n.kind)||
+   (n.kind==='first-goal'&&before.goals===0&&after.goals>0)))||
   (newRetirement&&n.kind==='retirement')))
  return [...fresh,...generated]
 }
@@ -114,18 +134,35 @@ export function stampDecisionPresentation(before:Career,after:Career,confirmedPr
  if(before===after||before.seed!==after.seed)return after
  const pending=after.pendingNews
  const candidates=turnCandidates(before,after)
- if(!confirmedProfessional&&(!pending||pending.id===before.pendingNews?.id)&&!candidates.some(matchFact))return after
+ const teamTitles=newTeamTitles(before,after)
+ if(!teamTitles.length&&!confirmedProfessional&&(!pending||pending.id===before.pendingNews?.id)&&!candidates.some(matchFact))return after
  const previous=before.decisionPresentation
  const at=(previous?.at??0)+1
  const previousPress=previous?.lastAt??-2
- const story=at-previousPress>=2?best(candidates,previous?.lastKind):undefined
+ const major=candidates.filter(opensEditorialStoryAutomatically)
+ const story=at-previousPress>=2?best(major,previous?.lastKind)??best(candidates,previous?.lastKind):
+  best(major.filter(breaksEditorialSpacing),previous?.lastKind)
  return {...after,decisionPresentation:{at,lastAt:story?at:previousPress,lastKind:story?.kind??previous?.lastKind,
-  resultId:pending?.id,storyKey:story?.id,seasonClosed:after.year>before.year||undefined,impacts:capturePressChanges(before,after)}}
+  resultId:pending?.id,storyKey:story?.id,seasonClosed:after.year>before.year||undefined,teamTitles:teamTitles.length?teamTitles:undefined,impacts:capturePressChanges(before,after)}}
+}
+
+export function queuedImportantHeadline(c:Career,news:NewsOutcome):boolean{
+ // For secondary real editions, never drop a strong event merely because a different
+ // headline won the main slot of that decision. Ordinary entries still stay in the archive.
+ const fact=pressFactForNews(c,news)
+ return (fact.kind!=='transfer'||isCurrentClubArrival(c,news))&&opensEditorialStoryAutomatically(fact)
 }
 
 export function currentEditorialStory(c:Career,result?:NewsOutcome):PressFact|undefined{
  const state=c.decisionPresentation
- if(state&&result&&state.resultId!==result.id)return
+ if(state&&result&&state.resultId!==result.id){
+  // A loan return can be promoted to pending only after dismissing the season result.
+  if(isCurrentClubArrival(c,result)||queuedImportantHeadline(c,result)){
+   const arrival=pressFactForNews(c,result)
+   if(opensEditorialStoryAutomatically(arrival))return arrival
+  }
+  return
+ }
  if(state?.storyKey)return collectEditorialFacts(c).find(f=>f.id===state.storyKey)
  if(state||!result)return
  // Old saves stopped on a result before this release.

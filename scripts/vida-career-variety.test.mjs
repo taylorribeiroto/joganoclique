@@ -16,6 +16,7 @@ import { SPONSORSHIPS,sponsorshipChoices } from '../src/vida-de-craque/sponsorsh
 import { naturalizationOffer } from '../src/vida-de-craque/national-teams.ts'
 import { applyProfessionalChoice,createProfessionalCareer,professionalDecision,validProfessionalSave } from '../src/vida-de-craque/professional-career.ts'
 import { PROFESSIONAL_MAX_BYTES } from '../src/vida-de-craque/professional-save.ts'
+import { isRapidControversy,rapidPersonalControversy } from '../src/vida-de-craque/rapid-personal-controversies.ts'
 
 const newCareer=(mode='lenda',seed=123,age=16,position='Meia central')=>activateCareerVariety(activateStoryPack(createCareer('Tomás',position,mode,seed,'TOMÁS','Direita',10,undefined,'Brasil',age)))
 const initial=(options={})=>({...acknowledgeNews(resolveRoleDecision(newCareer(),'disputar')),...options})
@@ -194,4 +195,43 @@ test('carro esportivo reduz o caixa em R$ 180 mil, fica no save e não é oferec
  assert.equal(purchase.pendingNews.press.impacts.find(i=>i.key==='cash')?.delta,-180_000)
  assert.ok(!lifeVarietyFor({...base,money:20_000}).some(e=>e.id===id&&e.choices.some(o=>o.money===-180_000)))
  assert.ok(validCareer(JSON.parse(JSON.stringify(purchase))))
+})
+
+test('Rápido mistura polêmicas pessoais sem encurtar futebol ou estender a carreira',()=>{
+ const distinct=new Set(),counts=[]
+ for(let seed=0;seed<48;seed++){
+  let c=newCareer('rapido',937*seed+41,seed%2===0?16:17)
+  const offField=[],field=[]
+  let primary=0,timed=0
+  for(let i=0;i<220&&!c.completed;i++){
+   const [next,event]=advanceOffline(c)
+   assert.notEqual(next,c)
+   if(typeof event==='object'&&c.phase<totalSteps(c)){
+    primary++
+    if(event.quick)timed++
+    if(isRapidControversy(event.id)){
+     assert.ok(c.age>=(event.minAge??16))
+     if(event.id.startsWith("polemica-")||event.id.endsWith("trair-relacao"))assert.ok(c.age>=18)
+     assert.ok(event.choices.length>=2)
+     assert.ok(event.choices.every(o=>c.money+(o.money??0)>=0))
+     assert.ok(!offField.some(r=>r.id===event.id))
+     offField.push({id:event.id,phase:c.phase});distinct.add(event.id)
+    }else if(event.category==='campo'||event.id.startsWith('fut-'))field.push(c.phase)
+   }
+   c=next
+   assert.ok(validCareer(JSON.parse(JSON.stringify(c))))
+  }
+  assert.equal(primary,17)
+  assert.ok(c.completed&&timed>=1)
+  assert.ok(field.length>=1)
+  assert.ok(offField.length>0,seed)
+  counts.push(offField.length)
+ }
+ assert.ok(counts.filter(n=>n>=2).length>=36,JSON.stringify(counts))
+ assert.ok(distinct.size>=9,JSON.stringify([...distinct]))
+ console.log('Polêmicas pessoais no Rápido:',JSON.stringify({profiles:counts.length,min:Math.min(...counts),max:Math.max(...counts),twoOrMore:counts.filter(n=>n>=2).length,distinct:distinct.size}))
+ const c={...newCareer('rapido',31),age:22,phase:6,year:6}
+ assert.equal(rapidPersonalControversy({...c,mode:'lenda',decisionLimit:22},[]),undefined)
+ assert.equal(rapidPersonalControversy({...c,decisionLimit:undefined},[]),undefined)
+ assert.equal(rapidPersonalControversy({...c,storyPackVersion:undefined},[]),undefined)
 })

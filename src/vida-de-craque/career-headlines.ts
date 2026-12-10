@@ -1,3 +1,4 @@
+import { lockerMedicineId } from './locker-medicine.ts'
 import type { Career, Choice, Event, NewsOutcome } from './engine.ts'
 import type { SeasonReport } from './progression.ts'
 
@@ -10,7 +11,7 @@ export const EDITION_LABELS:Record<NewsEdition,string>={
 }
 
 export function decisionEdition(c:Career,event:Event,choice:Choice,injured:boolean):Pick<NewsOutcome,'edition'> & Partial<Pick<NewsOutcome,'headline'|'summary'>>{
- if(injured)return {edition:'lesao'}
+ if(injured||lockerMedicineId(event.id))return {edition:'lesao'}
  const first=event.choices[0]===choice
  if(/^story-vida-publica-(presidencia-pais|presidente-clube|jornalista-debate|organizada|jornal-inventa|trair-relacao|agenda-produtora)$/.test(event.id))return {edition:'polemica'}
  if(event.id==='convite-modelo'&&first){

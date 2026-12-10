@@ -1,0 +1,10 @@
+.vc-national-screen{overflow:hidden;margin-bottom:1rem;border:1px solid #374d52;border-radius:.75rem;background:#081820;color:#f3f9f8}
+.vc-national-picture{display:grid;grid-template-areas:"art";align-items:end;min-height:7rem}
+.vc-national-picture>*{grid-area:art}
+.vc-national-picture img{display:block;width:100%;height:clamp(7rem,19vw,12rem);object-fit:cover;object-position:50% 50%;filter:brightness(.75)}
+.vc-national-flags{z-index:1;justify-self:start;display:flex;align-items:center;flex-wrap:wrap;gap:.48rem;margin:.6rem;padding:.45rem .65rem;background:#07151bf0;border:1px solid #729599;border-radius:.32rem;color:white;font-size:.78rem;font-weight:750}
+.vc-national-flags .vc-country-art{display:block;width:1.18rem;height:.9rem;flex:none;position:static;margin:0}
+.vc-national-flags b{color:#9fded0}
+.vc-national-text{padding:clamp(.72rem,2vw,1rem)}
+.vc-national-text h2{margin:.4rem 0 .3rem;font-size:clamp(1.18rem,3vw,2rem);line-height:1.12;letter-spacing:-.035em}
+.vc-national-text p{margin:0;line-height:1.48;color:#d6e5e9;font-size:clamp(.87rem,1.4vw,1rem)}

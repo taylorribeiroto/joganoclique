@@ -1,0 +1,54 @@
+/* Cinematic story surface; original artwork and real in-save metadata. */
+.vida-craque-shell .vc-moment-hero{
+ position:relative;isolation:isolate;display:flex;align-items:flex-end;min-width:0;
+ min-height:clamp(205px,25vw,332px);overflow:hidden;margin:0 0 12px;border:1px solid #98546f8f;
+ border-radius:14px;background:#1d1828;color:white;text-align:left
+}
+.vida-craque-shell .vc-moment-hero::after{
+ content:"";position:absolute;z-index:-1;inset:0;background:
+ linear-gradient(0deg,#0b0c14 1%,#0c0d18d9 34%,#1c1022ae 52%,#1c112717 90%),
+ linear-gradient(90deg,#0c0e1ddd 3%,#1710257a 54%,transparent 87%);pointer-events:none
+}
+.vida-craque-shell .vc-moment-hero>img{
+ position:absolute;z-index:-2;inset:0;display:block;width:100%;height:100%;
+ object-fit:cover;object-position:58% 38%;pointer-events:none
+}
+.vida-craque-shell .vc-moment-hero[data-moment="contract"]>img{object-position:66% 38%}
+.vida-craque-shell .vc-moment-hero-copy{display:grid;gap:4px;padding:clamp(10px,1.7vw,22px);width:100%;min-width:0;max-width:75ch}
+.vida-craque-shell .vc-moment-hero .vc-moment-label{
+ display:inline-flex;align-items:center;justify-self:start;gap:6px;padding:4px 7px;margin:0;
+ border-radius:6px 3px 6px 3px;background:#a6223c;color:#fff;font-size:10px;font-weight:900;letter-spacing:.08em;line-height:1.2
+}
+.vida-craque-shell .vc-moment-hero .vc-moment-label svg,.vida-craque-shell .vc-moment-season svg{flex:none}
+.vida-craque-shell .vc-moment-hero h2{
+ margin:2px 0;color:#fff;font:950 italic clamp(25px,3.65vw,53px)/1.03 var(--pro-ui,system-ui);
+ letter-spacing:-.034em;overflow-wrap:anywhere;text-shadow:0 4px 16px #000
+}
+.vida-craque-shell .vc-moment-hero .vc-moment-season{display:flex;align-items:center;gap:5px;color:#ffbfcc;font-size:12px;line-height:1.18;margin:1px 0}
+.vida-craque-shell .vc-moment-hero .vc-moment-summary{margin:0;max-width:68ch;color:#fbf4fa;font-size:clamp(13px,1.3vw,17px);line-height:1.38}
+.vida-craque-shell .vc-moment-index{
+ position:absolute;inset:auto auto 3px 3px;min-width:21px;padding:2px 3px;text-align:center;border-radius:4px;
+ color:#fff;background:#1a1421dc;font-size:10px;font-weight:850
+}
+.vida-craque-shell .vc-entry-role-options .vc-choice-thumb{position:relative;isolation:isolate}
+.vida-craque-shell .vc-moment-focus .vc-pro-choices{gap:8px}
+@media(max-width:720px){
+ .vida-craque-shell .vc-moment-hero{min-height:184px;margin-bottom:8px}
+ .vida-craque-shell .vc-moment-hero-copy{padding:9px}
+ .vida-craque-shell .vc-moment-hero>img{object-position:60% center}
+ .vida-craque-shell .vc-moment-hero[data-moment="contract"]>img{object-position:64% center}
+ .vida-craque-shell .vc-moment-hero h2{font-size:clamp(23px,6.5vw,36px)}
+}
+@media(prefers-reduced-motion:reduce){.vida-craque-shell .vc-moment-hero *{animation:none}}
+/* Use the simulated outcome, not a guessed success percentage. */
+.vida-craque-shell .vc-result-sheet:has(.vc-result-tone[data-tone="boa"]){
+ background:radial-gradient(ellipse at 0% 0%,#3e61257a,transparent 70%),linear-gradient(145deg,#182a25,#111821 78%);
+ border-color:#90c94f99
+}
+.vida-craque-shell .vc-result-sheet:has(.vc-result-tone[data-tone="ruim"]){
+ background:radial-gradient(ellipse at 0% 0%,#68304779,transparent 67%),linear-gradient(145deg,#2e1b29,#121823 80%);
+ border-color:#af667c9c
+}
+.vida-craque-shell .vc-result-sheet :is(.vc-result-tone[data-tone="boa"],.vc-result-tone[data-tone="ruim"]){font-weight:850}
+.vc-pro-base-offers{grid-column:1/-1;min-width:0}
+.vc-pro-fields .vc-pro-base-offers .vc-base-age input{min-height:0}

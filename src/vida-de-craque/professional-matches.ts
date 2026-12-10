@@ -1,12 +1,12 @@
-import { currentEvent, decide, decideVeteran, previewFixtureMoment, veteranEvent, type Career, type SeasonFixtureControl } from './engine.ts'
-import { matchChoices, matchMoments, type Fixture, type MatchChoice, type MatchLine, type Result } from './matches.ts'
+import { canTakeFeaturedFreeKick, currentEvent, decide, decideVeteran, previewFixtureMoment, veteranEvent, type Career, type SeasonFixtureControl } from './engine.ts'
+import { derbyFeedback, isDerbyPreparation, isLateChance, isSetPieceChoice, matchChoices, matchMoments, type DerbyPreparation, type Fixture, type MatchChoice, type SetPieceChoice, type MatchLine, type Result } from './matches.ts'
 import { featuredMatchRivals } from './rival-transfers.ts'
 
 export type PendingProfessionalMatch = {
- stage:'central'|'veteran'; event:string; index:number; season:number; opening?:MatchChoice
+ stage:'central'|'veteran'; event:string; index:number; season:number; opening?:MatchChoice; goalMoments?:true; featuredChoices?:true; derbyPrep?:DerbyPreparation; during?:MatchChoice|SetPieceChoice
 }
 export type ProfessionalMatchView = {
- club:string; opponent:string; derby?:string; season:number; round:number; status:'pre'|'live'|'full'
+ club:string; opponent:string; derby?:string; season:number; round:number; status:'week'|'pre'|'live'|'full';nextMinute?:81
  scoreUs:number; scoreThem:number; line:MatchLine[]
 }
 export const professionalTactics=[...matchChoices,{
@@ -19,7 +19,10 @@ export function validPendingMatch(value:unknown,c:Career):value is PendingProfes
  if(!value||typeof value!=='object'||c.completed||c.pendingMarket||c.pendingRoleDecision)return false
  const x=value as Partial<PendingProfessionalMatch>
  return (x.stage==='central'||x.stage==='veteran')&&short(x.event,100)&&numberIn(x.index,0,12)&&x.season===c.year+1&&
-  (x.opening===undefined||validTactic(x.opening))
+  (x.opening===undefined||validTactic(x.opening))&&(x.goalMoments===undefined||x.goalMoments===true)&&
+  (x.featuredChoices===undefined||x.featuredChoices===true)&&
+  (x.derbyPrep===undefined||(x.featuredChoices===true&&isDerbyPreparation(x.derbyPrep)))&&
+  (x.during===undefined||(x.featuredChoices===true&&x.opening!==undefined&&(validTactic(x.during)||isSetPieceChoice(x.during))))
 }
 export function validMatchView(value:unknown):value is ProfessionalMatchView{
  if(!value||typeof value!=='object')return false
@@ -27,17 +30,24 @@ export function validMatchView(value:unknown):value is ProfessionalMatchView{
  if(!short(x.club,80)||!short(x.opponent,80)||x.club===x.opponent||!numberIn(x.season,1,25)||!numberIn(x.round,1,100)||
   !numberIn(x.scoreUs,0,3)||!numberIn(x.scoreThem,0,3)||(x.derby!==undefined&&!short(x.derby,80))||
   !Array.isArray(x.line)||x.line.length>7||!x.line.every(l=>!!l&&numberIn(l.minute,1,90)&&short(l.text,200)&&
-    (l.kind==='goal'||l.kind==='save'||l.kind==='chance'||l.kind==='event')))return false
+    (l.kind==='goal'||l.kind==='save'||l.kind==='chance'||l.kind==='event')&&
+    (l.scorer===undefined||(l.kind==='goal'&&['athlete','teammate','opponent'].includes(l.scorer)))&&
+    (l.assisted===undefined||(l.assisted===true&&l.scorer==='teammate'))&&
+    (l.setPiece===undefined||(l.minute===57&&isSetPieceChoice(l.setPiece)))&&
+    (l.lateChance===undefined||(l.minute===81&&isLateChance(l.lateChance)))))return false
  const goalCount=x.line.filter(l=>l.kind==='goal').length
  if(goalCount!==x.scoreUs+x.scoreThem)return false
+ if(x.nextMinute!==undefined)return x.nextMinute===81&&x.status==='live'&&x.scoreUs===0&&x.scoreThem===0&&
+  x.line.some(l=>l.minute===57)&&x.line.every(l=>l.minute<81)
  return x.status==='live'?x.line.length>0&&x.line.every(l=>l.minute<matchMoments[1].minute):
-  x.status==='full'?x.line.at(-1)?.minute===90:x.status==='pre'&&x.line.length===0
+  x.status==='full'?x.line.at(-1)?.minute===90:(x.status==='pre'||x.status==='week'&&!!x.derby)&&x.line.length===0
 }
 
 export function replaySeasonChoice(c:Career,plan:PendingProfessionalMatch,settings:SeasonFixtureControl):Career {
  const event=plan.stage==='central'?currentEvent(c):veteranEvent(c)
  if(event?.id!==plan.event||!event.choices[plan.index])throw Error('A escolha que preparou esta partida não está mais disponível')
- return plan.stage==='central'?decide(c,plan.index,settings):decideVeteran(c,plan.index,settings)
+ const control={...settings,derbyPrep:plan.derbyPrep}
+ return plan.stage==='central'?decide(c,plan.index,control):decideVeteran(c,plan.index,control)
 }
 export function previewSeasonChoice(c:Career,plan:PendingProfessionalMatch):Career {
  return replaySeasonChoice(c,plan,{capture:true})
@@ -45,22 +55,44 @@ export function previewSeasonChoice(c:Career,plan:PendingProfessionalMatch):Care
 export function derbyFor(club:string,opponent:string){
  return featuredMatchRivals({club}).find(r=>r.club.name===opponent)?.label
 }
-export function matchView(f:Fixture,status:'pre'|'live'):ProfessionalMatchView{
+export function matchView(f:Fixture,status:'week'|'pre'|'live'):ProfessionalMatchView{
  return {club:f.club,opponent:f.opponent,derby:derbyFor(f.club,f.opponent),season:f.season,round:f.round,
-  status,scoreUs:f.scoreUs,scoreThem:f.scoreThem,line:f.line}
+  status,scoreUs:f.scoreUs,scoreThem:f.scoreThem,line:f.line,...(status==='live'&&f.moment===2?{nextMinute:81 as const}:{})}
 }
 export function fullMatchView(f:Result&{club:string;round:number}):ProfessionalMatchView{
  return {club:f.club,opponent:f.opponent,derby:derbyFor(f.club,f.opponent),season:f.season,round:f.round,
   status:'full',scoreUs:f.scoreUs,scoreThem:f.scoreThem,line:f.line}
 }
-export function prepareMatchView(c:Career,prepared:Career,plan:PendingProfessionalMatch):ProfessionalMatchView{
+function liveFixture(prepared:Career,plan:PendingProfessionalMatch):Fixture|undefined{
  const f=prepared.pendingFixture
- if(!f||f.season!==plan.season||f.club!==c.club)throw Error('A partida agendada não está disponível')
- return plan.opening?matchView(previewFixtureMoment(prepared,f,plan.opening),'live'):matchView(f,'pre')
+ if(!f||!plan.opening)return f
+ const opening=previewFixtureMoment(prepared,f,plan.opening)
+ return plan.during?previewFixtureMoment(prepared,opening,plan.during):opening
 }
-export function finalMatchReport(match:ProfessionalMatchView,automatic:boolean):string {
+export function prepareMatchView(c:Career,prepared:Career,plan:PendingProfessionalMatch):ProfessionalMatchView{
+ const f=liveFixture(prepared,plan)
+ if(!f||f.season!==plan.season||f.club!==c.club)throw Error('A partida agendada não está disponível')
+ const week=plan.featuredChoices&&!plan.derbyPrep&&!plan.opening&&!!derbyFor(f.club,f.opponent)
+ return plan.opening?matchView(f,'live'):matchView(f,week?'week':'pre')
+}
+export function offersLateChance(prepared:Career,plan:PendingProfessionalMatch):boolean{
+ if(!plan.featuredChoices||!plan.during)return false
+ const f=liveFixture(prepared,plan)
+ return !!f&&f.moment===2&&f.scoreUs===0&&f.scoreThem===0&&canTakeFeaturedFreeKick(prepared,f)
+}
+export function offersSetPiece(prepared:Career,plan:PendingProfessionalMatch):boolean {
+ const f=prepared.pendingFixture
+ return !!f&&!!plan.goalMoments&&!!plan.opening&&!plan.during&&canTakeFeaturedFreeKick(prepared,f)&&
+  f.seed%4<(prepared.sportingState?.freeKicks!==undefined?2:1)
+}
+export function finalMatchReport(match:ProfessionalMatchView,automatic:boolean,prep?:DerbyPreparation):string {
  const result=match.scoreUs>match.scoreThem?'Vitória':match.scoreUs<match.scoreThem?'Derrota':'Empate'
- const goal=match.line.some(l=>l.minute===matchMoments[1].minute&&l.kind==='goal')
- return (automatic?'A comissão simulou os lances. ':goal?'Sua decisão aos 57 minutos gerou gol para o time. ':'A decisão aos 57 minutos não terminou em gol para o time. ')+
-  result+': '+match.club+' '+match.scoreUs+' × '+match.scoreThem+' '+match.opponent+'.'
+ const during=match.line.find(l=>l.minute===matchMoments[1].minute)
+ const goal=during?.kind==='goal'
+ const setPiece=during?.setPiece?during.text+(during.setPiece==='bater-falta'&&goal?
+  ' A comissão agora tem você como opção nas faltas diretas. ':' '):undefined
+ const late=match.line.find(l=>l.lateChance)
+ const prepText=derbyFeedback(prep,match.scoreUs,match.scoreThem)?.text
+ return (automatic?'A comissão simulou os lances. ':setPiece??(goal?'Sua decisão aos 57 minutos gerou gol para o time. ':'A decisão aos 57 minutos não terminou em gol para o time. '))+
+  (late?'Aos 81′: '+late.text+' ':'')+result+': '+match.club+' '+match.scoreUs+' × '+match.scoreThem+' '+match.opponent+'.'+(prepText?' '+prepText:'')
 }
