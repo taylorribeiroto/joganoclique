@@ -19,11 +19,11 @@ type Props = {
   shirtNumber:number;setShirtNumber:Dispatch<SetStateAction<number>>
   foot:Foot;setFoot:Dispatch<SetStateAction<Foot>>
   position:string;setPosition:Dispatch<SetStateAction<string>>
-  nationality:string;setNationality:Dispatch<SetStateAction<string>>
+  nationality:string;selectNationality:(value:string)=>void
   country:string;league:string;clubOptions:Club[];starterClubId:string
   startAge:16|17;setStartAge:Dispatch<SetStateAction<16|17>>
   selectCountry:(value:string)=>void;selectLeague:(value:string)=>void
-  rotateClubs:()=>void;setStarterClubId:Dispatch<SetStateAction<string>>
+  rotateClubs:()=>void;selectStarterClub:(id:string)=>void
   agent:AgentType;setAgent:Dispatch<SetStateAction<AgentType>>
   lifestyle:Lifestyle;setLifestyle:Dispatch<SetStateAction<Lifestyle>>
   mode:Mode;setMode:Dispatch<SetStateAction<Mode>>
@@ -175,7 +175,7 @@ export default function CareerSetup(props:Props){
        {mobile&&<div className="vc-mobile-nationality">
         <label htmlFor="vc-mobile-nation">Nacionalidade</label>
         <div className="vc-country-select"><CountryFlag country={props.nationality}/>
-         <select id="vc-mobile-nation" value={props.nationality} onChange={e=>props.setNationality(e.target.value)}>
+         <select id="vc-mobile-nation" value={props.nationality} onChange={e=>props.selectNationality(e.target.value)}>
           {COUNTRIES.map(country=><option key={country} value={country}>{country}</option>)}
          </select>
         </div>
@@ -188,17 +188,17 @@ export default function CareerSetup(props:Props){
     <div className="vc-country-search"><Search size={18}/><input id="vc-nation-search" type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar país..."/></div>
     <div className="vc-country-list" role="radiogroup" aria-label="Nacionalidade">
      {countries.map(c=><button type="button" key={c} role="radio" aria-checked={props.nationality===c}
-      className={props.nationality===c?'chosen':''} onClick={()=>props.setNationality(c)}>
+      className={props.nationality===c?'chosen':''} onClick={()=>props.selectNationality(c)}>
       <CountryFlag country={c}/><span>{c}</span>{props.nationality===c&&<Check size={16}/>}</button>)}
      {countries.length===0&&<p className="vc-country-empty">Nenhum país encontrado.</p>}
     </div>
-    <p className="vc-create-help">A nacionalidade define sua identidade. Você poderá escolher a liga de outro país na próxima etapa.</p>
+    <p className="vc-create-help">A liga inicial segue sua nacionalidade. Na etapa do clube, você pode mudar o país se quiser começar fora.</p>
    </div>
    {positionCard}</>}
   </div>}
   {activeStep==='position'&&positionCard}
   {activeStep==='club'&&<div className="vc-next-stage">
-    <div className="vc-next-stage-intro">{!mobile&&<h3>Escolha onde sua carreira começa</h3>}<p>Seu sorteio mistura clubes com mais espaço para estrear e elencos mais concorridos, sempre na liga escolhida.</p></div>
+    <div className="vc-next-stage-intro">{!mobile&&<h3>Escolha onde sua carreira começa</h3>}<p>A liga inicial segue sua nacionalidade. Para começar fora, mude o país do clube.</p></div>
     {mobile&&<div className="vc-base-player" aria-label="Resumo do atleta">
      <div className="vc-base-overall"><span>Overall</span><strong>{initialOverall}</strong></div>
      <div className="vc-base-player-identity"><strong>{displayName}</strong>
@@ -217,7 +217,7 @@ export default function CareerSetup(props:Props){
     </div>
     <div className="vc-clubs-heading"><div><h4>{mobile?'Ofertas de base':currentClubs.length+' clubes sorteados para começar'}</h4><p>{props.league===MIXED_BRAZIL_LEAGUE?'Dois clubes por divisão, com elencos do Brasileirão de 2027.':props.country==='Brasil'?`Clubes confirmados para ${BRAZIL_SEASON}.`:'Compare a dificuldade para encontrar mais chances de ganhar minutos.'}</p></div>{clubsForLeague(props.country,props.league).length>currentClubs.length&&<button type="button" onClick={props.rotateClubs}><RefreshCw size={16}/> Sortear novamente</button>}</div>
     <div className="vc-club-grid" role="radiogroup" aria-label="Clube de base">
-      {currentClubs.map(club=><button type="button" role="radio" aria-checked={props.starterClubId===club.id} className={props.starterClubId===club.id?'chosen':''} data-division={club.country==='Brasil'?(club.league==='Série B'?'B':'A'):undefined} key={club.id} onClick={()=>props.setStarterClubId(club.id)}>
+      {currentClubs.map(club=><button type="button" role="radio" aria-checked={props.starterClubId===club.id} className={props.starterClubId===club.id?'chosen':''} data-division={club.country==='Brasil'?(club.league==='Série B'?'B':'A'):undefined} key={club.id} onClick={()=>props.selectStarterClub(club.id)}>
         <CraqueCrest name={club.name} size={52}/>
         <strong>{club.name}</strong>
         <span className="vc-club-league">{club.country==='Brasil'&&club.league==='Brasileirão'?'Série A':club.league}</span>

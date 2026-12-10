@@ -2,6 +2,8 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type R
 import { ArrowUpRight, Download, Route, Star, TrendingDown, Trophy, ListChecks, ChevronDown } from 'lucide-react'
 import type { Career } from './engine'
 import LegacyOverview from './LegacyOverview'
+import { clubByName } from './clubs'
+import { crestTile } from './club-crests'
 import LegacyOverviewArtwork from './LegacyOverviewArtwork'
 import LegacyArtwork, { cardMedia, type CardAssets } from './LegacyArtwork'
 import { buildLegacy, formatValue, legacyShareText, type LegacyMoment, type LegacySummary } from './legacy-data'
@@ -87,11 +89,15 @@ export default function LegacyCard({career}:{career:Career}){
   const abort=new AbortController()
   const timeout=window.setTimeout(()=>abort.abort(),5000)
   let alive=true
-  Promise.all([imageData('escudos.webp',abort.signal),imageData('escudos-brasil-2027.webp',abort.signal)]).then(([crests,brazil])=>{
-   if(alive)setAssets({crests,brazil})
+  const names=new Set([summary.finalClub,...summary.clubs].flatMap(club=>{
+   const asset=crestTile(clubByName(club)?.id)?.asset
+   return asset?[asset]:[]
+  }))
+  Promise.all([...names].map(async name=>[name,await imageData(name,abort.signal)] as const)).then(entries=>{
+   if(alive)setAssets({crestAtlases:Object.fromEntries(entries)})
   }).finally(()=>clearTimeout(timeout))
   return ()=>{alive=false;clearTimeout(timeout);abort.abort()}
- },[])
+ },[summary])
  useEffect(()=>{
   if(active!==1||portraitReady)return
   const abort=new AbortController()

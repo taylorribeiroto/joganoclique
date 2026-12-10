@@ -1,0 +1,986 @@
+{
+  "golfo": {
+    "arquivo": "escudos-golfo-2027.webp",
+    "colunas": 8,
+    "linhas": 6,
+    "tile": 96,
+    "clubes": [
+      {
+        "id": "ksa-abha",
+        "clube": "Abha",
+        "origem": "Abha",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/ksa.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/21833.png"
+      },
+      {
+        "id": "ksa-al-ahli",
+        "clube": "Al Ahli",
+        "origem": "Al Ahli",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/ksa.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/8346.png"
+      },
+      {
+        "id": "ksa-al-diriyah",
+        "clube": "Al Diriyah",
+        "origem": "Al Diriyah",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/ksa.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/131746.png"
+      },
+      {
+        "id": "ksa-al-ettifaq",
+        "clube": "Al Ettifaq",
+        "origem": "Al Ettifaq",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/ksa.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/8363.png"
+      },
+      {
+        "id": "ksa-al-faisaly",
+        "clube": "Al Faisaly",
+        "origem": "Al Faisaly",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/ksa.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/21446.png"
+      },
+      {
+        "id": "ksa-al-fateh",
+        "clube": "Al Fateh",
+        "origem": "Al Fateh",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/ksa.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/13033.png"
+      },
+      {
+        "id": "ksa-al-fayha",
+        "clube": "Al Fayha",
+        "origem": "Al Fayha",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/ksa.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/21827.png"
+      },
+      {
+        "id": "ksa-al-hazem",
+        "clube": "Al Hazem",
+        "origem": "Al Hazem",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/ksa.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/21964.png"
+      },
+      {
+        "id": "ksa-al-hilal",
+        "clube": "Al Hilal",
+        "origem": "Al Hilal",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/ksa.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/929.png"
+      },
+      {
+        "id": "ksa-al-ittihad",
+        "clube": "Al Ittihad",
+        "origem": "Al Ittihad",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/ksa.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/2276.png"
+      },
+      {
+        "id": "ksa-al-khaleej",
+        "clube": "Al Khaleej",
+        "origem": "Al Khaleej",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/ksa.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/21829.png"
+      },
+      {
+        "id": "ksa-al-kholood",
+        "clube": "Al Kholood",
+        "origem": "Al Kholood",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/ksa.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/22028.png"
+      },
+      {
+        "id": "ksa-al-nassr",
+        "clube": "Al Nassr",
+        "origem": "Al Nassr",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/ksa.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/817.png"
+      },
+      {
+        "id": "ksa-al-qadsiah",
+        "clube": "Al Qadsiah",
+        "origem": "Al Qadsiah",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/ksa.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/22022.png"
+      },
+      {
+        "id": "ksa-al-riyadh",
+        "clube": "Al Riyadh",
+        "origem": "Al Riyadh",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/ksa.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/21965.png"
+      },
+      {
+        "id": "ksa-al-shabab",
+        "clube": "Al Shabab",
+        "origem": "Al Shabab",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/ksa.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/793.png"
+      },
+      {
+        "id": "ksa-al-taawoun",
+        "clube": "Al Taawoun",
+        "origem": "Al Taawoun",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/ksa.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/18459.png"
+      },
+      {
+        "id": "ksa-neom",
+        "clube": "NEOM SC",
+        "origem": "Neom SC",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/ksa.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/130899.png"
+      },
+      {
+        "id": "qat-al-ahli",
+        "clube": "Al Ahli (Catar)",
+        "origem": "Al Ahli",
+        "fonte": "https://qsl.qa/en/20262027",
+        "imagem": "https://qsl.qa/sites/default/files/2026-08/1-1785908513.png"
+      },
+      {
+        "id": "qat-al-arabi",
+        "clube": "Al Arabi",
+        "origem": "Al Arabi",
+        "fonte": "https://qsl.qa/en/20262027",
+        "imagem": "https://qsl.qa/sites/default/files/2022-07/AL-ARABI-%D8%A7%D9%84%D8%B9%D8%B1%D8%A8%D9%8A-1657183109.png"
+      },
+      {
+        "id": "qat-al-duhail",
+        "clube": "Al Duhail",
+        "origem": "Al Duhail",
+        "fonte": "https://qsl.qa/en/20262027",
+        "imagem": "https://qsl.qa/sites/default/files/2022-07/AL-DUHAIL-%D8%A7%D9%84%D8%AF%D8%AD%D9%8A%D9%84-1657183169.png"
+      },
+      {
+        "id": "qat-al-gharafa",
+        "clube": "Al Gharafa",
+        "origem": "Al Gharafa",
+        "fonte": "https://qsl.qa/en/20262027",
+        "imagem": "https://qsl.qa/sites/default/files/2022-07/AL-GHARAFA-1657183463.png"
+      },
+      {
+        "id": "qat-al-rayyan",
+        "clube": "Al Rayyan",
+        "origem": "Al Rayyan",
+        "fonte": "https://qsl.qa/en/20262027",
+        "imagem": "https://qsl.qa/sites/default/files/2022-07/AL-RAYYAN-%D8%A7%D9%84%D8%B1%D9%8A%D8%A7%D9%86-1657183277.png"
+      },
+      {
+        "id": "qat-al-sadd",
+        "clube": "Al Sadd",
+        "origem": "Al Sadd",
+        "fonte": "https://qsl.qa/en/20262027",
+        "imagem": "https://qsl.qa/sites/default/files/2022-07/AL-SADD%20B-%D8%A7%D9%84%D8%B3%D8%AF%20B-1657183361.png"
+      },
+      {
+        "id": "qat-al-sailiya",
+        "clube": "Al Sailiya",
+        "origem": "Al Sailiya",
+        "fonte": "https://qsl.qa/en/20262027",
+        "imagem": "https://qsl.qa/sites/default/files/2025-07/BLUE%20GOLD%20STOKE-1752731590.png"
+      },
+      {
+        "id": "qat-al-shahania",
+        "clube": "Al Shahania",
+        "origem": "Al Shahania",
+        "fonte": "https://qsl.qa/en/20262027",
+        "imagem": "https://qsl.qa/sites/default/files/2026-08/Shahania-1786903714.png"
+      },
+      {
+        "id": "qat-al-shamal",
+        "clube": "Al Shamal",
+        "origem": "Al Shamal",
+        "fonte": "https://qsl.qa/en/20262027",
+        "imagem": "https://qsl.qa/sites/default/files/2022-07/Shamal-1657183031.png"
+      },
+      {
+        "id": "qat-al-wakrah",
+        "clube": "Al Wakrah",
+        "origem": "Al Wakrah",
+        "fonte": "https://qsl.qa/en/20262027",
+        "imagem": "https://qsl.qa/sites/default/files/2026-10/alwakrah-1792389441-1792677748.png"
+      },
+      {
+        "id": "qat-lusail",
+        "clube": "Lusail FC",
+        "origem": "Lusail",
+        "fonte": "https://qsl.qa/en/20262027",
+        "imagem": "https://qsl.qa/sites/default/files/2026-08/Clubs%20logos%20on%20light%20background-19-1787129623.png"
+      },
+      {
+        "id": "qat-qatar-sc",
+        "clube": "Qatar SC",
+        "origem": "Qatar SC",
+        "fonte": "https://qsl.qa/en/20262027",
+        "imagem": "https://qsl.qa/sites/default/files/2025-07/QSC-emblem-insta-1752563177.png"
+      },
+      {
+        "id": "uae-ajman",
+        "clube": "Ajman",
+        "origem": "Ajman",
+        "fonte": "https://www.uaeproleague.ae/en/clubs",
+        "imagem": "https://uae-proleague-web.s3.eu-central-1.amazonaws.com/uploads/team/images/logo_1508503989.png"
+      },
+      {
+        "id": "uae-al-ain",
+        "clube": "Al Ain",
+        "origem": "Al Ain",
+        "fonte": "https://www.uaeproleague.ae/en/clubs",
+        "imagem": "https://uae-proleague-web.s3.eu-central-1.amazonaws.com/uploads/team/images/logoL_188866697.png"
+      },
+      {
+        "id": "uae-al-dhafra",
+        "clube": "Al Dhafra",
+        "origem": "Al Dhafra",
+        "fonte": "https://www.uaeproleague.ae/en/clubs",
+        "imagem": "https://uae-proleague-web.s3.eu-central-1.amazonaws.com/uploads/team/images/logoL_868914474.png"
+      },
+      {
+        "id": "uae-al-jazira",
+        "clube": "Al Jazira",
+        "origem": "Al Jazira",
+        "fonte": "https://www.uaeproleague.ae/en/clubs",
+        "imagem": "https://uae-proleague-web.s3.eu-central-1.amazonaws.com/uploads/team/images/logoL_456481928.png"
+      },
+      {
+        "id": "uae-al-nasr",
+        "clube": "Al Nasr (EAU)",
+        "origem": "Al Nasr",
+        "fonte": "https://www.uaeproleague.ae/en/clubs",
+        "imagem": "https://uae-proleague-web.s3.eu-central-1.amazonaws.com/uploads/team/images/logoL_250542630.png"
+      },
+      {
+        "id": "uae-al-wahda",
+        "clube": "Al Wahda",
+        "origem": "Al Wahda",
+        "fonte": "https://www.uaeproleague.ae/en/clubs",
+        "imagem": "https://uae-proleague-web.s3.eu-central-1.amazonaws.com/uploads/team/images/logoL_1537285655.png"
+      },
+      {
+        "id": "uae-al-wasl",
+        "clube": "Al Wasl",
+        "origem": "Al Wasl",
+        "fonte": "https://www.uaeproleague.ae/en/clubs",
+        "imagem": "https://uae-proleague-web.s3.eu-central-1.amazonaws.com/uploads/team/images/logoL_1166767662.png"
+      },
+      {
+        "id": "uae-bani-yas",
+        "clube": "Bani Yas",
+        "origem": "Bani Yas",
+        "fonte": "https://www.uaeproleague.ae/en/clubs",
+        "imagem": "https://uae-proleague-web.s3.eu-central-1.amazonaws.com/uploads/team/images/logoL_52994345.png"
+      },
+      {
+        "id": "uae-hatta",
+        "clube": "Hatta",
+        "origem": "Hatta",
+        "fonte": "https://www.uaeproleague.ae/en/clubs",
+        "imagem": "https://uae-proleague-web.s3.eu-central-1.amazonaws.com/uploads/team/images/logoL_137455115.png"
+      },
+      {
+        "id": "uae-kalba",
+        "clube": "Kalba",
+        "origem": "Kalba",
+        "fonte": "https://www.uaeproleague.ae/en/clubs",
+        "imagem": "https://uae-proleague-web.s3.eu-central-1.amazonaws.com/uploads/team/images/logoL_1012842572.png"
+      },
+      {
+        "id": "uae-khorfakkan",
+        "clube": "Khorfakkan",
+        "origem": "Khorfakkan",
+        "fonte": "https://www.uaeproleague.ae/en/clubs",
+        "imagem": "https://uae-proleague-web.s3.eu-central-1.amazonaws.com/uploads/team/images/logoL_146800710.png"
+      },
+      {
+        "id": "uae-shabab-al-ahli",
+        "clube": "Shabab Al Ahli",
+        "origem": "Shabab AlAhli",
+        "fonte": "https://www.uaeproleague.ae/en/clubs",
+        "imagem": "https://uae-proleague-web.s3.eu-central-1.amazonaws.com/uploads/team/images/logoL_189865615.png"
+      },
+      {
+        "id": "uae-sharjah",
+        "clube": "Sharjah FC",
+        "origem": "Sharjah",
+        "fonte": "https://www.uaeproleague.ae/en/clubs",
+        "imagem": "https://uae-proleague-web.s3.eu-central-1.amazonaws.com/uploads/team/images/logoL_1463264784.png"
+      },
+      {
+        "id": "uae-united",
+        "clube": "United FC (EAU)",
+        "origem": "United",
+        "fonte": "https://www.uaeproleague.ae/en/clubs",
+        "imagem": "https://uae-proleague-web.s3.eu-central-1.amazonaws.com/uploads/team/images/logoL_1482482210.png"
+      }
+    ]
+  },
+  "asia": {
+    "arquivo": "escudos-asia-2027.webp",
+    "colunas": 8,
+    "linhas": 4,
+    "tile": 96,
+    "clubes": [
+      {
+        "id": "jpn-avispa-fukuoka",
+        "clube": "Avispa Fukuoka",
+        "origem": "Avispa Fukuoka",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/jpn.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/7107.png"
+      },
+      {
+        "id": "jpn-cerezo-osaka",
+        "clube": "Cerezo Osaka",
+        "origem": "Cerezo Osaka",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/jpn.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/7109.png"
+      },
+      {
+        "id": "jpn-fagiano-okayama",
+        "clube": "Fagiano Okayama",
+        "origem": "Fagiano Okayama",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/jpn.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/22522.png"
+      },
+      {
+        "id": "jpn-fc-tokyo",
+        "clube": "FC Tokyo",
+        "origem": "FC Tokyo",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/jpn.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/3384.png"
+      },
+      {
+        "id": "jpn-gamba-osaka",
+        "clube": "Gamba Osaka",
+        "origem": "Gamba Osaka",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/jpn.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/7102.png"
+      },
+      {
+        "id": "jpn-hiroshima",
+        "clube": "Sanfrecce Hiroshima",
+        "origem": "Sanfrecce Hiroshima",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/jpn.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/7114.png"
+      },
+      {
+        "id": "jpn-jef-chiba",
+        "clube": "JEF United Chiba",
+        "origem": "JEF United Ichihara-Chiba",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/jpn.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/7111.png"
+      },
+      {
+        "id": "jpn-kashima",
+        "clube": "Kashima Antlers",
+        "origem": "Kashima Antlers",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/jpn.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/7115.png"
+      },
+      {
+        "id": "jpn-kashiwa",
+        "clube": "Kashiwa Reysol",
+        "origem": "Kashiwa Reysol",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/jpn.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/7476.png"
+      },
+      {
+        "id": "jpn-kawasaki",
+        "clube": "Kawasaki Frontale",
+        "origem": "Kawasaki Frontale",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/jpn.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/7112.png"
+      },
+      {
+        "id": "jpn-kyoto",
+        "clube": "Kyoto Sanga",
+        "origem": "Kyoto Sanga",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/jpn.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/21361.png"
+      },
+      {
+        "id": "jpn-machida",
+        "clube": "FC Machida Zelvia",
+        "origem": "Machida Zelvia",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/jpn.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/22167.png"
+      },
+      {
+        "id": "jpn-mito",
+        "clube": "Mito HollyHock",
+        "origem": "Mito Hollyhock",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/jpn.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/131701.png"
+      },
+      {
+        "id": "jpn-nagoya",
+        "clube": "Nagoya Grampus",
+        "origem": "Nagoya Grampus",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/jpn.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/7108.png"
+      },
+      {
+        "id": "jpn-shimizu",
+        "clube": "Shimizu S-Pulse",
+        "origem": "Shimizu S-Pulse",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/jpn.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/7104.png"
+      },
+      {
+        "id": "jpn-tokyo-verdy",
+        "clube": "Tokyo Verdy",
+        "origem": "Tokyo Verdy 1969",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/jpn.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/3393.png"
+      },
+      {
+        "id": "jpn-urawa",
+        "clube": "Urawa Reds",
+        "origem": "Urawa Red Diamonds",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/jpn.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/3385.png"
+      },
+      {
+        "id": "jpn-v-varen",
+        "clube": "V-Varen Nagasaki",
+        "origem": "V-Varen Nagasaki",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/jpn.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/19001.png"
+      },
+      {
+        "id": "jpn-vissel-kobe",
+        "clube": "Vissel Kobe",
+        "origem": "Vissel Kobe",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/jpn.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/7477.png"
+      },
+      {
+        "id": "jpn-yokohama-fm",
+        "clube": "Yokohama F. Marinos",
+        "origem": "Yokohama F. Marinos",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/jpn.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/7116.png"
+      },
+      {
+        "id": "kor-anyang",
+        "clube": "FC Anyang",
+        "origem": "안양",
+        "fonte": "https://www.kleague.com/about/emblem.do",
+        "imagem": "https://www.kleague.com/assets/images/emblem/emblem_K27.png"
+      },
+      {
+        "id": "kor-bucheon",
+        "clube": "Bucheon FC 1995",
+        "origem": "부천",
+        "fonte": "https://www.kleague.com/about/emblem.do",
+        "imagem": "https://www.kleague.com/assets/images/emblem/emblem_K26.png"
+      },
+      {
+        "id": "kor-daejeon",
+        "clube": "Daejeon Hana Citizen",
+        "origem": "대전",
+        "fonte": "https://www.kleague.com/about/emblem.do",
+        "imagem": "https://www.kleague.com/assets/images/emblem/emblem_K10.png"
+      },
+      {
+        "id": "kor-gangwon",
+        "clube": "Gangwon FC",
+        "origem": "강원",
+        "fonte": "https://www.kleague.com/about/emblem.do",
+        "imagem": "https://www.kleague.com/assets/images/emblem/emblem_K21.png"
+      },
+      {
+        "id": "kor-gimcheon",
+        "clube": "Gimcheon Sangmu",
+        "origem": "김천",
+        "fonte": "https://www.kleague.com/about/emblem.do",
+        "imagem": "https://www.kleague.com/assets/images/emblem/emblem_K35.png"
+      },
+      {
+        "id": "kor-gwangju",
+        "clube": "Gwangju FC",
+        "origem": "광주",
+        "fonte": "https://www.kleague.com/about/emblem.do",
+        "imagem": "https://www.kleague.com/assets/images/emblem/emblem_K22.png"
+      },
+      {
+        "id": "kor-incheon",
+        "clube": "Incheon United",
+        "origem": "인천",
+        "fonte": "https://www.kleague.com/about/emblem.do",
+        "imagem": "https://www.kleague.com/assets/images/emblem/emblem_K18.png"
+      },
+      {
+        "id": "kor-jeju",
+        "clube": "Jeju SK",
+        "origem": "제주",
+        "fonte": "https://www.kleague.com/about/emblem.do",
+        "imagem": "https://www.kleague.com/assets/images/emblem/emblem_K04.png"
+      },
+      {
+        "id": "kor-jeonbuk",
+        "clube": "Jeonbuk Hyundai Motors",
+        "origem": "전북",
+        "fonte": "https://www.kleague.com/about/emblem.do",
+        "imagem": "https://www.kleague.com/assets/images/emblem/emblem_K05.png"
+      },
+      {
+        "id": "kor-pohang",
+        "clube": "Pohang Steelers",
+        "origem": "포항",
+        "fonte": "https://www.kleague.com/about/emblem.do",
+        "imagem": "https://www.kleague.com/assets/images/emblem/emblem_K03.png"
+      },
+      {
+        "id": "kor-seoul",
+        "clube": "FC Seoul",
+        "origem": "서울",
+        "fonte": "https://www.kleague.com/about/emblem.do",
+        "imagem": "https://www.kleague.com/assets/images/emblem/emblem_K09.png"
+      },
+      {
+        "id": "kor-ulsan",
+        "clube": "Ulsan HD",
+        "origem": "울산",
+        "fonte": "https://www.kleague.com/about/emblem.do",
+        "imagem": "https://www.kleague.com/assets/images/emblem/emblem_K01.png"
+      }
+    ]
+  },
+  "mls": {
+    "arquivo": "escudos-mls-2027.webp",
+    "colunas": 8,
+    "linhas": 4,
+    "tile": 96,
+    "clubes": [
+      {
+        "id": "mls-atlanta",
+        "clube": "Atlanta United",
+        "origem": "Atlanta United",
+        "fonte": "https://www.mlssoccer.com/clubs/",
+        "imagem": "https://images.mlssoccer.com/image/upload/w_192/v1775849066/assets/mnp/Club_Logo-Atlanta_ugeyc3_hw47tg.png"
+      },
+      {
+        "id": "mls-austin",
+        "clube": "Austin FC",
+        "origem": "Austin FC",
+        "fonte": "https://www.mlssoccer.com/clubs/",
+        "imagem": "https://images.mlssoccer.com/image/upload/w_192/v1745416177/assets/mnp/club-logos/15296-austin-logo_dcqfgn_o484ez.png"
+      },
+      {
+        "id": "mls-charlotte",
+        "clube": "Charlotte FC",
+        "origem": "Charlotte FC",
+        "fonte": "https://www.mlssoccer.com/clubs/",
+        "imagem": "https://images.mlssoccer.com/image/upload/w_192/v1745380256/assets/mnp/club-logos/CLT_Logo_PRI_FC_RGB_ogz0vg_vreedr.png"
+      },
+      {
+        "id": "mls-chicago",
+        "clube": "Chicago Fire",
+        "origem": "Chicago Fire FC",
+        "fonte": "https://www.mlssoccer.com/clubs/",
+        "imagem": "https://images.mlssoccer.com/image/upload/w_192/v1745416178/assets/mnp/club-logos/CHI_Logo_PRI_FC_RGB_c5zvpm_tiujas.png"
+      },
+      {
+        "id": "mls-cincinnati",
+        "clube": "FC Cincinnati",
+        "origem": "FC Cincinnati",
+        "fonte": "https://www.mlssoccer.com/clubs/",
+        "imagem": "https://images.mlssoccer.com/image/upload/w_192/v1747500249/assets/logos/mls-clubs/Club_Logo-Cincinnati_jwgkps.png"
+      },
+      {
+        "id": "mls-colorado",
+        "clube": "Colorado Rapids",
+        "origem": "Colorado Rapids",
+        "fonte": "https://www.mlssoccer.com/clubs/",
+        "imagem": "https://images.mlssoccer.com/image/upload/w_192/v1789610429/assets/mnp/club-logos/Club_Logo-Colorado_n5kpss_gctwls.png"
+      },
+      {
+        "id": "mls-columbus",
+        "clube": "Columbus Crew",
+        "origem": "Columbus Crew",
+        "fonte": "https://www.mlssoccer.com/clubs/",
+        "imagem": "https://images.mlssoccer.com/image/upload/w_192/v1789610472/assets/mnp/club-logos/Club_Logo-Columbus_light_z3eq8l_riisbt.png"
+      },
+      {
+        "id": "mls-dallas",
+        "clube": "FC Dallas",
+        "origem": "FC Dallas",
+        "fonte": "https://www.mlssoccer.com/clubs/",
+        "imagem": "https://images.mlssoccer.com/image/upload/w_192/v1745416179/assets/mnp/club-logos/DAL_logo_Full_Color_480x480_wmgkkb.png"
+      },
+      {
+        "id": "mls-dc-united",
+        "clube": "D.C. United",
+        "origem": "D.C. United",
+        "fonte": "https://www.mlssoccer.com/clubs/",
+        "imagem": "https://images.mlssoccer.com/image/upload/w_192/v1745380556/assets/mnp/club-logos/1326-dc-united-logo_pwc97q_oak5vj.png"
+      },
+      {
+        "id": "mls-houston",
+        "clube": "Houston Dynamo",
+        "origem": "Houston Dynamo FC",
+        "fonte": "https://www.mlssoccer.com/clubs/",
+        "imagem": "https://images.mlssoccer.com/image/upload/w_192/v1745416175/assets/mnp/club-logos/1897-houston-logo_mwdpxd_q3yyso.png"
+      },
+      {
+        "id": "mls-inter-miami",
+        "clube": "Inter Miami",
+        "origem": "Inter Miami CF",
+        "fonte": "https://www.mlssoccer.com/clubs/",
+        "imagem": "https://images.mlssoccer.com/image/upload/w_192/v1747755405/assets/logos/mls-clubs/Club_Logo-Miami_tyqe64.png"
+      },
+      {
+        "id": "mls-kansas-city",
+        "clube": "Sporting Kansas City",
+        "origem": "Sporting Kansas City",
+        "fonte": "https://www.mlssoccer.com/clubs/",
+        "imagem": "https://images.mlssoccer.com/image/upload/w_192/v1747754918/assets/logos/mls-clubs/Club_Logo-Kansas_City_cnhd75.png"
+      },
+      {
+        "id": "mls-la-galaxy",
+        "clube": "LA Galaxy",
+        "origem": "LA Galaxy",
+        "fonte": "https://www.mlssoccer.com/clubs/",
+        "imagem": "https://images.mlssoccer.com/image/upload/w_192/v1747755165/assets/logos/mls-clubs/Club_Logo-LA_Galaxy_fg0wjp.png"
+      },
+      {
+        "id": "mls-los-angeles",
+        "clube": "Los Angeles FC",
+        "origem": "Los Angeles Football Club",
+        "fonte": "https://www.mlssoccer.com/clubs/",
+        "imagem": "https://images.mlssoccer.com/image/upload/w_192/v1747755309/assets/logos/mls-clubs/Club_Logo-LAFC_djrhru.png"
+      },
+      {
+        "id": "mls-minnesota",
+        "clube": "Minnesota United",
+        "origem": "Minnesota United FC",
+        "fonte": "https://www.mlssoccer.com/clubs/",
+        "imagem": "https://images.mlssoccer.com/image/upload/w_192/v1745416176/assets/mnp/club-logos/6977-minnesota-logo_tzjlhe_zfmfz8.png"
+      },
+      {
+        "id": "mls-montreal",
+        "clube": "CF Montréal",
+        "origem": "CF Montréal",
+        "fonte": "https://www.mlssoccer.com/clubs/",
+        "imagem": "https://images.mlssoccer.com/image/upload/w_192/v1747755806/assets/logos/mls-clubs/Club_Logo-Montreal_beeqnh.png"
+      },
+      {
+        "id": "mls-nashville",
+        "clube": "Nashville SC",
+        "origem": "Nashville SC",
+        "fonte": "https://www.mlssoccer.com/clubs/",
+        "imagem": "https://images.mlssoccer.com/image/upload/w_192/v1745380690/assets/mnp/club-logos/15154-nashville-logo_ldatso_fs2mex.png"
+      },
+      {
+        "id": "mls-new-england",
+        "clube": "New England Revolution",
+        "origem": "New England Revolution",
+        "fonte": "https://www.mlssoccer.com/clubs/",
+        "imagem": "https://images.mlssoccer.com/image/upload/w_192/v1745416178/assets/mnp/club-logos/DA-NER_irx50j.png"
+      },
+      {
+        "id": "mls-ny-red-bulls",
+        "clube": "Red Bull New York",
+        "origem": "Red Bull New York",
+        "fonte": "https://www.mlssoccer.com/clubs/",
+        "imagem": "https://images.mlssoccer.com/image/upload/t_club_logo_medium/v1779382319/assets/logos/mls-clubs/RBNY_Logo_v7jpkq.png"
+      },
+      {
+        "id": "mls-nycfc",
+        "clube": "New York City FC",
+        "origem": "New York City Football Club",
+        "fonte": "https://www.mlssoccer.com/clubs/",
+        "imagem": "https://images.mlssoccer.com/image/upload/t_club_logo_medium/v1747756306/assets/logos/mls-clubs/Club_Logo-New_York_City_xu6vax.png"
+      },
+      {
+        "id": "mls-orlando",
+        "clube": "Orlando City",
+        "origem": "Orlando City",
+        "fonte": "https://www.mlssoccer.com/clubs/",
+        "imagem": "https://images.mlssoccer.com/image/upload/t_club_logo_medium/v1745416176/assets/mnp/club-logos/6900-orlando-logo_tfcjmq_gdbcxw.png"
+      },
+      {
+        "id": "mls-philadelphia",
+        "clube": "Philadelphia Union",
+        "origem": "Philadelphia Union",
+        "fonte": "https://www.mlssoccer.com/clubs/",
+        "imagem": "https://images.mlssoccer.com/image/upload/t_club_logo_medium/v1745416175/assets/mnp/club-logos/5513-philadelphia-logo_ea33hb_sbyota.png"
+      },
+      {
+        "id": "mls-portland",
+        "clube": "Portland Timbers",
+        "origem": "Portland Timbers",
+        "fonte": "https://www.mlssoccer.com/clubs/",
+        "imagem": "https://images.mlssoccer.com/image/upload/t_club_logo_medium/v1745381101/assets/mnp/club-logos/POR-Logo-480px_xh4gvt_keenja.png"
+      },
+      {
+        "id": "mls-real-salt-lake",
+        "clube": "Real Salt Lake",
+        "origem": "Real Salt Lake",
+        "fonte": "https://www.mlssoccer.com/clubs/",
+        "imagem": "https://images.mlssoccer.com/image/upload/t_club_logo_medium/v1747776403/assets/logos/mls-clubs/Club_Logo-Salt_Lake_City_hpvde5.png"
+      },
+      {
+        "id": "mls-san-diego",
+        "clube": "San Diego FC",
+        "origem": "San Diego FC",
+        "fonte": "https://www.mlssoccer.com/clubs/",
+        "imagem": "https://images.mlssoccer.com/image/upload/t_club_logo_medium/v1748261519/assets/logos/mls-clubs/Club_Logo-San_Diego_nwpyul.png"
+      },
+      {
+        "id": "mls-san-jose",
+        "clube": "San Jose Earthquakes",
+        "origem": "San Jose Earthquakes",
+        "fonte": "https://www.mlssoccer.com/clubs/",
+        "imagem": "https://images.mlssoccer.com/image/upload/t_club_logo_medium/v1745527199/assets/mnp/club-logos/San_Jose_Earthquakes_2014_jjndnq.png"
+      },
+      {
+        "id": "mls-seattle",
+        "clube": "Seattle Sounders",
+        "origem": "Seattle Sounders FC",
+        "fonte": "https://www.mlssoccer.com/clubs/",
+        "imagem": "https://images.mlssoccer.com/image/upload/t_club_logo_medium/v1748265125/assets/logos/mls-clubs/Club_Logo-Seattle_e6jk2x.png"
+      },
+      {
+        "id": "mls-st-louis",
+        "clube": "St. Louis City",
+        "origem": "St. Louis CITY SC",
+        "fonte": "https://www.mlssoccer.com/clubs/",
+        "imagem": "https://images.mlssoccer.com/image/upload/w_192/v1745416179/assets/mnp/club-logos/DA-STL_rg5fw4.png"
+      },
+      {
+        "id": "mls-toronto",
+        "clube": "Toronto FC",
+        "origem": "Toronto FC",
+        "fonte": "https://www.mlssoccer.com/clubs/",
+        "imagem": "https://images.mlssoccer.com/image/upload/w_192/v1748265251/assets/logos/mls-clubs/Club_Logo-Toronto_vz6hao.png"
+      },
+      {
+        "id": "mls-vancouver",
+        "clube": "Vancouver Whitecaps",
+        "origem": "Vancouver Whitecaps FC",
+        "fonte": "https://www.mlssoccer.com/clubs/",
+        "imagem": "https://images.mlssoccer.com/image/upload/w_192/v1748265547/assets/logos/mls-clubs/Club_Logo-Vancouver_ao9phl.png"
+      }
+    ]
+  },
+  "europa-argentina": {
+    "arquivo": "escudos-europa-argentina-2027.webp",
+    "colunas": 8,
+    "linhas": 4,
+    "tile": 96,
+    "clubes": [
+      {
+        "id": "arg-argentinos",
+        "clube": "Argentinos Juniors",
+        "origem": "Argentinos Juniors",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/arg.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/3.png"
+      },
+      {
+        "id": "arg-defensa",
+        "clube": "Defensa y Justicia",
+        "origem": "Defensa y Justicia",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/arg.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/8950.png"
+      },
+      {
+        "id": "arg-platense",
+        "clube": "Platense",
+        "origem": "Platense",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/arg.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/7764.png"
+      },
+      {
+        "id": "eng-bournemouth",
+        "clube": "Bournemouth",
+        "origem": "AFC Bournemouth",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/349.png"
+      },
+      {
+        "id": "eng-brentford",
+        "clube": "Brentford",
+        "origem": "Brentford",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/337.png"
+      },
+      {
+        "id": "eng-brighton",
+        "clube": "Brighton & Hove Albion",
+        "origem": "Brighton & Hove Albion",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/331.png"
+      },
+      {
+        "id": "eng-coventry",
+        "clube": "Coventry City",
+        "origem": "Coventry City",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/388.png"
+      },
+      {
+        "id": "eng-crystal-palace",
+        "clube": "Crystal Palace",
+        "origem": "Crystal Palace",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/384.png"
+      },
+      {
+        "id": "eng-fulham",
+        "clube": "Fulham",
+        "origem": "Fulham",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/370.png"
+      },
+      {
+        "id": "eng-hull",
+        "clube": "Hull City",
+        "origem": "Hull City",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/306.png"
+      },
+      {
+        "id": "eng-ipswich",
+        "clube": "Ipswich Town",
+        "origem": "Ipswich Town",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/373.png"
+      },
+      {
+        "id": "esp-getafe",
+        "clube": "Getafe",
+        "origem": "Getafe",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/esp.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/2922.png"
+      },
+      {
+        "id": "esp-osasuna",
+        "clube": "Osasuna",
+        "origem": "Osasuna",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/esp.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/97.png"
+      },
+      {
+        "id": "esp-rayo",
+        "clube": "Rayo Vallecano",
+        "origem": "Rayo Vallecano",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/esp.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/101.png"
+      },
+      {
+        "id": "fra-lehavre",
+        "clube": "Le Havre",
+        "origem": "Le Havre AC",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/fra.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/3236.png"
+      },
+      {
+        "id": "fra-paris-fc",
+        "clube": "Paris FC",
+        "origem": "Paris FC",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/fra.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/6851.png"
+      },
+      {
+        "id": "fra-toulouse",
+        "clube": "Toulouse",
+        "origem": "Toulouse",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/fra.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/179.png"
+      },
+      {
+        "id": "ger-augsburg",
+        "clube": "Augsburg",
+        "origem": "FC Augsburg",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/ger.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/3841.png"
+      },
+      {
+        "id": "ger-freiburg",
+        "clube": "Freiburg",
+        "origem": "SC Freiburg",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/ger.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/126.png"
+      },
+      {
+        "id": "ger-mainz",
+        "clube": "Mainz 05",
+        "origem": "Mainz",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/ger.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/2950.png"
+      },
+      {
+        "id": "ger-union-berlin",
+        "clube": "Union Berlin",
+        "origem": "1. FC Union Berlin",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/ger.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/598.png"
+      },
+      {
+        "id": "ita-bologna",
+        "clube": "Bologna",
+        "origem": "Bologna",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/ita.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/107.png"
+      },
+      {
+        "id": "ita-lecce",
+        "clube": "Lecce",
+        "origem": "Lecce",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/ita.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/113.png"
+      },
+      {
+        "id": "ita-udinese",
+        "clube": "Udinese",
+        "origem": "Udinese",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/ita.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/118.png"
+      },
+      {
+        "id": "ned-go-ahead",
+        "clube": "Go Ahead Eagles",
+        "origem": "Go Ahead Eagles",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/ned.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/3706.png"
+      },
+      {
+        "id": "ned-heerenveen",
+        "clube": "Heerenveen",
+        "origem": "Heerenveen",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/ned.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/146.png"
+      },
+      {
+        "id": "ned-sparta",
+        "clube": "Sparta Rotterdam",
+        "origem": "Sparta Rotterdam",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/ned.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/151.png"
+      },
+      {
+        "id": "por-famalicao",
+        "clube": "Famalicão",
+        "origem": "FC Famalicao",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/por.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/12698.png"
+      },
+      {
+        "id": "por-gilvicente",
+        "clube": "Gil Vicente",
+        "origem": "Gil Vicente",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/por.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/3699.png"
+      },
+      {
+        "id": "por-rioave",
+        "clube": "Rio Ave",
+        "origem": "Rio Ave",
+        "fonte": "https://site.api.espn.com/apis/site/v2/sports/soccer/por.1/teams",
+        "imagem": "https://a.espncdn.com/i/teamlogos/soccer/500/3822.png"
+      }
+    ]
+  }
+}

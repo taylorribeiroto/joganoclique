@@ -138,3 +138,24 @@ test('bônus milionário é creditado e noticiado só se o veterano realmente as
  assert.equal(refused.pendingNews.pressPremiumSponsor,true)
  assert.doesNotMatch(refused.pendingNews.headline,/assina patrocínio milionário/)
 })
+
+test('cada jornal tem um âncora fictício e uma posição distinta no atlas',async()=>{
+ const {PRESS_BRANDS}=await import('../src/vida-de-craque/press-brands.ts')
+ const {PRESS_ANCHORS,pressAnchorForBrand}=await import('../src/vida-de-craque/press-anchors.ts')
+ assert.deepEqual(PRESS_ANCHORS.map(a=>a.brandId),PRESS_BRANDS.map(a=>a.id))
+ assert.equal(new Set(PRESS_ANCHORS.map(a=>a.name)).size,16)
+ assert.deepEqual(PRESS_ANCHORS.map(a=>a.index),[...Array(16).keys()])
+ assert.equal(pressAnchorForBrand('it').name,'Giulio Ventresca')
+ assert.equal(pressAnchorForBrand('local'),undefined)
+})
+
+test('o formato alterna por acontecimento e fica estável para a mesma notícia',async()=>{
+ const {pressFormatForStory}=await import('../src/vida-de-craque/press-formats.ts')
+ const ids=Array.from({length:150},(_,i)=>'noticia-'+i+'-treinador')
+ const a=ids.map(id=>pressFormatForStory(1654,id))
+ const b=ids.map(id=>pressFormatForStory(5395,id))
+ assert.deepEqual(a,ids.map(id=>pressFormatForStory(1654,id)))
+ assert.ok(a.filter(x=>x==='tv').length>45)
+ assert.ok(a.filter(x=>x==='site').length>45)
+ assert.ok(a.some((x,i)=>x!==b[i]))
+})
