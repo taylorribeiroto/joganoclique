@@ -1,7 +1,8 @@
 import { withoutContractAmounts } from './career-copy'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, BookOpen, ChevronRight, Heart, HeartPulse, RotateCcw, Sparkles, Trophy, Zap, Newspaper } from 'lucide-react'
-import { activeRecovery, injuryLabel, fameRating, playerOverall, careerRoleThresholds, activateDilemmas, createCareer, currentEvent, decide, acknowledgeNews, finishAutomaticMatch, continueVeteran, veteranEvent, decideVeteran, retireCareer, canRetireCareer, MIN_RETIREMENT_AGE, MAX_RETIREMENT_AGE, resolveMarket, resolveRoleDecision, roleName, ROLE_CHOICES, SAVE_KEY, totalSteps, validCareer, type Career, type Foot, type Mode, type AgentType, type Stat } from './engine'
+import RivalOffer from './RivalOffer'
+import { rivalWindowFor, resolveRivalWindow, activeRecovery, injuryLabel, fameRating, playerOverall, careerRoleThresholds, activateDilemmas, createCareer, currentEvent, decide, acknowledgeNews, finishAutomaticMatch, continueVeteran, veteranEvent, veteranStage, decideVeteran, retireCareer, canRetireCareer, MIN_RETIREMENT_AGE, MAX_RETIREMENT_AGE, resolveMarket, resolveRoleDecision, roleName, ROLE_CHOICES, SAVE_KEY, totalSteps, validCareer, type Career, type Foot, type Mode, type AgentType, type Stat } from './engine'
 import { CareerIdentity } from './StadiumScene'
 import CareerSetup from './CareerSetup'
 import GameCover, {gameSharePath} from './GameCover'
@@ -98,6 +99,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  }
  const steps=career?totalSteps(career):0
  const event=career&&!career.completed&&!career.pendingNews&&!career.pendingMarket&&!career.pendingFixture&&!career.pendingRoleDecision&&career.phase<totalSteps(career)?currentEvent(career):null
+ const rival=career?rivalWindowFor(career):undefined
  const veteranChoice=career&&career.phase>=steps?veteranEvent(career):undefined
  const chooseVeteran=(i:number)=>setCareer(prev=>prev&&prev===career?decideVeteran(prev,i):prev)
  const threshold=career?careerRoleThresholds(career):undefined
@@ -106,8 +108,8 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  const stepAnchor=useRef<HTMLDivElement>(null)
  const stage=career?.pendingNews?'Resultado da escolha':career?.completed?'Fim de carreira':
    career?.pendingRoleDecision?'Definição de titularidade':career?.pendingFixture?'Partida simulada':
-   career?.pendingMarket?'Janela de transferências':event?.title??veteranChoice?.title??'Próxima etapa da carreira'
- const stepKey=career&&!showCover ? [career.seed,career.phase,career.year,stage].join(':') : null
+   career?.pendingMarket?'Janela de transferências':rival?'Janela intermediária':event?.title??veteranChoice?.title??'Próxima etapa da carreira'
+ const stepKey=career&&!showCover ? [career.seed,career.phase,career.year,stage,rival?.revised?'revisada':''].join(':') : null
  const previousStep=useRef(stepKey)
  useEffect(()=>{
   const changed=previousStep.current!==stepKey
@@ -130,7 +132,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
   return ()=>window.cancelAnimationFrame(frame)
  },[showCover,career])
  const peak=career?Math.max(career.peakOverall??0,playerOverall(career)):undefined
- const scene=career?.pendingNews?'news':event?.id==='patrocinio'?'deal':recovery?'health':event?.category??'field'
+ const scene=career?.pendingNews?'news':(rival||event?.id==='patrocinio')?'deal':recovery?'health':event?.category??'field'
  return <main className={'vida-craque-shell vc-compact-shell vc-gameface w-full max-w-6xl mx-auto pb-20 text-slate-100'+(career?'':' vc-setup-shell')} data-game-scene={scene} aria-label="Vida de Craque">
    <button id="vc-portal-back" type="button" onClick={goHome} className="flex items-center gap-2 text-sm text-slate-300 hover:text-white mb-5 min-h-11"><ArrowLeft size={18}/> Voltar ao Joga no Clique</button>
    {showCover ? <GameCover challenge={challenge} hasSave={!!career} onPlay={openGame}/> :
@@ -198,13 +200,15 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
           </div>
           :career.pendingFixture ? <p className="text-slate-300">Finalizando a simulação automática da temporada...</p>
           :career.pendingMarket ? <MarketBoard career={career} onAccept={id=>setCareer(prev=>prev?resolveMarket(prev,id):prev)} onRetire={()=>setCareer(prev=>prev?retireCareer(prev):prev)}/>
+          :rival ? <RivalOffer key={rival.season+'-'+rival.offer.id+'-'+Number(!!rival.revised)} window={rival}
+            canCounter={!rival.revised} onResolve={action=>setCareer(prev=>prev&&prev===career?resolveRivalWindow(prev,action):prev)}/>
           :career.phase>=steps ? <section aria-label="Escolha da temporada veterana">
-            <span className="vc-scene-label vc-season-label"><Zap size={16}/> Temporada {career.year+1} · Carreira veterana</span>
+            <span className="vc-scene-label vc-season-label"><Zap size={16}/> Temporada {career.year+1} · Carreira veterana · Escolha {veteranStage(career)} de 2</span>
             {veteranChoice?<>{veteranChoice.quick?
              <QuickDecision key={career.seed+'-'+career.year+'-'+veteranChoice.id} event={veteranChoice} onSelect={chooseVeteran}/>:
              <><h2 className="vc-story-heading">{veteranChoice.title}</h2><p className="vc-story-narrative">{veteranChoice.story}</p>
              <DecisionCards event={veteranChoice} onSelect={chooseVeteran}/></>}
-             <p className="vc-choice-footer">A escolha muda a temporada, que roda automaticamente. {career.age===MAX_RETIREMENT_AGE-1?'Esta é a última temporada: aos '+MAX_RETIREMENT_AGE+' a carreira termina.':
+             <p className="vc-choice-footer">{veteranStage(career)===1?'A próxima escolha define a preparação.':'A preparação muda a temporada, que roda automaticamente.'} {career.age===MAX_RETIREMENT_AGE-1?'Esta é a última temporada: aos '+MAX_RETIREMENT_AGE+' a carreira termina.':
               career.age<MIN_RETIREMENT_AGE?'A aposentadoria fica disponível aos '+MIN_RETIREMENT_AGE+' anos.':''}</p>
             </>:<div className="vc-veteran-panel"><h2>Fim da trajetória</h2><p>Você atingiu o limite de idade. Seu legado já está pronto.</p>
              <div className="vc-veteran-actions"><button type="button" onClick={()=>setCareer(prev=>prev?continueVeteran(prev):prev)}>Ver meu legado</button></div>

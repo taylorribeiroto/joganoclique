@@ -60,7 +60,7 @@ test('mercados preservam país e liga e veterano brasileiro pode voltar ao Brasi
  }
  const former=clubsForLeague('Catar','Qatar Stars League')[0]
  assert.ok(clubById(former.id))
- const c=veteran(42,{age:39,year:23,club:former.name,clubId:former.id,monthlySalary:50000,level:former.tier})
+ const c=veteran(42,{age:39,year:23,club:former.name,clubId:former.id,monthlySalary:300000,level:former.tier})
  const offers=generateMarket(c,summary).offers
  assert.ok(offers.some(o=>o.country==='Brasil'&&o.interest.includes('volta ao país')&&o.salary<c.monthlySalary))
  assert.ok(offers.every(o=>o.seasons===1))

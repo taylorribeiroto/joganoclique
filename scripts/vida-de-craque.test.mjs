@@ -1,3 +1,5 @@
+import './vida-de-craque-economy.cases.mjs'
+import './vida-de-craque-rival.cases.mjs'
 import './vida-contextual.test.mjs'
 import './vida-context-flow.cases.mjs'
 import './vida-de-craque-veterans.test.mjs'
