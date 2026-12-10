@@ -3,7 +3,7 @@ import { HOBBIES, PERSONALITIES, type Lifestyle } from './lifestyle'
 import { useEffect, useMemo, useRef, useState, type Dispatch, type KeyboardEvent, type SetStateAction } from 'react'
 import { ArrowLeft, ArrowRight, Check, ChevronRight, Search, ShieldCheck, Sparkles, Trophy, BriefcaseBusiness, Crown, Gamepad2, Goal, Rocket, Scale, UserRound, IdCard, Shield, Users, Activity, CirclePlay, Globe2, Target, Pencil, X, Zap } from 'lucide-react'
 import { COUNTRIES, type Club } from './clubs'
-import { FEET, MODES, POSITIONS, AGENT_OPTIONS, initialPlayerStats, playerOverall, shirtLabel, type Foot, type Mode, type AgentType } from './engine'
+import { FEET, MODES, POSITIONS, AGENT_OPTIONS, initialPlayerStats, playerOverall, shirtLabel, type Foot, type Mode, type SelectableAgent } from './engine'
 import { CraqueCrest } from './CareerHub'
 import PlayerJersey from './PlayerJersey'
 import CareerPhoto from './CareerPhoto'
@@ -29,7 +29,7 @@ type Props = {
   startAge:16|17;setStartAge:Dispatch<SetStateAction<16|17>>
   selectCountry:(value:string)=>void;selectLeague:(value:string)=>void
   rotateClubs:()=>void;selectStarterClub:(id:string)=>void
-  agent:AgentType;setAgent:Dispatch<SetStateAction<AgentType>>
+  agent:SelectableAgent;setAgent:Dispatch<SetStateAction<SelectableAgent>>
   lifestyle:Lifestyle;setLifestyle:Dispatch<SetStateAction<Lifestyle>>
   mode:SetupMode;setMode:Dispatch<SetStateAction<SetupMode>>;professional?:boolean
   appearance?:AthleteAppearance;setAppearance?:Dispatch<SetStateAction<AthleteAppearance>>
@@ -214,13 +214,21 @@ export default function CareerSetup(props:Props){
   {activeStep==='agent'&&<section className="vc-agent-stage" aria-label="Escolha quem vai representar seu jogador">
     <div className="vc-next-stage-intro"><span className="vc-create-kicker">AS PESSOAS POR TRÁS DO CRAQUE</span>
       <h3>Quem vai cuidar da sua carreira?</h3>
-      <p>Seu representante interfere nas propostas, comissões, decisões familiares e notícias. Você pode trocar de empresário ao longo da carreira.</p>
+      <p>Compare as propostas e comissões de cada perfil. Você pode trocar de empresário durante a carreira.</p>
     </div>
-    <div className="vc-agent-grid" role="radiogroup" aria-label="Representante do atleta">
-     {AGENT_OPTIONS.map(option=><button type="button" key={option.id} role="radio" aria-checked={props.agent===option.id}
+    <div className="vc-agent-grid" role="radiogroup" aria-label="Representante do atleta" onKeyDown={e=>{
+      const direction=e.key==='ArrowRight'||e.key==='ArrowDown'?1:e.key==='ArrowLeft'||e.key==='ArrowUp'?-1:0
+      if(!direction&&!['Home','End'].includes(e.key))return
+      e.preventDefault()
+      const position=AGENT_OPTIONS.findIndex(o=>o.id===props.agent)
+      const next=e.key==='Home'?0:e.key==='End'?AGENT_OPTIONS.length-1:(position+direction+AGENT_OPTIONS.length)%AGENT_OPTIONS.length
+      props.setAgent(AGENT_OPTIONS[next].id)
+      e.currentTarget.querySelectorAll<HTMLButtonElement>('button')[next]?.focus()
+     }}>
+     {AGENT_OPTIONS.map(option=><button type="button" key={option.id} role="radio" aria-checked={props.agent===option.id} tabIndex={props.agent===option.id?0:-1}
        className={'vc-agent-card '+(props.agent===option.id?'chosen':'')} onClick={()=>props.setAgent(option.id)}>
-       <span className="vc-agent-card-top"><span className="vc-agent-avatar" data-agent={option.id} aria-hidden="true"/><span><strong>{option.name}</strong><small>{option.description}</small></span>{props.agent===option.id&&<Check size={18}/>}</span>
-       <span className="vc-agent-effects"><em>✓ {option.benefit}</em><em>! {option.cost}</em></span>
+       <span className="vc-agent-card-top"><span className="vc-agent-avatar" data-agent={option.id} aria-hidden="true"/><span><strong>{option.name}</strong><small>{option.description}</small></span>{props.agent===option.id&&<Check size={18} aria-hidden="true"/>}</span>
+       <span className="vc-agent-effects"><em><b>Vantagem:</b>{option.benefit}</em><em><b>Em troca:</b>{option.cost}</em></span>
      </button>)}
     </div>
    </section>}

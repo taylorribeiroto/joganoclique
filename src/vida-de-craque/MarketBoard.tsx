@@ -1,10 +1,10 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Activity, ArrowDownRight, ArrowRight, ArrowUpRight, BarChart3, BookOpen, CalendarDays, Check, ChevronRight, Coins, FileText, Goal, Newspaper, Scale, Shield, Star, Trophy, UserRound, Wallet, X } from 'lucide-react'
-import { canRetireCareer, careerMarketValue, offerDuration, playerOverall, roleName, shirtLabel, type Career, type Offer } from './engine'
+import { canRetireCareer, careerMarketValue, offerDuration, playerOverall, roleName, type Career, type Offer } from './engine'
 import { clubById, clubByName } from './clubs'
 import { CraqueCrest } from './CareerHub'
 import CountryFlag from './CountryFlag'
-import PlayerJersey from './PlayerJersey'
+import ProfessionalShirt from './ProfessionalShirt'
 import { CoverageImage, editorialArt } from './EditorialFront'
 import { newsPhoto } from './career-visuals'
 import { contractMarketCopy } from './story-market'
@@ -54,7 +54,6 @@ export default function MarketBoard({career,onAccept,onRetire,onAthlete,onJourna
  const [picked,setPicked]=useState<string>()
  const [mode,setMode]=useState<Mode>('offer')
  const [sort,setSort]=useState<Sort>('salario')
- const [portraitError,setPortraitError]=useState(false)
  const dialog=useRef<HTMLDialogElement>(null)
  const dialogTitle=useId()
  const marketSeason=market?.season
@@ -107,8 +106,7 @@ export default function MarketBoard({career,onAccept,onRetire,onAthlete,onJourna
    <div className="vc-transfer-board">
     <section className="vc-transfer-player" aria-label="Atleta e clube atual">
      <figure className="vc-transfer-player-art">
-      {!portraitError?<img src={import.meta.env.BASE_URL+'vida-de-craque-media/capa-estadio-mobile.webp'} alt="" decoding="async" onError={()=>setPortraitError(true)}/>:
-       <PlayerJersey name={shirtLabel(career.name,career.shirtName)} number={career.shirtNumber??10}/>}
+      <ProfessionalShirt career={career} variant="market"/>
       <figcaption>Arte ilustrativa</figcaption>
      </figure>
      <div className="vc-transfer-player-card">

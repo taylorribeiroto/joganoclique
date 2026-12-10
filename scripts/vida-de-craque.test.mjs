@@ -877,8 +877,8 @@ test('emprestimo e temporario e jogador volta ao clube de origem',()=>{
  assert.ok(c.history.some(x=>x.title==='Fim do empréstimo'))
 })
 
-test('quatro representantes têm perfis com ganhos e custos e ficam salvos',()=>{
- assert.deepEqual(AGENT_OPTIONS.map(x=>x.id),['pai','mae','renomado','independente'])
+test('os três representantes disponíveis têm ganhos e custos e ficam salvos',()=>{
+ assert.deepEqual(AGENT_OPTIONS.map(x=>x.id),['familia','renomado','independente'])
  for(const option of AGENT_OPTIONS){
   const c=engineCreateCareer('Craque','Centroavante','rapido',987,'Craque','Direita',9,'santos','Brasil',16,option.id)
   assert.equal(c.agent,option.id)
@@ -889,7 +889,7 @@ test('quatro representantes têm perfis com ganhos e custos e ficam salvos',()=>
 })
 test('empresario renomado altera contratos e cobra comissao maior',()=>{
  const args=['Jogador','Meia central','rapido',1234,'JOG','Direita',10,'santos','Brasil',16]
- const father=engineCreateCareer(...args,'pai')
+ const father=engineCreateCareer(...args,'familia')
  const star=engineCreateCareer(...args,'renomado')
  const summary={season:3,age:19,club:father.club,matches:23,goals:2,assists:9,champion:false,salary:20000}
  const fm=generateMarket(father,summary),sm=generateMarket(star,summary)
@@ -899,7 +899,7 @@ test('empresario renomado altera contratos e cobra comissao maior',()=>{
  assert.ok(starOffer.salary>fatherOffer.salary)
  const pf=resolveMarket({...father,pendingMarket:fm},fatherOffer.id)
  const ps=resolveMarket({...star,pendingMarket:sm},starOffer.id)
- assert.equal(pf.agent,'pai')
+ assert.equal(pf.agent,'familia')
  assert.equal(ps.agent,'renomado')
  assert.ok(ps.money<starOffer.bonus)
  assert.ok(pf.money<=fatherOffer.bonus)
@@ -918,6 +918,19 @@ test('decisões do representante afetam confiança e permitem trocar de agente',
  assert.equal(switching.agentConflicts,1)
  assert.match(switching.pendingNews.headline,/troca de empresário/i)
  assert.ok(validCareer(switching))
+})
+test('pai e mãe legados continuam carregando sem aparecer na seleção e usam o nome genérico',()=>{
+ for(const agent of ['pai','mae']){
+  const c=engineCreateCareer('Antigo','Meia central','rapido',501,'Antigo','Direita',10,'santos','Brasil',16,agent)
+  assert.equal(c.agent,agent)
+  assert.equal(c.agentTrust,75)
+  const saved=JSON.parse(JSON.stringify(c))
+  assert.ok(validCareer(saved))
+  assert.equal(saved.agent,agent)
+  const phase=Math.floor(totalSteps(saved)*.4)
+  assert.match(agentEvent({...saved,dilemmaVersion:undefined,phase}).story,/Empresário da família/)
+ }
+ assert.equal(validCareer({...engineCreateCareer('Inválido','Goleiro','rapido',501),agent:'outro'}),false)
 })
 test('salvamentos antigos continuam válidos sem perfil de representante',()=>{
  const c=engineCreateCareer('Antigo','Goleiro','rapido',501)

@@ -1,5 +1,6 @@
 import { useId } from 'react'
 import { shirtLabel, type Career } from './engine'
+import { clubByName } from './clubs'
 import { professionalShirtKit } from './pro-shirt-kit'
 
 const playerArt=import.meta.env.BASE_URL+'vida-de-craque-media/profissional-atleta-costas.webp'
@@ -17,15 +18,21 @@ function tint(id:string,hex:string){
   </feComponentTransfer>
  </filter>
 }
-export default function ProfessionalShirt({career}:{career:Career}){
+export default function ProfessionalShirt({career,variant='arena'}:{career:Career;variant?:'arena'|'market'}){
  const id=useId()
- const name=shirtLabel(career.name,career.shirtName)
+ const market=variant==='market'
+ const name=shirtLabel(market?career.name.trim().split(/\s+/).at(-1)??career.name:career.name,career.shirtName)
  const label=name.toLocaleUpperCase('pt-BR')
  const number=career.shirtNumber??10
- const kit=professionalShirtKit(career.club)
+ const vitoria=market&&(career.clubId??clubByName(career.club)?.id)==='por-vitoria'
+ const kit=vitoria?{primary:'#eef0ea'}:professionalShirtKit(career.club)
+ const ink=vitoria?'dark':'light'
  const url=(s:string)=>'url(#'+id+s+')'
- return <div className="vc-pro-shirt-portrait" role="img" style={{backgroundImage:`radial-gradient(ellipse at 46% 52%,${kit.primary}80,transparent 73%)`}} aria-label={`${career.club}: ${name}, camisa ${number}`}>
-  <svg viewBox="0 0 400 470" aria-hidden="true" focusable="false">
+ return <div className={market?'vc-transfer-back-portrait':'vc-pro-shirt-portrait'} role="img"
+  style={{backgroundImage:`radial-gradient(ellipse at 46% 52%,${kit.primary}${market?'70':'80'},transparent 73%)`}}
+  aria-label={market?`Atleta de costas nas cores de ${career.club}: ${name}, camisa ${number}`:`${career.club}: ${name}, camisa ${number}`}
+  data-shirt-ink={market?ink:undefined} data-kit-color={market?kit.primary:undefined}>
+  <svg viewBox={market?'20 -2 360 418':'0 0 400 470'} aria-hidden="true" focusable="false">
    <defs>
     <clipPath id={id+'fabric'}><path d={fabric}/></clipPath>
     <clipPath id={id+'pattern'}>
@@ -41,6 +48,7 @@ export default function ProfessionalShirt({career}:{career:Career}){
    <g clipPath={url('fabric')}>
     <image {...texture} filter={url('main')}/>
     {kit.secondary&&<image {...texture} clipPath={url('pattern')} filter={url('secondary')}/>}
+    {vitoria&&<path d="M157 167q42 17 86 0M20 355l58 13m245 0 58-15" fill="none" stroke="#242733" strokeWidth="9" opacity=".92"/>}
    </g>
    <text x="200" y="225" className="vc-pro-shirt-name" style={{fontSize:Math.min(27,Math.floor(345/Math.max(1,label.length)))}}>{label}</text>
    <text x="200" y="338" className="vc-pro-shirt-number">{number}</text>

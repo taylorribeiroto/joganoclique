@@ -55,7 +55,7 @@ export default function ClubArrivalScreen({career,arrival}:{career:Career;arriva
     <div className="vc-arrival-crest"><CraqueCrest name={arrival.club} size={58}/></div>
     <span className="vc-arrival-flag"><BadgeCheck size={15} aria-hidden="true"/>{status[arrival.kind]}</span>
    </div>
-   <p className="vc-arrival-edition">VIDA DE CRAQUE <span> / </span> APRESENTAÇÃO</p>
+   <p className="vc-arrival-edition">VIDA DE CRAQUE <span> / </span> ANÚNCIO OFICIAL</p>
    <h2 id={title}><strong>{arrival.club}</strong> <span>te dá as boas-vindas</span></h2>
    {location&&<p className="vc-arrival-location"><MapPin size={16} aria-hidden="true"/>{location}</p>}
    <p className="vc-arrival-route"><span>{arrival.from}</span><ArrowRight size={16} aria-hidden="true"/><strong>{arrival.club}</strong></p>

@@ -7,7 +7,7 @@ import { alreadyReadHeadline, rememberHeadline } from './headline-receipt'
 import { WorldBreakingNews } from './WorldPressDesk'
 import CurrentPlayerCard from './CurrentPlayerCard'
 import ClubArrivalScreen from './ClubArrivalScreen'
-import { activeClubArrival } from './club-arrival'
+import { activeClubArrival, type ClubArrival } from './club-arrival'
 import TrophyMoment from './TrophyMoment'
 import { rememberTeamTitles, unseenTeamTitles, type TeamTitle, type TrophyScope } from './trophy-moment'
 import './consequence-news.css'
@@ -25,19 +25,23 @@ function ImpactRows({values}:{values:readonly PressImpact[]}){
   <strong>{i.delta>0?'+':'−'}{formatPressImpactValue(Math.abs(i.delta),i.unit)}</strong>
  </li>)}</ul>
 }
-export function DecisionConsequence({career,title,detail,choice,tone,impacts,story,onContinue,onOpenJournal,feature,teamTitles,trophyScope='offline'}:{
+export function DecisionConsequence({career,title,detail,choice,tone,impacts,story,onContinue,onOpenJournal,feature,arrival,arrivalKey,teamTitles,trophyScope='offline'}:{
  career:Career;title:string;detail:string;choice?:string;tone?:NewsOutcome['tone'];impacts:readonly PressImpact[];
- story?:PressFact;onContinue:()=>void;onOpenJournal?:()=>void;feature?:ReactNode;teamTitles?:readonly TeamTitle[];trophyScope?:TrophyScope
+ story?:PressFact;onContinue:()=>void;onOpenJournal?:()=>void;feature?:ReactNode;arrival?:ClubArrival;arrivalKey?:string;teamTitles?:readonly TeamTitle[];trophyScope?:TrophyScope
 }){
  const [manualPaper,setManualPaper]=useState<string>()
  const [closedPaper,setClosedPaper]=useState<string>()
  const [viewedTitle,setViewedTitle]=useState(false)
+ const [viewedArrival,setViewedArrival]=useState(false)
+ const arrivalAnchor=useRef<HTMLElement>(null)
  const resultAnchor=useRef<HTMLElement>(null)
  const headlineAnchor=useRef<HTMLElement>(null)
  const freshTitles=!viewedTitle&&teamTitles?.length?unseenTeamTitles(trophyScope,career.seed,teamTitles):[]
  const available=story&&closedPaper!==story.id&&!alreadyReadHeadline(trophyScope,career,story.id)?story:undefined
  const automatic=!!available&&opensEditorialStoryAutomatically(available)
- const openPaper=available&&!freshTitles.length&&(automatic||manualPaper===available.id)?available:undefined
+ const arrivalReceipt=arrivalKey?'club-arrival:'+arrivalKey:undefined
+ const showArrival=!!arrival&&!freshTitles.length&&!viewedArrival&&(!arrivalReceipt||!alreadyReadHeadline(trophyScope,career,arrivalReceipt))
+ const openPaper=available&&!freshTitles.length&&!showArrival&&(automatic||manualPaper===available.id)?available:undefined
  useEffect(()=>{
   if(!openPaper)return
   const frame=requestAnimationFrame(()=>{
@@ -48,6 +52,16 @@ export function DecisionConsequence({career,title,detail,choice,tone,impacts,sto
   })
   return ()=>cancelAnimationFrame(frame)
  },[openPaper?.id])
+ useEffect(()=>{
+  if(!showArrival)return
+  const frame=requestAnimationFrame(()=>{
+   const node=arrivalAnchor.current
+   if(!node)return
+   node.focus({preventScroll:true})
+   if(window.matchMedia('(max-width:700px)').matches)node.scrollIntoView({block:'start',behavior:'instant'})
+  })
+  return ()=>cancelAnimationFrame(frame)
+ },[showArrival])
  const leavePaper=()=>{
   if(!openPaper)return
   rememberHeadline(trophyScope,career,openPaper.id)
@@ -67,6 +81,14 @@ export function DecisionConsequence({career,title,detail,choice,tone,impacts,sto
   setViewedTitle(true)
   requestAnimationFrame(()=>resultAnchor.current?.focus({preventScroll:true}))
  }}/>
+ if(showArrival&&arrival)return <section ref={arrivalAnchor} tabIndex={-1} className="vc-result-sheet vc-arrival-result" aria-label="Anúncio oficial da transferência">
+  <ClubArrivalScreen career={career} arrival={arrival}/>
+  <div className="vc-result-actions"><button type="button" className="vc-world-continue" onClick={()=>{
+   if(arrivalReceipt)rememberHeadline(trophyScope,career,arrivalReceipt)
+   setViewedArrival(true)
+   if(!automatic)requestAnimationFrame(()=>resultAnchor.current?.focus({preventScroll:true}))
+  }}>{automatic?'Continuar para a manchete':'Ver a consequência'} <ArrowRight size={18} aria-hidden="true"/></button></div>
+ </section>
  const values=sortedImpacts(impacts).filter(i=>i.key!=='rating')
  const previousOverall=impacts.find(i=>i.key==='rating')?.before??(career.decisionPresentation?playerOverall(career):career.previousOverall)
  if(openPaper)return <section ref={headlineAnchor} tabIndex={-1} className="vc-world-pending vc-result-newspaper" aria-label="Manchete da carreira">
@@ -100,7 +122,7 @@ export default function ConsequenceNews({career,news,onContinue,onOpenJournal}:{
  const measured=presentation?.resultId===news.id?presentation.impacts:news.press?.impacts??[]
  return <DecisionConsequence key={news.id} career={career} title={news.choice}
   detail={news.summary} tone={news.tone} impacts={measured}
-  feature={arrival&&<ClubArrivalScreen career={career} arrival={arrival}/>}
+  arrival={arrival} arrivalKey={news.id}
   teamTitles={presentation?.resultId===news.id?presentation.teamTitles:undefined}
   story={currentEditorialStory(career,news)} onContinue={onContinue} onOpenJournal={onOpenJournal}/>
 }

@@ -1,3 +1,4 @@
+import { isFamilyAgent } from './engine.ts'
 import type { Career, CareerVisual, Choice, Event } from './engine.ts'
 import { clubById } from './clubs.ts'
 
@@ -148,7 +149,7 @@ export function fitsTrajectory(event:Event & {route?:Route}, career:Career) {
   case 'titular': return career.squadRole==='titular'
   case 'lesionado': return !!(career.recovery||career.injurySeasons)
   case 'semLesao': return !(career.recovery||career.injurySeasons)
-  case 'familia': return career.agent==='pai'||career.agent==='mae'||career.stats.familia>=72
+  case 'familia': return isFamilyAgent(career.agent)||career.stats.familia>=72
   case 'solteiro': return !career.relationship||career.relationship==='solteiro'
   case 'casado': return career.relationship==='casado'
   case 'popular': return career.fame>=32||career.stats.reputacao>=50

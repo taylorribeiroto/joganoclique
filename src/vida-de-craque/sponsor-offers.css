@@ -19,6 +19,16 @@
 .vida-craque-shell .vc-sponsor-preview>.flat{color:#ece1ff}
 .vida-craque-shell .vc-sponsor-open{color:#ffdf9e}
 
+/* On boot proposals the tagline is part of the brand front, not a detail or price chip. */
+.vida-craque-shell .vc-sponsor-offer-boot{min-height:94px;gap:9px;padding-block:8px}
+.vida-craque-shell .vc-sponsor-offer-boot .vc-sponsor-info{gap:4px}
+.vida-craque-shell .vc-sponsor-offer-boot .vc-sponsor-info>strong{font-size:clamp(16px,4.4vw,19px)}
+.vida-craque-shell .vc-sponsor-offer-boot .vc-sponsor-slogan{
+ justify-self:start;max-width:100%;padding:3px 7px;border-radius:4px;
+ background:#ffdd8d;color:#22172b;font-size:clamp(15px,3.9vw,17px);
+ font-style:normal;font-weight:850;line-height:1.2;white-space:normal}
+.vida-craque-shell .vc-sponsor-offer-boot .vc-sponsor-preview{margin-top:0}
+
 .vida-craque-shell .vc-sponsor-dialog{
  position:fixed;inset:0;margin:auto;width:min(460px,calc(100% - 20px));max-width:none;max-height:calc(100vh - 22px);max-height:calc(100dvh - 22px);
  overflow:auto;overscroll-behavior:contain;border:1px solid #f2c77899;border-radius:16px;padding:0;color:#fcfaff;

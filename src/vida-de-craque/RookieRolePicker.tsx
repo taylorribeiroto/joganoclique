@@ -21,7 +21,7 @@ export default function RookieRolePicker({career,onPick}:{career:Career;onPick:(
    {ROLE_CHOICES.map((choice,i)=><button type="button" key={choice.id} className="vc-choice vc-role-option" onClick={()=>onPick(choice.id)}>
     <span className="vc-choice-thumb"><CareerPhoto scene={illustrations[choice.id]}/><b className="vc-moment-index" aria-hidden="true">{String(i+1).padStart(2,'0')}</b></span>
     <span className="vc-entry-role-text">
-     <strong>{choice.label}</strong><span>{choice.description}</span>
+     <strong>{choice.label}</strong><span className="vc-entry-role-description">{choice.description}</span>
      <small className={choice.id==='titular'?'vc-entry-role-risk':''}>{benefit[choice.id]}</small>
     </span>
     <ArrowUpRight size={15} aria-hidden="true"/>
