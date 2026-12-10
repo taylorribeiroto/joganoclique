@@ -325,3 +325,16 @@
  .vida-craque-shell .vc-transfer-offer{min-height:51px;padding-block:4px}
  .vida-craque-shell .vc-transfer-actions{padding:0 10px 10px}
 }
+
+.vida-craque-shell .vc-transfer-room[data-dismissal] .vc-transfer-hero{
+ background:linear-gradient(100deg,#271323 4%,#281629e8 60%,#382231b5),url('/vida-de-craque-media/estadio-carreira.webp') center 26%/cover
+}
+.vida-craque-shell .vc-transfer-room[data-dismissal] .vc-transfer-hero h2 em,
+.vida-craque-shell .vc-transfer-room[data-dismissal] .vc-transfer-window b{color:#ffd1d7}
+.vida-craque-shell .vc-transfer-room[data-dismissal] .vc-transfer-window{border-color:#da9dac}
+.vida-craque-shell .vc-transfer-dismissal{
+ display:flex;align-items:flex-start;gap:8px;padding:10px;color:#fff0f3;background:#412737;
+ border:1px solid #b3788c;border-radius:7px;font-size:12px;line-height:1.4
+}
+.vida-craque-shell .vc-transfer-dismissal svg{flex:none;color:#ffd1d7}
+.vida-craque-shell .vc-transfer-dismissal strong{display:block;color:#ffe8ee;margin-bottom:2px}

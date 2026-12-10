@@ -30,7 +30,7 @@ export default function RapidMatchMoment({match,onChoose}:{
     <span><CraqueCrest name={fixture.opponent} size={25}/>{fixture.opponent}</span>
    </div>
    <h2 className="vc-story-heading">{match.title}</h2>
-   <p className="vc-story-narrative">{prompt}</p>
+   <p className="vc-story-narrative">{prompt}{match.competitionNote&&<> <span>{match.competitionNote}</span></>}</p>
   </div>
   <div className="vc-decision-deck">
    <div className="vc-story-choices" role="group" aria-label="Escolhas do lance">

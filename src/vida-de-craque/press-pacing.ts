@@ -150,6 +150,7 @@ export function stampDecisionPresentation(before:Career,after:Career,confirmedPr
 export function queuedImportantHeadline(c:Career,news:NewsOutcome):boolean{
  // For secondary real editions, never drop a strong event merely because a different
  // headline won the main slot of that decision. Ordinary entries still stay in the archive.
+ if(news.eventId==='rapido-dispensa'&&c.pendingMarket?.dismissal?.club===news.club)return true
  const fact=pressFactForNews(c,news)
  return (fact.kind!=='transfer'||isCurrentClubArrival(c,news))&&opensEditorialStoryAutomatically(fact)
 }
