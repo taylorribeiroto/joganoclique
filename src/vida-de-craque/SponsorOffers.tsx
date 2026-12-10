@@ -1,0 +1,93 @@
+import { useId, useLayoutEffect, useRef, useState } from 'react'
+import { ArrowUpRight, Banknote, ChevronDown, FileSignature, Image, X } from 'lucide-react'
+import type { Choice, Event, Stat } from './engine'
+import CareerPhoto from './CareerPhoto'
+import { choicePhoto } from './career-visuals'
+import './sponsor-offers.css'
+
+const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })
+const labels: Record<Stat, string> = {
+ talento: 'Técnica', fisico: 'Físico', mental: 'Mental', reputacao: 'Imagem pública', familia: 'Família', disciplina: 'Disciplina',
+}
+const amount = (choice: Choice) => currency.format(choice.money ?? 0)
+const delta = (value: number) => value > 0 ? '+' + value : value < 0 ? '−' + Math.abs(value) : '0'
+const trend = (value: number) => value > 0 ? 'up' : value < 0 ? 'down' : 'flat'
+
+export default function SponsorOffers({ event, onSelect }: { event: Event; onSelect: (index: number) => void }) {
+ const [selected, setSelected] = useState<number | null>(null)
+ const dialogRef = useRef<HTMLDialogElement>(null)
+ const closeRef = useRef<HTMLButtonElement>(null)
+ const opener = useRef<HTMLButtonElement | null>(null)
+ const dialogId = useId()
+ const choice = selected === null ? undefined : event.choices[selected]
+
+ useLayoutEffect(() => {
+  const dialog = dialogRef.current
+  if (selected !== null && dialog && !dialog.open) {
+   dialog.showModal()
+   closeRef.current?.focus()
+  }
+ }, [selected])
+
+ function closeOffer() {
+  dialogRef.current?.close()
+ }
+ function restoreAfterClose() {
+  setSelected(null)
+  const button = opener.current
+  opener.current = null
+  if (button?.isConnected) button.focus()
+ }
+ function confirmChoice() {
+  if (selected === null) return
+  opener.current = null
+  closeOffer()
+  onSelect(selected)
+ }
+
+ return <div className="vc-sponsor-browser">
+  <p className="vc-sponsor-tip"><Image size={14} aria-hidden="true"/> Toque numa proposta para ampliar a foto e ver os detalhes.</p>
+  <ul className="vc-sponsor-offers" aria-label="Propostas de patrocínio">
+   {event.choices.map((offer, index) => {
+    const effect = offer.effects.reputacao ?? 0
+    return <li key={offer.label}>
+     <button type="button" className="vc-sponsor-offer" aria-haspopup="dialog" aria-controls={dialogId}
+      onClick={e => { opener.current = e.currentTarget; setSelected(index) }}>
+      <span className="vc-sponsor-thumb"><CareerPhoto scene={choicePhoto(event, offer, index)}/></span>
+      <span className="vc-sponsor-info">
+       <strong>{offer.label}</strong>
+       <span className="vc-sponsor-category">{offer.sponsor?.category ?? 'Sem contrato'}</span>
+       <span className="vc-sponsor-preview">
+        <span><Banknote size={11} aria-hidden="true"/>{offer.money ? amount(offer) : 'Sem bônus'}</span>
+        <span className={trend(effect)}>Imagem {delta(effect)}</span>
+       </span>
+      </span>
+      <ChevronDown className="vc-sponsor-open" size={18} aria-hidden="true"/>
+     </button>
+    </li>
+   })}
+  </ul>
+  <dialog className="vc-sponsor-dialog" id={dialogId} ref={dialogRef} aria-labelledby={dialogId + '-title'}
+   onClose={restoreAfterClose} onClick={e => { if (e.target === e.currentTarget) closeOffer() }}>
+   {choice && selected !== null && <div className="vc-sponsor-sheet">
+    <div className="vc-sponsor-sheet-head">
+     <span><FileSignature size={15} aria-hidden="true"/>{choice.sponsor ? 'FICHA DA PROPOSTA' : 'SEM PATROCÍNIO'}</span>
+     <button type="button" ref={closeRef} className="vc-sponsor-close" aria-label="Voltar às propostas" onClick={closeOffer}><X size={20} aria-hidden="true"/></button>
+    </div>
+    <div className="vc-sponsor-art"><CareerPhoto scene={choicePhoto(event, choice, selected)}/></div>
+    <p className="vc-sponsor-sheet-category">{choice.sponsor?.category ?? 'Sem contrato'}</p>
+    <h3 id={dialogId + '-title'}>{choice.label}</h3>
+    <p className="vc-sponsor-description">{choice.description}</p>
+    <dl className="vc-sponsor-breakdown" aria-label="Impactos previstos">
+     <div><dt>Bônus na assinatura</dt><dd>{amount(choice)}</dd></div>
+     {(Object.entries(choice.effects) as [Stat, number][]).filter(([, value]) => value !== 0).map(([stat, value]) =>
+      <div key={stat}><dt>{labels[stat]}</dt><dd className={trend(value)}>{delta(value)} pts</dd></div>)}
+    </dl>
+    <p className="vc-sponsor-note">Propostas fictícias. Só confirmar muda sua carreira.</p>
+    <button type="button" className="vc-sponsor-confirm" onClick={confirmChoice}>
+     {choice.sponsor ? 'Assinar com ' + choice.sponsor.name : 'Confirmar recusa'}<ArrowUpRight size={17} aria-hidden="true"/>
+    </button>
+   </div>}
+  </dialog>
+ </div>
+}

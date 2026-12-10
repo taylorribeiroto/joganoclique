@@ -9,6 +9,7 @@ type ModelInput={
  age:number;role:SquadRole;quality:number;fitness:number;discipline:number;
  clubLeague?:string;clubTier:number;trust:number;goalsPer90:number;assistsPer90:number;
  injuryGames?:number;dominantFoot?:string;
+ selectionBoost?:number;minutesAdjustment?:number;
 }
 const clamp=(n:number,min:number,max:number)=>Math.max(min,Math.min(max,n))
 const split=(league:number,cup:number,continental:number):CompetitionLoad=>({league,cup,continental})
@@ -45,15 +46,17 @@ export function simulateSeason(input:ModelInput,rng:()=>number):SeasonWorkload{
  let matches=0,starts=0,minutes=0,goals=0,assists=0
  for(const [i,competition] of competitions.entries()){
   const cupRotation=competition==='cup'&&role!=='titular'?.12:0
-  const chance=clamp(((role==='titular'?.88:role==='disputa'?.65:.31)+sporting+cupRotation)*rotation*condition,.08,.99)
-  if(rng()>=chance)continue
-  const start=rng()<clamp((role==='titular'?.90:role==='disputa'?.55:.24)+(trust-.5)*.18+(competition==='cup'?.1:0),.10,.98)
-  const played=start?Math.round(clamp(70+rng()*20-(age>=35?3:0),1,90)):Math.round(11+rng()*24)
+  const chance=clamp(((role==='titular'?.88:role==='disputa'?.65:.31)+sporting+cupRotation+(input.selectionBoost??0))*rotation*condition,.08,.99)
+  // Cada jogo consome as mesmas cinco rolagens, inclusive se o atleta não entra.
+  // Trocar um plano não reembaralha os minutos e resultados dos outros jogos.
+  const lineup=rng(),firstTeam=rng(),playingTime=rng(),finishing=rng(),creation=rng()
+  if(i<gamesMissed||lineup>=chance)continue
+  const start=firstTeam<clamp((role==='titular'?.90:role==='disputa'?.55:.24)+(trust-.5)*.18+(competition==='cup'?.1:0),.10,.98)
+  const baseMinutes=start?70+playingTime*20-(age>=35?3:0):11+playingTime*24
+  const played=Math.round(clamp(baseMinutes+(input.minutesAdjustment??0)*(start?1:.65),1,90))
   const share=played/90*positionAttack*footBonus
-  const matchGoals=sampleCount(input.goalsPer90*share,rng)
-  const matchAssists=sampleCount(input.assistsPer90*share,rng)
-  // Mantém o mesmo sorteio para o resto do calendário. Lesão apenas retira jogos e produção.
-  if(i<gamesMissed)continue
+  const matchGoals=sampleCount(input.goalsPer90*share,finishing)
+  const matchAssists=sampleCount(input.assistsPer90*share,creation)
   matches++;appearances[competition]++;minutes+=played
   if(start)starts++
   goals+=matchGoals
@@ -63,9 +66,9 @@ export function simulateSeason(input:ModelInput,rng:()=>number):SeasonWorkload{
 }
 
 // Eventos raros por 90 minutos: zero é comum; grandes artilheiros têm jogos com mais de um gol.
-function sampleCount(rate:number,rng:()=>number){
- const target=Math.exp(-clamp(rate,0,1.5))
- let n=0,value=rng()
- while(value>target&&n<4){n++;value*=rng()}
+function sampleCount(rate:number,roll:number){
+ const lambda=clamp(rate,0,1.5)
+ let n=0,prob=Math.exp(-lambda),cumulative=prob
+ while(roll>=cumulative&&n<4){n++;prob*=lambda/n;cumulative+=prob}
  return n
 }
