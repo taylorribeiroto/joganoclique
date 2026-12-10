@@ -15,7 +15,7 @@ export function transferMarket(club:Pick<Club,'country'|'league'>):TransferMarke
   default:return 'outros'
  }
 }
-export type MarketPlayerProfile={age:number;overall:number;form:number;matches:number;prestige:number;fame:number;caps:number}
+export type MarketPlayerProfile={age:number;overall:number;form:number;matches:number;prestige:number;fame:number;caps:number;nationality?:string}
 export function recruitingProfile(p:MarketPlayerProfile){
  const established=p.matches>=12&&(p.overall>=71||p.form>=14||p.prestige>=5)
  const recognized=p.overall>=76||p.prestige>=6||p.fame>=7||p.caps>=3
@@ -60,10 +60,29 @@ function wageBand(club:Club,dp:boolean):WageBand{
    ? {juniorScale:1.2,regularScale:10.6,monthlyFloor:305000,monthlyCeiling:1750000,feeCeiling:175000000}
    : {juniorScale:1.2,regularScale:4.6,monthlyFloor:38000,monthlyCeiling:288000,feeCeiling:93000000}
   case 'asia':return {juniorScale:1.2,regularScale:4.1,monthlyFloor:23500,monthlyCeiling:355000,feeCeiling:116000000}
-  default:return club.country==='Argentina'
+  default:
+   if(club.league==='Premier League')return {juniorScale:2,regularScale:16,monthlyFloor:90000,monthlyCeiling:2900000,feeCeiling:910000000}
+   if(club.league==='Eredivisie')return {juniorScale:2,regularScale:7.8,monthlyFloor:33000,monthlyCeiling:680000,feeCeiling:290000000}
+   if(club.league==='Liga Portugal')return {juniorScale:1.6,regularScale:7,monthlyFloor:26000,monthlyCeiling:700000,feeCeiling:320000000}
+   return club.country==='Argentina'
    ? {juniorScale:1.5,regularScale:5,monthlyFloor:11000,monthlyCeiling:185000,feeCeiling:89000000}
    : {juniorScale:1.25,regularScale:club.tier>=5?10.2:7.6,monthlyFloor:26000,monthlyCeiling:1700000,feeCeiling:900000000}
  }
+}
+const europeanAccess=new Set(['Alemanha','Áustria','Bélgica','Bulgária','Chipre','Croácia','Dinamarca','Eslováquia',
+ 'Eslovênia','Espanha','Estônia','Finlândia','França','Grécia','Hungria','Irlanda','Islândia','Itália','Letônia',
+ 'Liechtenstein','Lituânia','Luxemburgo','Malta','Noruega','Países Baixos','Polônia','Portugal','República Tcheca',
+ 'Romênia','Suécia','Suíça','Tchéquia'])
+
+/** Referências arredondadas do jogo, não regras de visto ou salários reais de clubes. */
+export function professionalOfferFloor(club:Club,profile:MarketPlayerProfile):number {
+ // MLS 2026: referência do elenco sênior, distinta de reserva e vagas DP.
+ if(club.league==='MLS'&&profile.age>=18)return 50000
+ // A referência de recrutamento extracomunitário da Eredivisie sobe aos 20.
+ if(club.league==='Eredivisie'&&profile.age>=18&&profile.nationality&&!europeanAccess.has(profile.nationality))
+  return profile.age<20?150000:230000
+ if(club.league==='Premier League'&&profile.age>=18)return 55000
+ return 0
 }
 const bound=(n:number,min:number,max:number)=>Math.max(min,Math.min(max,n))
 const toMoney=(n:number,unit:number)=>Math.round(n/unit)*unit
@@ -93,8 +112,10 @@ export function quoteTransferTerms(input:TransferQuoteInput,rng:()=>number):Tran
  const initial=band.monthlyFloor*.55+club.salary*(junior?band.juniorScale:band.regularScale)
  const performance=bound(.60+strength/195+profile.form*.013+Math.min(30,profile.matches)*.004,.74,1.78)
  const lateCareer=profile.age>=34&&!recruiting.featured?Math.max(.67,1-(profile.age-33)*.062):1
- const salary=toMoney(bound(initial*performance*(.93+.14*rng())*(input.agencyMultiplier??1)*budget*lateCareer*roleFactor(input.role),
-  junior?club.salary:band.monthlyFloor,band.monthlyCeiling),100)
+ const wagesForLevel=junior?1:bound(.78+(profile.overall-61)*.026+Math.min(10,profile.caps)*.014,.72,1.92)
+ const marketFloor=professionalOfferFloor(club,profile)
+ const salary=toMoney(bound(initial*performance*wagesForLevel*(.93+.14*rng())*(input.agencyMultiplier??1)*budget*lateCareer*roleFactor(input.role),
+  Math.max(marketFloor,junior?club.salary:band.monthlyFloor),band.monthlyCeiling),100)
  // Luvas podem compensar um passe livre, mas não são nem repassam o pagamento ao clube.
  const playerLeverage=.75+profile.prestige*.034+profile.fame*.024
  const bonusMonths=(remaining<=0?1.55:0.65)+rng()*(remaining<=0?3.4:2.4)

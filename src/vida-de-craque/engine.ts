@@ -23,7 +23,7 @@ import { clubRivals, featuredMatchRivals, validRivalSeason, type RivalAction, ty
 import { EVERYDAY_TIMED_DECISIONS } from './timed-decisions.ts'
 import { preparationEvents } from './veteran-preparation.ts'
 import { CAPTAIN_CONTEXT_IDS, canGetCelebrityInvite, contextualCandidates, contextualEventTheme, selectContextualEvent } from './contextual-events.ts'
-import { quoteRenewalSalary, quoteTransferTerms, recruitingProfile, transferMarket, veteranInterest } from './transfer-markets.ts'
+import { quoteRenewalSalary, professionalOfferFloor, quoteTransferTerms, recruitingProfile, transferMarket, veteranInterest } from './transfer-markets.ts'
 import { academyValuation, nextCareerValuation } from './career-valuation.ts'
 import { LIFE_DILEMMAS } from './dilemmas-life.ts'
 import { CLUB_DILEMMAS } from './dilemmas-club.ts'
@@ -928,7 +928,7 @@ export function generateMarket(c: Career, summary: SeasonSummary, options?:{dome
   const form=clamp((summary.goals+summary.assists)/Math.max(1,summary.matches)*18+
     Math.min(6,summary.matches*.22)+(summary.champion?4:0)+(c.squadRole==='titular'?3:0),0,25)
   const veteran=c.age>=32
-  const profile={age:c.age,overall,form,matches:summary.matches,prestige:prestigeRating(c),fame:fameRating(c),caps:c.nationalCaps??0}
+  const profile={age:c.age,overall,form,matches:summary.matches,prestige:prestigeRating(c),fame:fameRating(c),caps:c.nationalCaps??0,nationality:c.nationality}
   const recruiting=recruitingProfile(profile)
   const agency=c.agent==='renomado'&&(c.agentTrust??55)>=40?5:0
   const strength=overall+form+agency+(c.stats.reputacao-35)*.12+profile.prestige*.35
@@ -1185,11 +1185,12 @@ export function earlyForeignOfferFor(c:Career):EarlyForeignOffer|undefined{
  const overall=playerOverall(c)
  const form=Math.min(18,(recent?.matches??0)*.3+(recent?.goals??0)*.4+(recent?.assists??0)*.22)
  const projectedRole:OfferRole=overall>=54&&club.tier<=3?'Disputa por vaga':'Opção de elenco'
- const profile={age:c.age,overall,form,matches:recent?.matches??0,prestige:prestigeRating(c),fame:fameRating(c),caps:c.nationalCaps??0}
+ const profile={age:c.age,overall,form,matches:recent?.matches??0,prestige:prestigeRating(c),fame:fameRating(c),caps:c.nationalCaps??0,nationality:c.nationality}
  const quoted=quoteTransferTerms({club,profile,strength:overall+form,remaining:Math.max(0,(c.contractUntilSeason??c.year+1)-c.year),
   valuation:careerMarketValue(c),role:projectedRole},rng)
- const earlySalaryCap=Math.max(club.salary*1.85,currentSalary*1.25)
- const salary=Math.max(1500,Math.min(120000,Math.floor(Math.min(quoted.salary,earlySalaryCap)/100)*100))
+ const floor=professionalOfferFloor(club,profile)
+ const earlySalaryCap=Math.max(club.salary*1.85,currentSalary*1.25,floor*1.15)
+ const salary=Math.max(1500,floor,Math.floor(Math.min(quoted.salary,earlySalaryCap,Math.max(120000,floor*1.25))/100)*100)
  const bonus=Math.min(quoted.bonus,Math.round(salary*1.65))
  const offer:Offer={id:club.id,club:club.name,country:club.country,league:club.league,level:club.tier,
   salary,bonus,fee:quoted.fee,kind:'transfer',isStay:false,seasons:2,projectedRole,
@@ -1246,7 +1247,7 @@ export function rivalWindowFor(c:Career):RivalWindow|undefined{
  const trust=c.coachTrust??45, role=c.squadRole??'disputa', age=c.age
  const firstHalf=sampleCalendar(c,season,role,c.stats,overall/100,trust,undefined,c.footballPlan,'first')
  const form=Math.min(25,(recent?.goals??0)*.4+(recent?.assists??0)*.3+(recent?.matches??firstHalf.matches)*.2)
- const profile={age,overall,form,matches:recent?.matches??firstHalf.matches,prestige:prestigeRating(c),fame:fameRating(c),caps:c.nationalCaps??0}
+ const profile={age,overall,form,matches:recent?.matches??firstHalf.matches,prestige:prestigeRating(c),fame:fameRating(c),caps:c.nationalCaps??0,nationality:c.nationality}
  const currentSalary=Math.round(c.monthlySalary??2500)
  const projectedRole:OfferRole=overall>=53+club.tier*7?'Para o time titular':overall>=42+club.tier*6?'Disputa por vaga':'Opção de elenco'
  const quote=quoteTransferTerms({club,profile,strength:overall+form,remaining:Math.max(0,(c.contractUntilSeason??season)-season+.5),

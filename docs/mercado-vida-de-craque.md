@@ -1,6 +1,6 @@
 # Mercado internacional no Vida de Craque
 
-O elenco de clubes usa nomes reais; propostas, valores mensais em reais, luvas, posições no elenco e salários são **simulados**, não contratos reais nem conversões de salários publicados. Referência: dezembro de 2026.
+O elenco de clubes usa nomes reais; propostas, valores mensais, luvas, posições no elenco e salários são **simulados**, não contratos reais nem conversões de salários publicados. Referência: dezembro de 2026.
 
 - Arábia Saudita: a [Saudi Pro League](https://www.spl.com.sa/en) publica seus clubes. A [renovação de Cristiano Ronaldo com o Al Nassr](https://www.spl.com.sa/en/news/ronaldo-renewal-cristiano-commits-to-al-nassr-until-2027) é um exemplo de clube que contrata ou mantém um veterano de grande destaque. O jogo diferencia orçamento e interesse entre clubes.
 - Catar: [temporada oficial da Qatar Stars League](https://qsl.qa/en/20262027) e [contratação de Marco Verratti pelo Al Duhail](https://qsl.qa/index.php/en/news/al-duhail-announces-signing-italian-star-marco-verratti) mostram outro mercado para atletas experientes. O jogo diferencia o Catar da Arábia Saudita.
@@ -9,3 +9,9 @@ O elenco de clubes usa nomes reais; propostas, valores mensais em reais, luvas, 
 - Brasil: a [volta e renovação de Neymar no Santos](https://www.santosfc.com.br/santos-fc-e-neymar-jr-renovam-contrato-ate-o-fim-de-2026/) ilustra uma rota de retorno. Não se atribui o salário de nenhum atleta real à simulação.
 
 No jogo, o mercado compara idade, partidas disputadas, desempenho, Overall, prestígio, fama e seleção. Idade sozinha não garante proposta internacional ou salário alto; contrato curto e papel no elenco também entram na escolha. As janelas já salvas mantêm as propostas exibidas; janelas futuras usam o mercado novo.
+
+## Moedas e calibração de propostas
+
+- Propostas, luvas, comissões e taxas ficam na moeda do clube que faz a oferta. O anúncio oficial usa a mesma moeda. Na comparação, a diferença salarial é convertida para a moeda da oferta. Brasil = BRL; Inglaterra = GBP; Países Baixos = EUR. A apresentação usa câmbio fixo do jogo, sem acessar cotações. O saldo, os registros e a ordenação das propostas continuam em BRL internamente.
+- As faixas são estimativas do simulador. A [FIFA](https://inside.fifa.com/transfer-system/transfer-reports) mede taxas de transferência internacional (não salários); a [MLS](https://www.mlssoccer.com/about/roster-rules-and-regulations) publica pisos e distingue vagas especiais. Nos Países Baixos, a referência de remuneração para contratação de fora da UE/EEE/Suíça publicada pelo [UWV](https://www.uwv.nl/nl/werkvergunning/topsport) e pela [ProProf](https://www.proprof.nl/lagere-salarisgrens-spelers-buiten-eu/) é mais elevada e distingue jovens. No jogo, esses números orientam faixas arredondadas; não simulamos elegibilidade ou vistos.
+- O salário varia com clube, liga, idade, desempenho e nível; valores das taxas são separados das luvas e respeitam o vínculo restante. Contratos já assinados não mudam retroativamente.

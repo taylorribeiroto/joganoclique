@@ -1,12 +1,13 @@
+import { transferMoney } from './transfer-currency'
 import { useEffect, useId, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, Check, CircleAlert, FileSignature, Handshake, Shield, Swords } from 'lucide-react'
+import { clubByName } from './clubs'
 import { CraqueCrest } from './CareerHub'
 import { offerDuration } from './engine'
 import type { RivalAction, RivalWindow } from './rival-transfers'
 import './rival-offer.css'
 
 type Action = RivalAction
-const money = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })
 
 export default function RivalOffer({ window, onResolve, canCounter = false }: {
  window: RivalWindow
@@ -66,23 +67,23 @@ export default function RivalOffer({ window, onResolve, canCounter = false }: {
     <span className="vc-rival-club-label">Seu clube</span>
     <CraqueCrest name={fromClub} size={45}/>
     <strong>{fromClub}</strong>
-    <span className="vc-rival-money">{currentSalary>0?<>{money.format(currentSalary)}<small>/mês</small></>:'Salário não registrado'}</span>
+    <span className="vc-rival-money">{currentSalary>0?<>{transferMoney(currentSalary,clubByName(fromClub)?.country)}<small>/mês</small></>:'Salário não registrado'}</span>
    </div>
    <span className="vc-rival-versus" aria-hidden="true"><ArrowRight size={16}/></span>
    <div className="vc-rival-club is-offer">
     <span className="vc-rival-club-label">Clube interessado</span>
     <CraqueCrest name={offer.club} size={45}/>
     <strong>{offer.club}</strong>
-    <span className="vc-rival-money">{money.format(offer.salary)}<small>/mês</small></span>
+    <span className="vc-rival-money">{transferMoney(offer.salary,offer.country)}<small>/mês</small></span>
    </div>
    {salaryDelta!==undefined&&<p className={'vc-rival-delta '+(salaryDelta>0?'is-up':salaryDelta<0?'is-down':'')}>
-    {salaryDelta===0?'Mesmo salário mensal':money.format(Math.abs(salaryDelta))+(salaryDelta>0?' a mais':' a menos')+' por mês'}
+    {salaryDelta===0?'Mesmo salário mensal':transferMoney(Math.abs(salaryDelta),offer.country)+(salaryDelta>0?' a mais':' a menos')+' por mês'}
    </p>}
   </div>
 
   <dl className="vc-rival-terms" aria-label="Termos da proposta">
-   <div><dt>Luvas para você</dt><dd>{offer.bonus>0?money.format(offer.bonus):'Sem luvas'}</dd>{offer.bonus>0&&<small>Valor bruto, antes da comissão</small>}</div>
-   <div><dt>Taxa para seu clube</dt><dd>{(offer.fee??0)>0?money.format(offer.fee??0):'Sem taxa'}</dd><small>Não entra no seu caixa</small></div>
+   <div><dt>Luvas para você</dt><dd>{offer.bonus>0?transferMoney(offer.bonus,offer.country):'Sem luvas'}</dd>{offer.bonus>0&&<small>Valor bruto, antes da comissão</small>}</div>
+   <div><dt>Taxa para seu clube</dt><dd>{(offer.fee??0)>0?transferMoney(offer.fee??0,offer.country):'Sem taxa'}</dd><small>Não entra no seu caixa</small></div>
    <div><dt>Duração do contrato</dt><dd>{seasons} {seasons===1?'temporada':'temporadas'}</dd></div>
    <div><dt>Papel previsto</dt><dd>{offer.projectedRole??'Disputa por vaga'}</dd></div>
   </dl>
@@ -94,7 +95,7 @@ export default function RivalOffer({ window, onResolve, canCounter = false }: {
   {action ? <section className="vc-rival-review" aria-labelledby={reviewId}>
    <h3 id={reviewId} tabIndex={-1} ref={reviewTitle}>{action==='accept'?'Confirmar a troca de clube?':action==='decline'?'Confirmar permanência?':'Enviar uma contraproposta?'}</h3>
    <p>{action==='accept'
-    ? <>Você deixa o {fromClub} e passa a defender o {offer.club} nesta temporada. O novo salário é {money.format(offer.salary)} por mês{offer.bonus>0?` e as luvas brutas são de ${money.format(offer.bonus)}`:''}.</>
+    ? <>Você deixa o {fromClub} e passa a defender o {offer.club} nesta temporada. O novo salário é {transferMoney(offer.salary,offer.country)} por mês{offer.bonus>0?` e as luvas brutas são de ${transferMoney(offer.bonus,offer.country)}`:''}.</>
     : action==='decline'
     ? <>Você segue no {fromClub} com o contrato atual. A proposta do {offer.club} será recusada.</>
     : <>Você pede condições melhores ao {offer.club}. O clube pode não aceitar, e você não muda de time só por negociar.</>}</p>
@@ -109,6 +110,6 @@ export default function RivalOffer({ window, onResolve, canCounter = false }: {
    <button type="button" className="is-secondary" ref={el=>{buttonRefs.current.decline=el}} onClick={()=>beginReview('decline')}><Shield size={16} aria-hidden="true"/> Continuar no clube atual</button>
    {canCounter&&!revised&&<button type="button" className="is-secondary is-counter" ref={el=>{buttonRefs.current.counter=el}} onClick={()=>beginReview('counter')}><Handshake size={16} aria-hidden="true"/> Negociar proposta</button>}
   </div>}
-  <p className="vc-rival-note">Valores simulados em reais. Nada muda antes da confirmação.</p>
+  <p className="vc-rival-note">Valores na moeda do clube, com câmbio fixo do jogo. Nada muda antes da confirmação.</p>
  </section>
 }
