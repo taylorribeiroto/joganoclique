@@ -154,7 +154,7 @@
  .vc-world-press[data-press-format="tv"] .vc-press-story-stage{grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr);background:var(--tv-panel)}
  .vc-world-press[data-press-format="tv"] .vc-press-story-stage .vc-press-copy{grid-column:1;grid-row:1;align-content:center;border-top:0;border-inline-start:4px solid var(--tv-signal)}
  .vc-world-press[data-press-format="tv"] .vc-press-story-stage .vc-press-copy :is(h2,h3){font-size:clamp(23px,4cqi,43px)}
- .vc-world-press[data-press-format="tv"] .vc-press-story-stage .vc-press-image{grid-column:2;grid-row:1;width:100%;height:100%;min-height:244px}
+ .vc-world-press[data-press-format="tv"] .vc-press-lead .vc-press-story-stage .vc-press-image{grid-column:2;grid-row:1;width:100%;height:100%;min-height:244px}
  .vc-world-press[data-press-format="tv"] .vc-press-story-stage .vc-press-image.has-story-context{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(170px,1fr) auto}
 }
 @container (max-width:469px){
