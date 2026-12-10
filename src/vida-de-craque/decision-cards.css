@@ -1,8 +1,8 @@
 .vida-craque-shell .vc-decision-deck{display:grid;gap:8px;min-width:0}
-.vida-craque-shell .vc-story-choices{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+.vida-craque-shell .vc-story-choices{display:grid;grid-template-columns:minmax(0,1fr);gap:7px}
 .vida-craque-shell .vc-story-choice{
-  display:grid;grid-template-columns:clamp(45px,13vw,62px) minmax(0,1fr) auto;
-  align-items:center;gap:8px;min-width:0;min-height:61px;width:100%;padding:5px 8px 5px 5px;
+  display:grid;grid-template-columns:clamp(50px,14.4vw,66px) minmax(0,1fr) auto;
+  align-items:center;gap:8px;min-width:0;min-height:72px;width:100%;padding:6px 8px 6px 6px;
   border:1px solid #aa94ff58;border-radius:11px;color:#fcfaff;text-align:left;
   background:linear-gradient(112deg,#36276d 0%,#211946 62%,#201943 100%);
   box-shadow:0 2px 0 #09071890;transition:background .15s,border-color .15s,transform .15s
@@ -11,18 +11,19 @@
 .vida-craque-shell .vc-story-choice:hover{border-color:#aa94ff;background:#342565}
 .vida-craque-shell .vc-story-choice:focus-visible{outline:2px solid #ccff56;outline-offset:2px;z-index:1}
 .vida-craque-shell .vc-story-choice:active{transform:translateY(1px)}
-.vida-craque-shell .vc-play-image{position:relative;display:block;align-self:stretch;height:100%;min-height:49px;border-radius:7px;overflow:hidden;isolation:isolate;background:#302064}
-.vida-craque-shell .vc-play-image .vc-career-photo{height:100%;min-height:49px;border-radius:0}
+.vida-craque-shell .vc-play-image{position:relative;display:block;align-self:stretch;height:100%;min-height:57px;border-radius:7px;overflow:hidden;isolation:isolate;background:#302064}
+.vida-craque-shell .vc-play-image .vc-career-photo{height:100%;min-height:57px;border-radius:0}
 .vida-craque-shell .vc-play-index{
   position:absolute;inset:auto auto 3px 3px;z-index:1;padding:1px 4px;border-radius:3px;
-  background:#151239e8;color:#eee7ff;font-size:9px;font-weight:950;letter-spacing:.04em;line-height:1.35
+  background:#151239e8;color:#eee7ff;font-size:10px;font-weight:950;letter-spacing:.04em;line-height:1.35
 }
 .vida-craque-shell .vc-play-info{display:grid;gap:4px;min-width:0}
-.vida-craque-shell .vc-play-info>strong{font-size:clamp(13px,3.75vw,16px);font-weight:900;line-height:1.18;overflow-wrap:anywhere}
-.vida-craque-shell .vc-play-category{display:block;color:#dfcdfd;font-weight:650;font-size:10px;line-height:1.15;overflow-wrap:anywhere}
+.vida-craque-shell .vc-play-info>strong{font-size:clamp(14.5px,4.07vw,17px);font-weight:900;line-height:1.2;overflow-wrap:anywhere}
+.vida-craque-shell .vc-play-category{display:block;color:#dfcdfd;font-weight:650;font-size:11px;line-height:1.2;overflow-wrap:anywhere}
 .vida-craque-shell .vc-play-arrow{color:#ccff56;flex:none}
 .vida-craque-shell .vc-play-trades,.vida-craque-shell .vc-impact-list{display:flex;align-items:center;flex-wrap:wrap;gap:3px 5px}
 .vida-craque-shell .vc-impact{display:inline-flex;align-items:center;gap:3px;min-height:15px;border-radius:4px;padding:1px 4px;font-size:10px;line-height:1.2;font-weight:820}
+.vida-craque-shell .vc-play-trades .vc-impact{font-size:11.5px;min-height:19px}
 .vida-craque-shell .vc-impact svg{flex:none}
 .vida-craque-shell .vc-impact.positive{color:#ddffa0;background:#294514}
 .vida-craque-shell .vc-impact.negative{color:#ffd1da;background:#552745}
@@ -34,8 +35,8 @@
   background:#1c1640;color:#ece6ff;border:1px solid #ab97ff45;border-radius:9px;min-width:0
 }
 .vida-craque-shell .vc-play-details summary{
-  display:flex;align-items:center;gap:7px;min-height:39px;padding:5px 9px;
-  list-style:none;cursor:pointer;color:#ded0ff;font-weight:780;font-size:12px
+  display:flex;align-items:center;gap:7px;min-height:44px;padding:5px 9px;
+  list-style:none;cursor:pointer;color:#ded0ff;font-weight:780;font-size:13px
 }
 .vida-craque-shell .vc-play-details summary::-webkit-details-marker{display:none}
 .vida-craque-shell .vc-play-details summary:focus-visible{outline:2px solid #ccff56;outline-offset:2px;border-radius:7px}
@@ -53,19 +54,20 @@
 .vida-craque-shell .vc-choice-media{height:100%;min-width:0;position:relative;overflow:hidden;border-radius:8px;background:#302064}
 @media(min-width:980px){
   .vida-craque-shell .vc-story-choices{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
-  .vida-craque-shell .vc-story-choice{min-height:69px}
-  .vida-craque-shell .vc-play-image,.vida-craque-shell .vc-play-image .vc-career-photo{min-height:55px}
+  .vida-craque-shell .vc-story-choice{min-height:77px}
+  .vida-craque-shell .vc-play-image,.vida-craque-shell .vc-play-image .vc-career-photo{min-height:62px}
 }
 @media(max-width:690px){
-  .vida-craque-shell .vc-sponsor-choices .vc-story-choice{min-height:54px;padding-block:4px}
+  .vida-craque-shell .vc-sponsor-choices .vc-story-choice{min-height:64px;padding-block:5px}
   .vida-craque-shell .vc-sponsor-choices .vc-play-info{gap:2px}
-  .vida-craque-shell .vc-sponsor-choices :is(.vc-play-image,.vc-play-image .vc-career-photo){min-height:43px}
+  .vida-craque-shell .vc-sponsor-choices :is(.vc-play-image,.vc-play-image .vc-career-photo){min-height:50px}
 }
 @media(max-width:350px){
   .vida-craque-shell .vc-story-choice{gap:6px;padding-inline-end:6px}
   .vida-craque-shell .vc-play-arrow{width:13px}
-  .vida-craque-shell .vc-quick-actions .vc-story-choice{grid-template-columns:42px minmax(0,1fr)}
-  .vida-craque-shell .vc-quick-actions .vc-play-arrow{display:none}
+  .vida-craque-shell .vc-quick-actions .vc-story-choice{grid-template-columns:46px minmax(0,1fr)}
+  .vida-craque-shell .vc-sponsor-choices .vc-story-choice{grid-template-columns:50px minmax(0,1fr)}
+  .vida-craque-shell :is(.vc-sponsor-choices,.vc-quick-actions) .vc-play-arrow{display:none}
 }
 @media(prefers-reduced-motion:reduce){
   .vida-craque-shell .vc-story-choice{transition:none}

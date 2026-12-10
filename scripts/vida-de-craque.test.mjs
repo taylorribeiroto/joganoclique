@@ -1118,3 +1118,21 @@ test('meta do desafio aceita apenas um geral inteiro entre 50 e 99, sem dados de
  assert.equal(new URL(careerChallenge(58)).searchParams.size,1)
  for(const search of ['','?desafio=49','?desafio=100','?desafio=58.2','?desafio=058','?desafio=%3Cscript%3E','?desafio=texto','?nome=Nome'])assert.equal(readCareerChallenge(search),undefined)
 })
+
+test('trajetória organiza temporadas, clubes e escolhas com ganhos e custos, sem duplicar o diário',()=>{
+ const c=engineCreateCareer('Rafa','Meia direita','carreira',18,'','Direita',7,'cruzeiro','Brasil')
+ const role=resolveRoleDecision(c,'disputar')
+ const playing=decide(acknowledgeNews(role),0)
+ const summary=buildLegacy(playing)
+ assert.equal(summary.nationalityCode,'BR')
+ assert.equal(summary.finalClub,playing.club)
+ assert.deepEqual(summary.cardStats.map(stat=>stat.value),[playing.stats.talento,playing.stats.fisico,playing.stats.mental,playing.stats.reputacao,playing.stats.familia,playing.stats.disciplina])
+ const news=playing.pendingNews
+ const decisions=summary.chronology.flatMap(chapter=>chapter.decisions)
+ assert.equal(decisions.filter(entry=>entry.id===news.id).length,1)
+ assert.equal(decisions.filter(entry=>entry.label===news.choice).length,1)
+ assert.ok(decisions.some(entry=>entry.gains.length>0&&entry.costs.length>0))
+ const old=buildLegacy({...c,nationality:undefined,history:[{age:16,title:'Treino',choice:'Treinar',outcome:'Aprendeu o básico.'}]})
+ assert.equal(old.nationalityCode,undefined)
+ assert.equal(old.chronology[0].decisions[0].result,'Aprendeu o básico.')
+})

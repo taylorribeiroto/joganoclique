@@ -1,5 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { ArrowUpRight, Check, Download, Link2, Route, Share2, Star, TrendingDown, Trophy } from 'lucide-react'
+import { ArrowUpRight, Check, Download, Link2, Route, Share2, Star, TrendingDown, Trophy, ListChecks, ChevronDown } from 'lucide-react'
 import type { Career } from './engine'
 import { CraqueCrest } from './CareerHub'
 import LegacyArtwork, { cardMedia, type CardAssets } from './LegacyArtwork'
@@ -7,7 +7,7 @@ import { buildLegacy, careerChallenge, formatValue, legacyShareText, type Legacy
 import './legacy-card.css'
 
 type Poster={file:File;url:string}
-const tabs=['Carta','Trajetória'] as const
+const tabs=['Trajetória','Ver cartinha'] as const
 
 async function imageData(asset:string,signal:AbortSignal){
  try{
@@ -59,12 +59,15 @@ export default function LegacyCard({career}:{career:Career}){
  const [status,setStatus]=useState('')
  const [showUrl,setShowUrl]=useState(false)
  const [active,setActive]=useState(0)
+ const [cartReady,setCartReady]=useState(false)
  const [assets,setAssets]=useState<CardAssets|null>(null)
  const svg=useRef<SVGSVGElement>(null)
  const urlField=useRef<HTMLInputElement>(null)
  const tabRefs=useRef<Array<HTMLButtonElement|null>>([])
  const id=useId()
+ useEffect(()=>{if(active===1)setCartReady(true)},[active])
  useEffect(()=>{
+  if(!cartReady)return
   const abort=new AbortController()
   const timeout=window.setTimeout(()=>abort.abort(),5000)
   let alive=true
@@ -73,7 +76,7 @@ export default function LegacyCard({career}:{career:Career}){
    if(alive)setAssets({portrait,crests,brazil})
   }).finally(()=>clearTimeout(timeout))
   return ()=>{alive=false;clearTimeout(timeout);abort.abort()}
- },[])
+ },[cartReady])
  useEffect(()=>{
   if(!assets||!svg.current)return
   let alive=true
@@ -108,24 +111,35 @@ export default function LegacyCard({career}:{career:Career}){
   <div className="vc-legacy-tabs" role="tablist" aria-label="Seu legado">
    {tabs.map((tab,i)=><button key={tab} ref={node=>{tabRefs.current[i]=node}} type="button" role="tab" id={id+'tab'+i}
     aria-selected={active===i} aria-controls={id+'panel'+i} tabIndex={active===i?0:-1} onClick={()=>setActive(i)} onKeyDown={onTabs}>
-    {i===0?<Star size={15} aria-hidden="true"/>:<Route size={15} aria-hidden="true"/>}{tab}
+    {i===0?<Route size={15} aria-hidden="true"/>:<Star size={15} aria-hidden="true"/>}{tab}
    </button>)}
   </div>
 
-  <div role="tabpanel" id={id+'panel0'} aria-labelledby={id+'tab0'} hidden={active!==0} className="vc-legacy-image">
-   <LegacyArtwork data={summary} assets={assets??{}} svgRef={svg}/>
-   <div className="vc-legacy-accessible">
-    <h2>{summary.name} · {summary.legacy}</h2>
-    <p>{summary.position} · {summary.partialOverall?'Maior geral registrado':'Geral máximo'}: {summary.knownOverall}/99 · Pico de mercado: {formatValue.format(summary.bestValue)}</p>
-    <p>{summary.goals} gols · {summary.assists} assistências · {summary.totalTitles} títulos · Fama {summary.fame}/10 · Prestígio {summary.prestige}/10</p>
-   </div>
-  </div>
-
-  <div role="tabpanel" id={id+'panel1'} aria-labelledby={id+'tab1'} hidden={active!==1} className="vc-legacy-story">
-   <div className="vc-legacy-story-head"><span>DA BASE À APOSENTADORIA</span><h2>O caminho de {summary.name}</h2><p>{summary.games} jogos <b>·</b> {summary.goals} gols <b>·</b> {summary.assists} assistências</p></div>
+  <div role="tabpanel" id={id+'panel0'} aria-labelledby={id+'tab0'} hidden={active!==0} className="vc-legacy-story">
+   <div className="vc-legacy-story-head"><span>DA BASE À APOSENTADORIA</span><h2>O caminho de {summary.name}</h2><p>{summary.legacy} · {summary.games} jogos <b>·</b> {summary.goals} gols <b>·</b> {summary.assists} assistências</p><p>Fama {summary.fame}/10 <b>·</b> Prestígio {summary.prestige}/10</p></div>
+   <div className="vc-legacy-story-records"><span>{summary.partialOverall?'Maior OVR registrado':'Pico de OVR'}<strong>{summary.knownOverall}/99</strong></span><span>Pico de mercado<strong>{formatValue.format(summary.bestValue)}</strong></span><span>Títulos<strong>{summary.totalTitles}</strong></span></div>
    <section className="vc-legacy-story-section" aria-label="Rota completa dos clubes">
     <h3><Route size={17} aria-hidden="true"/> Rota completa</h3>
     <ol className="vc-legacy-clubs">{summary.clubs.map((club,i)=><li key={i}><small>{i+1}</small><CraqueCrest name={club} size={25}/><span>{club}</span></li>)}</ol>
+   </section>
+   <section className="vc-legacy-story-section" aria-label="Histórico de toda a carreira">
+    <h3><ListChecks size={17} aria-hidden="true"/> Temporada por temporada</h3>
+    {summary.chronology.length===0?<p className="vc-legacy-empty">Este save não tem temporadas nem escolhas detalhadas.</p>:
+     <ol className="vc-legacy-chronology">{summary.chronology.map((chapter,i)=><li key={chapter.age}>
+      <details open={i===0}>
+       <summary><span>{chapter.age} anos</span><small>{[...new Set([...chapter.seasons.map(s=>s.club),...chapter.decisions.flatMap(d=>d.club?[d.club]:[])])].join(' · ')}</small><ChevronDown size={14} aria-hidden="true"/></summary>
+       {chapter.seasons.map(season=><p className="vc-legacy-season-result" key={season.season}><strong>{season.club}</strong> · {season.matches} jogos · {season.goals} gols · {season.assists} assistências{season.champion?' · Campeão':''}</p>)}
+       {chapter.decisions.length>0&&<ul className="vc-legacy-decision-list">{chapter.decisions.map((entry,i)=><li key={entry.id+'-'+i}>
+        <strong>{entry.label}</strong>{entry.club&&<small>{entry.club}</small>}
+        {entry.title!==entry.label&&<span>{entry.title}</span>}
+        {entry.result&&<p>{entry.result}</p>}
+        {(entry.gains.length>0||entry.costs.length>0)&&<div className="vc-legacy-trades">
+         {entry.gains.length>0&&<span><b>Ajudou:</b> {entry.gains.join(', ')}</span>}
+         {entry.costs.length>0&&<span data-cost=""><b>Custou:</b> {entry.costs.join(', ')}</span>}
+        </div>}
+       </li>)}</ul>}
+      </details>
+     </li>)}</ol>}
    </section>
    <section className="vc-legacy-story-section" aria-label="Troféus e marcos">
     <h3><Trophy size={17} aria-hidden="true"/> Troféus e marcos</h3>
@@ -141,9 +155,18 @@ export default function LegacyCard({career}:{career:Career}){
     <Moments entries={summary.setbacks} empty="Nenhum revés detalhado no histórico."/>
    </section>
   </div>
+  <div role="tabpanel" id={id+'panel1'} aria-labelledby={id+'tab1'} hidden={active!==1} className="vc-legacy-image">
+   {cartReady&&<LegacyArtwork data={summary} assets={assets??{}} svgRef={svg}/>}
+   <div className="vc-legacy-accessible">
+    <h2>{summary.name} · {summary.legacy}</h2>
+    <p>{summary.position} · {summary.partialOverall?'Maior geral registrado':'Geral máximo'}: {summary.knownOverall}/99 · Pico de mercado: {formatValue.format(summary.bestValue)}</p>
+    <p>{summary.cardStats.map(stat=>stat.label+' '+stat.value).join(' · ')}</p>
+    <p>{summary.goals} gols · {summary.assists} assistências · {summary.totalTitles} títulos · Fama {summary.fame}/10 · Prestígio {summary.prestige}/10</p>
+   </div>
+  </div>
   {summary.partialOverall&&<p className="vc-legacy-note">Save antigo: este é o maior geral registrado; parte do histórico não era salva.</p>}
 
-  <div className="vc-legacy-actions" aria-label="Compartilhar sua carta">
+  <div className="vc-legacy-actions" aria-label="Compartilhar sua carta" hidden={active!==1}>
    <button type="button" className="vc-legacy-challenge" onClick={copyChallenge}><Link2 size={19} aria-hidden="true"/><span><strong>Desafiar um amigo</strong><small>Copiar link para {summary.knownOverall===99?'igualar':'superar'} seu OVR</small></span><ArrowUpRight size={19} aria-hidden="true"/></button>
    <div className="vc-legacy-share">
     <a href={whatsapp} target="_blank" rel="noopener noreferrer"><ArrowUpRight size={15} aria-hidden="true"/> WhatsApp</a>

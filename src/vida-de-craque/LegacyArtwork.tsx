@@ -1,16 +1,13 @@
-import { useId, type ForwardedRef } from 'react'
+import { useId, type ForwardedRef, type ReactNode } from 'react'
 import { clubByName } from './clubs'
 import { BRAZIL_CREST_COLUMNS, BRAZIL_CREST_IDS, BRAZIL_CREST_ROWS, CREST_COLUMNS, CREST_IDS, CREST_ROWS } from './crest-atlas'
-import { formatValue, type LegacySummary } from './legacy-data'
+import type { LegacySummary } from './legacy-data'
 
 export type CardAssets={portrait?:string;crests?:string;brazil?:string}
 export const cardMedia=(asset:string)=>`${import.meta.env.BASE_URL}vida-de-craque-media/${asset}`
-const outer='M72 154 186 70 540 37 894 70 1008 154V1580L941 1692 540 1878 139 1692 72 1580Z'
-const inner='M91 169 194 89 540 57 886 89 989 169V1575L927 1677 540 1858 153 1677 91 1575Z'
+const shield='M85 336C252 281 338 152 439 162Q489 161 540 108 591 161 641 162C742 152 828 281 995 336V1546Q995 1630 864 1680L650 1764Q581 1793 540 1832 499 1793 430 1764L216 1680Q85 1630 85 1546Z'
+const face='M112 355C256 306 348 179 441 189Q487 189 540 144 593 189 639 189C732 179 824 306 968 355V1546Q968 1610 854 1655L641 1740Q582 1764 540 1796 498 1764 439 1740L226 1655Q112 1610 112 1546Z'
 const jersey='M140 48 197 25Q244 66 291 25L349 48 448 104 484 206 376 240 348 185 357 397Q245 419 131 397L140 185 112 240 4 206 40 104Z'
-const cup='M12 3h24v9a12 12 0 0 1-24 0Zm0 3H5v6a8 8 0 0 0 8 8m22-14h8v6a8 8 0 0 1-8 8M24 25v9m-9 5h18'
-const compactMoney=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL',notation:'compact',maximumFractionDigits:1})
-const limit=(value:string,length:number)=>value.length>length?value.slice(0,length-1)+'…':value
 
 function Crest({club,assets,x,y,size}:{club:string;assets:CardAssets;x:number;y:number;size:number}){
  const id=clubByName(club)?.id
@@ -21,114 +18,157 @@ function Crest({club,assets,x,y,size}:{club:string;assets:CardAssets;x:number;y:
   <image href={src} x={0} y={0} width={columns*100} height={rows*100}/>
  </svg>
  return <g transform={`translate(${x} ${y}) scale(${size/100})`}>
-  <path d="M50 6 89 19V55Q86 78 50 94 14 78 11 55V19Z" fill="#212e53" stroke="#d9af62" strokeWidth="4"/>
+  <path d="M50 6 89 19V55Q86 78 50 94 14 78 11 55V19Z" fill="#16245a" stroke="#e9c477" strokeWidth="4"/>
   <text x="50" y="61" textAnchor="middle" fill="#ffedb2" fontSize="31" fontWeight="900">{club.split(/\s+/).slice(0,2).map(n=>n.charAt(0)).join('').toUpperCase()}</text>
+ </g>
+}
+
+const flags:Record<string,ReactNode>={
+ BR:<><rect width="150" height="92" fill="#008f48"/><path d="m75 11 61 35-61 35-61-35Z" fill="#ffda33"/><circle cx="75" cy="46" r="22" fill="#173886"/><path d="M55 40q17-6 40 10v5q-24-14-42-8Z" fill="#fff"/></>,
+ AR:<><rect width="150" height="92" fill="#77b9ef"/><rect width="150" y="30" height="32" fill="#fff"/><circle cx="75" cy="46" r="7" fill="#efb33f" stroke="#ad6420" strokeWidth="1"/></>,
+ PT:<><rect width="150" height="92" fill="#df2133"/><rect width="60" height="92" fill="#007642"/><circle cx="60" cy="46" r="16" fill="#efc434"/><path d="M52 35h16v13q0 7-8 12-8-5-8-12Z" fill="#fff" stroke="#b31827" strokeWidth="3"/></>,
+ ES:<><rect width="150" height="92" fill="#bd1f30"/><rect y="23" width="150" height="46" fill="#fac63d"/><path d="M34 39h13v14q-5 8-13 0Z" fill="#b11b3b"/></>,
+ EN:<><rect width="150" height="92" fill="#fff"/><path d="M0 46h150M75 0v92" stroke="#cf2037" strokeWidth="18"/></>,
+ IT:<><rect width="150" height="92" fill="#fff"/><rect width="50" height="92" fill="#008c51"/><rect x="100" width="50" height="92" fill="#d52238"/></>,
+ DE:<><rect width="150" height="92" fill="#15151a"/><rect y="31" width="150" height="31" fill="#ce1c2b"/><rect y="62" width="150" height="30" fill="#ffc955"/></>,
+ FR:<><rect width="150" height="92" fill="#fff"/><rect width="50" height="92" fill="#153581"/><rect x="100" width="50" height="92" fill="#df223b"/></>,
+ NL:<><rect width="150" height="92" fill="#fff"/><rect width="150" height="31" fill="#bd243b"/><rect y="61" width="150" height="31" fill="#23488d"/></>,
+}
+function Flag({code}:{code?:string}){
+ if(!code||!flags[code])return null
+ return <g transform="translate(209 625)">
+  <rect x="-5" y="-5" width="160" height="102" rx="7" fill="#09152e" stroke="#f3d487" strokeWidth="3"/>
+  {flags[code]}
+ </g>
+}
+
+function Crystal({pose,light=false}:{pose:string;light?:boolean}){
+ return <g transform={pose}>
+  <path d="M31 279 2 191 17 77 70 1 116 47 131 159 95 272Z" fill={light?'#174bea':'#142c9d'} stroke="#4676fb" strokeWidth="2"/>
+  <path d="M17 77 70 1 59 123 2 191Z" fill={light?'#5597ff':'#335bef'}/>
+  <path d="M70 1 116 47 95 99 59 123Z" fill="#8eb4ff"/>
+  <path d="M116 47 131 159 95 99Z" fill="#4f6fee"/>
+  <path d="M59 123 95 99 101 204 31 279Z" fill={light?'#2946d4':'#172f92'}/>
+  <path d="M95 99 131 159 95 272 101 204Z" fill={light?'#2454ee':'#0d2a93'}/>
+  <path d="M2 191 59 123 31 279Z" fill="#1739c6"/>
+  <path d="M70 1 59 123 31 279m28-156 36-24 21-52" stroke="#c4e1ff" strokeWidth="2" strokeOpacity=".52" fill="none"/>
+  <path d="M109 143l-13 55-6-66-3-15Z" fill="#30d6f2" opacity=".46"/>
+  <path d="M18 147l34-40-33 58Z" fill="#d8ebff" opacity=".43"/>
  </g>
 }
 
 export default function LegacyArtwork({data,assets,svgRef}:{data:LegacySummary;assets:CardAssets;svgRef:ForwardedRef<SVGSVGElement>}){
  const id=useId().replace(/[^a-zA-Z0-9_-]/g,'')
- const color=(name:string)=>`url(#${id}-${name})`
- const clips=(name:string)=>id+'-'+name
- const shortName=data.name.toLocaleUpperCase('pt-BR')
- const nameFont=Math.min(103,Math.max(48,Math.floor(1220/(shortName.length||1))))
- const money=formatValue.format(data.bestValue)
- const statValues=[[String(data.goals),'GOLS'],[String(data.assists),'ASSIST.'],[String(data.totalTitles),'TÍTULOS'],[String(data.fame)+'/10','FAMA'],[String(data.prestige)+'/10','PRESTÍGIO']]
- const featured=data.clubs.length>12?[...data.clubs.slice(0,5),null,...data.clubs.slice(-6)]:data.clubs
- const trophyLine=data.trophies.filter(entry=>entry.name!=='Sem competição registrada').slice(0,2).map(entry=>`${entry.count}× ${entry.name}`).join('   ·   ')
+ const token=(name:string)=>id+'-'+name
+ const color=(name:string)=>`url(#${token(name)})`
+ const name=data.name.toLocaleUpperCase('pt-BR')
+ const nameSize=name.length>15?76:name.length>10?96:114
+ const count=Number.isFinite(data.knownOverall)?data.knownOverall:0
  return <svg ref={svgRef} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1920" width="1080" height="1920" aria-hidden="true" className="vc-legacy-art" fontFamily="system-ui, sans-serif">
   <defs>
-   <linearGradient id={clips('bg')} x2=".18" y2="1"><stop stopColor="#071027"/><stop offset=".55" stopColor="#251947"/><stop offset="1" stopColor="#080d20"/></linearGradient>
-   <linearGradient id={clips('field')} x1="0" x2=".87" y2="1"><stop stopColor="#152243"/><stop offset=".44" stopColor="#292551"/><stop offset=".77" stopColor="#0d1430"/><stop offset="1" stopColor="#080d20"/></linearGradient>
-   <linearGradient id={clips('gold')} x1="0" y1="0" x2=".70" y2="1"><stop stopColor="#ffc756"/><stop offset=".18" stopColor="#885022"/><stop offset=".31" stopColor="#fde8ad"/><stop offset=".51" stopColor="#ecba6c"/><stop offset=".67" stopColor="#fff1c6"/><stop offset=".83" stopColor="#8a5323"/><stop offset="1" stopColor="#ffb84d"/></linearGradient>
-   <linearGradient id={clips('rating')} x2=".12" y2="1"><stop stopColor="#ffefba"/><stop offset=".53" stopColor="#ffcd6b"/><stop offset="1" stopColor="#be6d20"/></linearGradient>
-   <linearGradient id={clips('fade')} x1="0" x2="0" y1="0" y2="1"><stop offset=".42" stopColor="#111334" stopOpacity="0"/><stop offset="1" stopColor="#0b112a"/></linearGradient>
-   <linearGradient id={clips('fadeLeft')} x1="0" x2="1" y1="0" y2="0"><stop offset=".03" stopColor="#161d3e" stopOpacity=".99"/><stop offset=".65" stopColor="#171433" stopOpacity="0"/></linearGradient>
-   <linearGradient id={clips('uniform')} x2=".8" y2="1"><stop stopColor="#5e5da6"/><stop offset=".38" stopColor="#252851"/><stop offset="1" stopColor="#101732"/></linearGradient>
-   <radialGradient id={clips('halo')}><stop stopColor="#f2b75c" stopOpacity=".8"/><stop offset=".5" stopColor="#b36b4d" stopOpacity=".25"/><stop offset="1" stopColor="#a16231" stopOpacity="0"/></radialGradient>
-   <radialGradient id={clips('purple')}><stop stopColor="#8d74fe" stopOpacity=".39"/><stop offset="1" stopColor="#433063" stopOpacity="0"/></radialGradient>
-   <pattern id={clips('texture')} width="28" height="28" patternUnits="userSpaceOnUse"><path d="m2 13 11-11" stroke="#d3c7ff" strokeOpacity=".13" strokeWidth="2"/></pattern>
-   <clipPath id={clips('frame')}><path d={inner}/></clipPath>
-   <clipPath id={clips('jersey')}><path d={jersey}/></clipPath>
-   <clipPath id={clips('portrait')}><path d="M275 179H983V790L878 968H275Z"/></clipPath>
+   <linearGradient id={token('bg')} x2=".3" y2="1"><stop stopColor="#030414"/><stop offset=".64" stopColor="#111537"/><stop offset="1" stopColor="#071326"/></linearGradient>
+   <linearGradient id={token('blue')} x2=".5" y2="1"><stop stopColor="#1538dc"/><stop offset=".39" stopColor="#1133b4"/><stop offset=".72" stopColor="#081b68"/><stop offset="1" stopColor="#070f43"/></linearGradient>
+   <linearGradient id={token('metal')} x1=".05" y1=".05" x2=".91" y2=".94"><stop stopColor="#fff5aa"/><stop offset=".14" stopColor="#b87e2e"/><stop offset=".26" stopColor="#ffecad"/><stop offset=".39" stopColor="#9e621e"/><stop offset=".51" stopColor="#fff0a1"/><stop offset=".66" stopColor="#dbac49"/><stop offset=".77" stopColor="#fff5b5"/><stop offset=".91" stopColor="#945718"/><stop offset="1" stopColor="#ffe588"/></linearGradient>
+   <linearGradient id={token('lit')} x2="0" y2="1"><stop stopColor="#fff2ae"/><stop offset=".53" stopColor="#f1ce66"/><stop offset=".8" stopColor="#fce9a1"/><stop offset="1" stopColor="#ce9e4c"/></linearGradient>
+   <linearGradient id={token('fade')} x1="0" x2="0" y1="0" y2="1"><stop stopColor="#0a1e6a" stopOpacity="0"/><stop offset=".53" stopColor="#0c226d" stopOpacity=".17"/><stop offset="1" stopColor="#081858"/></linearGradient>
+   <linearGradient id={token('portraitLeft')} x1="0" x2="1" y1="0" y2="0"><stop stopColor="#000"/><stop offset=".4" stopColor="#fff"/></linearGradient>
+   <linearGradient id={token('portraitTop')} x1="0" x2="0" y1="0" y2="1"><stop stopColor="#000"/><stop offset=".082" stopColor="#fff"/></linearGradient>
+   <mask id={token('portraitLeftMask')} maskUnits="userSpaceOnUse" x="343" y="256" width="640" height="953"><rect x="343" y="256" width="640" height="953" fill={color('portraitLeft')}/></mask>
+   <mask id={token('portraitTopMask')} maskUnits="userSpaceOnUse" x="343" y="256" width="640" height="953"><rect x="343" y="256" width="640" height="953" fill={color('portraitTop')}/></mask>
+   <linearGradient id={token('uniform')} x2=".65" y2="1"><stop stopColor="#528afd"/><stop offset=".43" stopColor="#284db2"/><stop offset="1" stopColor="#111c61"/></linearGradient>
+   <radialGradient id={token('glow')}><stop stopColor="#527cff" stopOpacity=".8"/><stop offset="1" stopColor="#2f3de8" stopOpacity="0"/></radialGradient>
+   <radialGradient id={token('outside')}><stop stopColor="#194b9f" stopOpacity=".51"/><stop offset="1" stopColor="#090f30" stopOpacity="0"/></radialGradient>
+   <pattern id={token('texture')} width="19" height="19" patternUnits="userSpaceOnUse"><path d="m-3 18 21-21m-1 26 5-5" stroke="#b7cfff" strokeOpacity=".18" strokeWidth="1.4"/></pattern>
+   <clipPath id={token('shield')}><path d={face}/></clipPath>
+   <clipPath id={token('portrait')}><path d="M353 280H975V1061L895 1186H353Z"/></clipPath>
+   <clipPath id={token('jersey')}><path d={jersey}/></clipPath>
+   <filter id={token('cool')}><feColorMatrix type="saturate" values=".86"/></filter>
   </defs>
   <path d="M0 0h1080v1920H0Z" fill={color('bg')}/>
-  <ellipse cx="770" cy="617" rx="576" ry="717" fill={color('purple')}/>
-  <path d={outer} fill={color('gold')} stroke="#ffe2a5" strokeWidth="2"/>
-  <path d={inner} fill={color('field')}/>
-  <g clipPath={color('frame')}>
-   <path d="M88 167h904v1600H88Z" fill={color('texture')}/>
-   <ellipse cx="701" cy="490" rx="365" ry="419" fill={color('halo')}/>
-   <ellipse cx="722" cy="466" rx="333" ry="344" fill={color('purple')}/>
-   <g stroke="#dca954" fill="none" strokeOpacity=".29">
-    <circle cx="682" cy="494" r="266" strokeWidth="3"/><circle cx="682" cy="494" r="298" strokeWidth="3" strokeDasharray="8 14"/>
-    <path d="M-41 854 364 109 541 103 167 856Zm740-103 212-260 134-381 48 347-326 474Z" strokeWidth="8"/>
-    <path d="M102 280 524 84M115 291 510 107M601 887 1051 581m-487 378 487-324" strokeWidth="3"/>
-   </g>
+  <ellipse cx="542" cy="1520" rx="620" ry="504" fill={color('outside')}/>
+  <ellipse cx="543" cy="567" rx="590" ry="516" fill={color('outside')}/>
+  <path d="M63 309 162 298 331 181 86 486 63 464Zm954 0-99-11-169-117 245 305 23-22ZM61 1115l43 46v359l-43-37Zm958 0-43 46v359l43-37Z" fill={color('metal')} stroke="#f9d77f" strokeWidth="4"/>
+  <path d={shield} transform="translate(0 17)" fill="#030915" stroke="#020818" strokeWidth="22"/>
+  <path d={shield} fill={color('metal')} stroke="#fff0ad" strokeWidth="3"/>
+  <path d={face} fill={color('blue')}/>
+  <g clipPath={color('shield')}>
+   <path d="M0 140h1080v1740H0Z" fill={color('texture')}/>
+   <ellipse cx="675" cy="536" rx="528" ry="492" fill={color('glow')}/>
+   <path d="M-50 1020 650 454 1100 199 1100 476 207 1203ZM50 1862 1080 930v228L474 1820Z" fill="#2143d5" opacity=".38"/>
+   <path d="M-19 728 1092 278v87L-19 883ZM0 1780 1057 1120v20L26 1804Z" fill="#67a0ff" opacity=".19"/>
+   <path d="M157 462Q550 200 949 358M157 478Q552 219 938 371m-760 570 761-512" stroke="#f4d580" strokeOpacity=".35" strokeWidth="3" fill="none"/>
+   <Crystal pose="translate(758 289) rotate(-15) scale(1.37)" light/>
+   <Crystal pose="translate(910 413) rotate(24) scale(.94)" light/>
+   <Crystal pose="translate(638 414) rotate(-44) scale(1.13)" />
+   <Crystal pose="translate(848 633) rotate(23) scale(.87)" />
    {assets.portrait?<g clipPath={color('portrait')}>
-    <image href={assets.portrait} x={275} y={177} width={710} height={815} preserveAspectRatio="xMidYMin slice"/>
-    <path d="M275 177h710v815H275Z" fill={color('fadeLeft')}/>
-    <path d="M275 177h710v815H275Z" fill={color('fade')}/>
-   </g>:<g transform="translate(415 257) rotate(-8 244 218)">
-    <path d={jersey} fill="#13162e" opacity=".7" transform="translate(17 34)"/>
-    <path d={jersey} fill={color('uniform')} stroke={color('gold')} strokeWidth="8" strokeLinejoin="round"/>
+    <g mask={color('portraitLeftMask')}><g mask={color('portraitTopMask')}>
+     <image href={assets.portrait} x="343" y="256" width="638" height="957" preserveAspectRatio="xMidYMin slice" filter={color('cool')}/>
+    </g></g>
+    <path d="M343 475h640v734H343Z" fill={color('fade')}/>
+   </g>:<g transform="translate(446 448) rotate(-8 244 218)">
+    <path d={jersey} fill="#10184f" opacity=".72" transform="translate(17 34)"/>
+    <path d={jersey} fill={color('uniform')} stroke={color('metal')} strokeWidth="8" strokeLinejoin="round"/>
     <g clipPath={color('jersey')} fill="none">
-     <path d="M-10 322 439-3M28 370 489 17M76 401 509 77M107 434 539 128" stroke="#b1a3fc" strokeOpacity=".24" strokeWidth="23"/>
-     <path d="M18 177 122 217m259 3 98-41M192 20q48 58 102 0" stroke={color('gold')} strokeWidth="14"/>
+     <path d="M-10 322 439-3M28 370 489 17M76 401 509 77M107 434 539 128" stroke="#92b4ff" strokeOpacity=".39" strokeWidth="22"/>
+     <path d="M18 177 122 217m259 3 98-41M192 20q48 58 102 0" stroke={color('metal')} strokeWidth="14"/>
     </g>
-    <text x="244" y="278" textAnchor="middle" fill={color('rating')} stroke="#151436" strokeWidth="2" fontSize="160" fontWeight="950" fontStyle="italic">{data.shirtNumber}</text>
-    <text x="244" y="339" textAnchor="middle" fontSize="23" fontWeight="850" letterSpacing="5" fill="#ffdf9b">VIDA DE CRAQUE</text>
+    <text x="244" y="285" textAnchor="middle" fill={color('lit')} fontSize="166" fontWeight="930">{data.shirtNumber}</text>
    </g>}
-   <path d="M114 700 962 760V1104H114Z" fill={color('fade')}/>
-   <path d="M109 918h861v668l-50 55-380 173-380-173-51-55Z" fill="#0b112b" fillOpacity=".91"/>
-   <path d="M110 1050 970 997V852L713 909H325L110 853Z" fill="#111833" stroke={color('gold')} strokeWidth="4"/>
+   <path d="M122 1128 972 1000v804H122Z" fill="#08194f" opacity=".76"/>
+   <path d="M112 1210 973 1051v153l-861 85Z" fill="#12266f" opacity=".55"/>
+   <path d="M-13 1735 1030 1222v143L160 1859Z" fill="#143eac" opacity=".38"/>
+   <path d="M130 1080h837v726H130Z" fill={color('texture')} opacity=".66"/>
+   <Crystal pose="translate(80 1458) rotate(-32) scale(.79)"/>
+   <Crystal pose="translate(167 1631) rotate(-48) scale(.67)" light/>
+   <Crystal pose="translate(985 1431) rotate(21) scale(.87)" light/>
+   <Crystal pose="translate(933 1612) rotate(58) scale(.82)"/>
   </g>
-  <path d={inner} stroke="#f8dfaa" strokeOpacity=".68" strokeWidth="4" fill="none"/>
-  <path d="M100 155 190 82 309 69M980 155 890 82 771 69M98 1563v-99m884 99v-99" fill="none" stroke="#fff0c6" strokeWidth="6"/>
-  <path d="m191 674 10 39 39 10-39 10-10 39-10-39-39-10 39-10Zm682-434 5 24 24 5-24 5-5 24-5-24-24-5 24-5Z" fill="#ffda91"/>
+  <path d={face} stroke="#060f42" strokeWidth="6" fill="none"/>
+  <path d={face} stroke="#fff3b3" strokeWidth="3" fill="none"/>
+  <path d="M92 465V335q89-19 183-99m713 229V335q-89-19-183-99M92 1420v138q12 57 97 101m799-239v138q-12 57-97 101" fill="none" stroke="#ffef9e" strokeWidth="5"/>
+  <path d="M141 1189v261m798-261v261M308 1731l130 56m334-56-130 56" fill="none" stroke="#f6c366" strokeWidth="3"/>
+  <Crystal pose="translate(949 254) rotate(24) scale(.73)" light/>
+  <Crystal pose="translate(1000 404) rotate(23) scale(.48)"/>
+  <Crystal pose="translate(73 1369) rotate(-26) scale(.49)" light/>
+  <Crystal pose="translate(987 1490) rotate(40) scale(.49)" light/>
+  <g fill="#fff2b1" opacity=".9">
+   <path d="M162 599l5 16 16 5-16 5-5 16-5-16-16-5 16-5Z"/>
+   <path d="M891 345l4 15 15 4-15 4-4 15-4-15-15-4 15-4Z"/>
+   <path d="M931 1135l5 16 16 5-16 5-5 16-5-16-16-5 16-5Z"/>
+   <path d="M775 1688l2 8 10 3-10 3-2 8-3-8-10-3 10-3Z"/>
+  </g>
+
   <g textAnchor="middle">
-   <path d="M336 113H744L722 167H358Z" fill="#251e39" stroke={color('gold')} strokeWidth="3"/>
-   <text x="540" y="150" fontSize="22" letterSpacing="6" fontWeight="850" fill="#ffe2a3">VIDA DE CRAQUE</text>
-   <text x="250" y="320" fontSize="27" letterSpacing="5" fontWeight="900" fill="#f6dfab">{data.partialOverall?'OVR REGISTRADO':'PICO DE OVR'}</text>
-   <text x="242" y="504" fontSize="222" fontWeight="950" fontStyle="italic" fill="#090d24" dx="7" dy="8">{data.knownOverall}</text>
-   <text x="242" y="504" fontSize="222" fontWeight="950" fontStyle="italic" fill={color('rating')} stroke="#111630" strokeWidth="1.5">{data.knownOverall}</text>
-   <path d="M176 534H325L311 605H161Z" fill={color('gold')}/>
-   <text x="245" y="585" fontSize={data.abbreviation.length>3?'37':'48'} fontWeight="950" fontStyle="italic" fill="#17162c">{data.abbreviation}</text>
-   <g transform="translate(855 742)">
-    <circle r="65" stroke={color('gold')} strokeWidth="6" fill="#13172d"/>
-    <circle r="54" stroke="#9c763e" strokeWidth="2" fill="none" strokeDasharray="3 5"/>
-    <text y="16" fill={color('rating')} fontSize="44" fontStyle="italic" fontWeight="950">{data.shirtNumber}</text>
+   <path d="M491 228 540 215l49 13v43q0 30-49 57-49-27-49-57Z" fill="#0b205d" stroke={color('lit')} strokeWidth="4"/>
+   <path d="m513 248 21 40 10-29 8 29 17-40" fill="none" stroke="#f5d678" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round"/>
+   <path d="M526 299h28" fill="none" stroke="#f5d678" strokeWidth="2"/>
+   <text x="540" y="354" fontSize="17" letterSpacing="5" fontWeight="830" fill="#f6dc91">VIDA DE CRAQUE</text>
+
+   <text x="284" y="390" fontSize="21" letterSpacing="3" fontWeight="800" fill="#f8df9b">{data.partialOverall?'OVR REGISTRADO':'PICO DE OVR'}</text>
+   <text x="284" y="549" fontSize="199" fontWeight="870" fill="#080f41" dx="6" dy="8">{count}</text>
+   <text x="284" y="549" fontSize="199" fontWeight="870" fill={color('lit')} stroke="#ffe699" strokeWidth="1">{count}</text>
+   <text x="284" y="610" fontSize="49" letterSpacing="3" fontWeight="825" fill={color('lit')}>{data.abbreviation}</text>
+   <Flag code={data.nationalityCode}/>
+   <path d={data.nationalityCode?'M232 738h104':'M232 667h104'} stroke="#f1c879" strokeWidth="2" strokeOpacity=".76"/>
+   <g transform={data.nationalityCode?undefined:'translate(0 -72)'}>
+    <circle cx="284" cy="823" r="70" fill="#dce5ff" fillOpacity=".93" stroke={color('metal')} strokeWidth="4"/>
+    <Crest club={data.finalClub} assets={assets} x={225} y={764} size={118}/>
    </g>
-   <text x="540" y="858" fontSize="24" letterSpacing="6" fontWeight="850" fill="#eccb89">EDIÇÃO LEGADO</text>
-   <text x="540" y="994" fontSize={nameFont} fontWeight="950" fontStyle="italic" fill="#fff4d7" textLength={shortName.length>24?750:undefined} lengthAdjust="spacingAndGlyphs">{shortName}</text>
-   <text x="540" y="1094" fontSize={data.legacy.length>26?33:39} fontWeight="850" fill="#ffdf9b">{data.legacy}</text>
-   {statValues.map(([value,title],i)=>{
-    const x=181+i*180
-    return <g key={title}>
-     {i!==4&&<path d={`M${x+89} 1141v91`} stroke="#ad8b63" strokeOpacity=".6" strokeWidth="2"/>}
-     <text x={x} y="1192" fontSize={value.length>4?44:50} fontWeight="950" fill={title==='TÍTULOS'?'#ffcf76':'#f5f0ff'}>{value}</text>
-     <text x={x} y="1231" fontSize="19" fontWeight="800" letterSpacing="2" fill="#cfcae2">{title}</text>
+
+   <text x="540" y="1106" fontSize="21" letterSpacing="6" fontWeight="850" fill="#f7d981">EDIÇÃO LEGADO</text>
+   <text x="540" y="1227" fontSize={nameSize} fontWeight="930" fill={color('lit')} stroke="#fff0ac" strokeWidth=".65" textLength={name.length>15?755:undefined} lengthAdjust="spacingAndGlyphs">{name}</text>
+   <path d="M220 1260h640M540 1293v317M349 1649h382" stroke="#d3a952" strokeWidth="3" strokeOpacity=".77"/>
+   {data.cardStats.map((stat,i)=>{
+    const x=i<3?205:583
+    const y=1370+(i%3)*103
+    return <g key={stat.abbr} textAnchor="start">
+     <text x={x+105} y={y} textAnchor="end" fill={color('lit')} fontSize="76" fontWeight="880">{stat.value}</text>
+     <text x={x+132} y={y} fill="#fce198" fontSize="61" fontWeight="780" letterSpacing="2">{stat.abbr}</text>
     </g>
    })}
-   <path d="M170 1265h740" stroke="#a38967" strokeOpacity=".52" strokeWidth="2"/>
-   <g transform="translate(199 1285)" stroke="#facd75" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" fill="none"><path d={cup}/></g>
-   <text x="264" y="1312" textAnchor="start" fontSize="26" fontWeight="850" fill="#f7deb0">PICO DE MERCADO</text>
-   <text x="893" y="1314" textAnchor="end" fontSize="34" fontWeight="950" fill="#fff3d5">{money.length>18?compactMoney.format(data.bestValue):money}</text>
-   {trophyLine&&<text x="540" y="1363" fontSize="22" fontWeight="750" fill="#cfcae2">{limit(trophyLine,74)}</text>}
-   <text x="540" y="1418" fontSize="24" letterSpacing="4" fontWeight="850" fill="#f9d389">ROTA DOS CLUBES</text>
-   {featured.map((club,i)=>{
-    const count=Math.min(6,featured.length-i+i%6)
-    const x=540+((i%6)-(count-1)/2)*132
-    const base=1450+Math.floor(i/6)*111
-    return <g key={i}>
-     <circle cx={x} cy={base+33} r="38" fill="#262549" stroke="#d6b073" strokeWidth="2"/>
-     {club?<Crest club={club} assets={assets} x={x-31} y={base+2} size={62}/>:<text x={x} y={base+46} fontWeight="950" fontSize="35" fill="#ffe59f">…</text>}
-     <text x={x} y={base+97} fontSize="17" textLength={(club?.length??0)>13?119:undefined} lengthAdjust="spacingAndGlyphs" fontWeight="750" fill="#fff5df">{club?limit(club,19):'mais clubes'}</text>
-    </g>
-   })}
-   <path d="M224 1691H856L818 1749H262Z" fill={color('gold')}/>
-   <text x="540" y="1730" fontSize="24" letterSpacing="2" fontWeight="950" fill="#15132c">{data.knownOverall===99?'IGUALA ESSE 99?':'BATE ESSE GERAL?'}</text>
-   <text x="540" y="1788" fontSize="21" fontWeight="850" textLength="350" lengthAdjust="spacingAndGlyphs" fill="#fff0c2">joganoclique.top/vida-de-craque/?desafio={data.knownOverall}</text>
+   <text x="540" y="1697" fontSize="20" fontWeight="825" letterSpacing="3" fill="#f5d58d">{count===99?'IGUALA MEU OVR?':'SUPERA MEU OVR?'}</text>
+   <text x="540" y="1732" fontSize="17" fontWeight="735" textLength="315" lengthAdjust="spacingAndGlyphs" fill="#d3defe">joganoclique.top/vida-de-craque/?desafio={count}</text>
   </g>
  </svg>
 }
