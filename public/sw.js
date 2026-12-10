@@ -6,7 +6,7 @@
 // - Cache versionada: subir a versão a cada mudança de estratégia; a
 //   ativação apaga caches antigas e assume as páginas abertas.
 // - Nunca intercepta embeds de jogos nem domínios de terceiros.
-const CACHE = 'jnc-v4'
+const CACHE = 'jnc-v5'
 const THUMB_CACHE = 'jnc-thumbs-v1'
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(['/manifest.webmanifest', '/favicon.svg'])).then(() => self.skipWaiting()))
@@ -47,7 +47,9 @@ self.addEventListener('fetch', e => {
     return
   }
   e.respondWith(caches.match(e.request).then(cached => {
-    const network = fetch(e.request).then(res => {
+    // A nova versão do cache deve validar as ilustrações de URL estável no primeiro acesso.
+    const newCareerMedia = !cached && url.pathname.startsWith('/vida-de-craque-media/')
+    const network = fetch(e.request, newCareerMedia ? { cache: 'no-cache' } : undefined).then(res => {
       if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)) }
       return res
     }).catch(() => cached)

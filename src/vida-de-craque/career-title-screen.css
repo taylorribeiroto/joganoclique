@@ -126,3 +126,18 @@
  padding:8px 12px;border:1px solid #b9cee77d;border-radius:6px;font-weight:850;font-size:13px;margin-top:8px
 }
 .vida-craque-shell .vc-title-pro:hover,.vida-craque-shell .vc-title-pro:focus-visible{border-color:#d3ff6e;color:#d3ff6e}
+
+/* Frame the animated ensemble below the navigation so its heads are never behind the menu. */
+.vc-title-screen .vc-title-art{inset:clamp(60px,5.65vw,90px) 0 0}
+.vida-craque-shell.vc-console.vc-gameface .vc-title-screen .vc-cover-art{object-position:81% top}
+@media(max-width:700px){
+ .vc-title-screen .vc-title-art{inset:85px 0 auto;height:clamp(315px,56vh,520px)}
+ .vida-craque-shell.vc-console.vc-gameface .vc-title-screen .vc-cover-art{object-position:50% 5%}
+ .vida-craque-shell.vc-console.vc-gameface .vc-title-screen::before{
+  background:linear-gradient(0deg,#041322 0%,#07172bfa 24%,#091c31db 41%,#0612212a 67%,#06122600 81%),
+   linear-gradient(90deg,#030c215e,#09203900 57%);
+ }
+}
+@media(min-width:701px){
+ .vida-craque-shell.vc-console.vc-gameface .vc-title-screen .vc-title-copy p{max-width:37ch}
+}

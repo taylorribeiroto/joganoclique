@@ -322,3 +322,32 @@
  .vida-craque-shell .vc-transfer-offer{min-height:51px;padding-block:4px}
  .vida-craque-shell .vc-transfer-actions{padding:0 10px 10px}
 }
+/* The new four-column career desk can leave the market narrow even on large screens.
+   Fit the offer layout to its own room so the illustrated camisola stays readable. */
+.vida-craque-shell .vc-arena-main:has(.vc-transfer-room){container:vc-market-pane / inline-size}
+@container vc-market-pane (min-width:621px) and (max-width:760px){
+ .vida-craque-shell .vc-transfer-room{grid-template-columns:minmax(0,1fr)}
+ .vida-craque-shell .vc-transfer-board{grid-template-columns:minmax(0,1fr);gap:9px}
+ .vida-craque-shell .vc-transfer-player{min-height:0;grid-template-columns:minmax(112px,24%) minmax(0,1fr);align-content:stretch}
+ .vida-craque-shell .vc-transfer-player-art{position:relative;z-index:auto;inset:auto;min-height:115px}
+ .vida-craque-shell .vc-transfer-player-art::after{background:linear-gradient(90deg,transparent 55%,#0c172b 100%)}
+ .vida-craque-shell .vc-transfer-back-portrait{inset:0}
+ .vida-craque-shell .vc-transfer-back-portrait svg{width:100%;height:100%;max-height:150px}
+ .vida-craque-shell .vc-transfer-player-card{min-width:0;display:grid;align-content:center}
+ .vida-craque-shell .vc-transfer-side{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .vida-craque-shell :is(.vc-transfer-media,.vc-transfer-athlete-link){grid-column:1/-1}
+}
+@media(min-width:621px){
+ @container vc-market-pane (max-width:620px){
+  .vida-craque-shell .vc-transfer-room{grid-template-columns:minmax(0,1fr)}
+  .vida-craque-shell .vc-transfer-board{grid-template-columns:minmax(0,1fr);gap:8px}
+  .vida-craque-shell .vc-transfer-player{min-height:0;grid-template-columns:minmax(84px,23%) minmax(0,1fr);align-content:stretch}
+  .vida-craque-shell .vc-transfer-player-art{position:relative;z-index:auto;inset:auto;min-height:105px}
+  .vida-craque-shell .vc-transfer-player-art::after{background:linear-gradient(90deg,transparent 55%,#0c172b 100%)}
+  .vida-craque-shell .vc-transfer-back-portrait{inset:0}
+  .vida-craque-shell .vc-transfer-back-portrait svg{width:100%;height:100%;max-height:145px}
+  .vida-craque-shell .vc-transfer-player-card{min-width:0;display:grid;align-content:center}
+  .vida-craque-shell .vc-transfer-side{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .vida-craque-shell :is(.vc-transfer-media,.vc-transfer-athlete-link){grid-column:1/-1}
+ }
+}
