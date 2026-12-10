@@ -121,3 +121,8 @@
  .vc-title-screen .vc-cover-challenge{margin-bottom:11px}
 }
 @media(prefers-reduced-motion:reduce){.vc-title-screen *{scroll-behavior:auto}}
+.vida-craque-shell .vc-title-pro{
+ width:max-content;max-width:100%;display:inline-flex;align-items:center;gap:7px;color:#e9f4ff;background:#1b2c468f;
+ padding:8px 12px;border:1px solid #b9cee77d;border-radius:6px;font-weight:850;font-size:13px;margin-top:8px
+}
+.vida-craque-shell .vc-title-pro:hover,.vida-craque-shell .vc-title-pro:focus-visible{border-color:#d3ff6e;color:#d3ff6e}

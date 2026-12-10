@@ -13,11 +13,11 @@ const PANELS=[
 type Panel=typeof PANELS[number]['id']
 const sections={
  game:{title:'O jogo',copy:'Crie seu atleta, escolha uma posição e comece na base. As partidas são simuladas; você decide como se prepara e como reage aos acontecimentos.'},
- features:{title:'Recursos',copy:'Compare propostas, monte seu perfil e acompanhe seu Overall, sua fama e as manchetes da La Gazzetta del Calcio. Grátis, sem cadastro.'},
+ features:{title:'Recursos',copy:'Compare propostas, monte seu perfil e acompanhe seu Overall, sua fama e as manchetes dos jornais de cada país. Os modos locais não exigem conta.'},
  career:{title:'Sua carreira',copy:'Dispute espaço no elenco, mude de clube e monte seu legado. Seu progresso fica salvo neste navegador.'},
 }
 
-export default function GameCover({challenge,hasSave,onPlay,onExit}:{challenge?:number;hasSave:boolean;onPlay:()=>void;onExit:()=>void}){
+export default function GameCover({challenge,hasSave,onPlay,onExit,onProfessional}:{challenge?:number;hasSave:boolean;onPlay:()=>void;onExit:()=>void;onProfessional?:()=>void}){
  const [panel,setPanel]=useState<Panel>('home')
  const action=hasSave?'Continuar minha carreira':challenge!==undefined?'Jogar o desafio':'Jogar agora'
  const activePanel=panel==='home'?null:sections[panel]
@@ -55,6 +55,7 @@ export default function GameCover({challenge,hasSave,onPlay,onExit}:{challenge?:
     </ul>
    </>}
    <button type="button" onClick={onPlay} className="vc-arcade-cta vc-title-play"><Play size={25} fill="currentColor" aria-hidden="true"/><span>{action}</span></button>
+   {onProfessional&&<button type="button" className="vc-title-pro" onClick={onProfessional}><Trophy size={18} aria-hidden="true"/> Modo Profissional</button>}
   </div>
  </section>
 }

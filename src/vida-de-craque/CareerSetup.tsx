@@ -13,6 +13,7 @@ import './career-setup.css'
 import './career-signing-desktop.css'
 import './career-identity-desktop.css'
 
+export type SetupMode=Mode|'profissional'
 type Props = {
   name:string;setName:Dispatch<SetStateAction<string>>
   shirtName:string;setShirtName:Dispatch<SetStateAction<string>>
@@ -26,7 +27,7 @@ type Props = {
   rotateClubs:()=>void;selectStarterClub:(id:string)=>void
   agent:AgentType;setAgent:Dispatch<SetStateAction<AgentType>>
   lifestyle:Lifestyle;setLifestyle:Dispatch<SetStateAction<Lifestyle>>
-  mode:Mode;setMode:Dispatch<SetStateAction<Mode>>
+  mode:SetupMode;setMode:Dispatch<SetStateAction<SetupMode>>;professional?:boolean
   onStart:()=>void;onBackToCover:()=>void;onExit:()=>void
 }
 const FIELD_POSITIONS=[
@@ -50,7 +51,7 @@ const countryPriority=(name:string)=>NATIONALITY_ORDER.indexOf(name)<0?NATIONALI
 const searchKey=(s:string)=>s.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase().trim()
 const MOBILE_QUERY='(max-width: 690px)'
 const SIGNING_DESKTOP_QUERY='(min-width: 1024px)'
-const MODE_ICON={rapido:Rocket,carreira:BriefcaseBusiness,lenda:Crown}
+const MODE_ICON={rapido:Rocket,carreira:BriefcaseBusiness,lenda:Crown,profissional:Trophy}
 const STAGES=[
   {id:'identity',label:'Identidade'},{id:'position',label:'Posição em campo'},
   {id:'club',label:'Seu clube'},{id:'agent',label:'Seu representante'},{id:'lifestyle',label:'Fora de campo'},{id:'start',label:'Início'},
@@ -85,12 +86,13 @@ export default function CareerSetup(props:Props){
    if(window.scrollY>0)window.scrollTo({top:0,behavior:'instant'})
   })
  }
+ const modes:readonly {id:SetupMode;name:string}[]=props.professional?[...MODES,{id:'profissional',name:'Profissional'}]:MODES
  const pickMode=(e:KeyboardEvent<HTMLButtonElement>,index:number)=>{
   const direction=e.key==='ArrowLeft'||e.key==='ArrowUp'?-1:e.key==='ArrowRight'||e.key==='ArrowDown'?1:0
   if(!direction)return
   e.preventDefault()
-  const next=(index+direction+MODES.length)%MODES.length
-  props.setMode(MODES[next].id)
+  const next=(index+direction+modes.length)%modes.length
+  props.setMode(modes[next].id)
   modeGroup.current?.querySelectorAll<HTMLButtonElement>('button')[next]?.focus()
  }
  const [search,setSearch]=useState('')
@@ -264,15 +266,15 @@ export default function CareerSetup(props:Props){
        <div><dt><Scale size={22} aria-hidden="true"/>Personalidade</dt><dd>{PERSONALITIES.find(x=>x.id===props.lifestyle.personality)?.label}</dd></div>
        <div><dt><Gamepad2 size={22} aria-hidden="true"/>Hobby</dt><dd>{HOBBIES.find(x=>x.id===props.lifestyle.hobby)?.label}</dd></div>
       </dl>
-      <h4>Ritmo da carreira</h4><div className="vc-mode-choices" role="radiogroup" ref={modeGroup} aria-label="Modo de carreira">
-       {MODES.map((m,i)=>{
+      <h4>Ritmo da carreira</h4><div className={'vc-mode-choices'+(props.professional?' vc-mode-choices-pro':'')} role="radiogroup" ref={modeGroup} aria-label="Modo de carreira">
+       {modes.map((m,i)=>{
         const Icon=MODE_ICON[m.id], selected=props.mode===m.id
         return <button type="button" role="radio" aria-checked={selected} tabIndex={selected?0:-1} className={selected?'chosen':''} key={m.id}
          onKeyDown={e=>pickMode(e,i)} onClick={()=>props.setMode(m.id)}>
          <span className="vc-mode-thumb"><CareerPhoto scene={m.id==='rapido'?'training-drill':m.id==='carreira'?'coach-talk':'trophy'}/></span>
          <span className="vc-signing-mode-select" aria-hidden="true">{selected&&<Check size={15}/>}</span>
          <span className="vc-signing-mode-copy"><Icon size={24} aria-hidden="true"/><span>
-          <strong>{m.name}</strong><span>{m.id==='rapido'?'Histórias mais curtas':m.id==='carreira'?'Mais histórias sorteadas':'O maior banco offline'}</span>
+          <strong>{m.name}</strong><span>{m.id==='rapido'?'Histórias mais curtas':m.id==='carreira'?'Mais histórias sorteadas':m.id==='profissional'?'Conta e decisões por dia':'O maior banco offline'}</span>
          </span></span>
         </button>
        })}
@@ -280,13 +282,13 @@ export default function CareerSetup(props:Props){
     </div>
   </div>}
   <footer className={'vc-create-footer'+(activeStep==='start'?' vc-signing-footer':'')}>
-    <p><ShieldCheck size={17}/> Sem cadastro, sem custo. Suas partidas são simuladas e seu progresso fica salvo neste navegador.</p>
+    <p><ShieldCheck size={17}/> {props.mode==='profissional'?'Requer uma conta verificada. Seu progresso fica salvo na nuvem, separado dos modos locais.':'Sem cadastro, sem custo. Suas partidas são simuladas e seu progresso fica salvo neste navegador.'}</p>
     <div className="vc-create-actions">
      {stepIndex===0&&<button type="button" className="vc-create-back vc-identity-back" onClick={props.onBackToCover}><ArrowLeft size={18}/> Voltar</button>}
      {stepIndex>0&&<button type="button" className="vc-create-back" onClick={()=>goToStep(stages[stepIndex-1].id)}><ArrowLeft size={18}/> Voltar</button>}
      {stepIndex<stages.length-1?<button type="button" className="vc-create-next" disabled={activeStep==='identity'&&!validIdentity||activeStep==='club'&&!selectedClub} onClick={()=>goToStep(stages[stepIndex+1].id)}>
        {activeStep==='position'?'Confirmar posição':<><span className="vc-create-next-short">Continuar</span><span className="vc-create-next-wide">Próxima etapa</span></>} <ArrowRight size={18}/></button>:
-       <button type="button" className="vc-create-next" onClick={props.onStart}><Trophy size={18}/><span className="vc-signing-start-short">Começar carreira</span><span className="vc-signing-start-wide">Iniciar jornada</span><ChevronRight size={18}/></button>}
+       <button type="button" className="vc-create-next" onClick={props.onStart}><Trophy size={18}/><span className="vc-signing-start-short">{props.mode==='profissional'?'Ir para o Profissional':'Começar carreira'}</span><span className="vc-signing-start-wide">{props.mode==='profissional'?'Ir para o Profissional':'Iniciar jornada'}</span><ChevronRight size={18}/></button>}
     </div>
   </footer>
  </section>

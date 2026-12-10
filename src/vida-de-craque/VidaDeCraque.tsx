@@ -6,13 +6,14 @@ import EarlyForeignOfferCard from './EarlyForeignOfferCard'
 import NaturalizationChoice from './NaturalizationChoice'
 import { naturalizationOffer } from './national-teams'
 import { withoutContractAmounts } from './career-copy'
-import { useEffect, useRef, useState, type SetStateAction } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type SetStateAction } from 'react'
 import { BookOpen, Heart, HeartPulse, RotateCcw, Sparkles, Trophy, Zap } from 'lucide-react'
 import RivalOffer from './RivalOffer'
 import { CareerBanner, CareerMasthead, CareerTabs, ClubOverview, ConsoleSidebar, type CareerTab } from './CareerConsole'
-import { earlyForeignOfferFor, resolveEarlyForeignOffer, resolveNaturalization, rivalWindowFor, resolveRivalWindow, activeRecovery, injuryLabel, fameRating, playerOverall, activateStoryPack, activateDilemmas, createCareer, currentEvent, decide, acknowledgeNews, finishAutomaticMatch, continueVeteran, veteranEvent, veteranStage, decideVeteran, retireCareer, canRetireCareer, MIN_RETIREMENT_AGE, MAX_RETIREMENT_AGE, resolveMarket, resolveRoleDecision, SAVE_KEY, totalSteps, validCareer, type Career, type Foot, type Mode, type AgentType, type Stat } from './engine'
+import { earlyForeignOfferFor, resolveEarlyForeignOffer, resolveNaturalization, rivalWindowFor, resolveRivalWindow, activeRecovery, injuryLabel, fameRating, playerOverall, activateStoryPack, activateDilemmas, createCareer, currentEvent, decide, acknowledgeNews, finishAutomaticMatch, continueVeteran, veteranEvent, veteranStage, decideVeteran, retireCareer, canRetireCareer, MIN_RETIREMENT_AGE, MAX_RETIREMENT_AGE, resolveMarket, resolveRoleDecision, SAVE_KEY, totalSteps, validCareer, type Career, type Foot, type AgentType, type Stat } from './engine'
 import { CareerIdentity } from './StadiumScene'
-import CareerSetup from './CareerSetup'
+import CareerSetup, {type SetupMode} from './CareerSetup'
+import { professionalSaveEnabled } from './use-professional-save'
 import GameCover, {gameSharePath} from './GameCover'
 import {readCareerChallenge} from './challenge'
 import CareerDashboard from './CareerDashboard'
@@ -40,6 +41,8 @@ import './career-console.css'
 import './career-desktop.css'
 import './career-broadcast.css'
 import './career-title-screen.css'
+const ProfessionalCareer=lazy(()=>import('./ProfessionalCareer'))
+function professionalRequested(){return typeof window!=='undefined'&&new URLSearchParams(window.location.search).get('modo')==='profissional'}
 const statNames: Record<Stat,string> = {talento:'Técnica',fisico:'Físico',mental:'Mental',reputacao:'Reputação',familia:'Família',disciplina:'Disciplina'}
 const colors: Record<Stat,string>={talento:'#22e6a0',fisico:'#38bdf8',mental:'#c084fc',reputacao:'#fbbf24',familia:'#fb7185',disciplina:'#a3e635'}
 function readSave(): Career|null { try {const raw=localStorage.getItem(SAVE_KEY); if(!raw)return null; const data:unknown=JSON.parse(raw);return validCareer(data)?finishAutomaticMatch(activateDilemmas(data)):null}catch{return null} }
@@ -49,6 +52,19 @@ const newClubDraw=(country:string,league:string)=>({
 })
 export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  const [career,commitCareer]=useState<Career|null>(readSave)
+ const [proOpen,setProOpen]=useState(professionalRequested)
+ const [proDraft,setProDraft]=useState<Career>()
+ const openProfessional=(draft?:Career)=>{
+  setProDraft(draft);setProOpen(true)
+  const url=new URL(window.location.href);url.searchParams.set('modo','profissional')
+  window.history.replaceState(window.history.state,'',url)
+ }
+ const backToOffline=()=>{
+  const url=new URL(window.location.href);url.searchParams.delete('modo')
+  window.history.replaceState(window.history.state,'',url)
+  setProOpen(false)
+  setProDraft(undefined)
+ }
  const setCareer=(update:SetStateAction<Career|null>)=>commitCareer(previous=>{
   const result=typeof update==='function'?update(previous):update
   return previous&&result&&result!==previous?activateStoryPack(stampPressTransition(previous,result)):result
@@ -69,7 +85,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  const [shirtName,setShirtName]=useState('')
  const [shirtNumber,setShirtNumber]=useState(10)
  const [foot,setFoot]=useState<Foot>('Direita')
- const [mode,setMode]=useState<Mode>('rapido')
+ const [mode,setMode]=useState<SetupMode>('rapido')
  const [agent,setAgent]=useState<AgentType>('pai')
  const [lifestyle,setLifestyle]=useState<Lifestyle>(DEFAULT_LIFESTYLE)
  const [confirmReset,setConfirmReset]=useState(false)
@@ -108,7 +124,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
    if(!canonical){canonical=document.createElement('link');canonical.rel='canonical';document.head.appendChild(canonical)}
    canonical.href=new URL('vida-de-craque/',import.meta.env.VITE_SITE_URL || 'https://joganoclique.top/').href
  },[])
- useEffect(()=>{try{if(career)localStorage.setItem(SAVE_KEY,JSON.stringify(career));else localStorage.removeItem(SAVE_KEY)}catch{/* private browsing or storage quota */}},[career])
+ useEffect(()=>{if(proOpen)return;try{if(career)localStorage.setItem(SAVE_KEY,JSON.stringify(career));else localStorage.removeItem(SAVE_KEY)}catch{/* private browsing or storage quota */}},[career,proOpen])
  const {country,league}=clubDraw
  const clubOptions=starterClubs(country,league,clubDraw.page,clubDraw.seed)
  const selectedClub=clubOptions.find(c=>c.id===clubDraw.clubId)||clubOptions[0]
@@ -130,6 +146,10 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  const selectStarterClub=(clubId:string)=>setClubDraw(draw=>({...draw,clubId}))
  const start=()=>{
    if(!selectedClub)return
+   if(mode==='profissional'){
+    if(professionalSaveEnabled)openProfessional(createCareer(name,position,'lenda',undefined,shirtName,foot,shirtNumber,selectedClub.id,nationality,startAge,agent,lifestyle))
+    return
+   }
    setShowCover(false);setTab('central');setOpenedTabs(new Set(['central']))
    setCareer(activateStoryPack(createCareer(name,position,mode,undefined,shirtName,foot,shirtNumber,selectedClub.id,nationality,startAge,agent,lifestyle)));setConfirmReset(false)
  }
@@ -178,10 +198,13 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
   return ()=>window.cancelAnimationFrame(frame)
  },[showCover,career])
  const peak=career?Math.max(career.peakOverall??0,playerOverall(career)):undefined
+ if(proOpen)return <Suspense fallback={<main className="vida-craque-shell" aria-label="Modo Profissional">Carregando carreira Profissional…</main>}>
+  <ProfessionalCareer draft={proDraft} onBack={backToOffline}/>
+ </Suspense>
  const scene=career?.pendingNews?'news':(career?.pendingMarket||rival||earlyOffer||event?.id==='patrocinio')?'deal':recovery?'health':event?.category??'field'
  return <div className="vc-console-scene"><main className={'vida-craque-shell vc-compact-shell vc-gameface vc-console'+(career?'':' vc-setup-shell')+(showCover?' vc-title-shell':'')} data-game-scene={scene} aria-label="Vida de Craque">
-   {!showCover&&<CareerMasthead career={career??undefined} onExit={goHome}/>}
-   {showCover ? <GameCover challenge={challenge} hasSave={!!career} onPlay={openGame} onExit={goHome}/> :
+   {!showCover&&<CareerMasthead career={career??undefined} onExit={goHome} onProfessional={professionalSaveEnabled&&career?()=>openProfessional():undefined}/>}
+   {showCover ? <GameCover challenge={challenge} hasSave={!!career} onPlay={openGame} onExit={goHome} onProfessional={professionalSaveEnabled?()=>openProfessional():undefined}/> :
     !career ? <div className="vc-setup-anchor" ref={setupAnchor} tabIndex={-1}>
      {challenge!==undefined&&<div className="vc-challenge-live"><strong>DESAFIO · {challenge} OVR</strong><span>Crie o jogador para começar</span></div>}
      <CareerSetup
@@ -197,7 +220,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
      selectStarterClub={selectStarterClub}
      agent={agent} setAgent={setAgent}
      lifestyle={lifestyle} setLifestyle={setLifestyle}
-     mode={mode} setMode={setMode} onStart={start} onBackToCover={()=>setShowCover(true)} onExit={goHome}
+     mode={mode} setMode={setMode} professional={professionalSaveEnabled} onStart={start} onBackToCover={()=>setShowCover(true)} onExit={goHome}
    /></div> : <>
       <CareerBanner career={career} onClub={()=>openPanel('clube')}/>
       <CareerTabs tab={tab} select={selectTab} listRef={tabList}/>

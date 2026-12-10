@@ -152,3 +152,6 @@
  .vc-console-tunnel-club>svg:last-child{width:11px}
  .vc-console-tunnel-club>.vc-crest{width:27px!important;height:27px!important}
 }
+.vida-craque-shell .vc-console-pro{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:35px;
+ border:1px solid #a8c5777d;border-radius:5px;background:#273b31;color:#e0faaf;padding:4px 9px;white-space:nowrap;font-size:12px;font-weight:850}
+@media(max-width:440px){.vida-craque-shell .vc-console-pro{margin-bottom:3px;font-size:10px;padding:4px 5px}}
