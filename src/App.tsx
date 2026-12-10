@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Baby, Bike, Box, Brain, Brush, Bus, Calculator, CalendarDays, Car, Check, ChevronRight, Clock, Compass, Construction, EllipsisVertical,
   Crosshair, Crown, Download, Flag, Flame, Footprints, Gamepad2, Ghost, Globe, GraduationCap, Hammer, Heart, History,
@@ -7,7 +7,8 @@ import {
   Sparkles, SquareParking, BookOpen, Star, Swords, Target, Tent, Tractor, Trophy, Truck, Users, Volleyball, X, Zap, Award, CalendarCheck, ChefHat, CircleDot, Feather, Keyboard, Layers3, Paintbrush, type LucideIcon,
 } from 'lucide-react'
 import { byEditorRank, categories, categoryAnchor, categoryLabel, categoryMeta, curatedFirst, FAMOUS_SLUGS, gamesIn, guideGames, guides, isAllowedEmbed, loadCatalogDetails, loadCatalogIndex, PRIORITY_CATEGORIES, relatedCategories, SEARCH_ALIASES, SITE_URL, type Game, type GameDetail, type GameLight } from './catalog'
-import VidaDeCraque from './vida-de-craque'
+const Penaltis = lazy(() => import('./vida-de-craque'))
+const VidaDeCraque = lazy(() => import('./vida-de-craque/VidaDeCraque'))
 import { achievements, bestStreak, currentStreak, dayKey, formatDuration, formatWhen, loadProfile, normalizeProfile, recordPlayDay, saveProfile, totalPlays, totalSeconds, weeklyChallenge, type PlayerProfile } from './player'
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, '')
@@ -414,7 +415,8 @@ export default function App() {
   const catMatch = path.match(/^\/categoria\/([\w-]+)\/?$/)
   const guideMatch = path.match(/^\/guias\/([\w-]+)\/?$/)
   if (path === '/admin') page = <Admin {...ctx} />
-  else if (path === '/jogo/vida-de-craque') page = <VidaCraquePage {...ctx} />
+  else if (path === '/vida-de-craque') page = <Suspense fallback={<p role="status" className="p-4 text-slate-300">Carregando sua carreira…</p>}><VidaDeCraque goHome={() => go('/')} /></Suspense>
+  else if (path === '/jogo/vida-de-craque') page = <Suspense fallback={<p role="status" className="p-4 text-slate-300">Carregando os pênaltis…</p>}><VidaCraquePage {...ctx} /></Suspense>
   else if (gameMatch) page = <GamePage slug={gameMatch[1]} {...ctx} />
   else if (catMatch) page = <CategoryPage slug={catMatch[1]} {...ctx} />
   else if (path === '/guias') page = <GuidesIndexPage {...ctx} />
@@ -452,6 +454,9 @@ export default function App() {
       </Link>
       <Link to="/categoria/melhores-jogos" className={navLink(path === '/categoria/melhores-jogos')} ariaLabel="Melhores jogos — Seleção da casa">
         <Crown className="w-[18px] h-[18px] shrink-0 text-amber-300" /> {!mini && 'Melhores jogos'}
+      </Link>
+      <Link to="/vida-de-craque" className={navLink(path === '/vida-de-craque')} ariaLabel="Vida de Craque: simulador de carreira">
+        <Trophy className="w-[18px] h-[18px] shrink-0 text-violet-300" /> {!mini && 'Vida de Craque'}
       </Link>
       <Link to="/guias" className={navLink(path.startsWith('/guias'))} ariaLabel="Guias de jogos">
         <BookOpen className="w-[18px] h-[18px] shrink-0 text-sky-300" /> {!mini && 'Guias de jogos'}
@@ -935,7 +940,7 @@ function Home(ctx: Ctx) {
         ))}
       </div>
       {['vida','craque'].some(w => norm(ctx.query).includes(w)) && (
-        <Link to="/jogo/vida-de-craque" onClick={() => ctx.setQuery('')} className="block mb-4 rounded-[22px] border border-[#22E6A0]/40 bg-[#0b3d24] p-4 font-extrabold">Vida de Craque — jogo original do Joga no Clique. Jogar grátis →</Link>
+        <Link to="/vida-de-craque" onClick={() => ctx.setQuery('')} className="block mb-4 rounded-[22px] border border-[#22E6A0]/40 bg-[#0b3d24] p-4 font-extrabold">Vida de Craque — jogar o simulador de carreira →</Link>
       )}
       {searched.length
         ? <div className={GRID}>{searched.filter(g => device==='todos' || (device==='celular' ? g.mobile : g.light)).slice(0, 120).map(g => <Card key={g.slug} g={g} favs={ctx.favs} toggleFav={ctx.toggleFav} />)}</div>
@@ -1018,8 +1023,11 @@ function Home(ctx: Ctx) {
       <section className="mb-7 relative overflow-hidden rounded-[22px] border border-[#22E6A0]/40 bg-gradient-to-r from-[#0b3d24] to-[#141B2D] p-5 sm:p-6" aria-label="Vida de Craque, jogo original">
         <p className="text-xs font-extrabold uppercase tracking-wider text-[#22E6A0]">Jogo original do Joga no Clique</p>
         <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight mt-1">Vida de Craque</h2>
-        <p className="text-slate-300 mt-1.5 max-w-xl">Da várzea à final do campeonato: mire no alvo, trave a força na zona verde e faça o gol. 5 fases, recorde salvo no seu aparelho.</p>
-        <Link to="/jogo/vida-de-craque" className="inline-flex items-center gap-2 mt-4 rounded-full bg-[#22E6A0] text-black font-extrabold px-5 py-2.5 hover:brightness-110 transition"><Play className="w-5 h-5 fill-black" /> Jogar Vida de Craque grátis</Link>
+        <p className="text-slate-300 mt-1.5 max-w-xl">Crie seu jogador, dispute espaço no elenco e negocie propostas do Brasil e do exterior. Cada decisão muda sua carreira.</p>
+        <div className="flex flex-wrap gap-2 mt-4">
+          <Link to="/vida-de-craque" className="inline-flex items-center gap-2 rounded-full bg-[#22E6A0] text-black font-extrabold px-5 py-2.5 hover:brightness-110 transition"><Play className="w-5 h-5 fill-black" /> Jogar modo carreira</Link>
+          <Link to="/jogo/vida-de-craque" className="inline-flex items-center rounded-full border border-white/25 px-5 py-2.5 font-extrabold text-white">Jogar pênaltis</Link>
+        </div>
       </section>
       <section className="mb-7" aria-label="Categorias populares">
         <h2 className="flex items-center gap-2.5 text-lg sm:text-[22px] font-extrabold tracking-tight mb-2.5">
@@ -1617,7 +1625,7 @@ function VidaCraquePage(ctx: Ctx) {
       <p className="text-xs font-extrabold uppercase tracking-wider text-[#22E6A0]">Jogo original do Joga no Clique • Futebol • Pênaltis</p>
       <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight mt-1 mb-2">Vida de Craque</h1>
       <p className="text-slate-300 max-w-2xl mb-5">Você começa no terrão da várzea e só para na final do campeonato. Em cada fase são 5 cobranças: mire no alvo verde, trave a força dentro da zona verde e fuja das mãos do goleiro.</p>
-      <VidaDeCraque />
+      <Penaltis />
       <div className="grid md:grid-cols-2 gap-4 mt-7">
         <section className="rounded-[24px] bg-[#141B2D] border border-white/[.08] p-5 sm:p-6">
           <h2 className="text-lg font-extrabold mb-2.5">Como jogar</h2>
