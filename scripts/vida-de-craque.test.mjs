@@ -1,3 +1,4 @@
+import './vida-rapid-signatures.cases.mjs'
 import './vida-legacy-shirt.cases.mjs'
 import './vida-rapid-season.cases.mjs'
 import './vida-rapid-life.cases.mjs'
