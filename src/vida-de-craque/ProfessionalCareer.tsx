@@ -5,10 +5,8 @@ import {
 } from 'lucide-react'
 import { activateStoryPack, createCareer, fameRating, playerOverall, POSITIONS, type Career } from './engine'
 import { COUNTRIES, clubById, starterClubs, starterLeagueForCountry } from './clubs'
-import { CraqueCrest } from './CareerHub'
-import CountryFlag from './CountryFlag'
 import CareerPhoto from './CareerPhoto'
-import ProfessionalShirt from './ProfessionalShirt'
+import { ArenaPlayerPortrait } from './CareerConsole'
 import ProfessionalMatchBoard from './ProfessionalMatchBoard'
 import { DecisionConsequence } from './ConsequenceNews'
 import { currentEditorialStory } from './press-pacing'
@@ -209,11 +207,7 @@ export default function ProfessionalCareer({draft,onBack}:{draft?:Career;onBack:
   </section>}
   {career&&state&&<div className="vc-pro-desk">
    <aside className="vc-pro-status" aria-label="Resumo da carreira">
-    <div className="vc-pro-player">
-     <ProfessionalShirt career={career}/>
-     <div className="vc-pro-player-club"><CraqueCrest name={career.club} size={92}/><b>{career.club}</b></div>
-     <div className="vc-pro-player-identity"><h2>{career.name}</h2><p>{career.position} · {career.age} anos {career.nationality&&<CountryFlag country={career.nationality}/>}</p></div>
-    </div>
+    <ArenaPlayerPortrait career={career}/>
     <dl className="vc-pro-stats">
      <div className="vc-pro-stat-ovr"><dt>Overall</dt><dd>{playerOverall(career)}</dd></div>
      <div className="vc-pro-stat-fame"><dt>Fama <span className="vc-pro-fame-stars" aria-hidden="true">

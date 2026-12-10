@@ -210,7 +210,7 @@ export default function CareerSetup(props:Props){
   </div>}
   {activeStep==='position'&&positionCard}
   {activeStep==='club'&&<div className="vc-next-stage">
-    <div className="vc-next-stage-intro">{!mobile&&<h3>Escolha onde sua carreira começa</h3>}<p>A liga inicial segue sua nacionalidade. Para começar fora, mude o país do clube.</p></div>
+    <div className="vc-next-stage-intro vc-arena-club-intro"><span className="vc-create-kicker vc-arena-setup-kicker">OLHEIRO DA BASE</span>{!mobile&&<h3>Escolha onde sua carreira começa</h3>}<p>A liga inicial segue sua nacionalidade. Para começar fora, mude o país do clube.</p></div>
     {mobile&&<div className="vc-base-player" aria-label="Resumo do atleta">
      <div className="vc-base-overall"><span>Overall</span><strong>{initialOverall}</strong></div>
      <div className="vc-base-player-identity"><strong>{displayName}</strong>
@@ -232,7 +232,7 @@ export default function CareerSetup(props:Props){
       {currentClubs.map(club=><button type="button" role="radio" aria-checked={props.starterClubId===club.id} className={props.starterClubId===club.id?'chosen':''} data-division={club.country==='Brasil'?(club.league==='Série B'?'B':'A'):undefined} key={club.id} onClick={()=>props.selectStarterClub(club.id)}>
         <CraqueCrest name={club.name} size={52}/>
         <strong>{club.name}</strong>
-        <span className="vc-club-league">{club.country==='Brasil'&&club.league==='Brasileirão'?'Série A':club.league}</span>
+        <span className="vc-club-league"><CountryFlag country={club.country}/> {club.country==='Brasil'&&club.league==='Brasileirão'?'Série A':club.league}</span>
         <small>{clubDifficulty(club).difficulty} · {clubDifficulty(club).description}</small>
         {props.starterClubId===club.id&&<Check className="vc-club-check" size={19}/>}
       </button>)}

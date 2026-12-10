@@ -98,3 +98,30 @@ test('catálogo expandido tem 50 marcas e combina os quatro estilos sem trocar n
   assert.ok(Object.values(offer.effects).some(v=>v<0))
  }
 })
+
+test('cada marca geral ou de chuteiras tem slogan próprio sem criar texto para a recusa',async()=>{
+ const {sponsorSlogan}=await import('../src/vida-de-craque/sponsor-slogans.ts')
+ const {bootOfferDetails,bootSponsorshipEvent}=await import('../src/vida-de-craque/boot-sponsorship.ts')
+ const general=SPONSORSHIPS.map(offer=>offer.sponsor.name)
+ const boots=new Set()
+ for(let seed=0;seed<128;seed++){
+  const event=bootSponsorshipEvent({seed,age:16,year:0,fame:0,completed:false})
+  for(const choice of event.choices){
+   const terms=bootOfferDetails(choice)
+   if(terms)boots.add(terms.brand)
+   else assert.equal(sponsorSlogan(choice.label),undefined)
+  }
+ }
+ assert.equal(general.length,50)
+ assert.equal(boots.size,6)
+ const values=[...general,...boots].map(name=>{
+  const slogan=sponsorSlogan(name)
+  assert.ok(slogan?.trim(),'marca sem slogan: '+name)
+  assert.ok(slogan.length<=44,'slogan longo demais: '+name)
+  return slogan
+ })
+ assert.equal(new Set(values).size,56)
+ assert.equal(sponsorSlogan(undefined),undefined)
+ assert.equal(sponsorSlogan('Recusar as propostas'),undefined)
+ assert.equal(sponsorSlogan('constructor'),undefined)
+})

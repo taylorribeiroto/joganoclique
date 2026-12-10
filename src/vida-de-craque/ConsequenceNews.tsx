@@ -3,7 +3,6 @@ import { useState, type ReactNode } from 'react'
 import { playerOverall, type Career, type NewsOutcome } from './engine'
 import { formatPressImpactValue, type PressFact, type PressImpact } from './press-facts'
 import { currentEditorialStory } from './press-pacing'
-import { pressUI } from './press-locales'
 import { WorldBreakingNews } from './WorldPressDesk'
 import CurrentPlayerCard from './CurrentPlayerCard'
 import './consequence-news.css'
@@ -30,7 +29,7 @@ export function DecisionConsequence({career,title,detail,choice,tone,impacts,sto
  const previousOverall=impacts.find(i=>i.key==='rating')?.before??(career.decisionPresentation?playerOverall(career):career.previousOverall)
  if(paper&&story)return <section className="vc-world-pending vc-result-newspaper" aria-label="Manchete da carreira">
   <WorldBreakingNews career={career} story={story} onOpenJournal={onOpenJournal}
-   controls={brand=><button type="button" className="vc-world-continue" onClick={onContinue}>{pressUI(brand,'continueCareer')} <ArrowRight size={19} aria-hidden="true"/></button>}/>
+   controls={<button type="button" className="vc-world-continue" onClick={onContinue}>Continuar minha carreira <ArrowRight size={19} aria-hidden="true"/></button>}/>
  </section>
  return <section className="vc-result-sheet" aria-label="Consequência da escolha">
   <div className="vc-result-overline"><ClipboardCheck size={17} aria-hidden="true"/> CONSEQUÊNCIA DA ESCOLHA</div>
