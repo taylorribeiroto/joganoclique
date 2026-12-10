@@ -148,3 +148,14 @@ test('cada jornal tem um âncora fictício e uma posição distinta no atlas',as
  assert.equal(pressAnchorForBrand('it').name,'Giulio Ventresca')
  assert.equal(pressAnchorForBrand('local'),undefined)
 })
+
+test('o formato alterna por acontecimento e fica estável para a mesma notícia',async()=>{
+ const {pressFormatForStory}=await import('../src/vida-de-craque/press-formats.ts')
+ const ids=Array.from({length:150},(_,i)=>'noticia-'+i+'-treinador')
+ const a=ids.map(id=>pressFormatForStory(1654,id))
+ const b=ids.map(id=>pressFormatForStory(5395,id))
+ assert.deepEqual(a,ids.map(id=>pressFormatForStory(1654,id)))
+ assert.ok(a.filter(x=>x==='tv').length>45)
+ assert.ok(a.filter(x=>x==='site').length>45)
+ assert.ok(a.some((x,i)=>x!==b[i]))
+})

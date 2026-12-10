@@ -88,7 +88,7 @@
 .vc-world-press .vc-press-image{
  border:0;border-radius:5px;margin:0;background:#10243a;height:clamp(174px,24vw,345px)
 }
-.vc-world-press .vc-press-image :is(img,.vc-career-photo){object-position:center 34%}
+.vc-world-press .vc-press-image > :is(img,.vc-career-photo){object-position:center 34%}
 .vc-world-press .vc-press-rail{
  overflow:hidden;border:1px solid var(--press-front-border);border-radius:10px;background:color-mix(in srgb,var(--press-surface) 76%,transparent);
  box-shadow:0 3px 10px #0f132012
@@ -280,41 +280,4 @@
  .vc-world-press .vc-press-ticker{min-height:32px}
  .vc-world-press .vc-press-ticker>strong{font-size:10px;padding-inline:9px 16px}
  .vc-world-press[data-layout="primetime"] .vc-press-image,.vc-world-press[data-layout="primetime"] .vc-press-image.has-story-context{min-height:236px;height:auto}
-}
-
-/* Os retratos identificam os apresentadores fictícios, nunca o atleta criado. */
-.vc-world-press .vc-press-host-portrait{
- display:block;flex:none;background-color:#1b2030;
- background-image:var(--press-host-atlas);
- background-size:400% 400%;background-repeat:no-repeat
-}
-.vc-world-press .vc-press-host-byline{
- display:flex;align-items:center;gap:7px;margin-top:8px;color:var(--press-muted);
- font:650 clamp(11px,.95vw,14px)/1.2 var(--press-body)
-}
-.vc-press-host-byline .vc-press-host-portrait{width:28px;height:28px;border-radius:50%;border:1px solid var(--press-front-border)}
-.vc-press-host-byline strong{display:inline-block;margin-inline-start:3px;color:inherit;font-weight:880}
-.vc-world-press:is([data-layout="terrace"],[data-layout="primetime"]) .vc-press-host-byline{color:inherit}
-.vc-world-press .vc-press-image.has-press-host{
- background:linear-gradient(112deg,#101624 5%,color-mix(in srgb,var(--press-accent) 31%,#101624) 41%,#080c15 83%);
-}
-.vc-world-press .vc-press-host-feature{position:absolute;inset:0;overflow:hidden}
-.vc-press-host-feature>.vc-press-host-portrait{
- position:absolute;left:8%;top:50%;transform:translateY(-50%);
- width:min(57%,410px);aspect-ratio:1;
- mask-image:linear-gradient(90deg,transparent,#000 8% 78%,transparent);
-}
-.vc-press-host-lowerthird{
- position:absolute;bottom:9%;left:5%;max-width:57%;display:grid;justify-items:start;gap:1px;
- padding:6px 10px;border-inline-start:4px solid var(--press-accent);
- background:#080c17eb;color:white;font-family:"VC DM Sans","Segoe UI",sans-serif;
-}
-.vc-press-host-lowerthird span{color:#e1dbe4;font-size:clamp(8px,.79vw,12px);font-weight:800;text-transform:uppercase;letter-spacing:.09em}
-.vc-press-host-lowerthird strong{font-size:clamp(14px,2vw,27px);line-height:1.07;font-weight:900;overflow-wrap:anywhere}
-.vc-press-host-lowerthird small{font-size:clamp(9px,.9vw,13px);color:#d9dee9}
-.vc-world-press .vc-press-anchor-studio .vc-press-host-portrait{width:100%;height:auto;aspect-ratio:1;align-self:center}
-@media(max-width:760px){
- .vc-press-host-byline .vc-press-host-portrait{width:24px;height:24px}
- .vc-press-host-feature>.vc-press-host-portrait{left:0;width:68%}
- .vc-press-host-lowerthird{left:3%;bottom:7%;padding:4px 6px}
 }

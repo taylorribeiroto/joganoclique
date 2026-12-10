@@ -5,6 +5,7 @@ import { PRESS_CATEGORIES, collectPressFacts, formatPressImpactValue, pressDateL
 import { commentaryForEdition, editionsForFact, headlineForEdition, REACH_LABELS, type PressEdition } from './press-coverage'
 import WorldPressEdition, { type WorldPressStory } from './WorldPressEdition'
 import './world-press-desk.css'
+import { pressFormatForStory, type PressFormat } from './press-formats'
 
 const normal=(s:string)=>s.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLocaleLowerCase('pt-BR')
 const frontMenu=[
@@ -41,16 +42,18 @@ function presentation(fact:PressFact,edition:PressEdition):WorldPressStory{
  return {id:fact.id,headline:headlineForEdition(fact,edition),deck:fact.summary,section:fact.category,date,place:fact.club||edition.brand.country,
   urgent:fact.urgent,visual:fact.visual,art:fact.art??(art?'vida-de-craque-media/imprensa-'+art+'.webp':undefined),
   photoContext:isRole?{club:fact.club||undefined,label:roleLabel,choice:fact.news?.choice,date}:undefined,
-  followUp:isRole?fact.news?.future:undefined,hostLead:isRole}
+  followUp:isRole?fact.news?.future:undefined}
 }
-function PressViewer({fact,others,selectedId,onSelectEdition,onSelectStory,navigation,extra,heading='h3',category='Todas',categories,onCategory,tools,toolsOpen,onTools}:{
- fact:PressFact;others:PressFact[];selectedId:string|undefined;onSelectEdition:(id:string)=>void;onSelectStory?:(id:string)=>void;
+function PressViewer({seed,fact,others,selectedId,onSelectEdition,onSelectStory,navigation,extra,heading='h3',category='Todas',categories,onCategory,tools,toolsOpen,onTools}:{
+ seed:number;fact:PressFact;others:PressFact[];selectedId:string|undefined;onSelectEdition:(id:string)=>void;onSelectStory?:(id:string)=>void;
  navigation?:{position:number;total:number;onPrevious:()=>void;onNext:()=>void};extra?:ReactNode;heading?:'h2'|'h3';
  category?:string;categories?:Set<string>;onCategory?:(key:string)=>void;tools?:ReactNode;toolsOpen?:boolean;onTools?:()=>void
 }){
  const editions=editionsForFact(fact)
  const edition=editions.find(e=>e.brand.id===selectedId)??editions[0]
  const [read,setRead]=useState<string|null>(null)
+ const [formatChoice,setFormatChoice]=useState<{story:string;format:PressFormat}>()
+ const format=formatChoice?.story===fact.id?formatChoice.format:pressFormatForStory(seed,fact.id)
  const opened=read===fact.id+'|'+edition.brand.id
  const story=presentation(fact,edition)
  const commentary=commentaryForEdition(fact,edition)
@@ -63,6 +66,7 @@ function PressViewer({fact,others,selectedId,onSelectEdition,onSelectStory,navig
   </div>
  </div>:null
  return <WorldPressEdition {...story} articleId={story.id} brand={edition.brand} heading={heading} body={body}
+   format={format} onFormat={value=>setFormatChoice({story:fact.id,format:value})}
    sections={sections} reach={REACH_LABELS[edition.reach]} onTools={onTools} toolsOpen={toolsOpen}
    tools={<>{tools}{availableEditions}</>}
    related={others.map(item=>presentation(item,editionsForFact(item).find(e=>e.brand.id===edition.brand.id)??editionsForFact(item)[0]))}
@@ -84,7 +88,7 @@ export function WorldBreakingNews({career,news,controls,onOpenJournal}:{career:C
  const categories=new Set<string>(pool.map(n=>n.category))
  const ordered=pool.filter(n=>category==='Todas'||n.category===category).slice(0,5)
  const index=Math.max(0,ordered.findIndex(n=>n.id===relatedId))
- return <PressViewer fact={ordered[index]} others={ordered.filter((_,i)=>i!==index)} selectedId={edition} onSelectEdition={setEdition}
+ return <PressViewer seed={career.seed} fact={ordered[index]} others={ordered.filter((_,i)=>i!==index)} selectedId={edition} onSelectEdition={setEdition}
  category={category} categories={categories} onCategory={key=>{setCategory(key);setRelatedId(undefined);setEdition(undefined)}}
  onTools={onOpenJournal} heading="h2" onSelectStory={setRelatedId} navigation={{position:index+1,total:ordered.length,onPrevious:()=>setRelatedId(ordered[Math.max(0,index-1)].id),onNext:()=>setRelatedId(ordered[Math.min(ordered.length-1,index+1)].id)}}
  extra={<div className="vc-world-progression">{controls}{onOpenJournal&&<button type="button" className="vc-world-read" onClick={onOpenJournal}><Newspaper size={15} aria-hidden="true"/> Abrir histórico</button>}</div>}/>
@@ -122,7 +126,7 @@ export default function WorldPressDesk({career}:{career:Career}){
  }
  return <section className="vc-world-desk vc-world-desk-front" aria-label="Jornal esportivo da carreira">
   <header className="vc-press-sr"><div><span>Imprensa mundial</span><h2>Jornal da carreira</h2></div><p>{career.name} · {career.club}</p></header>
-  {lead?<PressViewer fact={lead} others={others} selectedId={edition} onSelectEdition={setEdition} onSelectStory={go}
+  {lead?<PressViewer seed={career.seed} fact={lead} others={others} selectedId={edition} onSelectEdition={setEdition} onSelectStory={go}
    category={filter} categories={categories} onCategory={key=>{setFilter(key);go()}}
    tools={toolsOpen?toolbar:null} toolsOpen={toolsOpen} onTools={toggleTools}
    navigation={{position:index+1,total:filtered.length,onPrevious:()=>go(filtered[index-1]?.id),onNext:()=>go(filtered[index+1]?.id)}}/>:
