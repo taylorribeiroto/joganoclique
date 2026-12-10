@@ -1,6 +1,8 @@
 import { useId, type ForwardedRef, type ReactNode } from 'react'
 import { clubByName } from './clubs'
 import { crestTile, crestViewBox } from './club-crests'
+import { BackShirtTexture } from './ProfessionalShirt'
+import { professionalShirtKit } from './pro-shirt-kit'
 import type { LegacySummary } from './legacy-data'
 
 export type CardAssets={portrait?:string;crestAtlases?:Record<string,string|undefined>}
@@ -66,6 +68,8 @@ export default function LegacyArtwork({data,assets,svgRef}:{data:LegacySummary;a
  const token=(name:string)=>id+'-'+name
  const color=(name:string)=>`url(#${token(name)})`
  const name=data.name.toLocaleUpperCase('pt-BR')
+ const shirtName=data.shirtName.toLocaleUpperCase('pt-BR')
+ const kit=professionalShirtKit(data.finalClub)
  const nameSize=name.length>15?76:name.length>10?96:114
  const count=Number.isFinite(data.knownOverall)?data.knownOverall:0
  return <svg ref={svgRef} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1920" width="1080" height="1920" aria-hidden="true" className="vc-legacy-art" fontFamily="system-ui, sans-serif">
@@ -74,19 +78,14 @@ export default function LegacyArtwork({data,assets,svgRef}:{data:LegacySummary;a
    <linearGradient id={token('blue')} x2=".5" y2="1"><stop stopColor="#1538dc"/><stop offset=".39" stopColor="#1133b4"/><stop offset=".72" stopColor="#081b68"/><stop offset="1" stopColor="#070f43"/></linearGradient>
    <linearGradient id={token('metal')} x1=".05" y1=".05" x2=".91" y2=".94"><stop stopColor="#fff5aa"/><stop offset=".14" stopColor="#b87e2e"/><stop offset=".26" stopColor="#ffecad"/><stop offset=".39" stopColor="#9e621e"/><stop offset=".51" stopColor="#fff0a1"/><stop offset=".66" stopColor="#dbac49"/><stop offset=".77" stopColor="#fff5b5"/><stop offset=".91" stopColor="#945718"/><stop offset="1" stopColor="#ffe588"/></linearGradient>
    <linearGradient id={token('lit')} x2="0" y2="1"><stop stopColor="#fff2ae"/><stop offset=".53" stopColor="#f1ce66"/><stop offset=".8" stopColor="#fce9a1"/><stop offset="1" stopColor="#ce9e4c"/></linearGradient>
-   <linearGradient id={token('fade')} x1="0" x2="0" y1="0" y2="1"><stop stopColor="#0a1e6a" stopOpacity="0"/><stop offset=".53" stopColor="#0c226d" stopOpacity=".17"/><stop offset="1" stopColor="#081858"/></linearGradient>
-   <linearGradient id={token('portraitLeft')} x1="0" x2="1" y1="0" y2="0"><stop stopColor="#000"/><stop offset=".4" stopColor="#fff"/></linearGradient>
-   <linearGradient id={token('portraitTop')} x1="0" x2="0" y1="0" y2="1"><stop stopColor="#000"/><stop offset=".082" stopColor="#fff"/></linearGradient>
-   <mask id={token('portraitLeftMask')} maskUnits="userSpaceOnUse" x="343" y="256" width="640" height="953"><rect x="343" y="256" width="640" height="953" fill={color('portraitLeft')}/></mask>
-   <mask id={token('portraitTopMask')} maskUnits="userSpaceOnUse" x="343" y="256" width="640" height="953"><rect x="343" y="256" width="640" height="953" fill={color('portraitTop')}/></mask>
-   <linearGradient id={token('uniform')} x2=".65" y2="1"><stop stopColor="#528afd"/><stop offset=".43" stopColor="#284db2"/><stop offset="1" stopColor="#111c61"/></linearGradient>
+   <linearGradient id={token('back-fade')} x1="0" x2="0" y1="0" y2="1"><stop offset=".74" stopColor="#fff"/><stop offset="1" stopColor="#000"/></linearGradient>
+   <mask id={token('back-mask')} maskUnits="userSpaceOnUse" x="400" y="356" width="545" height="671"><rect x="400" y="356" width="545" height="671" fill={color('back-fade')}/></mask>
    <radialGradient id={token('glow')}><stop stopColor="#527cff" stopOpacity=".8"/><stop offset="1" stopColor="#2f3de8" stopOpacity="0"/></radialGradient>
    <radialGradient id={token('outside')}><stop stopColor="#194b9f" stopOpacity=".51"/><stop offset="1" stopColor="#090f30" stopOpacity="0"/></radialGradient>
    <pattern id={token('texture')} width="19" height="19" patternUnits="userSpaceOnUse"><path d="m-3 18 21-21m-1 26 5-5" stroke="#b7cfff" strokeOpacity=".18" strokeWidth="1.4"/></pattern>
    <clipPath id={token('shield')}><path d={face}/></clipPath>
    <clipPath id={token('portrait')}><path d="M353 280H975V1061L895 1186H353Z"/></clipPath>
    <clipPath id={token('jersey')}><path d={jersey}/></clipPath>
-   <filter id={token('cool')}><feColorMatrix type="saturate" values=".86"/></filter>
   </defs>
   <path d="M0 0h1080v1920H0Z" fill={color('bg')}/>
   <ellipse cx="542" cy="1520" rx="620" ry="504" fill={color('outside')}/>
@@ -105,19 +104,25 @@ export default function LegacyArtwork({data,assets,svgRef}:{data:LegacySummary;a
    <Crystal pose="translate(910 413) rotate(24) scale(.94)" light/>
    <Crystal pose="translate(638 414) rotate(-44) scale(1.13)" />
    <Crystal pose="translate(848 633) rotate(23) scale(.87)" />
-   {assets.portrait?<g clipPath={color('portrait')}>
-    <g mask={color('portraitLeftMask')}><g mask={color('portraitTopMask')}>
-     <image href={assets.portrait} x="343" y="256" width="638" height="957" preserveAspectRatio="xMidYMin slice" filter={color('cool')}/>
-    </g></g>
-    <path d="M343 475h640v734H343Z" fill={color('fade')}/>
-   </g>:<g transform="translate(446 448) rotate(-8 244 218)">
+   {assets.portrait?<g data-legacy-player="back" clipPath={color('portrait')} mask={color('back-mask')}>
+    <svg x="401" y="357" width="542" height="669" viewBox="0 0 400 470" overflow="hidden">
+     <BackShirtTexture id={token('kit')} kit={kit} href={assets.portrait}/>
+     <g textAnchor="middle" fill="#f9fbff" stroke="#101828" paintOrder="stroke" strokeLinejoin="round" fontWeight="900">
+      <text x="200" y="227" data-legacy-shirt-name="true" fontSize={Math.min(28,Math.floor(292/Math.max(1,shirtName.length)))} strokeWidth="3.6">{shirtName}</text>
+      <text x="200" y="336" data-legacy-shirt-number="true" fontSize="110" strokeWidth="6">{data.shirtNumber}</text>
+     </g>
+    </svg>
+   </g>:<g data-legacy-player="shirt" transform="translate(446 448) rotate(-8 244 218)">
     <path d={jersey} fill="#10184f" opacity=".72" transform="translate(17 34)"/>
-    <path d={jersey} fill={color('uniform')} stroke={color('metal')} strokeWidth="8" strokeLinejoin="round"/>
+    <path d={jersey} fill={kit.primary} stroke={color('metal')} strokeWidth="8" strokeLinejoin="round"/>
     <g clipPath={color('jersey')} fill="none">
-     <path d="M-10 322 439-3M28 370 489 17M76 401 509 77M107 434 539 128" stroke="#92b4ff" strokeOpacity=".39" strokeWidth="22"/>
+     <path d="M-10 322 439-3M28 370 489 17M76 401 509 77M107 434 539 128" stroke={kit.secondary??'#92b4ff'} strokeOpacity=".39" strokeWidth="22"/>
      <path d="M18 177 122 217m259 3 98-41M192 20q48 58 102 0" stroke={color('metal')} strokeWidth="14"/>
     </g>
-    <text x="244" y="285" textAnchor="middle" fill={color('lit')} fontSize="166" fontWeight="930">{data.shirtNumber}</text>
+    <g textAnchor="middle" fill="#f9fbff" stroke="#101828" paintOrder="stroke" strokeLinejoin="round" fontWeight="900">
+     <text x="244" y="159" data-legacy-shirt-name="true" fontSize={Math.min(34,Math.floor(390/Math.max(1,shirtName.length)))} strokeWidth="4">{shirtName}</text>
+     <text x="244" y="308" data-legacy-shirt-number="true" fontSize="150" strokeWidth="7">{data.shirtNumber}</text>
+    </g>
    </g>}
    <path d="M122 1128 972 1000v804H122Z" fill="#08194f" opacity=".76"/>
    <path d="M112 1210 973 1051v153l-861 85Z" fill="#12266f" opacity=".55"/>

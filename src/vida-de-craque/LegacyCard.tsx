@@ -5,6 +5,7 @@ import LegacyOverview from './LegacyOverview'
 import { clubByName } from './clubs'
 import { crestTile } from './club-crests'
 import LegacyOverviewArtwork from './LegacyOverviewArtwork'
+import { backShirtAsset } from './ProfessionalShirt'
 import LegacyArtwork, { cardMedia, type CardAssets } from './LegacyArtwork'
 import { buildLegacy, formatValue, legacyShareText, type LegacyMoment, type LegacySummary } from './legacy-data'
 import './legacy-card.css'
@@ -103,7 +104,7 @@ export default function LegacyCard({career}:{career:Career}){
   const abort=new AbortController()
   const timeout=window.setTimeout(()=>abort.abort(),5000)
   let alive=true
-  imageData('cover-career.webp',abort.signal).then(value=>{if(alive){setPortrait(value);setPortraitReady(true)}}).finally(()=>clearTimeout(timeout))
+  imageData(backShirtAsset,abort.signal).then(value=>{if(alive){setPortrait(value);setPortraitReady(true)}}).finally(()=>clearTimeout(timeout))
   return ()=>{alive=false;clearTimeout(timeout);abort.abort()}
  },[active,portraitReady])
  const [overviewPoster,overviewFailed]=useLegacyPoster(overview,!!assets,summary,assets,'resumo-vida-de-craque.png',retry.overview)
