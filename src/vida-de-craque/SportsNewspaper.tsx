@@ -1,3 +1,4 @@
+import { NEWSPAPER_NAME } from './career-headlines'
 import { withoutContractAmounts } from './career-copy'
 import { useState } from 'react'
 import { ChevronDown, Search } from 'lucide-react'
@@ -85,7 +86,7 @@ export default function SportsNewspaper({career}:{career:Career}){
  return <section id="jornal-do-craque" className="vc-newspaper" aria-label="Jornal esportivo da carreira">
   <header className="vc-newspaper-header">
    <p>Diário esportivo · {career.year ? 'Temporada '+career.year : 'Categorias de base'}</p>
-   <h2>Jornal do Craque</h2>
+   <h2>{NEWSPAPER_NAME}</h2>
    <div className="vc-newspaper-byline"><span>{career.name}</span><span>{career.club}</span></div>
   </header>
   <div className="vc-newspaper-tools">

@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import type { Career, NewsOutcome, Stat } from './engine'
 import CareerPhoto from './CareerPhoto'
 import { newsPhoto, type PhotoScene } from './career-visuals'
-import { EDITION_LABELS } from './career-headlines'
+import { EDITION_LABELS, NEWSPAPER_BRAND } from './career-headlines'
 import { withoutContractAmounts } from './career-copy'
 import './editorial-front.css'
 
@@ -26,7 +26,7 @@ type Props={
 export function EditorialFront({headline,summary,section,meta,visual,art,edition,heading:Title='h2',impacts=[],awards,controls}:Props){
  return <article className={'vc-editorial-front'+(edition?' vc-edition-paper':'')} aria-label={edition?'Edição especial: '+EDITION_LABELS[edition]:undefined}>
   <header className="vc-editorial-mast">
-   <span><Goal size={21} aria-hidden="true"/> Diário <b>do Futebol</b></span>
+   <span><Goal size={21} aria-hidden="true"/> {NEWSPAPER_BRAND.title} <b>{NEWSPAPER_BRAND.subtitle}</b></span>
    <div><strong><Radio size={13} aria-hidden="true"/>{edition?'Edição especial':'Central de notícias'}</strong><small>{meta}</small></div>
   </header>
   <div className="vc-broadcast-grid">
