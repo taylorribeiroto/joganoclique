@@ -1,6 +1,6 @@
 import { ArrowLeft, ArrowUpRight, CalendarDays, ChevronRight, Columns3, Gauge, Goal, Newspaper, Shield, Shirt, Trophy, UsersRound } from 'lucide-react'
 import type { KeyboardEvent, RefObject } from 'react'
-import { careerRoleThresholds, playerOverall, roleName, type Career } from './engine'
+import { careerRoleThresholds, fameRating, playerOverall, prestigeRating, roleName, type Career } from './engine'
 import { CraqueCrest } from './CareerHub'
 import { clubById, clubByName } from './clubs'
 
@@ -32,6 +32,11 @@ export function CareerBanner({career,onClub}:{career:Career;onClub:()=>void}){
   <div className="vc-console-tunnel-copy"><span>{career.completed?'TRAJETÓRIA DO ATLETA':'CENTRAL DA TEMPORADA'}</span>
    <strong>{career.name}</strong><small>{career.position} · {career.age} anos</small>
   </div>
+  <dl className="vc-pc-player-ledger" aria-label="Indicadores da carreira">
+   <div><dt>Geral</dt><dd>{playerOverall(career)}<small>/99</small></dd></div>
+   <div><dt>Fama</dt><dd>{fameRating(career)}<small>/10</small></dd></div>
+   <div><dt>Prestígio</dt><dd>{prestigeRating(career)}<small>/10</small></dd></div>
+  </dl>
   <button type="button" className="vc-console-tunnel-club" onClick={onClub} aria-label={'Abrir ficha do clube: '+career.club}>
    <CraqueCrest name={career.club} size={36}/>
    <span><small>{career.completed?'ÚLTIMO CLUBE':'CLUBE ATUAL'}</small><strong>{career.club}</strong></span><ChevronRight size={15} aria-hidden="true"/>

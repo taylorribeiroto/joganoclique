@@ -33,6 +33,7 @@ import { leaguesForCountry, starterClubs, MIXED_BRAZIL_LEAGUE } from './clubs'
 import './premium.css'
 import './gameface.css'
 import './career-console.css'
+import './career-desktop.css'
 const statNames: Record<Stat,string> = {talento:'Técnica',fisico:'Físico',mental:'Mental',reputacao:'Reputação',familia:'Família',disciplina:'Disciplina'}
 const colors: Record<Stat,string>={talento:'#22e6a0',fisico:'#38bdf8',mental:'#c084fc',reputacao:'#fbbf24',familia:'#fb7185',disciplina:'#a3e635'}
 function readSave(): Career|null { try {const raw=localStorage.getItem(SAVE_KEY); if(!raw)return null; const data:unknown=JSON.parse(raw);return validCareer(data)?finishAutomaticMatch(activateDilemmas(data)):null}catch{return null} }
@@ -138,12 +139,16 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  useEffect(()=>{
   const changed=previousStep.current!==stepKey
   previousStep.current=stepKey
-  if(!changed||!stepKey||tab!=='central'||!window.matchMedia('(max-width: 690px)').matches)return
+  if(!changed||!stepKey||tab!=='central')return
+  const phone=window.matchMedia('(max-width: 690px)').matches
+  const desktop=window.matchMedia('(min-width: 1024px)').matches
+  if(!phone&&!desktop)return
   const frame=window.requestAnimationFrame(()=>{
    const anchor=stepAnchor.current
    if(!anchor)return
    anchor.focus({preventScroll:true})
-   anchor.scrollIntoView({block:'start',behavior:'instant'})
+   if(phone)anchor.scrollIntoView({block:'start',behavior:'instant'})
+   else if(window.scrollY>0)window.scrollTo({top:0,behavior:'instant'})
   })
   return ()=>window.cancelAnimationFrame(frame)
  },[stepKey,tab])
@@ -151,7 +156,8 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
   if(showCover||career||!enteredFromCover.current)return
   const frame=window.requestAnimationFrame(()=>{
    setupAnchor.current?.focus({preventScroll:true})
-   setupAnchor.current?.scrollIntoView({block:'start',behavior:'instant'})
+   if(window.matchMedia('(min-width: 1024px)').matches)window.scrollTo({top:0,behavior:'instant'})
+   else setupAnchor.current?.scrollIntoView({block:'start',behavior:'instant'})
   })
   return ()=>window.cancelAnimationFrame(frame)
  },[showCover,career])
@@ -234,7 +240,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
             {canRetireCareer(career)&&<button type="button" className="vc-retire-option mt-3" onClick={()=>setCareer(prev=>prev?retireCareer(prev):prev)}>Encerrar carreira aos {career.age} anos</button>}
           </>}
           </div>
-          {!career.pendingNews&&<div className="mt-8 pt-5 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
+          {!career.pendingNews&&<div className="vc-career-toolbar mt-8 pt-5 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
             <button onClick={()=>setHistoryOpen(v=>!v)} className="min-h-11 text-sm text-slate-200 hover:text-white font-bold inline-flex items-center gap-2"><BookOpen size={17}/>{historyOpen?'Ocultar':'Ver'} diário de carreira</button>
             {!confirmReset?<button onClick={()=>setConfirmReset(true)} className="min-h-11 text-sm text-rose-300 hover:text-rose-200 font-bold inline-flex items-center gap-2"><RotateCcw size={17}/> Recomeçar</button>:<div className="flex items-center gap-2"><span className="text-sm">Apagar progresso?</span><button onClick={reset} className="rounded-lg bg-rose-600 px-3 py-2 min-h-11 font-bold">Sim, apagar</button><button onClick={()=>setConfirmReset(false)} className="rounded-lg border border-white/20 px-3 py-2 min-h-11">Cancelar</button></div>}
           </div>}
