@@ -35,6 +35,7 @@ import './premium.css'
 import './gameface.css'
 import './career-console.css'
 import './career-desktop.css'
+import './career-broadcast.css'
 const statNames: Record<Stat,string> = {talento:'Técnica',fisico:'Físico',mental:'Mental',reputacao:'Reputação',familia:'Família',disciplina:'Disciplina'}
 const colors: Record<Stat,string>={talento:'#22e6a0',fisico:'#38bdf8',mental:'#c084fc',reputacao:'#fbbf24',familia:'#fb7185',disciplina:'#a3e635'}
 function readSave(): Career|null { try {const raw=localStorage.getItem(SAVE_KEY); if(!raw)return null; const data:unknown=JSON.parse(raw);return validCareer(data)?finishAutomaticMatch(activateDilemmas(data)):null}catch{return null} }

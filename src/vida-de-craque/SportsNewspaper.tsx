@@ -1,9 +1,9 @@
+import { NEWSPAPER_NAME } from './career-headlines'
 import { withoutContractAmounts } from './career-copy'
 import { useState } from 'react'
 import { ChevronDown, Search } from 'lucide-react'
 import { dilemmaTheme, mediaReaction, QUICK_EVENTS, type Career, type NewsOutcome } from './engine'
-import { EditorialFront, editorialArt } from './EditorialFront'
-import CareerPhoto from './CareerPhoto'
+import { CoverageImage, EditorialFront, editorialArt } from './EditorialFront'
 import { newsPhoto, type PhotoScene } from './career-visuals'
 import './sports-newspaper.css'
 
@@ -65,27 +65,33 @@ function articles(c:Career):Story[]{
  return source.sort((a,b)=>b.age-a.age||(b.id.startsWith('n-')?1:0)-(a.id.startsWith('n-')?1:0))
 }
 export default function SportsNewspaper({career}:{career:Career}){
- const [filter,setFilter]=useState<'Todas'|Category>('Todas')
+ const [filter,setFilter]=useState<'Todas'|'Boas notícias'|Category>('Todas')
  const [expanded,setExpanded]=useState<string|null>(null)
  const [limit,setLimit]=useState(5)
  const [query,setQuery]=useState('')
  const all=articles(career)
  const normal=(value:string)=>value.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLocaleLowerCase('pt-BR')
  const term=normal(query.trim())
- const visible=all.filter(story=>(filter==='Todas'||story.category===filter)&&
+ const visible=all.filter(story=>(filter==='Todas'||(filter==='Boas notícias'?story.tone==='boa'&&story.category!=='Polêmicas':story.category===filter))&&
   normal(story.headline+' '+story.summary+' '+story.club).includes(term))
+ if(filter==='Todas'&&!term){
+  // Na capa, histórias fortes da mesma idade passam à frente das decisões rotineiras.
+  const featured=(story:Story)=>story.category==='Polêmicas'||story.category==='Prêmios'||story.category==='Seleção'||
+    (story.tone==='boa'&&['Mercado','Temporada','Patrocínios'].includes(story.category))?1:0
+  visible.sort((a,b)=>b.age-a.age||featured(b)-featured(a))
+ }
  const [lead,...rest]=visible.slice(0,limit)
  const fallbackScene=(story:Story)=>story.visual??(story.category==='Vida pessoal'?'home':story.category==='Lesões'?'health':'career')
  const toggle=(id:string)=>setExpanded(x=>x===id?null:id)
  return <section id="jornal-do-craque" className="vc-newspaper" aria-label="Jornal esportivo da carreira">
   <header className="vc-newspaper-header">
    <p>Diário esportivo · {career.year ? 'Temporada '+career.year : 'Categorias de base'}</p>
-   <h2>Jornal do Craque</h2>
+   <h2>{NEWSPAPER_NAME}</h2>
    <div className="vc-newspaper-byline"><span>{career.name}</span><span>{career.club}</span></div>
   </header>
   <div className="vc-newspaper-tools">
   <div className="vc-newspaper-filters" aria-label="Filtrar notícias">
-   {(['Todas',...categories] as const).map(f=>
+   {(['Todas','Boas notícias','Polêmicas',...categories.filter(c=>c!=='Polêmicas')] as const).map(f=>
     <button type="button" key={f} aria-pressed={filter===f} className={filter===f?'selected':''} onClick={()=>{setFilter(f);setLimit(5);setExpanded(null)}}>{f}</button>)}
   </div>
   <label className="vc-newspaper-search"><Search size={14} aria-hidden="true"/>
@@ -100,11 +106,11 @@ export default function SportsNewspaper({career}:{career:Career}){
     controls={<button type="button" className="vc-editorial-read" onClick={()=>toggle(lead.id)} aria-expanded={expanded===lead.id}>
      {expanded===lead.id?'Fechar matéria':'Ler matéria'} <ChevronDown size={16} aria-hidden="true"/></button>}/>
    <aside className="vc-editorial-rail" aria-label="Outras notícias">
-    <h3>Outras notícias</h3>
+    <h3>Últimas notícias</h3>
     {rest.length?<ol>
     {rest.map(story=><li key={story.id} className="vc-editorial-related">
      <button type="button" onClick={()=>toggle(story.id)} aria-expanded={expanded===story.id}>
-      <span className="vc-editorial-related-photo"><CareerPhoto scene={fallbackScene(story)}/></span>
+      <span className="vc-editorial-related-photo"><CoverageImage visual={fallbackScene(story)} art={story.art}/></span>
       <span className="vc-editorial-related-copy"><small>{story.category}</small><strong>{story.headline}</strong><span>{story.club} · {story.age} anos</span></span>
       <ChevronDown size={15} aria-hidden="true"/>
      </button>

@@ -1,9 +1,9 @@
-import { ArrowUpRight, ChevronDown, TrendingDown, TrendingUp, Goal, Newspaper, Trophy } from 'lucide-react'
+import { ArrowUpRight, ChevronDown, Radio, TrendingDown, TrendingUp, Goal, Newspaper, Trophy } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { Career, NewsOutcome, Stat } from './engine'
 import CareerPhoto from './CareerPhoto'
 import { newsPhoto, type PhotoScene } from './career-visuals'
-import { EDITION_LABELS } from './career-headlines'
+import { EDITION_LABELS, NEWSPAPER_BRAND } from './career-headlines'
 import { withoutContractAmounts } from './career-copy'
 import './editorial-front.css'
 
@@ -16,6 +16,9 @@ export function editorialArt(news:Pick<NewsOutcome,'edition'|'eventId'>):string|
 export const editorialSection=(news:NewsOutcome)=>news.eventId==='patrocinio'?'Patrocínios':
  (news.edition?EDITION_LABELS[news.edition]:news.injury?'Saúde':'Manchete do craque')
 
+export function CoverageImage({visual,art,loading='lazy'}:{visual:PhotoScene;art?:string;loading?:'lazy'|'eager'}){
+ return art?<img alt="" src={import.meta.env.BASE_URL+art} loading={loading} decoding="async"/>:<CareerPhoto scene={visual}/>
+}
 type Props={
  headline:string;summary:string;section:string;meta:string;visual:PhotoScene;art?:string;edition?:NewsOutcome['edition'];heading?:'h2'|'h3';
  impacts?:NewsOutcome['impacts'];awards?:string[];controls?:ReactNode
@@ -23,12 +26,17 @@ type Props={
 export function EditorialFront({headline,summary,section,meta,visual,art,edition,heading:Title='h2',impacts=[],awards,controls}:Props){
  return <article className={'vc-editorial-front'+(edition?' vc-edition-paper':'')} aria-label={edition?'Edição especial: '+EDITION_LABELS[edition]:undefined}>
   <header className="vc-editorial-mast">
-   <span><Goal size={22} aria-hidden="true"/> Diário do Futebol</span>
-   <div><strong>{edition?'EDIÇÃO ESPECIAL':'JORNAL DO CRAQUE'}</strong><small>{meta}</small></div>
+   <span><Goal size={21} aria-hidden="true"/> {NEWSPAPER_BRAND.title} <b>{NEWSPAPER_BRAND.subtitle}</b></span>
+   <div><strong><Radio size={13} aria-hidden="true"/>{edition?'Edição especial':'Central de notícias'}</strong><small>{meta}</small></div>
   </header>
-  <div className={'vc-editorial-hero'+(art?' has-photo':'')}>
+  <div className="vc-broadcast-grid">
+   <div className="vc-studio-desk" aria-hidden="true">
+    <picture><source media="(min-width:1024px)" srcSet={import.meta.env.BASE_URL+'vida-de-craque-media/estudio-jornal.webp'}/><img alt="" decoding="async"/></picture>
+    <span>Central do Craque</span>
+   </div>
+   <div className={'vc-editorial-hero'+(art?' has-photo':'')}>
    <div className="vc-editorial-art" aria-hidden="true">
-    {art?<img alt="" src={import.meta.env.BASE_URL+art}/>:<CareerPhoto scene={visual}/>}
+    <CoverageImage art={art} visual={visual} loading="eager"/>
    </div>
    <div className="vc-editorial-copy">
     <span className="vc-editorial-kicker">{section}</span>
@@ -45,17 +53,19 @@ export function EditorialFront({headline,summary,section,meta,visual,art,edition
     </ul>}
     {controls}
    </div>
+   </div>
   </div>
+  <footer className="vc-broadcast-strip"><strong>Giro da carreira</strong><span>{section}</span><span>{meta}</span></footer>
  </article>
 }
 
 export function EditorialRail({career,current,onOpenJournal}:{career:Career;current:NewsOutcome;onOpenJournal:()=>void}){
  const latest=(career.newsArchive??[]).slice().reverse().filter(news=>news.id!==current.id).slice(0,4)
  return <aside className="vc-console-side vc-editorial-rail vc-news-context-rail" aria-label="Outras notícias da carreira">
-  <h2>Outras notícias</h2>
+  <h2>Últimas notícias</h2>
   {latest.length?latest.map(news=><details key={news.id+'-'+news.choice} className="vc-editorial-related">
    <summary>
-    <span className="vc-editorial-related-photo"><CareerPhoto scene={newsPhoto(news)}/></span>
+    <span className="vc-editorial-related-photo"><CoverageImage visual={newsPhoto(news)} art={editorialArt(news)}/></span>
     <span className="vc-editorial-related-copy"><small>{editorialSection(news)}</small><strong>{news.headline}</strong>
      <span>{news.club??career.club} · {news.age} anos</span></span>
     <ChevronDown size={15} aria-hidden="true"/>

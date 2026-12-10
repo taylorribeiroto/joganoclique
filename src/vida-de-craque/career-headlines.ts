@@ -1,6 +1,9 @@
 import type { Career, Choice, Event, NewsOutcome } from './engine.ts'
 import type { SeasonReport } from './progression.ts'
 
+export const NEWSPAPER_BRAND={title:'La Gazzetta',subtitle:'del Calcio'} as const
+export const NEWSPAPER_NAME=NEWSPAPER_BRAND.title+' '+NEWSPAPER_BRAND.subtitle
+
 export type NewsEdition='premio'|'selecao'|'polemica'|'mercado'|'lesao'
 export const EDITION_LABELS:Record<NewsEdition,string>={
  premio:'Prêmio individual',selecao:'Seleção nacional',polemica:'Repercussão',mercado:'Mercado',lesao:'Boletim médico',
@@ -27,5 +30,5 @@ export function seasonAwardNews(c:Career,r:SeasonReport):NewsOutcome|undefined{
  return {id:c.seed+'-premios-'+r.season,eventId:'premio-individual',edition:'premio',editionItems:items,age:r.age,club:r.club,
   choice:'Prêmios individuais na temporada '+r.season,headline,visual:'trophy',tone:'boa',impacts:[],injury:false,
   summary:'O desempenho de '+c.name+' pelo '+r.club+' rendeu reconhecimento na temporada '+r.season+': '+items.join(', ')+'.',
-  future:'Os prêmios ficam registrados no Jornal do Craque e nas conquistas da carreira.'}
+  future:'Os prêmios ficam registrados no jornal e nas conquistas da carreira.'}
 }
