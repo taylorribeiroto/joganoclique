@@ -1,6 +1,7 @@
 import { ArrowUpRight, ChevronDown } from 'lucide-react'
 import { careerRoleThresholds, ROLE_CHOICES, type Career, type RoleChoice } from './engine'
 import CareerPhoto from './CareerPhoto'
+import CareerMomentHero from './CareerMomentHero'
 import type { PhotoScene } from './career-visuals'
 import './career-entry.css'
 
@@ -13,14 +14,12 @@ export default function RookieRolePicker({career,onPick}:{career:Career;onPick:(
  const threshold=careerRoleThresholds(career)
  const confidence=career.coachTrust??28
  return <section className="vc-rookie-choice vc-entry-role" aria-label="Definição de titularidade">
-  <span className="vc-scene-label">VESTIÁRIO / ESTREIA</span>
-  <h2>Conquiste sua vaga</h2>
-  <p>Como você quer chegar ao elenco do {career.club}?</p>
+  <CareerMomentHero kind="rookie" title="Conquiste sua vaga" description={'A comissão do '+career.club+' quer saber como você pretende conquistar espaço. Escolha sua abordagem antes de entrar em campo.'} club={career.club} season={career.year+1}/>
   <div className="vc-trust-strip"><span>Confiança do técnico</span><b>{confidence}/100</b>
     <progress value={confidence} max={100} aria-label="Confiança do técnico"/></div>
   <div className="vc-rookie-options vc-entry-role-options" role="group" aria-label="Seis caminhos para entrar no elenco">
-   {ROLE_CHOICES.map(choice=><button type="button" key={choice.id} className="vc-choice vc-role-option" onClick={()=>onPick(choice.id)}>
-    <span className="vc-choice-thumb"><CareerPhoto scene={illustrations[choice.id]}/></span>
+   {ROLE_CHOICES.map((choice,i)=><button type="button" key={choice.id} className="vc-choice vc-role-option" onClick={()=>onPick(choice.id)}>
+    <span className="vc-choice-thumb"><CareerPhoto scene={illustrations[choice.id]}/><b className="vc-moment-index" aria-hidden="true">{String(i+1).padStart(2,'0')}</b></span>
     <span className="vc-entry-role-text">
      <strong>{choice.label}</strong><span>{choice.description}</span>
      <small className={choice.id==='titular'?'vc-entry-role-risk':''}>{benefit[choice.id]}</small>

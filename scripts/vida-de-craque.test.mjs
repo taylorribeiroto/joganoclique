@@ -1,3 +1,6 @@
+import './vida-debut-memory.test.mjs'
+import './vida-trophy-moment.test.mjs'
+import './vida-club-arrival.cases.mjs'
 import './vida-story-life.cases.mjs'
 import './vida-de-craque-story-market.cases.mjs'
 import './vida-story-schedule.cases.mjs'

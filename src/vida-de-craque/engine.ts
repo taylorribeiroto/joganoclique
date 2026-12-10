@@ -1,4 +1,6 @@
+import { validGoalMoment, type GoalMoment } from './goal-moments.ts'
 import { validDecisionPresentation, type DecisionPresentation } from './decision-presentation.ts'
+import { debutMemoryChoice, debutMemoryEvent, recordDebutMemory, validDebutMemory, type DebutMemory } from './debut-memory.ts'
 import { applyLifeState, validLifeState, type LifeState } from './variety-life.ts'
 import { BOOT_SPONSORSHIP_EVENT_ID, bootSponsorshipEvent, bootChoiceUpdate, bootSeasonBonus, validBootSponsorship, type BootContract } from './boot-sponsorship.ts'
 import { validAthleteAppearance, type AthleteAppearance } from './athlete-appearance.ts'
@@ -21,6 +23,7 @@ import { quoteRenewalSalary, quoteTransferTerms, recruitingProfile, transferMark
 import { academyValuation, nextCareerValuation } from './career-valuation.ts'
 import { LIFE_DILEMMAS } from './dilemmas-life.ts'
 import { CLUB_DILEMMAS } from './dilemmas-club.ts'
+import { confirmedClubArrival, validClubArrival, type ClubArrival } from './club-arrival.ts'
 import { buildStoryMarket, contractMarketCopy, CONTRACT_ACTIONS, isContractLoan, type ContractAction, type StoryMarketTag } from './story-market.ts'
 import { SALARY_DILEMMA, WAGE_DELAY, WAGE_REPLY, THREAD_IDS, peopleFollowup, salaryFollowup } from './dilemmas-followups.ts'
 import type { Dilemma, DilemmaTheme, StoryThread, ThreadState, WageArrears, WageStance } from './dilemma-types.ts'
@@ -33,7 +36,7 @@ import { createSeasonReport, newMilestones, type SeasonReport, type CareerAward,
 import { storyLifeResolveChoice, storyLifeTheme } from './story-life.ts'
 import { candidateStories } from './story-events.ts'
 import { pickScheduledStory, recordScheduledStory, validScheduledStoryHistory, type ScheduledStoryHistory } from './offline-story-schedule.ts'
-import { createFixture, matchResult, matchPoints, playMoment, type Fixture, type Result, type MatchChoice } from './matches.ts'
+import { createFixture, matchResult, matchPoints, playMoment, type Fixture, type Result, type MatchChoice,type MatchAction } from './matches.ts'
 import { CLUBS, STARTER_CLUB_IDS, clubById, clubByName, clubDifficulty, roleThresholds, starterLeagueForCountry, clubsForLeague } from './clubs.ts'
 export type Mode = 'rapido' | 'carreira' | 'lenda'
 export type Foot = 'Direita' | 'Esquerda' | 'Ambidestro'
@@ -94,7 +97,7 @@ export const injuryLabel = (kind?:InjuryKind) => kind ? INJURY_PROFILES[kind].la
 
 export type Event = { category?:EventCategory; visual?:CareerVisual; injuryKind?:InjuryKind; id: string; title: string; story: string; choices: Choice[]; minAge?: number; maxAge?: number; quick?: boolean }
 export type Log = { age: number; title: string; choice: string; outcome: string }
-export type NewsOutcome = { quick?:boolean; fanImpact?:number;press?:PressMeta;sponsorBonus?:number;pressPremiumSponsor?:boolean;edition?:NewsEdition;editionItems?:string[];id:string;age:number;eventId:string;visual?:CareerVisual;club?:string;choice:string;headline:string;summary:string;tone:'boa'|'ruim'|'mista';impacts:{stat:Stat;direction:'up'|'down'}[];future:string;injury:boolean}
+export type NewsOutcome = {clubArrival?:ClubArrival; quick?:boolean; fanImpact?:number;press?:PressMeta;sponsorBonus?:number;pressPremiumSponsor?:boolean;edition?:NewsEdition;editionItems?:string[];id:string;age:number;eventId:string;visual?:CareerVisual;club?:string;choice:string;headline:string;summary:string;tone:'boa'|'ruim'|'mista';impacts:{stat:Stat;direction:'up'|'down'}[];future:string;injury:boolean}
 export type OfferRole = 'Para o time titular' | 'Disputa por vaga' | 'Opção de elenco'
 export type Offer = {
   id: string; club: string; country: string; league: string; level: number;
@@ -106,7 +109,9 @@ export type SeasonSummary = Partial<Omit<SeasonWorkload,'matches'|'goals'|'assis
 export type MarketValuePoint={season:number;age:number;club:string;value:number;previousValue?:number}
 export type Market = { season: number; summary: SeasonSummary; offers: Offer[]; storyContract?:StoryMarketTag }
 export type Career = {
+  pendingGoalMoment?:GoalMoment;
   sportingState?:SportingState;
+  debutMemory?:DebutMemory;
   decisionPresentation?:DecisionPresentation;
   varietyVersion?:1; lifeState?:LifeState; podcast?:PodcastState; appearance?:AthleteAppearance; seenVariety?:string[]; bootContract?:BootContract; bootNextOfferYear?:number;
   veteranForm?:VeteranForm;
@@ -257,7 +262,8 @@ function recordCareer(before:Career,next:Career,conduct?:Choice['effects']):Care
   updated.pendingNews=article
   updated.newsArchive=updated.newsArchive?.map(n=>n.id===written.id?article:n)
  }
- return updated
+ const debut=recordDebutMemory(before,updated)
+ return debut&&debut!==updated.debutMemory?{...updated,debutMemory:debut}:updated
 }
 export function mediaReaction(news:NewsOutcome):string {
  const positive=news.impacts.filter(x=>x.direction==='up').length
@@ -352,7 +358,7 @@ export const EVENTS: Event[] = [
     C('Estudar para ser técnico','Transmitir conhecimento',{mental:6,disciplina:4},-8000),
     C('Abrir um projeto social','Transformar vidas pelo futebol',{familia:6,reputacao:7},-17000),
     C('Investir e descansar','Cuidar da própria estabilidade',{familia:5,mental:4},-3000)]},
-  { id:'primeiro-contrato',title:'O primeiro contrato profissional',story:'A diretoria quer apostar em você. Existe um contrato básico e outro com metas ousadas.',minAge:17,maxAge:21,choices:[
+  { id:'primeiro-contrato',title:'O primeiro contrato profissional',story:'A diretoria colocou a proposta do primeiro contrato na mesa. Em casa, sua família quer que você escolha com calma: firmar o acordo agora, negociar metas ou pedir orientação ao clube antes de assinar.',minAge:17,maxAge:21,choices:[
     C('Aceitar e aprender','Estabilidade para crescer com calma',{disciplina:4,mental:4},8000),
     C('Negociar bônus por desempenho','Mais ambição, mais cobrança',{reputacao:4,mental:-2},14000,0.12),
     C('Pedir uma avaliação técnica','Focar no planejamento da carreira',{talento:4,mental:3})]},
@@ -706,6 +712,13 @@ function nextDilemma(c:Career):Event|undefined{
    (e.id!=='vida-modelo'||!c.relationship||c.relationship==='solteiro')&&
    (e.id!=='vida-casamento'||c.relationship==='namorando')
  const classic=[...EVENTS,...VARIED_EVENTS].filter(e=>ready(e)&&fitsTrajectory(e,c))
+ // Reserve an early decision for the first domestic contract scene. Older saves and
+ // players who already signed abroad don't start this early-career milestone retroactively.
+ if(c.phase>0&&c.year===1&&c.startAge!==undefined&&(c.age>=18||c.seed%3===0)&&c.earlyForeignDecision!=='signed'&&
+   (c.clubPath?.length??1)===1){
+  const contract=classic.find(e=>e.id==='primeiro-contrato')
+  if(contract)return contract
+ }
  const rng=random(seedHash(c.seed+'|dilemas|'+c.phase+'|'+c.club))
  const pick=<T,>(pool:T[])=>pool[Math.floor(rng()*pool.length)]
  const lastFootball=(c.newsArchive??[]).slice().reverse().find(n=>n.eventId.startsWith('fut-'))
@@ -1083,7 +1096,10 @@ export function resolveMarket(c:Career,offerId:string):Career {
   const duration=offerDuration(offer)
   const contractUntilSeason=loan?Math.max(c.contractUntilSeason??0,market.season+1):market.season+duration
   const terms=loan?'Empréstimo por uma temporada.':duration+' temporada(s) de contrato.'
-  const marketNews:NewsOutcome={edition:stay?undefined:'mercado',id:storyId??c.seed+'-market-'+market.season,age:c.age,eventId:'transferencia',club:offer.club,choice:stay?'Ficar em '+c.club:loan?'Ir por empréstimo ao '+offer.club:'Assinar com '+offer.club,
+  const clubArrival=stay?undefined:confirmedClubArrival(c.club,offer.club,loan?'loan':'transfer',{
+    salary:offer.salary,term:loan?1:duration,untilSeason:loan?undefined:contractUntilSeason,bonus:offer.bonus>0?offer.bonus:undefined,
+  })
+  const marketNews:NewsOutcome={clubArrival,edition:stay?undefined:'mercado',id:storyId??c.seed+'-market-'+market.season,age:c.age,eventId:'transferencia',club:offer.club,choice:stay?'Ficar em '+c.club:loan?'Ir por empréstimo ao '+offer.club:'Assinar com '+offer.club,
     headline:released?'Após saída por acordo, '+offer.club+' contrata o atleta':stay?'Jogador renova e aposta na continuidade':loan?'Empréstimo confirmado: '+offer.club+' recebe o atleta':'Transferência confirmada: '+offer.club+' é o novo destino',
     summary:(released?'Na carreira simulada, o vínculo anterior foi encerrado por acordo e sem taxa entre clubes. Parte da torcida não aprovou a saída.':stay?'A torcida conhece a escolha. A continuidade fortalece a relação com o elenco.':loan?'O atleta jogará por uma temporada por empréstimo e depois retornará ao clube de origem.':'A mudança de clube abre oportunidades, mas exige adaptação a um novo treinador.')+' '+terms+' A negociação foi conduzida por '+(AGENT_OPTIONS.find(x=>x.id===c.agent)?.name||'seu representante')+'.',
     tone:'mista',
@@ -1144,7 +1160,7 @@ export function resolveEarlyForeignOffer(c:Career,action:EarlyForeignAction):Car
  const outcome=signed
   ?'Você vai defender o '+offer.club+' por duas temporadas, passa a trabalhar com outro empresário e começa sem vaga garantida no time. Os jogos anteriores seguem no diário.'
   :'Você mantém o contrato e seu atual representante. A comissão valorizou a decisão de seguir seu projeto.'
- const news:NewsOutcome={id:c.seed+'-foreign-start',age:c.age,eventId:'transferencia-primeiro-exterior',edition:'mercado',visual:'career',
+ const news:NewsOutcome={clubArrival:signed?next.pendingNews?.clubArrival:undefined,id:c.seed+'-foreign-start',age:c.age,eventId:'transferencia-primeiro-exterior',edition:'mercado',visual:'career',
   club:next.club,choice,headline:signed?offer.club+' contrata jovem para primeira chance no exterior':'Atleta recusa proposta do '+offer.club+' e fica no '+c.club,
   summary:signed?'O acordo foi concluído com o '+offer.club+', em '+offer.country+'. O jogador troca de representante e assina por duas temporadas.':
    'O '+offer.club+' não fechou a contratação. O jogador preferiu continuar no '+c.club+' e mantém seu empresário atual.',
@@ -1220,7 +1236,7 @@ export function resolveRivalWindow(c:Career,action:RivalAction):Career {
   'Você manteve o vínculo com '+c.club+'. A torcida e a comissão aprovaram a sua decisão.'
  const outcome=signed?'Os jogos do primeiro turno ficam registrados no '+c.club+'; o segundo turno será no '+offer.club+'.':
   'O restante da temporada continua no '+c.club+'.'
- const news:NewsOutcome={edition:signed?'mercado':undefined,id:c.seed+'-rival-'+season,eventId:'transferencia',age:c.age,club:switched.club,visual:'career',choice,headline,
+ const news:NewsOutcome={clubArrival:signed?switched.pendingNews?.clubArrival:undefined,edition:signed?'mercado':undefined,id:c.seed+'-rival-'+season,eventId:'transferencia',age:c.age,club:switched.club,visual:'career',choice,headline,
   summary,future:outcome,tone:signed?'mista':withdrawn?'ruim':'boa',injury:false,
   impacts:stats.filter(stat=>ns[stat]!==c.stats[stat]).map(stat=>({stat,direction:ns[stat]>c.stats[stat]?'up':'down'}))}
  return recordCareer(c,{...switched,stats:ns,previousOverall:playerOverall(c),lastRivalSeason:season,rivalBargainSeason:undefined,
@@ -1230,49 +1246,70 @@ export function resolveRivalWindow(c:Career,action:RivalAction):Career {
   history:[...c.history,{age:c.age,title:'Janela intermediária · '+window.rivalry,choice,outcome}].slice(-120)})
 }
 
-export function previewFixtureMoment(c:Career,f:Fixture,choice:MatchChoice,manual=true):Fixture {
-  const role=c.squadRole||'disputa'
-  return playMoment(f,choice,c.stats.talento+(f.readiness??0)-(role==='reserva'?14:role==='disputa'?5:0),c.stats.mental,c.stats.fisico,manual)
+function fixtureSample(c:Career,f:Fixture){
+ const latest=c.seasonHistory?.at(-1)
+ const rng=random(seedHash(c.seed+'|amostra|'+f.season+'|'+f.club))
+ const newCalendar=latest?.season===f.season&&latest.clubMatches!==undefined
+ const lineup=newCalendar?rng():undefined
+ const available=newCalendar&&latest? // the modeled injury takes the first games out of the calendar
+  (latest.gamesMissed??0)<f.round&&lineup!<latest.matches/Math.max(1,latest.clubMatches??1):
+  c.squadRole!=='reserva'&&!(latest?.season===f.season&&latest.matches===0)
+ return {latest,rng,newCalendar,available}
 }
-export function resolveFixture(c:Career,choice:MatchChoice,manual=true):Career {
+export function canTakeFeaturedFreeKick(c:Career,f:Fixture):boolean {
+ // Check actual participation in the modeled fixture rather than granting a kick to an absent player.
+ return c.position!=='Goleiro'&&fixtureSample(c,f).available
+}
+export function previewFixtureMoment(c:Career,f:Fixture,choice:MatchAction,manual=true):Fixture {
+  const role=c.squadRole||'disputa'
+  return playMoment(f,choice,c.stats.talento+(f.readiness??0)-(role==='reserva'?14:role==='disputa'?5:0),
+   c.stats.mental,c.stats.fisico,manual,c.sportingState?.freeKicks==='direta')
+}
+export function resolveFixture(c:Career,choice:MatchAction,manual=true):Career {
   if(!c.pendingFixture || c.completed)throw Error('Não há partida em andamento')
   const role=c.squadRole||'disputa'
+  if((choice==='bater-falta'||choice==='ceder-falta'||choice==='ensaiar-falta')&&!canTakeFeaturedFreeKick(c,c.pendingFixture))throw Error('O atleta não está neste lance')
   const f=previewFixtureMoment(c,c.pendingFixture,choice,manual)
   if(!f.finished)return {...c,pendingFixture:f}
   const raw=matchResult(f)
-  const latest=c.seasonHistory?.at(-1)
-  const newCalendar=latest?.season===f.season&&latest.clubMatches!==undefined
-  const played=role!=='reserva'&&!(latest?.season===f.season&&latest.matches===0)
-  let playerGoals=played?raw.playerGoals:0
-  let playerAssists=played?raw.playerAssists:0
-  if(newCalendar&&latest){
-    // A rodada exibida é uma amostra do calendário, não um jogo extra somado à temporada.
-    const rng=random(seedHash(c.seed+'|amostra|'+f.season+'|'+f.club))
-    const available=rng()<latest.matches/Math.max(1,latest.clubMatches??1)
-    playerGoals=0
-    playerAssists=0
-    if(available){
-      const goalRate=Math.min(.78,latest.goals/Math.max(1,latest.matches)*.65)
-      const assistRate=Math.min(.42,latest.assists/Math.max(1,latest.matches)*.65)
-      for(let goal=0;goal<f.scoreUs;goal++){
-        const roll=rng()
-        if(roll<goalRate&&playerGoals<latest.goals)playerGoals++
-        else if(roll>=goalRate&&roll<goalRate+assistRate&&playerAssists<latest.assists)playerAssists++
-      }
-    }
-  }
-  const result={...raw,playerGoals,playerAssists,round:f.round,club:f.club,press:undefined as PressMeta|undefined}
-  const changedHistory=!newCalendar&&latest&&latest.season===f.season
-    ? [...(c.seasonHistory||[]).slice(0,-1),{...latest,goals:latest.goals+result.playerGoals,assists:latest.assists+result.playerAssists}]
+  const {latest,rng,newCalendar,available}=fixtureSample(c,f)
+  const kick=f.line.find(l=>l.setPiece)
+  let playerGoals=Number(kick?.scorer==='athlete')
+  let playerAssists=Number(kick?.assisted===true)
+  const goalRate=newCalendar&&latest?Math.min(.78,latest.goals/Math.max(1,latest.matches)*.65):0
+  const assistRate=newCalendar&&latest?Math.min(.42,latest.assists/Math.max(1,latest.matches)*.65):0
+  const line=f.line.map(l=>{
+   if(l.kind!=='goal'||l.scorer==='opponent'||l.setPiece)return l
+   const roll=rng()
+   const authored=available&&(newCalendar&&latest?roll<goalRate&&playerGoals<latest.goals:playerGoals<raw.playerGoals)
+   const assisted=available&&!authored&&(newCalendar&&latest?roll>=goalRate&&roll<goalRate+assistRate&&playerAssists<latest.assists:playerAssists<raw.playerAssists)
+   if(authored)playerGoals++
+   if(assisted)playerAssists++
+   return {...l,scorer:authored?'athlete' as const:'teammate' as const,...(assisted?{assisted:true as const}:{}),
+    ...(authored||assisted?{text:(authored?'GOL! Você marcou':'GOL do seu time, com assistência sua')+
+     (l.text.includes('no lance simulado')?' no lance simulado.':'.')}:{})}
+  })
+  const result={...raw,line,playerGoals,playerAssists,round:f.round,club:f.club,press:undefined as PressMeta|undefined}
+  // A rodada em destaque é uma amostra do calendário, sem somá-la uma segunda vez.
+  // Uma cobrança explícita pode elevar o piso do total, nunca somar gols/assistências que já cabem nele.
+  const extraGoals=newCalendar&&latest?Math.max(0,result.playerGoals-latest.goals):result.playerGoals
+  const extraAssists=newCalendar&&latest?Math.max(0,result.playerAssists-latest.assists):result.playerAssists
+  const changedHistory=latest&&latest.season===f.season&&(extraGoals||extraAssists)
+    ? [...(c.seasonHistory||[]).slice(0,-1),{...latest,goals:latest.goals+extraGoals,assists:latest.assists+extraAssists,
+      ...(latest.clubSpells?{clubSpells:latest.clubSpells.map((spell,i,all)=>spell.club===f.club&&!all.slice(i+1).some(x=>x.club===f.club)?
+       {...spell,goals:spell.goals+extraGoals,assists:spell.assists+extraAssists}:spell)}:{})}]
     : c.seasonHistory
   const log:Log={age:c.age,title:'Rodada '+f.round+' · '+f.club+' x '+f.opponent,
     choice:'Placar '+f.scoreUs+' x '+f.scoreThem,
     outcome:matchPoints(f)+' ponto(s) · '+(f.scoreUs>f.scoreThem?'Vitória':f.scoreUs===f.scoreThem?'Empate':'Derrota')}
   const trustShift=matchPoints(f)===3?7:matchPoints(f)===1?2:-5
-  const trust=clamp((c.coachTrust??45)+trustShift+(role==='reserva'?-1:role==='titular'?2:0))
-  const next:Career={...c,rivalSeason:c.rivalSeason?.season===f.season?undefined:c.rivalSeason,coachTrust:trust,squadRole:roleFromTrust(trust,c),pendingFixture:undefined,matchHistory:[...(c.matchHistory||[]),result].slice(-17),
-    leaguePoints:(c.leaguePoints||0)+matchPoints(f),goals:c.goals+(newCalendar?0:result.playerGoals),
-    assists:c.assists+(newCalendar?0:result.playerAssists),seasonHistory:changedHistory,
+  const kickShift=kick?.setPiece==='bater-falta'?(kick.kind==='goal'?4:-3):kick?.setPiece==='ceder-falta'?2:
+   kick?.setPiece==='ensaiar-falta'?(kick.kind==='goal'?3:-1):0
+  const trust=clamp((c.coachTrust??45)+trustShift+kickShift+(role==='reserva'?-1:role==='titular'?2:0))
+  const next:Career={...c,sportingState:kick?.setPiece==='bater-falta'&&kick.kind==='goal'?{...c.sportingState,freeKicks:'direta'}:c.sportingState,
+    rivalSeason:c.rivalSeason?.season===f.season?undefined:c.rivalSeason,coachTrust:trust,squadRole:roleFromTrust(trust,c),pendingFixture:undefined,matchHistory:[...(c.matchHistory||[]),result].slice(-17),
+    leaguePoints:(c.leaguePoints||0)+matchPoints(f),goals:c.goals+extraGoals,
+    assists:c.assists+extraAssists,seasonHistory:changedHistory,
     history:[...c.history,log].slice(-120)}
   result.press=pressMeta(c,next,f.season,'match',f.round)
   next.pressMatches=[...(c.pressMatches??[]).filter(m=>!(m.season===f.season&&m.round===f.round&&m.club===f.club&&m.opponent===f.opponent)),
@@ -1326,7 +1363,9 @@ function returnFromLoan(c:Career,summary:SeasonSummary):Career{
  if(!c.loanParentClub||!c.loanUntilSeason||summary.season<c.loanUntilSeason)return c
  const old=c.club,parent=c.loanParentClub,parentId=c.loanParentClubId
  const known=clubById(parentId||'')
- const returnNews:NewsOutcome={
+ const clubArrival=confirmedClubArrival(old,parent,'return',{salary:c.loanParentSalary,untilSeason:
+  c.contractUntilSeason!==undefined&&c.contractUntilSeason>summary.season?c.contractUntilSeason:undefined})
+ const returnNews:NewsOutcome={clubArrival,
    id:c.seed+'-loan-return-'+summary.season,age:c.age,eventId:'transferencia',club:parent,
    choice:'Retornar ao clube de origem',headline:c.name+' volta ao '+parent+' após empréstimo',
    summary:'O empréstimo ao '+old+' terminou e o atleta se reapresentou ao clube de origem.',
@@ -1336,6 +1375,7 @@ function returnFromLoan(c:Career,summary:SeasonSummary):Career{
     monthlySalary:c.loanParentSalary??known?.salary??c.monthlySalary,
     loanParentClub:undefined,loanParentClubId:undefined,loanParentSalary:undefined,loanUntilSeason:undefined,
     newsArchive:[...(c.newsArchive||[]),returnNews].slice(-NEWS_LIMIT),
+    newsQueue:clubArrival?[...(c.newsQueue??[]).slice(0,7),returnNews]:c.newsQueue,
     coachTrust:clamp((c.coachTrust||42)-6),squadRole:'disputa',
     history:[...c.history,{age:c.age,title:'Fim do empréstimo',choice:'Retornar ao clube de origem',outcome:'Após defender '+old+', você voltou ao '+parent+'.'}].slice(-120)}
 }
@@ -1552,7 +1592,7 @@ function playVeteranSeason(c:Career,selection?:{event:Event;choice:Choice;index:
  const finished=recordCareer(c,{...next,pendingNews:news,newsArchive:[...(next.newsArchive||[]),...seasonNews].slice(-NEWS_LIMIT)},choice?.effects)
  return queueSeasonEditions(finished,report)
 }
-export function finishAutomaticMatch(c:Career,tactics:readonly MatchChoice[]=[]):Career {
+export function finishAutomaticMatch(c:Career,tactics:readonly MatchAction[]=[]):Career {
   let next=c
   while(next.pendingFixture && !next.completed){
     const index=next.pendingFixture.moment
@@ -1574,7 +1614,7 @@ function finishShortFormat(c:Career){
  c.completed=true
  c.legacy=outcome(c)
 }
-export type SeasonFixtureControl={capture?:boolean;tactics?:readonly MatchChoice[]}
+export type SeasonFixtureControl={capture?:boolean;tactics?:readonly MatchAction[]}
 function seasonFixture(c:Career,season:number,readiness:number,featured?:SeasonFixtureControl):Fixture {
   // Alongside the simulated table, the featured slot chooses a real rival from the same league when possible.
   const rival=featured?featuredMatchRivals(c):[]
@@ -1793,12 +1833,28 @@ export function resolveNaturalization(c:Career,action:NaturalizationAction):Care
  const {next,news}=applyNaturalization(c,action)
  return queueCareerNews({...next,previousOverall:playerOverall(c)},[{...news,press:pressMeta(c,next,c.year+1)}])
 }
+export function resolveDebutMemory(c:Career,index:number):Career{
+ const memory=c.debutMemory,event=debutMemoryEvent(c),choice=event?.choices[index],selected=debutMemoryChoice(index)
+ if(!memory||!event||!choice||!selected||c.pendingNews)throw Error('Memória da estreia indisponível')
+ const ratings={...c.stats}
+ for(const stat of stats)ratings[stat]=clamp(ratings[stat]+(choice.effects[stat]??0))
+ const news={...newsFor(c,event,choice,ratings,undefined,0),id:c.seed+'-memoria-estreia',
+  age:memory.age,club:memory.club,future:'A lembrança fica no diário. Seu calendário e os resultados da estreia não mudam.'}
+ const next=recordCareer(c,{...c,debutMemory:{...memory,choice:selected},stats:ratings,previousOverall:playerOverall(c),
+  history:[...c.history,{age:memory.age,title:'Memória da estreia · '+memory.club,choice:choice.label,outcome:news.summary}].slice(-120),
+  pendingNews:news,newsArchive:[...(c.newsArchive??[]),news].slice(-NEWS_LIMIT)},choice.effects)
+ // A lembrança pertence ao clube/temporada da estreia, inclusive quando a temporada terminou.
+ const article={...news,press:{...pressMeta(c,next,memory.season),phase:c.phase,country:clubByName(memory.club)?.country}}
+ return {...next,pendingNews:article,newsArchive:next.newsArchive?.map(n=>n.id===article.id?article:n)}
+}
 export const SAVE_KEY='jnc:vida-de-craque:v1'
 export function validCareer(v: unknown): v is Career {
   if(!v||typeof v!=='object')return false
   const c=v as Partial<Career>
   return (c.decisionPresentation===undefined||validDecisionPresentation(c.decisionPresentation))&&
+    (c.debutMemory===undefined||validDebutMemory(c.debutMemory,c.year??0))&&
     (c.varietyVersion===undefined||c.varietyVersion===1)&&
+    (c.pendingGoalMoment===undefined||validGoalMoment(c.pendingGoalMoment,c as Career))&&
     validBootSponsorship(c)&&
     (c.lifeState===undefined||validLifeState(c.lifeState))&&
     (c.podcast===undefined||validPodcastState(c.podcast))&&
@@ -1856,7 +1912,7 @@ export function validCareer(v: unknown): v is Career {
     (c.momentum===undefined||(Number.isInteger(c.momentum)&&c.momentum>=-12&&c.momentum<=12))&&
     (c.newsArchive===undefined||(Array.isArray(c.newsArchive)&&c.newsArchive.length<=NEWS_LIMIT&&c.newsArchive.every(x=>typeof x?.headline==='string'&&x.headline.length<=250&&typeof x?.summary==='string'&&x.summary.length<=650)))&&
     (c.newsQueue===undefined||(Array.isArray(c.newsQueue)&&c.newsQueue.length<=8&&c.newsQueue.every(validQueuedEdition)))&&
-    (c.pendingNews===undefined||(typeof c.pendingNews.id==='string'&&c.pendingNews.id.length<90&&
+    (c.pendingNews===undefined||((c.pendingNews.clubArrival===undefined||validClubArrival(c.pendingNews.clubArrival))&&typeof c.pendingNews.id==='string'&&c.pendingNews.id.length<90&&
       typeof c.pendingNews.headline==='string'&&c.pendingNews.headline.length<250&&
       typeof c.pendingNews.summary==='string'&&c.pendingNews.summary.length<650&&
       typeof c.pendingNews.future==='string'&&c.pendingNews.future.length<350&&
@@ -1912,6 +1968,7 @@ function validQueuedEdition(item:unknown):item is NewsOutcome{
   typeof v.future==='string'&&v.future.length<350&&['boa','ruim','mista'].includes(v.tone??'')&&
   typeof v.injury==='boolean'&&Array.isArray(v.impacts)&&v.impacts.length<=6&&
   (v.edition===undefined||Object.hasOwn(EDITION_LABELS,v.edition))&&
+  (v.clubArrival===undefined||validClubArrival(v.clubArrival))&&
   (v.editionItems===undefined||(Array.isArray(v.editionItems)&&v.editionItems.length<=8&&v.editionItems.every(s=>typeof s==='string'&&s.length<=120)))
 }
 

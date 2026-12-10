@@ -6,9 +6,14 @@ import {
 import { activateStoryPack, createCareer, fameRating, playerOverall, POSITIONS, type Career } from './engine'
 import { COUNTRIES, clubById, starterClubs, starterLeagueForCountry } from './clubs'
 import CareerPhoto from './CareerPhoto'
+import BaseOffers from './BaseOffers'
+import CareerMomentHero from './CareerMomentHero'
 import { ArenaPlayerPortrait } from './CareerConsole'
 import ProfessionalMatchBoard from './ProfessionalMatchBoard'
+import GoalCelebration from './GoalCelebration'
 import { DecisionConsequence } from './ConsequenceNews'
+import ClubArrivalScreen from './ClubArrivalScreen'
+import { activeClubArrival } from './club-arrival'
 import { currentEditorialStory } from './press-pacing'
 import WorldPressDesk from './WorldPressDesk'
 import { lifeStateOf } from "./variety-life"
@@ -72,6 +77,11 @@ export default function ProfessionalCareer({draft,onBack}:{draft?:Career;onBack:
  const [nationality,setNationality]=useState(draft?.nationality??'Brasil')
  const [position,setPosition]=useState(draft?.position??'Centroavante')
  const [clubId,setClubId]=useState(draft?.clubId??'')
+ const [startAge,setStartAge]=useState<16|17>(draft?.startAge??16)
+ const initialClub=clubById(draft?.clubId??'')
+ const [clubCountry,setClubCountry]=useState(initialClub?.country??nationality)
+ const [clubLeague,setClubLeague]=useState(initialClub?.league??starterLeagueForCountry(nationality)??'')
+ const [clubDraw,setClubDraw]=useState(0)
  const [seed]=useState(()=>Math.floor(Math.random()*0xffffffff))
 
  const record=cloud.record
@@ -84,11 +94,14 @@ export default function ProfessionalCareer({draft,onBack}:{draft?:Career;onBack:
 
  useEffect(()=>{setSelected(undefined);setFeedback(null);setTab('carreira');setConfirmErase(false)},[sessionUser])
  useEffect(()=>{setSelected(undefined)},[decision?.id,record?.revision])
+ const selectClubCountry=(country:string)=>{
+  setClubCountry(country);setClubLeague(starterLeagueForCountry(country)??'');setClubId('');setClubDraw(0)
+ }
  const clubs=useMemo(()=>{
-  const defaults=starterClubs(nationality,starterLeagueForCountry(nationality)??'',0,seed)
-  const chosen=draft?.clubId&&draft.nationality===nationality?clubById(draft.clubId):undefined
-  return chosen&&!defaults.some(x=>x.id===chosen.id)?[chosen,...defaults].slice(0,4):defaults
- },[nationality,seed,draft])
+  const defaults=starterClubs(clubCountry,clubLeague,clubDraw,seed)
+  return clubDraw===0&&initialClub?.country===clubCountry&&initialClub.league===clubLeague&&!defaults.some(x=>x.id===initialClub.id)?
+   [initialClub,...defaults].slice(0,4):defaults
+ },[clubCountry,clubLeague,clubDraw,seed,initialClub])
  const startingClub=clubs.find(c=>c.id===clubId)??clubs[0]
  const run=async(action:()=>Promise<unknown>,message?:string)=>{
   if(block.current)return false
@@ -112,8 +125,8 @@ export default function ProfessionalCareer({draft,onBack}:{draft?:Career;onBack:
  const create=(event:FormEvent<HTMLFormElement>)=>{
   event.preventDefault()
   if(!name.trim()||!startingClub||cloud.status!=='ready')return
-  const useDraft=draft&&name.trim()===draft.name&&position===draft.position&&nationality===draft.nationality&&startingClub.id===draft.clubId
-  const source=useDraft?draft:activateStoryPack(createCareer(name.trim(),position,'lenda',seed,name.trim(),'Direita',10,startingClub.id,nationality))
+  const useDraft=draft&&name.trim()===draft.name&&position===draft.position&&nationality===draft.nationality&&startingClub.id===draft.clubId&&startAge===(draft.startAge??16)
+  const source=useDraft?draft:activateStoryPack(createCareer(name.trim(),position,'lenda',seed,draft?.shirtName??name.trim(),draft?.dominantFoot??'Direita',draft?.shirtNumber??10,startingClub.id,nationality,startAge))
   void run(()=>cloud.commit(createProfessionalCareer(source,true),'setup'),'Carreira criada. Seu progresso fica separado do modo sem conta.')
  }
  const pick=(id:string)=>{
@@ -123,6 +136,7 @@ export default function ProfessionalCareer({draft,onBack}:{draft?:Career;onBack:
  const chooseAuth=(m:typeof login)=>{setLogin(m);setFeedback(null)}
  const onTab=(value:typeof tab)=>{setTab(value);setSelected(undefined)}
  const displayOutcome=state?.lastOutcome
+ const clubArrival=career&&activeClubArrival(career,displayOutcome?.clubArrival)
  const resultKey=displayOutcome?sessionUser+':'+displayOutcome.atDecision:undefined
  const showingResult=!!displayOutcome&&dismissed!==resultKey
  const resultStory=useMemo(()=>showingResult&&career&&!state?.pendingMatch?currentEditorialStory(career):undefined,[showingResult,career,state?.pendingMatch])
@@ -137,6 +151,7 @@ export default function ProfessionalCareer({draft,onBack}:{draft?:Career;onBack:
   return ()=>cancelAnimationFrame(frame)
  },[resultKey,showingResult,tab])
  const decisionTitle=decision?.title
+ const focusMoment=decision?.id.endsWith(':estadio')?'rookie':decision?.id.endsWith(':primeiro-contrato')?'contract':decision?.id.endsWith(':memoria-da-estreia')?'debut':undefined
  const categoryName=decision?({treino:'Treino',elenco:'Elenco',saude:'Saúde','vida-pessoal':'Vida pessoal',imprensa:'Imprensa',clube:'Clube',mercado:'Mercado',carreira:'Carreira'} as Record<string,string>)[decision.category]??decision.category:null
 
  const season=career?Math.min(40,career.year+1):1
@@ -199,9 +214,15 @@ export default function ProfessionalCareer({draft,onBack}:{draft?:Career;onBack:
    <h2>Crie seu atleta</h2><p>Escolha a posição e o clube de base. Seu save dos outros modos não muda.</p>
    <form onSubmit={create} className="vc-pro-fields">
     <label>Nome do atleta<input value={name} onChange={e=>setName(e.target.value)} maxLength={32} required autoComplete="off"/></label>
-    <label>Nacionalidade<select value={nationality} onChange={e=>{setNationality(e.target.value);setClubId('')}}>{COUNTRIES.map(country=><option key={country}>{country}</option>)}</select></label>
+    <label>Nacionalidade<select value={nationality} onChange={e=>{setNationality(e.target.value);selectClubCountry(e.target.value)}}>{COUNTRIES.map(country=><option key={country}>{country}</option>)}</select></label>
     <label>Posição<select value={position} onChange={e=>setPosition(e.target.value)}>{POSITIONS.map(p=><option key={p.name}>{p.name}</option>)}</select></label>
-    <label>Clube de base<select value={startingClub?.id??''} onChange={e=>setClubId(e.target.value)}>{clubs.map(c=><option key={c.id} value={c.id}>{c.name} · {c.league}</option>)}</select></label>
+    <div className="vc-pro-base-offers">
+     <BaseOffers name={name.trim()||'Seu craque'} position={position} shirtNumber={draft?.shirtNumber??10} nationality={nationality}
+      startAge={startAge} overall={playerOverall(createCareer(name.trim()||'Seu craque',position,'lenda',seed,'',draft?.dominantFoot??'Direita',10,startingClub?.id,nationality,startAge))}
+      country={clubCountry} league={clubLeague} clubOptions={clubs} starterClubId={startingClub?.id??''}
+      selectCountry={selectClubCountry} selectLeague={league=>{setClubLeague(league);setClubId('');setClubDraw(0)}}
+      rotateClubs={()=>{setClubId('');setClubDraw(n=>n+1)}} selectStarterClub={setClubId} setStartAge={setStartAge}/>
+    </div>
     <button type="submit" className="vc-pro-primary" disabled={busy||!startingClub||!name.trim()}>Começar carreira online <ArrowRight size={17}/></button>
    </form>
   </section>}
@@ -243,10 +264,15 @@ export default function ProfessionalCareer({draft,onBack}:{draft?:Career;onBack:
          detail={displayOutcome.summary} onContinue={()=>setDismissed(resultKey)}/>:
        <DecisionConsequence key={resultKey} career={career} title={displayOutcome.title} detail={displayOutcome.summary}
         choice={displayOutcome.choice} tone={displayOutcome.tone} impacts={state.pendingMatch?[]:career.decisionPresentation?.impacts??[]}
-        feature={displayOutcome.match&&<ProfessionalMatchBoard match={displayOutcome.match} title={displayOutcome.title} detail={displayOutcome.summary}/>}
+        teamTitles={state.pendingMatch?undefined:career.decisionPresentation?.teamTitles} trophyScope="professional"
+        feature={displayOutcome.match||clubArrival?<>{displayOutcome.match&&<ProfessionalMatchBoard match={displayOutcome.match} title={displayOutcome.title} detail={displayOutcome.summary}/>}
+         {clubArrival&&<ClubArrivalScreen career={career} arrival={clubArrival}/>}</>:undefined}
         story={resultStory} onContinue={()=>setDismissed(resultKey)} onOpenJournal={()=>onTab('jornal')}/>}
      </div>:null}
      {!showingResult&&(!decision?<><h2>Seu legado ficou registrado</h2><p>Confira as temporadas e as notícias que marcaram sua carreira.</p></>:
+      decision.celebration?<GoalCelebration key={decision.id} moment={decision.celebration} title={decision.title}
+       context={decision.context} choices={decision.choices} selected={selected} onSelect={setSelected}
+       disabled={busy||cloud.status!=='ready'} onConfirm={id=>void pick(id)}/>:
       decision.match?<ProfessionalMatchBoard key={decision.id} match={decision.match} title={decision.title}
        detail={decision.context} choices={decision.choices} selected={selected} onSelect={setSelected}
        disabled={busy||cloud.status!=='ready'} onConfirm={()=>{if(selected)void pick(selected)}}/>:
@@ -257,14 +283,14 @@ export default function ProfessionalCareer({draft,onBack}:{draft?:Career;onBack:
        <fieldset className="vc-pro-sponsor" disabled={busy||cloud.status!=='ready'}>
         <SponsorOffers key={decision.id} event={decision.event} onSelect={index=>void pick(decision.choices[index].id)}/>
        </fieldset></section>:
-      <section className="vc-pro-decision-standard" aria-labelledby="vc-pro-decision-title">
-       <div className="vc-pro-decision-heading">
+      <section className={'vc-pro-decision-standard'+(focusMoment?' vc-moment-focus':'')} aria-labelledby="vc-pro-decision-title">
+       {focusMoment?<CareerMomentHero kind={focusMoment} headingId="vc-pro-decision-title" title={focusMoment==='rookie'?'Conquiste sua vaga':decision.title} description={decision.context} club={focusMoment==='debut'?career.debutMemory?.club:career.club} season={focusMoment==='debut'?career.debutMemory?.season:season}/>:<div className="vc-pro-decision-heading">
         <span className="vc-pro-heading-art" aria-hidden="true">{travelHeading?<img className="vc-pro-heading-photo" src={travelArt} alt=""/>:<CareerPhoto scene={decisionHeroArt}/>}</span>
         <span className="vc-pro-tag">{decision.category==='saude'&&<HeartPulse size={16} aria-hidden="true"/>}{categoryName}</span>
         <h2 id="vc-pro-decision-title">{decisionTitle}</h2>
         <p className="vc-pro-decision-meta"><MapPin size={16} aria-hidden="true"/> Temporada {season} · Bloco {blockOfSeason}/10 · {career.club}</p>
         <p>{decision.context.replace(/^Temporada \d+ · bloco \d+\/10 · [^.]+\.\s*/i,'')}</p>
-       </div>
+       </div>}
        <div className="vc-pro-choices" aria-label="Escolhas da carreira">{decision.choices.map((c,i)=><button key={c.id} type="button"
         aria-pressed={selected===c.id} disabled={busy||cloud.status!=='ready'} onClick={()=>setSelected(c.id)}>
         <ProChoiceCopy choice={c} index={i}/>

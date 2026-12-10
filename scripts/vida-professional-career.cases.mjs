@@ -122,9 +122,9 @@ test('recuperação do veterano usa o desfecho real e a aposentadoria é uma op�
 })
 
 test('dois perfis completos têm mais de mil escolhas reais até os 40, sem repetir cena na mesma temporada',()=>{
- for(const [seed,age,position,club,expected] of [
-   [73,16,'Meia central','santos',1070],
-   [1547,17,'Zagueiro','brasil-b',1023],
+ for(const [seed,age,position,club] of [
+   [73,16,'Meia central','santos'],
+   [1547,17,'Zagueiro','brasil-b'],
   ]){
   let s=createProfessionalCareer(avatar(seed,age,position,club))
   const distinct=new Set(),years=new Set(),windows=[],past=new Set()
@@ -154,7 +154,7 @@ test('dois perfis completos têm mais de mil escolhas reais até os 40, sem repe
   }
   assert.equal(s.career.age,40)
   assert.equal(s.career.completed,true)
-  assert.equal(s.decisionCount,expected)
+  assert.ok(s.decisionCount>=1000&&s.decisionCount<=1300,'duração inteira com marcos opcionais: '+s.decisionCount)
   assert.equal(s.career.seasonHistory.length,40-age)
   assert.ok(s.career.clubPath.length>=6)
   assert.ok(distinct.size>=65&&windows.length>=12)

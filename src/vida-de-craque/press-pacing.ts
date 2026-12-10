@@ -1,4 +1,5 @@
 import type { Career, NewsOutcome } from './engine.ts'
+import { newTeamTitles } from './trophy-moment.ts'
 import { capturePressChanges, collectPressFacts, pressFactForNews, type PressFact } from './press-facts.ts'
 
 const transferAccepted=/^(?:assinar com |ir por empréstimo|retornar ao |voltar ao )/i
@@ -114,13 +115,14 @@ export function stampDecisionPresentation(before:Career,after:Career,confirmedPr
  if(before===after||before.seed!==after.seed)return after
  const pending=after.pendingNews
  const candidates=turnCandidates(before,after)
- if(!confirmedProfessional&&(!pending||pending.id===before.pendingNews?.id)&&!candidates.some(matchFact))return after
+ const teamTitles=newTeamTitles(before,after)
+ if(!teamTitles.length&&!confirmedProfessional&&(!pending||pending.id===before.pendingNews?.id)&&!candidates.some(matchFact))return after
  const previous=before.decisionPresentation
  const at=(previous?.at??0)+1
  const previousPress=previous?.lastAt??-2
  const story=at-previousPress>=2?best(candidates,previous?.lastKind):undefined
  return {...after,decisionPresentation:{at,lastAt:story?at:previousPress,lastKind:story?.kind??previous?.lastKind,
-  resultId:pending?.id,storyKey:story?.id,seasonClosed:after.year>before.year||undefined,impacts:capturePressChanges(before,after)}}
+  resultId:pending?.id,storyKey:story?.id,seasonClosed:after.year>before.year||undefined,teamTitles:teamTitles.length?teamTitles:undefined,impacts:capturePressChanges(before,after)}}
 }
 
 export function currentEditorialStory(c:Career,result?:NewsOutcome):PressFact|undefined{

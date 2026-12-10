@@ -1,4 +1,5 @@
 import type { PressFact, PressImpact } from './press-facts.ts'
+import { validTeamTitles, type TeamTitle } from './trophy-moment.ts'
 
 /** This describes one committed turn; it never determines stats or advances the simulation. */
 export type DecisionPresentation={
@@ -8,6 +9,7 @@ export type DecisionPresentation={
  storyKey?:string
  lastKind?:PressFact['kind']
  seasonClosed?:boolean
+ teamTitles?:TeamTitle[]
  impacts:PressImpact[]
 }
 
@@ -18,6 +20,7 @@ export function validDecisionPresentation(value:unknown):value is DecisionPresen
   (d.resultId===undefined||(typeof d.resultId==='string'&&d.resultId.length<=150))&&
   (d.storyKey===undefined||(typeof d.storyKey==='string'&&d.storyKey.length<=450))&&
   (d.seasonClosed===undefined||typeof d.seasonClosed==='boolean')&&
+  (d.teamTitles===undefined||validTeamTitles(d.teamTitles))&&
   (d.lastKind===undefined||(typeof d.lastKind==='string'&&d.lastKind.length<=24))&&Array.isArray(d.impacts)&&d.impacts.length<=25&&
   d.impacts.every(i=>i&&typeof i.key==='string'&&i.key.length<=30&&typeof i.label==='string'&&i.label.length<=60&&
    Number.isFinite(i.before)&&Number.isFinite(i.after)&&Number.isFinite(i.delta)&&i.delta===i.after-i.before&&
