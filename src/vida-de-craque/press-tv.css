@@ -163,3 +163,17 @@
 @media(max-width:760px){
  .vc-tv-studio .vc-press-host-portrait{width:145%;transform:translate(-51%,-50%)}
 }
+@media(max-width:760px){
+ .vc-world-press[data-press-format="tv"] .vc-press-mast{
+  grid-template-columns:minmax(0,1fr) 78px;gap:5px;
+ }
+ .vc-world-press[data-press-format="tv"] .vc-press-mast-meta{
+  display:grid;max-width:78px;min-width:0;justify-content:end;justify-items:end;gap:3px;text-align:right;
+ }
+ .vc-world-press[data-press-format="tv"] .vc-tv-desk-bug{
+  white-space:normal;max-width:78px;padding:3px 4px;font-size:8px;
+ }
+}
+.vc-world-press[data-press-format="site"] .vc-press-photo-context{
+ background:linear-gradient(90deg,#080b1008,#080b1055 39%,#080b10a6);
+}
