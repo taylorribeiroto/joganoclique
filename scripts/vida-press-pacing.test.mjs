@@ -91,3 +91,93 @@ test('Profissional registra a consequência de cada ação em save válido, sem 
   }
  }
 })
+
+const result=(overrides={})=>({
+ season:1,round:5,club:'Santos',opponent:'Palmeiras',scoreUs:1,scoreThem:1,points:1,playerGoals:0,playerAssists:0,
+ press:{season:1,round:5,scope:'match',country:'Brasil'},...overrides,
+})
+const nextMatch=(c,m)=>({...c,pressMatches:[...(c.pressMatches??[]),m]})
+const decision=(id='rotina-prensa')=>story(id,'fut-var-goleiro-ajuste','Ajustar a posição')
+
+test('clássico registrado ganha a manchete da decisão sem simular jogo nem mudar estatísticas',()=>{
+ const c=fixture(),n=decision()
+ const m=result()
+ const pending={...c,pendingFixture:{season:1,round:5,club:'Santos',opponent:'Palmeiras',scoreUs:0,scoreThem:0}}
+ assert.ok(!collectEditorialFacts(pending).some(f=>f.category==='Partidas'))
+ const after=take(c,n,{pressMatches:[m],phase:c.phase+1})
+ const press=currentEditorialStory(after,n)
+ assert.equal(press.kind,'match-draw')
+ assert.equal(press.details.rivalry,'Clássico da Saudade')
+ assert.deepEqual(press.details.score,{home:1,away:1})
+ assert.equal(press.headline,'Clássico da Saudade: Santos 1 x 1 Palmeiras')
+ assert.equal(after.goals,c.goals)
+ assert.equal(after.assists,c.assists)
+ assert.equal(after.trophies,c.trophies)
+ assert.equal(after.year,c.year)
+})
+test('o arquivo preserva clássico, goleada e participações decisivas, mas não vitória rotineira',()=>{
+ const c=fixture(),n=decision()
+ const ordinary=result({opponent:'Flamengo',scoreUs:1,scoreThem:0,points:3})
+ const blowout=result({round:6,opponent:'Fluminense',scoreUs:0,scoreThem:3,points:0})
+ const influential=result({round:7,opponent:'Vasco',scoreUs:2,scoreThem:1,points:3,playerGoals:1,playerAssists:1})
+ const quiet=take(c,n,{pressMatches:[ordinary]})
+ assert.equal(currentEditorialStory(quiet,n),undefined)
+ const archive=collectEditorialFacts({...quiet,pressMatches:[ordinary,blowout,influential]})
+ assert.deepEqual(archive.filter(x=>x.category==='Partidas').map(x=>x.opponent).sort(),['Fluminense','Vasco'])
+ assert.ok(collectPressFacts(quiet).some(x=>x.opponent==='Flamengo'))
+ const noReplay=stampDecisionPresentation(quiet,{...quiet,newsArchive:[...quiet.newsArchive,decision('depois')],pendingNews:decision('depois')},true)
+ assert.equal(currentEditorialStory(noReplay),undefined)
+})
+test('duas rodadas contra o mesmo adversário preservam os dois resultados sem duplicar histórico espelhado',()=>{
+ const c=fixture(),m=result(),returnLeg=result({round:21,press:{...m.press,round:21}})
+ const oldShape={season:1,opponent:m.opponent,scoreUs:m.scoreUs,scoreThem:m.scoreThem,points:m.points,playerGoals:0,playerAssists:0,line:[],standings:[]}
+ const version={...c,phase:1,matchHistory:[oldShape,{...m,line:[],standings:[]}],pressMatches:[m,returnLeg]}
+ const news=collectEditorialFacts(version).filter(f=>f.opponent==='Palmeiras')
+ assert.equal(news.length,2)
+ assert.deepEqual(news.map(f=>f.round).sort((a,b)=>a-b),[5,21])
+ const direct=stampDecisionPresentation(c,nextMatch(c,m))
+ assert.equal(currentEditorialStory(direct)?.round,5)
+ const immediate=stampDecisionPresentation(direct,nextMatch(direct,returnLeg))
+ assert.equal(currentEditorialStory(immediate),undefined,'preserva espaçamento mesmo com outro clássico')
+ assert.equal(collectEditorialFacts(immediate).filter(f=>f.category==='Partidas').length,2)
+})
+test('balanço de destaque exige nota excepcional numa amostra real',()=>{
+ const sample={season:1,age:16,club:'Santos',matches:12,goals:4,assists:1,champion:false,salary:12000}
+ const annual={season:1,age:16,club:'Santos',stage:'Sub-17',minutes:680,averageRating:8.2,competitions:[],awards:[],
+  calledUp:false,headline:'Temporada concluída',squadRole:'titular'}
+ const c=fixture(),n=decision('virada')
+ const strong=take(c,n,{year:1,age:17,seasonHistory:[sample],seasonReports:[annual]})
+ assert.equal(currentEditorialStory(strong,n)?.kind,'strong-form')
+ const small=take(c,n,{year:1,age:17,seasonHistory:[{...sample,matches:2}],seasonReports:[{...annual,minutes:180}]})
+ assert.equal(currentEditorialStory(small,n),undefined)
+})
+
+test('escolher e concluir jogo destacado rende manchete com placar, à frente de prêmios da mesma virada',()=>{
+ const c=fixture(),n=decision(),sameKind={...c,decisionPresentation:{at:3,lastAt:1,lastKind:'match-win'}}
+ const featured=result({opponent:'Flamengo',scoreUs:1,scoreThem:0,points:3,featured:true})
+ const prize=story('premio-a','premio-individual','Receber prêmio',{edition:'premio'})
+ const call=story('convocacao-x','convocacao-selecao','Atender convocação',{edition:'selecao'})
+ const next=take(sameKind,n,{year:1,pressMatches:[featured],newsQueue:[prize,call]})
+ const first=currentEditorialStory(next,n)
+ assert.equal(first.headline,'Santos 1 x 0 Flamengo')
+ assert.equal(first.details.featured,true)
+ assert.ok(collectEditorialFacts(next).some(f=>f.news?.id===prize.id))
+ assert.ok(collectEditorialFacts(next).some(f=>f.news?.id===call.id))
+})
+
+test('chuteiras só viram notícia com bônus confirmado; cobranças e entrevistas precisam ser públicas e auditadas',()=>{
+ const c=fixture()
+ const press={season:1,impacts:[{key:'reputation',label:'Reputação',before:40,after:46,delta:6,unit:'pts',direction:'up'}]}
+ const n1=story('assinou','patrocinio-chuteira','Raiz FG',{sponsorBonus:3200})
+ const n2=story('recusou','patrocinio-chuteira','Recusar contrato de chuteiras')
+ const n3=story('falou','dil-contrato-salario-atrasado','Cobrar publicamente',{press})
+ const n4=story('privado','dil-contrato-salario-atrasado','Negociar com o elenco em reunião',{press})
+ const n5=story('explicou','story-vida-publica-entrevista-tradutor','Gravar uma nova explicação em vídeo',{press})
+ const n6=story('sem-audit','story-vida-publica-entrevista-tradutor','Gravar uma nova explicação em vídeo')
+ assert.equal(currentEditorialStory(take(c,n1),n1).details.bonus,3200)
+ assert.equal(currentEditorialStory(take(c,n2),n2),undefined)
+ assert.equal(currentEditorialStory(take(c,n3),n3).impacts[0].delta,6)
+ assert.equal(currentEditorialStory(take(c,n4),n4),undefined)
+ assert.equal(currentEditorialStory(take(c,n5),n5)?.news?.id,n5.id)
+ assert.equal(currentEditorialStory(take(c,n6),n6),undefined)
+})

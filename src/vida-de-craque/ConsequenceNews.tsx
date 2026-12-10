@@ -1,5 +1,5 @@
 import { ArrowRight, ClipboardCheck, Newspaper } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { playerOverall, type Career, type NewsOutcome } from './engine'
 import { formatPressImpactValue, type PressFact, type PressImpact } from './press-facts'
 import { currentEditorialStory } from './press-pacing'
@@ -21,9 +21,9 @@ function ImpactRows({values}:{values:readonly PressImpact[]}){
   <strong>{i.delta>0?'+':'−'}{formatPressImpactValue(Math.abs(i.delta),i.unit)}</strong>
  </li>)}</ul>
 }
-export function DecisionConsequence({career,title,detail,choice,tone,impacts,story,onContinue,onOpenJournal}:{
+export function DecisionConsequence({career,title,detail,choice,tone,impacts,story,onContinue,onOpenJournal,feature}:{
  career:Career;title:string;detail:string;choice?:string;tone?:NewsOutcome['tone'];impacts:readonly PressImpact[];
- story?:PressFact;onContinue:()=>void;onOpenJournal?:()=>void
+ story?:PressFact;onContinue:()=>void;onOpenJournal?:()=>void;feature?:ReactNode
 }){
  const [paper,setPaper]=useState(false)
  const values=sortedImpacts(impacts).filter(i=>i.key!=='rating')
@@ -34,11 +34,12 @@ export function DecisionConsequence({career,title,detail,choice,tone,impacts,sto
  </section>
  return <section className="vc-result-sheet" aria-label="Consequência da escolha">
   <div className="vc-result-overline"><ClipboardCheck size={17} aria-hidden="true"/> CONSEQUÊNCIA DA ESCOLHA</div>
+  {feature}
   <CurrentPlayerCard career={{...career,previousOverall}} showDelta/>
   {tone&&<span className="vc-result-tone" data-tone={tone}>{toneLabels[tone]}</span>}
-  <h2>{title}</h2>
+  {!feature&&<h2>{title}</h2>}
   {choice&&choice!==title&&<p className="vc-result-choice">Você escolheu: <strong>{choice}</strong></p>}
-  <p className="vc-result-detail">{detail}</p>
+  {!feature&&<p className="vc-result-detail">{detail}</p>}
   {career.decisionPresentation?.seasonClosed&&<p className="vc-result-choice">Os números também incluem o fechamento da temporada.</p>}
   {values.length>0&&<ImpactRows values={values.slice(0,4)}/>}
   {values.length>4&&<details className="vc-result-more"><summary>Mais alterações</summary><ImpactRows values={values.slice(4)}/></details>}

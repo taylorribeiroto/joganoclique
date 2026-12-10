@@ -592,3 +592,12 @@ img.vc-pro-player-avatar{
  .vc-pro-player:has(.vc-pro-shirt-portrait){min-height:195px}
  .vc-pro-shirt-portrait{inset:auto auto 22% 0;width:62%;height:78%}
 }
+
+/* Keep supporters visible on the right behind the scene's title. */
+.vc-pro-heading-art:has([data-scene="torcida-cobranca"]){width:65%}
+.vc-pro-heading-art [data-scene="torcida-cobranca"]{object-position:74% center}
+.vc-pro-choice-art [data-scene="torcida-cobranca"]{object-position:77% 46%}
+@media(max-width:720px){
+ .vc-pro-heading-art:has([data-scene="torcida-cobranca"]){width:67%}
+ .vc-pro-heading-art [data-scene="torcida-cobranca"]{object-position:77% center}
+}

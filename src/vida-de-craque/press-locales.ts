@@ -195,7 +195,7 @@ export function localizedPressStory(fact:PressFact,brand:PressBrand,athleteName?
  const alias=({signed:'signedAlt',sponsor:'sponsorAlt',injury:'injuryAlt',win:'winAlt'} as Partial<Record<PressHeadlineKey,PressHeadlineKey>>)[type]
  const head=context?locale.context[context]:type==='injury'&&fact.news&&!fact.news.injury?medicalUpdate[locale.group]:locale.headlines[alias&&salt%2?alias:type]
  const exactScore=detail?.score&&fact.opponent?[detail.score.home,detail.score.away].map(i=>pressNumber(brand,i)).join('–'):''
- const headline=fill(head,data)+(exactScore?' · '+exactScore:'')
+ const headline=(detail?.rivalry?detail.rivalry+': ':'')+fill(head,data)+(exactScore?' · '+exactScore:'')
  const sentence=(key:PressDetailKey,values:Values={})=>fill(locale.details[key],{...data,...values})
  const n=(number:number)=>pressNumber(brand,number)
  const quantity=(key:PressDetailKey,number:number)=>fill(inflect(locale.details[key],number),{...data,n:n(number)})

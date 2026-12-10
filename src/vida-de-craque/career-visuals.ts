@@ -5,7 +5,7 @@ import { BOOT_SPONSORSHIP_EVENT_ID, bootSponsorByName } from './boot-sponsorship
 export const editorialPhotos = [
  'gear-campo-norte','drink-pulso-iso','contract-linha-onze','drink-alto-giro','contract-declined',
  'bench','training-drill','coach-talk','press-room','private-support','club-integrity','night-social',
- 'profissional-descanso','profissional-prancheta',
+ 'profissional-descanso','profissional-prancheta','torcida-cobranca',
 ] as const
 export type PhotoScene=CareerVisual|typeof editorialPhotos[number]
 
@@ -24,10 +24,10 @@ function incidentPhoto(id:string,label:string):PhotoScene|undefined{
 export function choicePhoto(event:Pick<Event,'id'|'title'|'visual'>,choice:Pick<Choice,'label'|'visual'|'sponsor'>,index:number):PhotoScene{
  const {id,title}=event
  if(id.startsWith('podcast-'))return 'press-room'
+ if(id==='torcida'||id==='story-vida-publica-organizada'||/torcida cobra|protesto da torcida/i.test(title))return 'torcida-cobranca'
  const label=choice.label
  const action=label.toLowerCase()
  if(/^story-vida-publica-(presidencia-pais|presidente-clube|jornalista-debate|jornal-inventa|entrevista-tradutor)$/.test(id))return 'press-room'
- if(id==='story-vida-publica-organizada')return 'club-integrity'
  if(id==='story-vida-publica-marca-cuecas')return 'fashion'
  if(id==='story-vida-publica-trair-relacao')return 'private-support'
  if(id==='story-vida-publica-agenda-produtora')return 'contract-linha-onze'
@@ -76,7 +76,7 @@ export function newsPhoto(news:NewsOutcome):PhotoScene{
  if(news.edition==='mercado'&&news.eventId.startsWith('transferencia'))return 'press-room'
  if(news.edition==='polemica'){
   if(news.eventId==='story-vida-publica-trair-relacao')return 'private-support'
-  if(news.eventId==='story-vida-publica-organizada')return 'club-integrity'
+  if(news.eventId==='story-vida-publica-organizada')return 'torcida-cobranca'
   if(news.eventId==='story-vida-publica-agenda-produtora')return 'contract-linha-onze'
 
   if(news.eventId==='polemica-apostas')return 'club-integrity'
