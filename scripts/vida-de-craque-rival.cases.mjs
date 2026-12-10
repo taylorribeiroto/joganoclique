@@ -45,8 +45,9 @@ test('proposta rival do Flamengo chega no meio do ano, troca o clube e preserva 
  assert.equal(season.rivalSeason,undefined)
  assert.deepEqual(final.clubSpells.map(x=>x.club),['Flamengo',w.offer.club])
  assert.deepEqual(final.clubSpells[0],
-  {club:'Flamengo',matches:w.firstHalf.matches,minutes:w.firstHalf.minutes,goals:w.firstHalf.goals,assists:w.firstHalf.assists})
+  {club:'Flamengo',matches:w.firstHalf.matches,minutes:w.firstHalf.minutes,goals:w.firstHalf.goals,assists:w.firstHalf.assists,leagueProduction:w.firstHalf.leagueProduction})
  for(const k of ['matches','minutes','goals','assists'])assert.equal(final[k],final.clubSpells[0][k]+final.clubSpells[1][k])
+ for(const k of ['goals','assists'])assert.equal(final.leagueProduction[k],final.clubSpells[0].leagueProduction[k]+final.clubSpells[1].leagueProduction[k])
  assert.equal(final.calendar.league,38)
  assert.equal(final.salary,(starter.monthlySalary+w.offer.salary)*6)
  assert.ok(validCareer(JSON.parse(JSON.stringify(season))))

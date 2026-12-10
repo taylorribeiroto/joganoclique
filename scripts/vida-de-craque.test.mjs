@@ -1,3 +1,4 @@
+import './vida-league-awards.cases.mjs'
 import './vida-rapid-dismissal.cases.mjs'
 import './vida-rapid-signatures.cases.mjs'
 import './vida-rapid-competition.cases.mjs'

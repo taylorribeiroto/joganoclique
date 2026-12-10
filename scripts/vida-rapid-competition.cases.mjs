@@ -63,6 +63,8 @@ test('em 96 sementes pareadas o jovem reserva joga e marca menos na elite, sem g
    }else row.played++
    assert.equal(result.playerGoals,result.line.filter(line=>line.scorer==='athlete').length)
    assert.ok(result.playerGoals<=result.scoreUs&&result.playerGoals<=record.goals)
+   assert.ok(result.playerGoals<=record.leagueProduction.goals&&result.playerAssists<=record.leagueProduction.assists)
+   assert.ok(record.leagueProduction.goals<=record.goals&&record.leagueProduction.assists<=record.assists)
    assert.ok(validCareer(JSON.parse(JSON.stringify(next))))
   }
   if(tactic.small===tactic.giant)sameAction++

@@ -1,10 +1,12 @@
 import type { SquadRole } from './engine.ts'
 
 export type CompetitionLoad={league:number;cup:number;continental:number}
+export type LeagueProduction={goals:number;assists:number}
 export type SeasonWorkload={
  clubMatches:number;matches:number;starts:number;minutes:number;gamesMissed:number;goals:number;assists:number;
  calendar:CompetitionLoad;appearances:CompetitionLoad;
- clubSpells?:{club:string;matches:number;minutes:number;goals:number;assists:number}[];
+ leagueProduction?:LeagueProduction;
+ clubSpells?:{club:string;matches:number;minutes:number;goals:number;assists:number;leagueProduction?:LeagueProduction}[];
 }
 type ModelInput={
  age:number;role:SquadRole;quality:number;fitness:number;discipline:number;
@@ -23,16 +25,21 @@ const split=(league:number,cup:number,continental:number):CompetitionLoad=>({lea
 // MLS 2026: mlssoccer.com/about/competition-guidelines (34 jogos antes dos playoffs).
 const FIRST_TEAM_LEAGUE_MATCHES: Readonly<Record<string,number>>={
  'Brasileirão':38,'Série B':38,'Premier League':38,'La Liga':38,'Serie A':38,'Liga Argentina':30,
+ 'Ligue 1':34,'Bundesliga':34,'Liga Portugal':34,'Eredivisie':34,
  'Saudi Pro League':34,'Qatar Stars League':22,'UAE Pro League':26,'J1 League':38,'K League 1':38,'MLS':34,
 }
 
+
+export function leagueRounds(league?:string,age=25){
+ return age<19?(age===16?24:28):(FIRST_TEAM_LEAGUE_MATCHES[league??'']??34)
+}
 
 /** Simula calendário, escalação e minutos. Não copia resultados de jogadores reais. */
 export function simulateSeason(input:ModelInput,rng:()=>number):SeasonWorkload{
  const {age,role,clubLeague,clubTier}=input
  const youth=age<19
  const quality=clamp(input.quality,.12,.99)
- const league=youth?(age===16?24:28):(FIRST_TEAM_LEAGUE_MATCHES[clubLeague??'']??34)
+ const league=leagueRounds(clubLeague,age)
  const cup=youth?2+Math.floor(rng()*4):1+Math.floor(rng()*(clubTier>=4?9:6))
  // A elite com calendário internacional joga mais; não simulamos competições continentais da base.
  const continental=!youth&&clubTier>=4?6+Math.floor(rng()*8):0
@@ -62,6 +69,7 @@ export function simulateSeason(input:ModelInput,rng:()=>number):SeasonWorkload{
  const calendar=split(0,0,0)
  for(let i=startOfSegment;i<endOfSegment;i++)calendar[competitions[i]]++
  let matches=0,starts=0,minutes=0,goals=0,assists=0
+ const leagueProduction={goals:0,assists:0}
  for(const [i,competition] of competitions.entries()){
   const cupRotation=competition==='cup'&&role!=='titular'?.12:0
   const chance=clamp(((role==='titular'?.88:role==='disputa'?.65:.31)+sporting+cupRotation+(input.selectionBoost??0))*rotation*condition,.08,.99)
@@ -79,8 +87,9 @@ export function simulateSeason(input:ModelInput,rng:()=>number):SeasonWorkload{
   if(start)starts++
   goals+=matchGoals
   assists+=matchAssists
+  if(competition==='league'){leagueProduction.goals+=matchGoals;leagueProduction.assists+=matchAssists}
  }
- return {clubMatches,matches,starts,minutes,gamesMissed,goals,assists,calendar,appearances}
+ return {clubMatches,matches,starts,minutes,gamesMissed,goals,assists,calendar,appearances,leagueProduction}
 }
 
 // Eventos raros por 90 minutos: zero é comum; grandes artilheiros têm jogos com mais de um gol.

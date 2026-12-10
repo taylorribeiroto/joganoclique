@@ -1,5 +1,6 @@
 import type { Career, SeasonSummary } from './engine'
 import { ASIAN_CLUB_COUNTRIES, NORTH_AMERICAN_CLUB_COUNTRIES, clubById } from './clubs.ts'
+import { leagueProductionAwards } from './season-awards.ts'
 import { nationalSelection, nationalTeamName } from './national-teams.ts'
 
 export type CareerStage='Sub-17'|'Sub-20'|'Profissional'|'Veterano'
@@ -68,8 +69,7 @@ export function createSeasonReport(c:Career,summary:SeasonSummary):SeasonReport{
   if(qualifiesContinental)comps.push({name:continentalTournament(country),result:continentalWon?'Campeão':'Participação',champion:continentalWon})
   const awards:string[]=[]
   if(summary.matches>=13&&rating>=7.6&&summary.age>=17)awards.push('Destaque da temporada')
-  if(summary.goals>=16&&positionRoleGoals(c.position)>=.3)awards.push('Artilheiro da temporada')
-  if(summary.assists>=10)awards.push('Líder de assistências')
+  awards.push(...leagueProductionAwards(c.seed,summary,team))
   if(stage==='Sub-17'&&rating>=6.8)awards.push('Promessa da base')
   const nation=nationalSelection(c)
   const calledUp=!!nation&&summary.age>=19&&summary.matches>=10&&quality>=.70&&c.stats.reputacao>=45&&
@@ -87,7 +87,6 @@ export function createSeasonReport(c:Career,summary:SeasonSummary):SeasonReport{
   return {season:summary.season,age:summary.age,club:summary.club,stage,minutes,
     averageRating:rating,competitions:comps,awards,calledUp,nationalTeam,headline,squadRole:role,leagueStatus,marketValue:c.marketValue}
 }
-function positionRoleGoals(position:string){return /Atacante|Ponta|Centroavante|ofensivo/.test(position)?.5:.15}
 export function newMilestones(c:Career,summary:SeasonSummary,report:SeasonReport):CareerMilestone[]{
   const result:CareerMilestone[]=[]
   if(summary.season===1)result.push({season:summary.season,age:summary.age,title:'Primeira temporada',detail:`Estreia na base do ${summary.club}`})

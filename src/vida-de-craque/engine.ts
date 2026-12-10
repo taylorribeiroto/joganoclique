@@ -202,11 +202,15 @@ function seasonWorkload(c:Career,season:number,role:SquadRole,condition:Record<S
  const counters=(left:SeasonWorkload['calendar'],right:SeasonWorkload['calendar'])=>({
   league:left.league+right.league,cup:left.cup+right.cup,continental:left.continental+right.continental,
  })
- const spells=(club:string,x:SeasonWorkload)=>({club,matches:x.matches,minutes:x.minutes,goals:x.goals,assists:x.assists})
+ const spells=(club:string,x:SeasonWorkload)=>({club,matches:x.matches,minutes:x.minutes,goals:x.goals,assists:x.assists,leagueProduction:x.leagueProduction})
  return {clubMatches:before.clubMatches+after.clubMatches,matches:before.matches+after.matches,
   starts:before.starts+after.starts,minutes:before.minutes+after.minutes,gamesMissed:before.gamesMissed+after.gamesMissed,
   goals:before.goals+after.goals,assists:before.assists+after.assists,
   calendar:counters(before.calendar,after.calendar),appearances:counters(before.appearances,after.appearances),
+  leagueProduction:before.leagueProduction&&after.leagueProduction?{
+   goals:before.leagueProduction.goals+after.leagueProduction.goals,
+   assists:before.leagueProduction.assists+after.leagueProduction.assists,
+  }:undefined,
   clubSpells:rival.club===c.club?undefined:[spells(rival.club,before),spells(c.club,after)],
  }
 }
@@ -1365,13 +1369,15 @@ export function resolveFixture(c:Career,choice:MatchAction,manual=true):Career {
   const authoredLance=f.line.find(l=>l.lateChance||l.distanceChance)
   let playerGoals=Number(kick?.scorer==='athlete')+Number(authoredLance?.scorer==='athlete')
   let playerAssists=Number(kick?.assisted===true)+Number(authoredLance?.assisted===true)
-  const goalRate=newCalendar&&latest?Math.min(.78,latest.goals/Math.max(1,latest.matches)*.65):0
-  const assistRate=newCalendar&&latest?Math.min(.42,latest.assists/Math.max(1,latest.matches)*.65):0
+  const currentSpell=latest?.clubSpells?.slice().reverse().find(spell=>spell.club===f.club)
+  const leagueProduction=currentSpell?currentSpell.leagueProduction:latest?.leagueProduction
+  const goalRate=newCalendar&&latest?Math.min(.78,(leagueProduction?.goals??latest.goals)/Math.max(1,currentSpell?.matches??latest.appearances?.league??latest.matches)*.65):0
+  const assistRate=newCalendar&&latest?Math.min(.42,(leagueProduction?.assists??latest.assists)/Math.max(1,currentSpell?.matches??latest.appearances?.league??latest.matches)*.65):0
   const line=f.line.map(l=>{
    if(l.kind!=='goal'||l.scorer==='opponent'||l.setPiece||l.lateChance||l.distanceChance)return l
    const roll=rng()
-   const authored=available&&(newCalendar&&latest?roll<goalRate&&playerGoals<latest.goals:playerGoals<raw.playerGoals)
-   const assisted=available&&!authored&&(newCalendar&&latest?roll>=goalRate&&roll<goalRate+assistRate&&playerAssists<latest.assists:playerAssists<raw.playerAssists)
+   const authored=available&&(newCalendar&&latest?roll<goalRate&&playerGoals<(leagueProduction?.goals??latest.goals):playerGoals<raw.playerGoals)
+   const assisted=available&&!authored&&(newCalendar&&latest?roll>=goalRate&&roll<goalRate+assistRate&&playerAssists<(leagueProduction?.assists??latest.assists):playerAssists<raw.playerAssists)
    if(authored)playerGoals++
    if(assisted)playerAssists++
    return {...l,scorer:authored?'athlete' as const:'teammate' as const,...(assisted?{assisted:true as const}:{}),
@@ -1381,12 +1387,16 @@ export function resolveFixture(c:Career,choice:MatchAction,manual=true):Career {
   const result={...raw,line,playerGoals,playerAssists,round:f.round,club:f.club,press:undefined as PressMeta|undefined}
   // A rodada em destaque é uma amostra do calendário, sem somá-la uma segunda vez.
   // Uma cobrança explícita pode elevar o piso do total, nunca somar gols/assistências que já cabem nele.
-  const extraGoals=newCalendar&&latest?Math.max(0,result.playerGoals-latest.goals):result.playerGoals
-  const extraAssists=newCalendar&&latest?Math.max(0,result.playerAssists-latest.assists):result.playerAssists
+  const extraGoals=newCalendar&&latest?Math.max(0,result.playerGoals-(leagueProduction?.goals??latest.goals)):result.playerGoals
+  const extraAssists=newCalendar&&latest?Math.max(0,result.playerAssists-(leagueProduction?.assists??latest.assists)):result.playerAssists
+  const updateLeagueProduction=(production:SeasonWorkload['leagueProduction'])=>production&&({
+    goals:production.goals+extraGoals,assists:production.assists+extraAssists,
+  })
   const changedHistory=latest&&latest.season===f.season&&(extraGoals||extraAssists)
     ? [...(c.seasonHistory||[]).slice(0,-1),{...latest,goals:latest.goals+extraGoals,assists:latest.assists+extraAssists,
+      leagueProduction:updateLeagueProduction(latest.leagueProduction),
       ...(latest.clubSpells?{clubSpells:latest.clubSpells.map((spell,i,all)=>spell.club===f.club&&!all.slice(i+1).some(x=>x.club===f.club)?
-       {...spell,goals:spell.goals+extraGoals,assists:spell.assists+extraAssists}:spell)}:{})}]
+       {...spell,goals:spell.goals+extraGoals,assists:spell.assists+extraAssists,leagueProduction:updateLeagueProduction(spell.leagueProduction)}:spell)}:{})}]
     : c.seasonHistory
   const log:Log={age:c.age,title:'Rodada '+f.round+' · '+f.club+' x '+f.opponent,
     choice:'Placar '+f.scoreUs+' x '+f.scoreThem,
