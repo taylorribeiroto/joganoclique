@@ -1,3 +1,5 @@
+import { collectEditorialFacts } from '../src/vida-de-craque/press-pacing.ts'
+import { celebrationOptions } from '../src/vida-de-craque/goal-moments.ts'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {createCareer, previewFixtureMoment} from '../src/vida-de-craque/engine.ts'
@@ -169,6 +171,9 @@ test('primeiro gol real oferece comemoração persistente, efeitos distintos e n
  assert.ok(validProfessionalSave(pending))
  assert.equal(pending.pendingCelebration.kind,'first')
  assert.ok(pending.career.goals>0)
+ assert.ok(collectEditorialFacts(pending.career).some(f=>f.season===pending.pendingCelebration.season&&f.kind==='first-goal'))
+ assert.ok(collectEditorialFacts({...pending.career,pendingGoalMoment:pending.pendingCelebration}).every(f=>f.season!==pending.pendingCelebration.season))
+ assert.ok(celebrationOptions(pending.pendingCelebration).some(o=>o.id==='adversaria'))
  const chooseGroup=tactic(pending,'grupo')
  const group=hydrate(choose(pending,chooseGroup))
  const fan=hydrate(choose(pending,tactic(pending,'arquibancada')))
@@ -181,6 +186,12 @@ test('primeiro gol real oferece comemoração persistente, efeitos distintos e n
  assert.equal(group.career.matchHistory.length,pending.career.matchHistory.length)
  assert.equal(group.seasonProgress,pending.seasonProgress)
  assert.equal(group.pendingCelebration,undefined)
+ assert.deepEqual(group.lastOutcome.match,pending.lastOutcome.match,'proteger o placar existente ao voltar para a matéria')
+ assert.match(group.lastOutcome.summary,/dividiu a comemoração/)
+ assert.equal(group.career.decisionPresentation?.storyKey,pending.career.decisionPresentation?.storyKey)
+ const provoked=choose(pending,tactic(pending,'adversaria'))
+ assert.equal(provoked.career.fame,pending.career.fame+4)
+ assert.equal(provoked.career.coachTrust,Math.max(0,(pending.career.coachTrust??50)-3))
  assert.throws(()=>choose(group,chooseGroup),/não está disponível/)
 })
 
@@ -214,7 +225,17 @@ test('modo local salva o primeiro gol e a comemoração não muda fase, gols ou 
  }
  assert.ok(pending&&validCareer(pending))
  assert.equal(pending.pendingGoalMoment.kind,'first')
- const done=hydrate(resolveOfflineGoalMoment(acknowledgeNews(pending),'grupo'))
+ assert.ok(pending.pendingNews)
+ assert.ok(collectEditorialFacts(pending).every(f=>f.season!==pending.pendingGoalMoment.season))
+ const options=celebrationOptions(pending.pendingGoalMoment)
+ assert.ok(options.length>=7&&options.some(o=>o.id==='adversaria'))
+ const done=hydrate(resolveOfflineGoalMoment(pending,'grupo'))
+ assert.equal(done.pendingNews.id,pending.pendingNews.id)
+ assert.deepEqual(done.newsQueue,pending.newsQueue)
+ assert.ok(collectEditorialFacts(done).some(f=>f.season===pending.pendingGoalMoment.season&&f.kind==='first-goal'))
+ assert.ok(done.history.some(h=>h.choice===options.find(o=>o.id==='grupo').label))
+ const family=resolveOfflineGoalMoment(pending,'dedicacao')
+ assert.equal(family.stats.familia,Math.min(100,pending.stats.familia+3))
  assert.ok(validCareer(done))
  assert.equal(done.pendingGoalMoment,undefined)
  assert.equal(done.phase,pending.phase)

@@ -7,24 +7,28 @@ export type GoalMoment = {
  kind:'first'|'decisive'; rivalAudience?:true; season:number; club:string; opponent?:string; minute?:number; turningPoint?:'winner'|'equalizer';
 }
 type RecordedMatch={season:number;club:string;opponent:string;scoreUs:number;scoreThem:number;line:MatchLine[]}
-type CelebrationChoice={id:string;label:string;description:string;reaction:string;fame?:number;fans?:number;locker?:number;coach?:number;}
+type CelebrationChoice={id:string;label:string;description:string;reaction:string;fame?:number;fans?:number;locker?:number;coach?:number;family?:number;}
 const celebrations:readonly CelebrationChoice[]=[
  {id:'arquibancada',label:'Comemorar de frente para a sua torcida',description:'A celebração aproxima o atleta da torcida.',reaction:'Você comemorou de frente para a arquibancada, fortalecendo seu vínculo com a torcida.',fame:1,fans:3},
- {id:'adversaria',label:'Comemorar na frente da torcida adversária',description:'A provocação aumenta a repercussão, mas o treinador desaprova.',reaction:'Você comemorou diante da torcida rival. A cena repercutiu e o treinador criticou a provocação.',fame:4,coach:-3},
+ {id:'adversaria',label:'Provocar a torcida rival',description:'A provocação aumenta a repercussão, mas o treinador desaprova.',reaction:'Você comemorou diante da torcida rival. A cena repercutiu e o treinador criticou a provocação.',fame:4,coach:-3},
+ {id:'escudo',label:'Beijar o escudo',description:'Mostra identificação com o clube e anima a torcida.',reaction:'Você beijou o escudo ao comemorar. A torcida respondeu com aplausos.',fans:5},
+ {id:'danca',label:'Comemorar com uma dança',description:'Uma celebração mais chamativa aumenta a exposição.',reaction:'Você comemorou com uma dança. A cena chamou atenção.',fame:3,fans:1},
+ {id:'dedicacao',label:'Dedicar o gol à família',description:'O gesto fortalece o vínculo com quem te apoia.',reaction:'Você dedicou o gol à sua família, que acompanhou a comemoração.',family:3},
+ {id:'silencio',label:'Voltar sem comemorar',description:'Mantém o foco no jogo e agrada ao treinador.',reaction:'Você não prolongou a comemoração e voltou para reorganizar o time.',coach:2},
  {id:'grupo',label:'Chamar os companheiros para o abraço',description:'Dividir a festa fortalece o vestiário.',reaction:'Você dividiu a comemoração com o time e fortaleceu a união do grupo.',locker:4},
  {id:'lembranca',label:'Pedir ao clube uma lembrança do primeiro gol',description:'O marco fica no diário como uma lembrança pessoal.',reaction:'Você pediu ao clube uma lembrança daquela partida. O marco ficou registrado no diário.'},
  {id:'reinicio',label:'Reunir o time e voltar sem prolongar a festa',description:'A comemoração é mais discreta e o grupo se mantém unido.',reaction:'Você fez uma comemoração discreta e chamou o grupo para se reorganizar.',locker:2},
 ]
 export function celebrationOptions(m:GoalMoment):readonly CelebrationChoice[]{
- return celebrations.filter(o=>o.id!==(m.kind==='first'?'reinicio':'lembranca')&&(o.id!=='adversaria'||m.rivalAudience))
+ return celebrations.filter(o=>o.id!==(m.kind==='first'?'reinicio':'lembranca'))
 }
 export const goalMomentTitle=(m:GoalMoment)=>m.kind==='first'?'Seu primeiro gol oficial':'Seu gol mudou o resultado'
 export function goalMomentStory(m:GoalMoment):string{
  const label=m.kind==='first'?'O primeiro gol da sua carreira ficou confirmado':
    m.turningPoint==='equalizer'?'Seu gol de empate garantiu um ponto':'Seu gol decidiu a vitória'
  return m.minute&&m.opponent
-  ?label+' aos '+m.minute+' minutos contra '+m.opponent+'. Como você comemorou?'
-  :label+' na temporada '+m.season+', pelo '+m.club+'. Como você comemorou?'
+  ?label+' aos '+m.minute+' minutos contra '+m.opponent+'. Como você vai comemorar?'
+  :label+' na temporada '+m.season+', pelo '+m.club+'. Como você vai comemorar?'
 }
 export function validGoalMoment(v:unknown,c:Career):v is GoalMoment {
  if(!v||typeof v!=='object'||c.goals<1)return false
@@ -68,6 +72,7 @@ export function applyGoalCelebration(c:Career,m:GoalMoment,id:string):{career:Ca
  return {career:{...c,history:[...c.history,log].slice(-120),
   ...(option.fans?{fanAffinity:Math.min(100,(c.fanAffinity??50)+option.fans)}:{}),
   ...(option.fame?{fame:c.fame+option.fame}:{}),
+  ...(option.family?{stats:{...c.stats,familia:Math.min(100,c.stats.familia+option.family)}}:{}),
   ...(option.coach?{coachTrust:Math.max(0,Math.min(100,(c.coachTrust??50)+option.coach))}:{}),
   ...(option.locker?{lifeState:{...life,lockerRoom:Math.min(100,life.lockerRoom+option.locker)}}:{})},summary}
 }
@@ -95,12 +100,14 @@ export function queueOfflineGoalMoment(before:Career,after:Career):Career {
 export function resolveOfflineGoalMoment(c:Career,choice:string):Career{
  if(!c.pendingGoalMoment)throw Error('Não há comemoração pendente')
  const {career,summary}=applyGoalCelebration(c,c.pendingGoalMoment,choice)
- if(c.mode!=='rapido'||!c.pendingGoalMoment.rivalAudience)return {...career,pendingGoalMoment:undefined}
  const option=celebrationOptions(c.pendingGoalMoment).find(o=>o.id===choice)!
  const news={
-  id:c.seed+'-comemoracao-rp-'+c.year,age:c.age,eventId:'rapido-comemoracao',club:c.pendingGoalMoment.club,choice:option.label,
+  id:c.seed+'-comemoracao-'+c.year,age:c.age,eventId:'rapido-comemoracao',club:c.pendingGoalMoment.club,choice:option.label,
   headline:option.label,summary,visual:'career' as const,future:'A comemoração não altera o placar da partida.',
   tone:choice==='adversaria'?'mista' as const:'boa' as const,impacts:[],injury:false,
  }
- return {...career,pendingGoalMoment:undefined,pendingNews:news,newsArchive:[...(career.newsArchive??[]),news].slice(-150)}
+ // A comemoração não substitui o resultado, as manchetes ou anúncios já em fila.
+ const previous=career.pendingNews
+ const result=previous?{...previous,future:(summary+' '+previous.future).slice(0,349)}:news
+ return {...career,pendingGoalMoment:undefined,pendingNews:result,newsArchive:[...(career.newsArchive??[]),news].slice(-150)}
 }

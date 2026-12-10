@@ -179,7 +179,8 @@ export default function ProfessionalCareer({draft,onBack}:{draft?:Career;onBack:
  const displayOutcome=state?.lastOutcome
  const clubArrival=career&&activeClubArrival(career,displayOutcome?.clubArrival)
  const resultKey=displayOutcome?sessionUser+':'+displayOutcome.atDecision:undefined
- const showingResult=!!displayOutcome&&dismissed!==resultKey
+ const showingResult=!!displayOutcome&&!state?.pendingCelebration&&dismissed!==resultKey
+ const editorialCareer=career&&state?.pendingCelebration?{...career,pendingGoalMoment:state.pendingCelebration}:career
  const resultStory=useMemo(()=>showingResult&&career&&!state?.pendingMatch?currentEditorialStory(career):undefined,[showingResult,career,state?.pendingMatch])
  useEffect(()=>{
   if(!showingResult||!onCareer)return
@@ -310,7 +311,7 @@ export default function ProfessionalCareer({draft,onBack}:{draft?:Career;onBack:
     {feedback&&<p className="vc-pro-feedback" role={feedback.error?'alert':'status'}>{feedback.text}</p>}
     {onCareer&&<div className="vc-pro-panel vc-pro-decision">
      <div className="vc-pro-meter" aria-label="Progresso da carreira" aria-live="polite"><span><CalendarDays size={20} aria-hidden="true"/> {state.decisionCount} decisões na carreira</span><b><InfinityIcon size={22} aria-hidden="true"/> Sem limite diário</b></div>
-     {!showingResult&&displayOutcome&&<div className="vc-pro-last-choice" aria-label="Última escolha">
+     {!showingResult&&!state.pendingCelebration&&displayOutcome&&<div className="vc-pro-last-choice" aria-label="Última escolha">
       <Check size={20} aria-hidden="true"/><span><strong>ÚLTIMA ESCOLHA</strong><small>{displayOutcome.title}</small></span>
       <span className="vc-pro-last-status">Decisão tomada <ArrowRight size={16} aria-hidden="true"/></span>
      </div>}
@@ -356,7 +357,7 @@ export default function ProfessionalCareer({draft,onBack}:{draft?:Career;onBack:
        {state.decisionCount===0&&<p className="vc-pro-press-note"><Newspaper size={16} aria-hidden="true"/> As manchetes aparecem aqui depois de acontecimentos importantes.</p>}
       </section>)}
     </div>}
-    {tab==='midia'&&<WorldPressDesk career={career}/>}
+    {tab==='midia'&&<WorldPressDesk career={editorialCareer??career}/>}
     {tab==='calendario'&&<div className="vc-pro-broadcast-stack">
      <section className="vc-pro-panel" aria-label="Calendário da carreira">
       <h2>Calendário</h2><p>Temporada {season} · Bloco {blockOfSeason}/10 · {stage}</p>
@@ -442,7 +443,7 @@ export default function ProfessionalCareer({draft,onBack}:{draft?:Career;onBack:
   </details>}
     </section>}
    </div>
-   <ArenaRightRail career={career} onJournal={()=>onTab('midia')} onClub={()=>onTab('calendario')}
+   <ArenaRightRail career={editorialCareer??career} onJournal={()=>onTab('midia')} onClub={()=>onTab('calendario')}
     stage={availableFixture?stage+' · '+availableFixture.club+' × '+availableFixture.opponent:stage}/>
   </div>}
   {!career&&feedback&&<p className="vc-pro-feedback" role={feedback.error?'alert':'status'}>{feedback.text}</p>}
