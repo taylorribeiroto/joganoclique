@@ -8,6 +8,7 @@ import { COUNTRIES, clubById, starterClubs, starterLeagueForCountry } from './cl
 import { CraqueCrest } from './CareerHub'
 import CountryFlag from './CountryFlag'
 import CareerPhoto from './CareerPhoto'
+import ProfessionalShirt from './ProfessionalShirt'
 import { DecisionConsequence } from './ConsequenceNews'
 import { currentEditorialStory } from './press-pacing'
 import WorldPressDesk from './WorldPressDesk'
@@ -42,7 +43,6 @@ const proTabs=[{key:'carreira',label:'Carreira',Icon:BriefcaseBusiness},
  {key:'jornal',label:'Jornal',Icon:Newspaper},{key:'diario',label:'Trajetória',Icon:Trophy},
  {key:'conquistas',label:'Conquistas',Icon:Award}] as const
 const sceneIcon=[BedDouble,TrafficCone,UsersRound] as const
-const playerArt=import.meta.env.BASE_URL+'vida-de-craque-media/profissional-atleta.webp'
 const travelArt=import.meta.env.BASE_URL+'vida-de-craque-media/profissional-viagem.webp'
 const socialNumber=(n:number|undefined)=>n??50
 
@@ -209,7 +209,7 @@ export default function ProfessionalCareer({draft,onBack}:{draft?:Career;onBack:
   {career&&state&&<div className="vc-pro-desk">
    <aside className="vc-pro-status" aria-label="Resumo da carreira">
     <div className="vc-pro-player">
-     <img className="vc-pro-player-avatar" src={playerArt} alt="" decoding="async" fetchPriority="high"/>
+     <ProfessionalShirt career={career}/>
      <div className="vc-pro-player-club"><CraqueCrest name={career.club} size={92}/><b>{career.club}</b></div>
      <div className="vc-pro-player-identity"><h2>{career.name}</h2><p>{career.position} · {career.age} anos {career.nationality&&<CountryFlag country={career.nationality}/>}</p></div>
     </div>
