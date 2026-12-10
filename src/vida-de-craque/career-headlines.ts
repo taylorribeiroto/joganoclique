@@ -12,6 +12,7 @@ export const EDITION_LABELS:Record<NewsEdition,string>={
 
 export function decisionEdition(c:Career,event:Event,choice:Choice,injured:boolean):Pick<NewsOutcome,'edition'> & Partial<Pick<NewsOutcome,'headline'|'summary'>>{
  if(injured||lockerMedicineId(event.id))return {edition:'lesao'}
+ if(event.id.startsWith('rapido-vida-')&&(choice.fame??0)>=7)return {edition:'polemica'}
  const first=event.choices[0]===choice
  if(/^story-vida-publica-(presidencia-pais|presidente-clube|jornalista-debate|organizada|jornal-inventa|trair-relacao|agenda-produtora)$/.test(event.id))return {edition:'polemica'}
  if(event.id==='convite-modelo'&&first){

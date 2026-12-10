@@ -1,3 +1,4 @@
+import { rapidOpeningLife } from './rapid-life-opening.ts'
 import { validPressLanguage,type PressLanguage } from './press-language.ts'
 import { renownedAgentById, renownedMarketPreference, type RenownedAgentId } from './renowned-agents.ts'
 import { applyLockerMedicine, lockerMedicineEvent, lockerMedicineId, medicalLockerChoice, validLockerMedicineStory, type LockerMedicineStory } from './locker-medicine.ts'
@@ -1902,6 +1903,15 @@ export function applyCareerSideDecision(c:Career,event:Event,index:number,serial
    history:[...c.history,{age:c.age,title:event.title,choice:choice.label,outcome:medical.detail??choice.storyResult??choice.description}].slice(-120),
    pendingNews:news,newsArchive:[...(c.newsArchive??[]),news].slice(-NEWS_LIMIT)}
  return recordCareer(c,next,effects)
+}
+/** O primeiro convite pessoal não consome uma temporada nem uma das 17 escolhas centrais. */
+export function resolveRapidOpeningLife(c:Career,index:number):Career {
+ const event=rapidOpeningLife(c)
+ if(!event)return c
+ const next=applyCareerSideDecision(c,event,index,-1)
+ if((event.choices[index].fame??0)<7||!next.pendingNews)return next
+ const news:NewsOutcome={...next.pendingNews,edition:'polemica'}
+ return {...next,pendingNews:news,newsArchive:next.newsArchive?.map(item=>item.id===news.id?news:item)}
 }
 export function resolveNaturalization(c:Career,action:NaturalizationAction):Career {
  const {next,news}=applyNaturalization(c,action)

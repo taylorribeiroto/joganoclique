@@ -1,9 +1,13 @@
 import type { Career,Event } from './engine.ts'
 import { varietyHash } from './career-variety.ts'
+import { rapidAdultLife } from './rapid-life-opening.ts'
 import { lifeVarietyFor } from './variety-life.ts'
 
 // Existing events with genuine friction outside the pitch, not ordinary errands or training.
 const topics:Readonly<Record<string,'amizade'|'familia'|'relacao'|'imagem'>>={
+ 'rapido-vida-festa-pos-jogo':'amizade',
+ 'rapido-vida-encontro-restaurante':'relacao',
+ 'rapido-vida-famosa-premiacao':'imagem',
  'polemica-drogas':'amizade',
  'polemica-apostas':'amizade',
  'dil-familia-critica-clube':'familia',
@@ -43,7 +47,7 @@ export function rapidPersonalControversy(c:Career,existing:readonly Event[]):Eve
  const roundAge=c.age-(c.phase-first)
  if(recent.some(n=>n.age>=roundAge)||recent.at(-1)?.age===c.age-1)return
  const lastTopic=recent.length?topics[recent[recent.length-1].eventId]:undefined
- const all=[...new Map([...existing,...lifeVarietyFor(c)].filter(e=>isRapidControversy(e.id)).map(e=>[e.id,e])).values()]
+ const all=[...new Map([...existing,...rapidAdultLife(c),...lifeVarietyFor(c)].filter(e=>isRapidControversy(e.id)).map(e=>[e.id,e])).values()]
  const pool=all.filter(e=>!seen.has(e.id)&&!titles.has(e.title)&&c.age>=(e.minAge??0)&&c.age<=(e.maxAge??99)&&
   !e.choices.some(x=>x.thread&&(c.storyThreads?.[x.thread]||c.phase>13)))
   .flatMap(e=>{const choices=e.choices.filter(x=>c.money+(x.money??0)>=0);return choices.length>=2?[{...e,choices}]:[]})
