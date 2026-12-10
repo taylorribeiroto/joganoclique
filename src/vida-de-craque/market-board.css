@@ -155,6 +155,9 @@
 .vida-craque-shell .vc-transfer-offer strong{font-size:clamp(11px,.99vw,15px);font-weight:850;line-height:1.22;font-variant-numeric:tabular-nums}
 .vida-craque-shell .vc-transfer-offer-club strong{font-size:clamp(14px,1.21vw,17px)}
 .vida-craque-shell .vc-transfer-offer small{font-size:clamp(10px,.81vw,12px);color:var(--transfer-muted);line-height:1.2}
+.vida-craque-shell .vc-transfer-room small.vc-transfer-equivalent{
+ color:#b9defc;font-size:10px;font-weight:700;line-height:1.25;font-variant-numeric:tabular-nums;overflow-wrap:anywhere
+}
 .vida-craque-shell .vc-transfer-type{
  text-align:center;font-size:10px;font-weight:800;border-radius:6px;background:var(--offer-badge);color:#f3f8ff;padding:4px 6px;white-space:nowrap
 }

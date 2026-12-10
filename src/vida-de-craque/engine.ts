@@ -1417,7 +1417,7 @@ export function updateMarketValue(c:Career,summary:SeasonSummary,leagueStatus?:s
  const position=positionInfo(c.position)
  const nextValue=nextCareerValuation({
   previous:current,age:summary.age,overall:playerOverall(c),previousOverall:c.previousOverall,
-  level:c.level,club:clubById(c.clubId||''),expectedContribution:(position.goals+position.assists)*.68,
+  level:c.level,club:clubById(c.clubId||'')??clubByName(c.club),expectedContribution:(position.goals+position.assists)*.68,
   goals:summary.goals,assists:summary.assists,matches:summary.matches,minutes:summary.minutes,
   gamesMissed:summary.gamesMissed,champion:summary.champion,injured:!!activeRecovery(c),
   relegated:leagueStatus==='Rebaixado',discipline:c.stats.disciplina,reputation:c.stats.reputacao,caps:c.nationalCaps??0,

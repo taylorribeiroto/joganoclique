@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { CLUBS,clubById } from '../src/vida-de-craque/clubs.ts'
 import { quoteTransferTerms } from '../src/vida-de-craque/transfer-markets.ts'
-import { transferCurrency,transferMoney } from '../src/vida-de-craque/transfer-currency.ts'
+import { transferCurrency,transferMoney,transferSalaryEquivalent } from '../src/vida-de-craque/transfer-currency.ts'
 
 test('moeda de transferência segue o clube e cobre todo o catálogo',()=>{
  const expected=['BRL','GBP','EUR','USD','CAD','ARS','SAR','QAR','AED','JPY','KRW']
@@ -31,4 +31,16 @@ test('mercados ajustam salário pelo nível e pela liga, sem confundir luvas com
  const free=quote('ned-az',player,0)
  assert.equal(free.fee,0)
  assert.ok(free.bonus>0)
+})
+
+test('compara ofertas estrangeiras na moeda do clube atual com o mesmo câmbio do salário',()=>{
+ const saudiBrl=665900
+ assert.equal(transferMoney(saudiBrl,'Arábia Saudita'),new Intl.NumberFormat('pt-BR',{style:'currency',currency:'SAR'}).format(475642.85714285716))
+ assert.equal(transferSalaryEquivalent(saudiBrl,'Arábia Saudita','Espanha'),'≈ '+transferMoney(saudiBrl,'Espanha')+'/mês')
+ assert.match(transferSalaryEquivalent(saudiBrl,'Arábia Saudita','Espanha'),/110\.983,33/u)
+ assert.match(transferSalaryEquivalent(280000,'Estados Unidos','Canadá'),/73\.684,21/u)
+ assert.match(transferSalaryEquivalent(380000,'Canadá','Japão'),/10\.857\.143/u)
+ assert.match(transferSalaryEquivalent(24500,'Inglaterra','Brasil'),/24\.500/u)
+ assert.equal(transferSalaryEquivalent(saudiBrl,'Itália','Espanha'),undefined)
+ assert.equal(transferSalaryEquivalent(saudiBrl,'Brasil','Brasil'),undefined)
 })

@@ -86,3 +86,43 @@ test('carreira antiga mantém dados já registrados e propostas abertas exatas',
  assert.deepEqual(updated.pendingMarket,open)
  assert.equal(updated.valueHistory.at(-1).previousValue,340000)
 })
+
+test('27 anos, Overall 75 e temporada de 49 jogos no Atlético: a estimativa reage à produção sem indexar o salário',()=>{
+ const base=createCareer('Atleta','Segundo atacante','rapido',22,'Atleta','Direita',91,'atletico')
+ const career={...base,age:27,year:11,level:5,clubId:'atletico',club:'Atlético de Madrid',
+  monthlySalary:379700,marketValue:7437000,contractUntilSeason:13,squadRole:'titular',
+  stats:{...base.stats,talento:76,fisico:75,mental:75,disciplina:75,reputacao:62}}
+ const report={season:11,age:27,club:career.club,goals:18,assists:11,matches:49,minutes:3920,champion:false,salary:4556400}
+ const valued=updateMarketValue(career,report)
+ assert.equal(valued.monthlySalary,379700)
+ assert.equal(valued.contractUntilSeason,13)
+ assert.equal(valued.valueHistory.at(-1).previousValue,7437000)
+ assert.ok(valued.marketValue>=10000000&&valued.marketValue<=17000000)
+ assert.equal(valued.marketValue,updateMarketValue({...career,monthlySalary:990000},report).marketValue)
+ assert.ok(valued.marketValue>updateMarketValue(career,{...report,goals:1,assists:1,matches:7,minutes:430}).marketValue)
+ assert.ok(valued.marketValue>updateMarketValue({...career,marketValue:1700000},report).marketValue)
+ assert.ok(updateMarketValue({...career,marketValue:1700000},report).marketValue>5000000)
+ assert.equal(valued.marketValue,updateMarketValue({...career,clubId:undefined},report).marketValue)
+ const player={age:27,overall:75,form:20,matches:49,prestige:4,fame:4,caps:0}
+ const realMadrid=quote('real-madrid',player,{valuation:valued.marketValue,role:'Opção de elenco'})
+ const gulfOffer=quote('ksa-al-ittihad',player,{valuation:valued.marketValue})
+ assert.ok(realMadrid.salary<valued.marketValue&&gulfOffer.salary<valued.marketValue)
+ assert.ok(realMadrid.salary<quote('real-madrid',player,{valuation:valued.marketValue,role:'Para o time titular'}).salary)
+})
+
+test('a proteção de cotações mensais absurdas não limita por ano nem altera passe livre, veterano ou DP',()=>{
+ const lowValuation=475500
+ const paid=quote('real-madrid',established,{valuation:lowValuation})
+ const free=quote('real-madrid',established,{valuation:lowValuation,remaining:0})
+ assert.ok(paid.salary>0&&paid.salary<=lowValuation)
+ assert.ok(paid.salary*12>lowValuation,'salário anual e avaliação do passe medem coisas diferentes')
+ assert.ok(free.salary>paid.salary)
+ assert.equal(free.fee,0)
+ for(const id of ['ksa-al-hilal','mls-inter-miami','real-madrid']){
+  const a=quote(id,veteran,{valuation:lowValuation,dp:true})
+  const b=quote(id,veteran,{valuation:17000000,dp:true})
+  assert.equal(a.salary,b.salary)
+ }
+ const eredivisie=quote('ned-az',{...established,nationality:'Brasil'},{valuation:175000})
+ assert.equal(eredivisie.salary,230000,'o piso da liga não é reduzido por uma avaliação antiga')
+})

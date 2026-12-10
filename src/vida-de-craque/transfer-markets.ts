@@ -114,8 +114,18 @@ export function quoteTransferTerms(input:TransferQuoteInput,rng:()=>number):Tran
  const lateCareer=profile.age>=34&&!recruiting.featured?Math.max(.67,1-(profile.age-33)*.062):1
  const wagesForLevel=junior?1:bound(.78+(profile.overall-61)*.026+Math.min(10,profile.caps)*.014,.72,1.92)
  const marketFloor=professionalOfferFloor(club,profile)
- const salary=toMoney(bound(initial*performance*wagesForLevel*(.93+.14*rng())*(input.agencyMultiplier??1)*budget*lateCareer*roleFactor(input.role),
-  Math.max(marketFloor,junior?club.salary:band.monthlyFloor),band.monthlyCeiling),100)
+ // Um grande clube não oferece salário de estrela para contratar uma
+ // opção de elenco em desenvolvimento. Não confundir com o orçamento de
+ // contratações veteranas do Golfo ou com a vaga DP da MLS.
+ const rotationWage=market==='outros'&&club.tier>=5&&profile.age>=19&&profile.age<30&&input.role==='Opção de elenco'
+  ? 1-bound((81-profile.overall)*.022,0,.20):1
+ const wageFloor=Math.max(marketFloor,junior?club.salary:band.monthlyFloor)
+ // Evite que um único mês supere a avaliação do passe numa compra ordinária.
+ // Contrato livre, salário mínimo da liga e contratação veterana/premium têm lógica própria.
+ const regularPaidMove=remaining>0&&valuation>0&&profile.age>=20&&profile.age<30&&!dp&&!gulf(market)
+ const ceiling=regularPaidMove?Math.min(band.monthlyCeiling,Math.max(wageFloor,Math.floor(valuation/100)*100)):band.monthlyCeiling
+ const salary=toMoney(bound(initial*performance*wagesForLevel*(.93+.14*rng())*(input.agencyMultiplier??1)*budget*lateCareer*roleFactor(input.role)*rotationWage,
+  wageFloor,ceiling),100)
  // Luvas podem compensar um passe livre, mas não são nem repassam o pagamento ao clube.
  const playerLeverage=.75+profile.prestige*.034+profile.fame*.024
  const bonusMonths=(remaining<=0?1.55:0.65)+rng()*(remaining<=0?3.4:2.4)
