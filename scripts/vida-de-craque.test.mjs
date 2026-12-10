@@ -1,3 +1,7 @@
+import './vida-de-craque-national.cases.mjs'
+import './vida-editorial.test.mjs'
+import './vida-career-entry.cases.mjs'
+import './vida-sponsorship.test.mjs'
 import './vida-de-craque-economy.cases.mjs'
 import './vida-de-craque-rival.cases.mjs'
 import './vida-contextual.test.mjs'
@@ -634,11 +638,9 @@ test('patrocínios fictícios pagam bônus e podem melhorar ou prejudicar a imag
  const event=currentEvent(career)
  assert.equal(event.id,'patrocinio')
  assert.equal(event.choices.filter(choice=>choice.sponsor).length,4)
- const cases=[['Material esportivo',1],['Bebida esportiva',1],['Casa de apostas',-1],['Bebida energética',-1]]
- for(const [category,direction] of cases){
-  const index=event.choices.findIndex(x=>x.sponsor?.category===category)
-  assert.ok(index>=0)
-  const choice=event.choices[index]
+ for(const [index,choice] of event.choices.entries()){
+  if(!choice.sponsor)continue
+  const direction=Math.sign(choice.effects.reputacao??0)
   const next=decide(career,index)
   const decline=decide(career,event.choices.findIndex(x=>!x.sponsor))
   assert.equal(Math.sign(next.stats.reputacao-career.stats.reputacao),direction)
@@ -940,10 +942,9 @@ test('save antigo sem arquivo de noticias continua valido',()=>{
  assert.ok(validCareer(c))
 })
 
-test('patrocínios, polêmicas e titularidade têm arte distinta por opção',async()=>{
+test('polêmicas e titularidade têm arte distinta por opção',async()=>{
  const {choicePhoto,newsPhoto,rolePhoto}=await import('../src/vida-de-craque/career-visuals.ts')
  const cases={
-  patrocinio:['gear-campo-norte','drink-pulso-iso','contract-linha-onze','drink-alto-giro','contract-declined'],
   'polemica-drogas':['press-room','training-drill','private-support'],
   'polemica-apostas':['press-room','training-drill','club-integrity'],
  }

@@ -1,4 +1,5 @@
 import type { CareerVisual, Choice, Event, NewsOutcome, RoleChoice } from './engine'
+import { sponsorshipByName } from './sponsorship.ts'
 
 export const editorialPhotos = [
  'gear-campo-norte','drink-pulso-iso','contract-linha-onze','drink-alto-giro','contract-declined',
@@ -7,14 +8,7 @@ export const editorialPhotos = [
 export type PhotoScene=CareerVisual|typeof editorialPhotos[number]
 
 export function sponsorPhoto(name?:string):PhotoScene {
- switch(name){
-  case 'Campo Norte': return 'gear-campo-norte'
-  case 'Pulso Iso': return 'drink-pulso-iso'
-  case 'Linha Onze': return 'contract-linha-onze'
-  case 'Alto Giro': return 'drink-alto-giro'
-  case undefined: return 'contract-declined'
-  default:return 'career'
- }
+ return name===undefined?'contract-declined':sponsorshipByName(name)?.photo??'career'
 }
 export function rolePhoto(role:RoleChoice):PhotoScene{
  return role==='reserva'?'bench':role==='disputar'?'training-drill':'coach-talk'

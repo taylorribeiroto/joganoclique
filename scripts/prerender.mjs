@@ -71,7 +71,7 @@ const guideGames = (guide, n = 24) => {
 const guideLinks = guides.map(g => `<a href="/guias/${g.slug}/">${esc(g.title)}</a>`).join(' ')
 page('/', 'Joga no Clique — Jogos Online Grátis Sem Baixar',
   'Jogue jogos online grátis sem baixar no Joga no Clique: corrida, futebol, ação, aventura, maquiagem e a Seleção da casa com as Escolhas do editor. Clicou, jogou, se divertiu.',
-  `<h1>Jogos online grátis, sem baixar</h1><p><strong>Joga no Clique</strong> — portal brasileiro de jogos online gratuitos. Clicou, jogou, se divertiu: sem baixar, sem instalar e sem cadastro, no celular ou no computador.</p><h2>Vida de Craque: simulador de carreira de jogador</h2><p>Viva a vida de jogador de futebol no nosso jogo original: da várzea à final do campeonato, grátis e sem baixar. <a href="/jogo/vida-de-craque/">Jogar Vida de Craque online grátis</a> ou leia o <a href="/guias/simulador-de-carreira-de-jogador-online/">guia do simulador de carreira de jogador</a>.</p><h2>Melhores jogos — Seleção da casa</h2><p>Escolhas do editor: curadoria de qualidade, não ranking de audiência.</p><h2>Guias de jogos</h2><nav><a href="/guias/">Todos os guias</a> ${guideLinks}</nav><h2>Jogos online grátis por categoria</h2><nav>${exploreLinks(PRIORITY)}</nav><nav>${catLinks}</nav>${curated.slice(0, 120).map(card).join('')}`,
+  `<h1>Jogos online grátis, sem baixar</h1><p><strong>Joga no Clique</strong> — portal brasileiro de jogos online gratuitos. Clicou, jogou, se divertiu: sem baixar, sem instalar e sem cadastro, no celular ou no computador.</p><h2>Vida de Craque: simulador de carreira de jogador</h2><p>Viva a vida de jogador de futebol no nosso jogo original: da várzea à final do campeonato, grátis e sem baixar. <a href="/vida-de-craque/">Jogar modo carreira</a>, <a href="/jogo/vida-de-craque/">jogar pênaltis</a> ou leia o <a href="/guias/simulador-de-carreira-de-jogador-online/">guia do simulador de carreira de jogador</a>.</p><h2>Melhores jogos — Seleção da casa</h2><p>Escolhas do editor: curadoria de qualidade, não ranking de audiência.</p><h2>Guias de jogos</h2><nav><a href="/guias/">Todos os guias</a> ${guideLinks}</nav><h2>Jogos online grátis por categoria</h2><nav>${exploreLinks(PRIORITY)}</nav><nav>${catLinks}</nav>${curated.slice(0, 120).map(card).join('')}`,
   { '@context': 'https://schema.org', '@graph': [
     { '@type': 'WebSite', name: 'Joga no Clique', url: SITE + '/', slogan: 'Clicou, jogou, se divertiu.', inLanguage: 'pt-BR' },
     { '@type': 'Organization', name: 'Joga no Clique', url: SITE + '/', slogan: 'Clicou, jogou, se divertiu.', logo: SITE + '/icon-512.png' },
@@ -84,7 +84,7 @@ for (const c of cats) {
     (c.metaDescription || `${c.intro} Clicou, jogou, se divertiu.`).replace('{count}', String(list.length)).slice(0, 300),
     `<nav aria-label="Trilha"><a href="/">Início</a> &gt; <span>${esc(c.label)}</span></nav><h1>${esc(c.label)}</h1><p>${esc(c.intro)}</p>${list.length ? list.slice(0, 160).map(card).join('') : '<p>Novos jogos em breve.</p>'}`
     + (c.body?.length ? `<h2>${esc(anchor(c))} no Joga no Clique</h2>${c.body.map(p => `<p>${esc(p)}</p>`).join('')}` : '')
-    + (c.slug === 'futebol' ? `<h2>Vida de Craque: simulador de carreira de jogador</h2><p>Quer viver a vida de jogador de futebol? <a href="/jogo/vida-de-craque/">Jogue Vida de Craque online grátis</a>, o jogo de futebol de carreira original do Joga no Clique: da várzea à final do campeonato, sem baixar. Veja também o <a href="/guias/simulador-de-carreira-de-jogador-online/">guia do simulador de carreira de jogador</a>.</p>` : '')
+    + (c.slug === 'futebol' ? `<h2>Vida de Craque: simulador de carreira de jogador</h2><p>Quer viver a vida de jogador de futebol? <a href="/vida-de-craque/">Jogue o modo carreira</a>, o jogo de futebol de carreira original do Joga no Clique: da várzea à final do campeonato, sem baixar. Veja também o <a href="/guias/simulador-de-carreira-de-jogador-online/">guia do simulador de carreira de jogador</a>.</p>` : '')
     + `<h2>Explore também</h2><nav>${exploreLinks([...(RELATED[c.slug] || []), ...cats.filter(x => x.collection && x.slug !== c.slug).map(x => x.slug)])}</nav>`,
     { '@context': 'https://schema.org', '@graph': [
       { '@type': 'CollectionPage', name: c.label, url: SITE + '/categoria/' + c.slug + '/', description: c.intro, inLanguage: 'pt-BR' },
@@ -122,29 +122,37 @@ for (const g of games) {
 }
 
 const VIDA_FAQ = [
-  ['O que é o Vida de Craque?', 'É o jogo original do Joga no Clique: um simulador de carreira de jogador de futebol em que você vive a jornada da várzea até a final do campeonato, fase a fase.'],
+  ['O que é o Vida de Craque?', 'É o desafio de pênaltis do Joga no Clique, da várzea até a final do campeonato.'],
   ['Vida de Craque é grátis?', 'Sim. É gratuito, sem baixar e sem cadastro, direto no navegador do celular ou do computador.'],
-  ['Como funciona a carreira no jogo?', 'Você começa no terrão da várzea e avança de fase fazendo gols: com 3 ou mais gols em 5 chutes, sobe para a próxima etapa rumo à final.'],
+  ['Como funciona o desafio?', 'Você começa no terrão da várzea e avança de fase fazendo gols: com 3 ou mais gols em 5 chutes, sobe para a próxima etapa rumo à final.'],
   ['Como avanço de fase?', 'Faça pelo menos 3 gols em 5 chutes para subir da várzea até a final do campeonato.'],
   ['Funciona no celular?', 'Sim, toque na tela para chutar. No computador, clique ou pressione Espaço.'],
   ['Precisa baixar ou fazer cadastro?', 'Não. É só abrir a página e jogar; o recorde fica salvo neste aparelho.'],
 ]
-page('/jogo/vida-de-craque/', 'Vida de Craque: Simulador de Carreira de Jogador Online Grátis | Joga no Clique',
-  'Jogue Vida de Craque online grátis: simulador de carreira e vida de jogador de futebol, da várzea à final do campeonato. Jogo de futebol de carreira sem baixar, no celular ou computador.',
+page('/vida-de-craque/', 'Vida de Craque: Simulador de Carreira de Futebol',
+  'Crie seu atleta, negocie propostas de clubes brasileiros e estrangeiros e construa sua carreira de futebol. Grátis no celular, sem baixar.',
+  '<nav aria-label="Trilha"><a href="/">Início</a> &gt; Vida de Craque</nav><h1>Vida de Craque — Simulador de Carreira</h1><p>Crie seu jogador, treine, compare contratos e jogue até a aposentadoria. O progresso fica salvo no aparelho.</p><p><a href="/jogo/vida-de-craque/">Experimente também o minigame de pênaltis</a>.</p>',
+  { '@context': 'https://schema.org', '@graph': [
+    { '@type': 'VideoGame', name: 'Vida de Craque', url: SITE + '/vida-de-craque/', image: SITE + '/vida-de-craque-media/cover-social.jpg', description: 'Simulador gratuito de carreira de futebol e escolhas.', inLanguage: 'pt-BR', isAccessibleForFree: true, gamePlatform: ['Web browser','Mobile'], genre: ['Simulação','Esporte','Escolhas'] },
+    breadcrumb([['Início', '/'], ['Vida de Craque','/vida-de-craque/']]),
+  ] }, false, SITE + '/vida-de-craque-media/cover-social.jpg')
+
+page('/jogo/vida-de-craque/', 'Vida de Craque: Pênaltis Online Grátis | Joga no Clique',
+  'Jogue o desafio de pênaltis do Vida de Craque, da várzea à final do campeonato. Grátis no celular ou computador.',
   `<nav aria-label="Trilha"><a href="/">Início</a> &gt; <a href="/categoria/futebol/">Jogos de Futebol</a> &gt; <span>Vida de Craque</span></nav>`
-  + `<h1>Vida de Craque: simulador de carreira de jogador</h1>`
+  + `<h1>Vida de Craque: desafio de pênaltis</h1><p><a href="/vida-de-craque/">Procurando o simulador? Abrir modo carreira</a></p>`
   + `<p>Já imaginou viver a <strong>vida de um jogador de futebol profissional</strong>? No <strong>Vida de Craque</strong>, o jogo de futebol de carreira original do <strong>Joga no Clique</strong>, você começa no terrão da várzea e só para na final do campeonato. Em cada fase são 5 cobranças: mire no alvo verde, trave a força dentro da zona verde e fuja das mãos do goleiro. É um simulador de vida de jogador direto ao ponto — grátis, sem baixar e sem cadastro, no celular ou no computador.</p>`
-  + `<h2>Como jogar o simulador de carreira</h2><ol><li>Observe o alvo verde no gol e o goleiro se mexendo.</li><li>Toque na tela (ou pressione Espaço) quando a barra de força estiver na zona verde.</li><li>Força fraca ou forte demais erra; se o goleiro estiver no alvo, ele defende.</li><li>3 ou mais gols em 5 chutes sobem você de fase, da várzea rumo à final.</li></ol>`
+  + `<h2>Como jogar o desafio de pênaltis</h2><ol><li>Observe o alvo verde no gol e o goleiro se mexendo.</li><li>Toque na tela (ou pressione Espaço) quando a barra de força estiver na zona verde.</li><li>Força fraca ou forte demais erra; se o goleiro estiver no alvo, ele defende.</li><li>3 ou mais gols em 5 chutes sobem você de fase, da várzea rumo à final.</li></ol>`
   + `<h2>A jornada: da várzea à final do campeonato</h2><p>Todo craque começa em algum lugar — e aqui o começo é a várzea, com a torcida colada no alambrado. A cada fase vencida, a pressão aumenta: goleiro mais esperto, alvo mais disputado e a final cada vez mais perto. Quem procura um <strong>jogo de vida de jogador</strong> ou um <strong>simulador de futebol de carreira</strong> para jogar rapidinho no navegador encontra no Vida de Craque a emoção da decisão sem instalar nada. Seu recorde fica salvo neste aparelho: volte e tente superar a própria carreira.</p>`
   + `<h2>Perguntas frequentes sobre o Vida de Craque</h2>${VIDA_FAQ.map(([q, a]) => `<h3>${q}</h3><p>${a}</p>`).join('')}`
   + `<h2>Quem procura também joga</h2><nav><a href="/guias/simulador-de-carreira-de-jogador-online/">Simulador de carreira de jogador</a> <a href="/categoria/futebol/">Jogos de futebol online grátis</a> <a href="/categoria/penaltis/">Jogos de pênaltis</a> <a href="/guias/jogos-de-futebol-online-gratis/">Guia de jogos de futebol</a> <a href="/categoria/esportes/">Jogos de esporte</a> <a href="/categoria/jogos-de-futebol-2-jogadores/">Futebol para dois jogadores</a></nav>`
   + `<h2>Mais jogos de futebol</h2>${games.filter(g => g.categories.includes('futebol')).sort(byRank).slice(0, 8).map(card).join('')}`,
   { '@context': 'https://schema.org', '@graph': [
     { '@type': 'VideoGame', name: 'Vida de Craque',
-      alternateName: ['Simulador de carreira de jogador', 'Vida de jogador de futebol', 'Jogo de futebol de carreira'],
+      alternateName: ['Vida de Craque: Pênaltis', 'Desafio de pênaltis'],
       url: SITE + '/jogo/vida-de-craque/', image: SITE + '/icon-512.png',
-      description: 'Simulador de carreira de jogador de futebol online grátis: da várzea à final do campeonato, jogo original do Joga no Clique.',
-      genre: ['Futebol', 'Simulador de carreira', 'Esporte'], gamePlatform: ['Web browser', 'Mobile'], inLanguage: 'pt-BR',
+      description: 'Desafio de pênaltis online grátis: da várzea à final do campeonato.',
+      genre: ['Futebol', 'Pênaltis', 'Esporte'], gamePlatform: ['Web browser', 'Mobile'], inLanguage: 'pt-BR',
       author: { '@type': 'Organization', name: 'Joga no Clique', url: SITE + '/' },
       publisher: { '@type': 'Organization', name: 'Joga no Clique', url: SITE + '/' },
       offers: { '@type': 'Offer', price: '0', priceCurrency: 'BRL', availability: 'https://schema.org/InStock' } },
@@ -166,7 +174,7 @@ for (const guide of guides) {
     `<nav aria-label="Trilha"><a href="/">Início</a> &gt; <a href="/guias/">Guias</a> &gt; <span>${esc(guide.title)}</span></nav>`
     + `<h1>${esc(guide.title)}</h1><p>${esc(guide.intro)}</p>`
     + (guide.slug === 'simulador-de-carreira-de-jogador-online'
-      ? `<h2>Vida de Craque: viva a carreira de jogador</h2><p>Da várzea à final do campeonato, sem baixar e sem cadastro: <a href="/jogo/vida-de-craque/">jogar Vida de Craque online grátis</a>, o simulador de vida de jogador de futebol original do Joga no Clique.</p>` : '')
+      ? `<h2>Vida de Craque: viva a carreira de jogador</h2><p>Da várzea à final do campeonato, sem baixar e sem cadastro: <a href="/vida-de-craque/">jogar Vida de Craque online grátis</a>, o simulador de vida de jogador de futebol original do Joga no Clique.</p>` : '')
     + `<h2>Jogos recomendados</h2><p>Seleção real do catálogo do Joga no Clique, Escolhas do editor primeiro. Todos grátis e sem baixar.</p>${list.map(card).join('')}`
     + guide.sections.map(sec => `<h2>${esc(sec.h)}</h2><p>${esc(sec.p)}</p>`).join('')
     + `<h2>Dicas rápidas</h2><ul>${guide.tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`

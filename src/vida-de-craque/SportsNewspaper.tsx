@@ -7,11 +7,15 @@ import CareerPhoto from './CareerPhoto'
 import { newsPhoto, type PhotoScene } from './career-visuals'
 import './sports-newspaper.css'
 
-const categories=['Vida pessoal','Lesões','Polêmicas','Patrocínios','Mercado','Temporada','Bastidores'] as const
+const categories=['Vida pessoal','Lesões','Polêmicas','Patrocínios','Mercado','Seleção','Prêmios','Temporada','Bastidores'] as const
 type Category=typeof categories[number]
 const personalEvents=new Set(['noitada','familia','saudade','estudos','investimento','educacao-financeira','midia','instituto','vida-modelo','vida-casamento','auge-comunidade','veterano-despedida',...QUICK_EVENTS.map(event=>event.id)])
 
-function newsCategory(eventId:string):Category {
+function newsCategory(eventId:string,edition?:NewsOutcome['edition']):Category {
+ if(edition==='premio')return 'Prêmios'
+ if(edition==='selecao')return 'Seleção'
+ if(edition==='polemica')return 'Polêmicas'
+ if(edition==='mercado'&&eventId!=='patrocinio')return 'Mercado'
  if(eventId.startsWith('dil-')||eventId.startsWith('ctx-')){
   const theme=dilemmaTheme(eventId)
   if(theme==='familia'||theme==='amizades')return 'Vida pessoal'
@@ -31,7 +35,7 @@ function articles(c:Career):Story[]{
  const decisions=(c.newsArchive||[]).slice().reverse().map((n:NewsOutcome):Story=>({
   id:'n-'+n.id+'-'+n.choice,visual:newsPhoto(n),headline:n.headline,summary:withoutContractAmounts(n.summary)+' '+mediaReaction(n)+' '+n.future,age:n.age,
   club:n.club||c.seasonHistory?.find(x=>x.age===n.age)?.club||c.club,
-  category:n.injury||n.eventId==='recuperacao'?'Lesões':newsCategory(n.eventId),tone:n.tone
+  category:n.injury||n.eventId==='recuperacao'?'Lesões':newsCategory(n.eventId,n.edition),tone:n.tone
  }))
  const seasons=(c.seasonReports||[]).map(r=>({
   id:'s-'+r.season,visual:r.leagueStatus==='Campeão'?'trophy' as const:'training' as const,headline:r.leagueStatus==='Campeão'?r.club+' conquista o título!':
