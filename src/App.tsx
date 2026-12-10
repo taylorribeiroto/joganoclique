@@ -7,6 +7,7 @@ import {
   Sparkles, SquareParking, BookOpen, Star, Swords, Target, Tent, Tractor, Trophy, Truck, Users, Volleyball, X, Zap, Award, CalendarCheck, ChefHat, CircleDot, Feather, Keyboard, Layers3, Paintbrush, type LucideIcon,
 } from 'lucide-react'
 import VidaDeCraque from './vida-de-craque/VidaDeCraque'
+import { gameMetaDescription, gamePageTitle } from './seo-meta.mjs'
 import { byEditorRank, categories, categoryAnchor, categoryLabel, categoryMeta, curatedFirst, FAMOUS_SLUGS, gamesIn, guideGames, guides, isAllowedEmbed, loadCatalogDetails, loadCatalogIndex, PRIORITY_CATEGORIES, relatedCategories, SEARCH_ALIASES, SITE_URL, type Game, type GameDetail, type GameLight } from './catalog'
 import { achievements, bestStreak, currentStreak, dayKey, formatDuration, formatWhen, loadProfile, normalizeProfile, recordPlayDay, saveProfile, totalPlays, totalSeconds, weeklyChallenge, type PlayerProfile } from './player'
 
@@ -66,6 +67,7 @@ function setMeta(title: string, desc: string, path: string, noindex = false) {
   set('meta[name="robots"]', 'content', noindex ? 'noindex,nofollow' : 'index,follow')
   set('meta[property="og:title"]', 'content', title)
   set('meta[property="og:description"]', 'content', desc)
+  set('meta[name="twitter:description"]', 'content', desc)
   let c = document.head.querySelector('link[rel="canonical"]') as HTMLLinkElement | null
   if (!c) { c = document.createElement('link'); c.rel = 'canonical'; document.head.appendChild(c) }
   c.href = SITE_URL + path
@@ -1378,8 +1380,8 @@ function GamePage({ slug, ...ctx }: Ctx) {
     return () => clearTimeout(t)
   }, [playing, frameLoaded, reloadKey])
   useEffect(() => {
-    if (g) setMeta(`${g.title} — Jogar Online Grátis | Joga no Clique`,
-      `Jogue ${g.title} online grátis sem baixar. ${g.descriptionPt}`.slice(0, 300), '/jogo/' + g.slug)
+    if (g) setMeta(gamePageTitle(g.title),
+      gameMetaDescription(g.title, g.descriptionPt), '/jogo/' + g.slug)
   }, [slug])
   if (!g) return ctx.catalogState === 'loading'
     ? <p className="text-slate-400 font-semibold" aria-live="polite">Carregando jogo…</p>
