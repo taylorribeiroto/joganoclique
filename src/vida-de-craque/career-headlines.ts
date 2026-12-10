@@ -13,7 +13,7 @@ export function decisionEdition(c:Career,event:Event,choice:Choice,injured:boole
   return {edition:'polemica',headline:c.name+' é flagrado com modelo antes do jogo',
    summary:'Fotógrafos registraram '+c.name+' saindo de um jantar com uma modelo na semana da partida. O flagra ganhou espaço no jornal e aumentou a cobrança sobre a preparação do atleta.'}
  }
- if(first&&['ctx-atriz-novela','ctx-piloto-f1','convite-formula1','evento-premiacao'].includes(event.id))return {edition:'polemica'}
+ if(first&&['ctx-atriz-novela','ctx-piloto-f1','convite-formula1','evento-premiacao','perfil-festa-amigos'].includes(event.id))return {edition:'polemica'}
  if(event.id.startsWith('polemica-')||event.id==='dil-familia-critica-clube')return {edition:'polemica'}
  if(event.id==='patrocinio'&&choice.sponsor)return {edition:'mercado'}
  return {}

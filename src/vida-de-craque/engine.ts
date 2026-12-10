@@ -1,3 +1,4 @@
+import { DEFAULT_LIFESTYLE, lifestyleMoment, validLifestyle, type Lifestyle } from './lifestyle.ts'
 import { nationalCallNews } from './national-teams.ts'
 import { decisionEdition, EDITION_LABELS, seasonAwardNews, type NewsEdition } from './career-headlines.ts'
 import { earlyForeignDestinations, EARLY_FOREIGN_MIN_AGE, EARLY_FOREIGN_MAX_AGE, type EarlyForeignAction, type EarlyForeignOffer } from './early-foreign-offer.ts'
@@ -91,6 +92,7 @@ export type SeasonSummary = Partial<Omit<SeasonWorkload,'matches'|'goals'|'assis
 export type MarketValuePoint={season:number;age:number;club:string;value:number;previousValue?:number}
 export type Market = { season: number; summary: SeasonSummary; offers: Offer[] }
 export type Career = {
+  lifestyle?:Lifestyle; lifestyleChosenPhase?:number; lifestyleChosenYear?:number;
   newsQueue?:NewsOutcome[];
   earlyForeignDecision?:'signed'|'declined';
   veteranPreparationYear?:number;
@@ -353,7 +355,7 @@ export function initialPlayerStats(position:string,foot:Foot):Record<Stat,number
  return {...profile,talento:profile.talento+offset,fisico:profile.fisico+offset,mental:profile.mental+offset,
    disciplina:profile.disciplina+offset,reputacao:20,familia:65}
 }
-export function createCareer(name: string, position: string, mode: Mode, seed = Math.floor(Math.random() * 4294967295), shirtName = '', dominantFoot: Foot = 'Direita', shirtNumber = 10, starterClubId?: string, nationality = 'Brasil', startAge:16|17 = 16, agent:AgentType='independente'): Career {
+export function createCareer(name: string, position: string, mode: Mode, seed = Math.floor(Math.random() * 4294967295), shirtName = '', dominantFoot: Foot = 'Direita', shirtNumber = 10, starterClubId?: string, nationality = 'Brasil', startAge:16|17 = 16, agent:AgentType='independente', lifestyle?:Lifestyle): Career {
   const safe = name.trim().replace(/[<>]/g, '').slice(0, 32) || 'Craque'
   const info = positionInfo(position)
   const agentId=AGENT_OPTIONS.some(x=>x.id===agent)?agent:'independente'
@@ -364,6 +366,7 @@ export function createCareer(name: string, position: string, mode: Mode, seed = 
   const starter = clubById(starterId)!
   const valuation=academyValuation(starter,startAge)
   return {
+    ...(lifestyle===undefined?{}:{lifestyle:validLifestyle(lifestyle)?{...lifestyle}:{...DEFAULT_LIFESTYLE}}),
     version: 1, dilemmaVersion:1, name: safe, position: info.name, shirtName: shirtLabel(safe, shirtName), agent:agentId,agentTrust:agentId==='pai'||agentId==='mae'?75:55,agentConflicts:0,
     dominantFoot: foot, shirtNumber: Math.min(99, Math.max(1, Math.round(shirtNumber) || 10)),
     mode, seed: seed >>> 0, startAge, age: startAge, year: 0, phase: 0,
@@ -642,6 +645,8 @@ function nextDilemma(c:Career):Event|undefined{
  }
  // Club-specific scenes recur at varied points, without replacing the football-plan cadence.
  const contextualSlot=seedHash(c.seed+'|contexto|'+c.phase+'|'+c.club)%100
+ const personalMoment=lifestyleMoment(c,ready)
+ if(personalMoment)return personalMoment
  const recentContext=(c.newsArchive??[]).slice(-4).filter(n=>n.eventId.startsWith('ctx-'))
  const contextThreshold=recentContext.length>=2?23:58
  if(c.age>=18&&contextualSlot<contextThreshold){
@@ -1196,6 +1201,8 @@ export function veteranEvent(c:Career):Event|undefined{
  const football=eligibleFootballEvents(c,ready)
  const rng=random(seedHash(c.seed+'|veterano-escolha|'+c.year+'|'+c.club+'|'+veteranStage(c)))
  if(veteranStage(c)===2){
+  const personalMoment=c.footballPlan?undefined:lifestyleMoment(c,ready,true)
+  if(personalMoment)return {...personalMoment,choices:personalMoment.choices.map(tradeoff)}
   const preparation=preparationEvents(c,ready)
   const fromField=c.footballPlan?[]:football
   const pool=preparation.length&&(!fromField.length||rng()<.78||activeRecovery(c))?preparation:fromField
@@ -1520,6 +1527,9 @@ export function validCareer(v: unknown): v is Career {
     (c.peakMarketValue===undefined||(Number.isFinite(c.peakMarketValue)&&c.peakMarketValue>=0&&c.peakMarketValue<=1e12))&&
     (c.prestigePoints===undefined||(Number.isInteger(c.prestigePoints)&&c.prestigePoints>=0&&c.prestigePoints<=100))&&
     (c.clubPath===undefined||(Array.isArray(c.clubPath)&&c.clubPath.length<=85&&c.clubPath.every(club=>typeof club==='string'&&club.length<=80)))&&
+    (c.lifestyle===undefined||validLifestyle(c.lifestyle))&&
+    (c.lifestyleChosenPhase===undefined||(!!c.lifestyle&&Number.isInteger(c.lifestyleChosenPhase)&&c.lifestyleChosenPhase>=0&&c.lifestyleChosenPhase<=c.phase))&&
+    (c.lifestyleChosenYear===undefined||(!!c.lifestyle&&Number.isInteger(c.lifestyleChosenYear)&&c.lifestyleChosenYear>=0&&c.lifestyleChosenYear<=c.year!))&&
     (c.dilemmaVersion===undefined||c.dilemmaVersion===1)&&
     (c.veteranPreparationYear===undefined||(Number.isInteger(c.veteranPreparationYear)&&c.veteranPreparationYear===c.year&&c.phase>=totalSteps(c as Career)))&&
     (c.lastRivalSeason===undefined||(Number.isInteger(c.lastRivalSeason)&&c.lastRivalSeason>=1&&c.lastRivalSeason<=MAX_SEASONS))&&

@@ -1,3 +1,5 @@
+import { AthleteLifestyle } from './LifestylePicker'
+import { DEFAULT_LIFESTYLE, chooseLifestyle, type Lifestyle } from './lifestyle'
 import EarlyForeignOfferCard from './EarlyForeignOfferCard'
 import NaturalizationChoice from './NaturalizationChoice'
 import { naturalizationOffer } from './national-teams'
@@ -58,6 +60,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  const [foot,setFoot]=useState<Foot>('Direita')
  const [mode,setMode]=useState<Mode>('rapido')
  const [agent,setAgent]=useState<AgentType>('pai')
+ const [lifestyle,setLifestyle]=useState<Lifestyle>(DEFAULT_LIFESTYLE)
  const [confirmReset,setConfirmReset]=useState(false)
  const [historyOpen,setHistoryOpen]=useState(false)
  const [tab,setTab]=useState<CareerTab>('central')
@@ -110,10 +113,10 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  const start=()=>{
    if(!selectedClub)return
    setShowCover(false);setTab('central');setOpenedTabs(new Set(['central']))
-   setCareer(createCareer(name,position,mode,undefined,shirtName,foot,shirtNumber,selectedClub.id,nationality,startAge,agent));setConfirmReset(false)
+   setCareer(createCareer(name,position,mode,undefined,shirtName,foot,shirtNumber,selectedClub.id,nationality,startAge,agent,lifestyle));setConfirmReset(false)
  }
  const reset=()=>{
-   setCareer(null);setConfirmReset(false);setHistoryOpen(false);setShowCover(true);setTab('central');setOpenedTabs(new Set(['central']))
+   setLifestyle(DEFAULT_LIFESTYLE);setCareer(null);setConfirmReset(false);setHistoryOpen(false);setShowCover(true);setTab('central');setOpenedTabs(new Set(['central']))
    selectCountry('Brasil')
  }
  const steps=career?totalSteps(career):0
@@ -170,6 +173,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
      selectCountry={selectCountry} selectLeague={selectLeague} rotateClubs={rotateClubs}
      setStarterClubId={setStarterClubId}
      agent={agent} setAgent={setAgent}
+     lifestyle={lifestyle} setLifestyle={setLifestyle}
      mode={mode} setMode={setMode} onStart={start}
    /></div> : <>
       <CareerBanner career={career} onClub={()=>openPanel('clube')}/>
@@ -243,6 +247,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
         <div className="vc-console-section-title"><span>PERFIL PROFISSIONAL</span><h2>Meu atleta</h2></div>
         <div className="vc-console-modules">
          <PlayerProfile career={career}/>
+         <AthleteLifestyle career={career} onChoose={value=>setCareer(prev=>prev?chooseLifestyle(prev,value):prev)}/>
          <section className="vc-panel p-5"><h3 className="text-lg font-black mb-4">Atributos</h3><div className="grid grid-cols-2 gap-3">{stats&&(Object.keys(statNames) as Stat[]).map(s=><StatCard key={s} title={statNames[s]} value={stats[s]} color={colors[s]}/>)}</div></section>
          <CareerIdentity career={career}/>
          <section className="vc-panel p-5"><h3 className="text-lg font-black flex items-center gap-2 mb-3"><Trophy className="text-amber-300" size={20}/> Números da carreira</h3><div className="grid grid-cols-2 gap-y-4 text-sm"><div><span className="text-slate-400 block">Gols</span><strong className="text-2xl">{career.goals}</strong></div><div><span className="text-slate-400 block">Assistências</span><strong className="text-2xl">{career.assists}</strong></div><div><span className="text-slate-400 block">Lesões</span><strong className="text-2xl">{career.injuries}</strong></div><div><span className="text-slate-400 block">Fama</span><strong className="text-2xl">{fameRating(career)}/10</strong></div></div></section>

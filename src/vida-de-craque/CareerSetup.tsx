@@ -1,3 +1,5 @@
+import LifestylePicker, { LifestyleSummary } from './LifestylePicker'
+import type { Lifestyle } from './lifestyle'
 import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { ArrowLeft, ArrowRight, Check, ChevronRight, RefreshCw, Search, ShieldCheck, Sparkles, Trophy } from 'lucide-react'
 import { COUNTRIES, leaguesForCountry, clubsForLeague, clubDifficulty, BRAZIL_SEASON, MIXED_BRAZIL_LEAGUE, type Club } from './clubs'
@@ -19,6 +21,7 @@ type Props = {
   selectCountry:(value:string)=>void;selectLeague:(value:string)=>void
   rotateClubs:()=>void;setStarterClubId:Dispatch<SetStateAction<string>>
   agent:AgentType;setAgent:Dispatch<SetStateAction<AgentType>>
+  lifestyle:Lifestyle;setLifestyle:Dispatch<SetStateAction<Lifestyle>>
   mode:Mode;setMode:Dispatch<SetStateAction<Mode>>
   onStart:()=>void
 }
@@ -47,7 +50,7 @@ const FIELD_POSITIONS=[
 const MOBILE_QUERY='(max-width: 690px)'
 const STAGES=[
   {id:'identity',label:'Identidade'},{id:'position',label:'Posição em campo'},
-  {id:'club',label:'Seu clube'},{id:'agent',label:'Seu representante'},{id:'start',label:'Início'},
+  {id:'club',label:'Seu clube'},{id:'agent',label:'Seu representante'},{id:'lifestyle',label:'Fora de campo'},{id:'start',label:'Início'},
 ] as const
 type Step=typeof STAGES[number]['id']
 
@@ -108,7 +111,7 @@ export default function CareerSetup(props:Props){
     <div><p className="vc-create-kicker"><Sparkles size={15}/> SUA JORNADA COMEÇA AQUI</p>
      <h2>Crie sua própria lenda</h2>
      <p>Personalize o atleta, escolha onde começar e escreva sua história no futebol.</p></div>
-    <div className="vc-create-current">ETAPA <strong>0{stepIndex+1}</strong> / 04</div>
+    <div className="vc-create-current">ETAPA <strong>0{stepIndex+1}</strong> / {String(stages.length).padStart(2,'0')}</div>
   </div>
   <nav aria-label="Etapas da criação" className="vc-create-steps">
    {stages.map((stage,i)=><button key={stage.id} type="button" disabled={i>stepIndex} onClick={()=>goToStep(stage.id)}
@@ -196,6 +199,11 @@ export default function CareerSetup(props:Props){
      </button>)}
     </div>
    </section>}
+  {activeStep==='lifestyle'&&<section className="vc-lifestyle-stage">
+   {!mobile&&<h3>Quem é seu jogador fora de campo?</h3>}
+   <p>Monte seu perfil. Personalidade e hobby abrem histórias diferentes, mas quem toma as decisões é você.</p>
+   <LifestylePicker value={props.lifestyle} onChange={props.setLifestyle} namePrefix="criacao"/>
+  </section>}
   {activeStep==='start'&&<div className="vc-last-stage">
     <div className="vc-last-shirt"><PlayerJersey name={displayName} number={props.shirtNumber}/></div>
     <div className="vc-last-content">
@@ -207,6 +215,7 @@ export default function CareerSetup(props:Props){
       {selectedClub&&<div className="vc-signing-club"><CraqueCrest name={selectedClub.name} size={43}/>
        <span><strong>{selectedClub.name}</strong><small>Clube de base · Começa como reserva</small></span></div>}
       <p>Representante <strong>{AGENT_OPTIONS.find(x=>x.id===props.agent)?.name}</strong></p>
+      <LifestyleSummary value={props.lifestyle}/>
       <h4>Ritmo da carreira</h4><div className="vc-mode-choices" role="radiogroup" aria-label="Modo de carreira">
        {MODES.map(m=><button type="button" role="radio" aria-checked={props.mode===m.id} className={props.mode===m.id?'chosen':''} key={m.id} onClick={()=>props.setMode(m.id)}>
          <span className="vc-mode-thumb"><CareerPhoto scene={m.id==='rapido'?'training-drill':m.id==='carreira'?'career':'trophy'}/></span>

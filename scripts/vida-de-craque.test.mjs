@@ -1,3 +1,4 @@
+import './vida-lifestyle.cases.mjs'
 import './vida-de-craque-national.cases.mjs'
 import './vida-editorial.test.mjs'
 import './vida-career-entry.cases.mjs'
