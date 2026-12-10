@@ -1,0 +1,199 @@
+/* Compartilha os dados e os controles do assistente; o palco é só visual. */
+.vc-signing-mark,.vc-signing-progress,.vc-signing-player,.vc-signing-start-wide{display:none}
+.vida-craque-shell .vc-create-heading h2 em{font-style:normal}
+.vc-signing-facts{display:none}
+.vc-signing-compact-facts{display:contents}
+.vida-craque-shell .vc-mode-choices .vc-signing-mode-copy svg,.vida-craque-shell .vc-mode-choices .vc-signing-mode-select{display:none}
+.vida-craque-shell .vc-mode-choices .vc-signing-mode-copy,.vida-craque-shell .vc-mode-choices .vc-signing-mode-copy>span{margin-top:0}
+
+@media(min-width:1024px){
+ .vida-craque-shell.vc-console.vc-setup-shell:has(.vc-create) .vc-console-mast{border-bottom-color:#dbb654}
+ .vida-craque-shell.vc-console.vc-setup-shell:has(.vc-create) :is(.vc-console-mark,.vc-console-overline){color:#ffdb72}
+ .vida-craque-shell.vc-console.vc-setup-shell:has(.vc-create) .vc-console-mark{background:#172341;border:1px solid #dcb455;clip-path:none}
+ .vida-craque-shell.vc-console .vc-create{
+  --vc-signing-gold:#ffdb72;--vc-signing-light:#f9f9ff;--vc-signing-muted:#c3ccdc;
+  --vc-signing-stroke:#8494ac80;--vc-signing-shadow:#0a0f1dcc;
+  border-radius:6px;border-color:#697c9f;position:relative;isolation:isolate;overflow:hidden;
+  background:
+   linear-gradient(129deg,transparent 57%,#829abe18 57.2%,#202e4b00 67%),
+   repeating-linear-gradient(127deg,transparent 0 92px,#96abc114 93px 123px,transparent 124px 182px),
+   linear-gradient(126deg,#101b2dfa,#0d1525ea 56%,#16273cf7)
+ }
+ .vida-craque-shell.vc-console .vc-create:has(.vc-last-stage){
+  background:linear-gradient(112deg,#0b101d65 0%,#111c31c9 45%,#0b1428ec 100%),
+   linear-gradient(0deg,#12281317 6%,transparent 42%,#0c182df2 95%),
+   url('/vida-de-craque-media/estadio-carreira.webp') center 64%/cover no-repeat
+ }
+ .vida-craque-shell.vc-console .vc-create-heading{
+  padding:clamp(14px,1.8vw,25px) clamp(15px,2.3vw,31px) 12px;
+  min-height:88px;align-items:center;gap:12px;background:transparent;border:none
+ }
+ .vida-craque-shell.vc-console .vc-signing-heading-copy{display:flex;align-items:center;min-width:0;gap:13px}
+ .vida-craque-shell.vc-console .vc-signing-mark{
+  display:grid;align-content:center;justify-items:center;line-height:1;width:57px;height:57px;flex:none;
+  border:2px solid #f7f8fc;border-radius:50%;background:#0d172ba8;color:#f7f8fc;box-shadow:0 0 0 3px #080e1d60
+ }
+ .vida-craque-shell.vc-console .vc-signing-mark span{font-size:9px;font-weight:700;letter-spacing:.14em}
+ .vida-craque-shell.vc-console .vc-create-heading .vc-create-kicker{
+  color:#e5e8f2;font:800 15px/1 var(--vc-pc-display);letter-spacing:.17em;text-transform:uppercase;
+  margin:0 0 3px
+ }
+ .vida-craque-shell.vc-console .vc-create-heading .vc-create-kicker>svg{display:none}
+ .vida-craque-shell.vc-console .vc-create-heading h2{
+  font:italic 800 clamp(33px,3.65vw,54px)/.92 var(--vc-pc-display);
+  margin:0 0 7px;letter-spacing:.02em;color:var(--vc-signing-light);text-transform:uppercase
+ }
+ .vida-craque-shell.vc-console .vc-create-heading h2:focus{outline:none}
+ .vida-craque-shell.vc-console .vc-signing-title-extra{display:none}
+ .vida-craque-shell.vc-console .vc-create-heading h2 em{color:var(--vc-signing-gold);font-style:inherit}
+ .vida-craque-shell.vc-console .vc-create-heading p:last-child{font-size:13px;color:var(--vc-signing-muted);line-height:1.28}
+ .vida-craque-shell.vc-console .vc-create-current{
+  color:#c5ccdb;text-align:right;font:italic 800 16px/1 var(--vc-pc-display);letter-spacing:.045em
+ }
+ .vida-craque-shell.vc-console .vc-create-current strong{color:var(--vc-signing-gold);font-size:34px;line-height:.85}
+ .vida-craque-shell.vc-console .vc-signing-progress{display:flex;justify-content:flex-end;gap:3px;margin:8px 3px 0}
+ .vida-craque-shell.vc-console .vc-signing-progress i{width:18px;height:7px;background:#667497;transform:skewX(-24deg)}
+ .vida-craque-shell.vc-console .vc-signing-progress i.is-filled{background:linear-gradient(155deg,#ffec9b,#dfa83d)}
+ .vida-craque-shell.vc-console .vc-create-steps{
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:0;padding:0;
+  margin:3px clamp(15px,2.3vw,31px) 10px;border:1px solid #abb5ca88;border-radius:6px;
+  background:linear-gradient(110deg,#18283ceb,#101827ee 63%);overflow:visible;isolation:isolate
+ }
+ .vida-craque-shell.vc-console .vc-create-steps button{
+  position:relative;justify-content:center;gap:8px;border-radius:0;min-height:44px;padding:4px 9px;
+  color:#cdd5e6;font-size:13px;font-weight:700;background:transparent
+ }
+ .vida-craque-shell.vc-console .vc-create-steps button:not(:last-child)::after{
+  content:"";height:calc(100% - 1px);width:1px;position:absolute;right:-3px;top:0;background:#8196bd64;transform:skewX(-20deg)
+ }
+ .vida-craque-shell.vc-console .vc-create-steps button .vc-step-number{
+  display:grid;place-items:center;width:26px;height:26px;flex:none;border:1px solid #8695af;border-radius:50%;color:inherit;background:transparent
+ }
+ .vida-craque-shell.vc-console .vc-create-steps button.is-done{color:#eef4ff}
+ .vida-craque-shell.vc-console .vc-create-steps button.is-done .vc-step-number{color:#a1e77f;border:2px solid #a1e77f;box-shadow:0 0 9px #91db5b33}
+ .vida-craque-shell.vc-console .vc-create-steps button.is-active{color:#1d1722;background:transparent;isolation:isolate}
+ .vida-craque-shell.vc-console .vc-create-steps button.is-active::before{
+  content:"";z-index:-1;position:absolute;inset:0 -1px;background:linear-gradient(125deg,#ffed9c,#d9a134 86%);
+  clip-path:polygon(6% 0,100% 0,96% 100%,0 100%)
+ }
+ .vida-craque-shell.vc-console .vc-create-steps button.is-active .vc-step-number{border-color:#4d370b;border-width:2px}
+ .vida-craque-shell.vc-console .vc-create-steps button:not(:disabled):hover{outline-color:var(--vc-signing-gold)}
+ .vida-craque-shell.vc-console .vc-last-stage{
+  position:relative;display:grid;grid-template-columns:minmax(220px,.33fr) minmax(0,1fr);gap:0;
+  min-height:417px;background:transparent;padding:0 clamp(15px,2.3vw,31px) 0 6px;isolation:isolate
+ }
+ .vida-craque-shell.vc-console .vc-last-shirt{position:relative;display:flex;align-items:flex-end;justify-content:center;padding:0;min-width:0;background:none}
+ .vida-craque-shell.vc-console .vc-signing-player{
+  display:block;position:relative;align-self:end;width:min(117%,364px,calc((100svh - 273px) * .65));aspect-ratio:2/3;max-width:none;
+  margin:0 -10% 0 -4%;flex:none;isolation:isolate;pointer-events:none;filter:drop-shadow(3px 3px 15px #000b)
+ }
+ .vida-craque-shell.vc-console .vc-signing-player picture,.vida-craque-shell.vc-console .vc-signing-player picture img,.vida-craque-shell.vc-console .vc-last-shirt svg.vc-signing-lettering{
+  display:block;position:absolute;inset:0;width:100%;height:100%
+ }
+ .vida-craque-shell.vc-console .vc-signing-player picture img{object-fit:contain;object-position:bottom}
+ .vida-craque-shell.vc-console .vc-signing-lettering{font-family:var(--vc-pc-display);font-weight:800;fill:#172e23;mix-blend-mode:multiply}
+ .vida-craque-shell.vc-console .vc-signing-player-name{font-size:34px;letter-spacing:.035em}
+ .vida-craque-shell.vc-console .vc-signing-player-number{font-size:140px}
+ .vida-craque-shell.vc-console .vc-signing-jersey-fallback:not(.is-fallback){display:none}
+ .vida-craque-shell.vc-console .vc-signing-jersey-fallback.is-fallback{align-self:center}
+ .vida-craque-shell.vc-console .vc-last-content{
+  align-self:center;min-width:0;min-height:0;padding:15px 17px 14px;position:relative;isolation:isolate;
+  color:var(--vc-signing-light)
+ }
+ .vida-craque-shell.vc-console .vc-last-content::before{
+  content:"";position:absolute;inset:0;z-index:-1;border:1px solid #8494ac8c;border-radius:7px 1px 7px 7px;
+  background:
+   repeating-linear-gradient(131deg,transparent 0 87px,#a0bdec0b 89px 110px,transparent 111px 169px),
+   linear-gradient(112deg,#1a293ff7,#0e1629fb 50%,#131f32f2);
+  box-shadow:0 8px 24px #0309159d
+ }
+ .vida-craque-shell.vc-console .vc-signing-header{
+  align-items:center;gap:10px;border-bottom:1px solid #aab8d37a;padding:0 0 12px
+ }
+ .vida-craque-shell.vc-console .vc-signing-header :is(h3,.vc-create-kicker){
+  font-family:var(--vc-pc-display);font-weight:800;font-style:italic;text-transform:uppercase;color:#fafbff
+ }
+ .vida-craque-shell.vc-console .vc-signing-header .vc-create-kicker{
+  color:var(--vc-signing-gold);font-size:18px;letter-spacing:.14em
+ }
+ .vida-craque-shell.vc-console .vc-signing-header .vc-create-kicker::before,.vida-craque-shell.vc-console .vc-last-content h4::before{
+  display:inline-block;content:"";width:7px;height:.85em;margin-right:7px;transform:skewX(-24deg);background:var(--vc-signing-gold);vertical-align:-1px
+ }
+ .vida-craque-shell.vc-console .vc-signing-header h3{font-size:clamp(32px,4.1vw,60px);line-height:.96;letter-spacing:-.04em;margin:3px 0 7px}
+ .vida-craque-shell.vc-console .vc-signing-header p{margin:0;color:#e4eaf8;font-size:clamp(12px,1.22vw,16px);line-height:1.2}
+ .vida-craque-shell.vc-console .vc-start-overall{
+  flex:none;min-width:100px;padding:6px 12px;border:1px solid #a7b4cbb0;border-radius:8px;background:linear-gradient(155deg,#1a2332,#101721);
+  box-shadow:inset 0 2px 0 #fbfaff32;text-align:center
+ }
+ .vida-craque-shell.vc-console .vc-start-overall span{color:#ecf0f8;font-size:10px;font-weight:700;letter-spacing:.07em}
+ .vida-craque-shell.vc-console .vc-start-overall strong{color:var(--vc-signing-gold);font:800 clamp(41px,5.2vw,63px)/.91 var(--vc-pc-display)}
+ .vida-craque-shell.vc-console .vc-signing-club{
+  min-height:56px;margin:8px 0;padding:5px 10px;border-radius:4px;border-color:#aab8d379;
+  background:linear-gradient(113deg,#102039 13%,#152238f6 53%,#121b3040 88%,#132036ca),
+   url('/vida-de-craque-media/estadio-carreira.webp') right 56%/53% auto no-repeat,#121b2e
+ }
+ .vida-craque-shell.vc-console .vc-signing-club strong{font-size:clamp(16px,1.72vw,23px);letter-spacing:-.01em}
+ .vida-craque-shell.vc-console .vc-signing-club small{font-size:12px;color:#dde5f5}
+ .vida-craque-shell.vc-console .vc-signing-compact-facts{display:none}
+ .vida-craque-shell.vc-console .vc-signing-facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0 9px}
+ .vida-craque-shell.vc-console .vc-signing-facts>div{
+  display:grid;position:relative;align-content:center;min-width:0;min-height:49px;padding:5px 7px 5px 38px;
+  border:1px solid #8192ad6e;border-radius:7px;background:linear-gradient(142deg,#26334b,#172135)
+ }
+ .vida-craque-shell.vc-console .vc-signing-facts dt{font-size:11px;color:#d1d9ec;line-height:1.2}
+ .vida-craque-shell.vc-console .vc-signing-facts dt svg{position:absolute;left:8px;top:50%;transform:translateY(-50%);color:#c4cee2}
+ .vida-craque-shell.vc-console .vc-signing-facts dd{font-size:clamp(12px,1.1vw,15px);font-weight:700;color:#f2f5ff;line-height:1.18;overflow-wrap:anywhere}
+ .vida-craque-shell.vc-console .vc-last-content h4{
+  font:italic 800 clamp(20px,2vw,29px)/1 var(--vc-pc-display);letter-spacing:.018em;margin:9px 0 7px
+ }
+ .vida-craque-shell.vc-console .vc-mode-choices{gap:8px}
+ .vida-craque-shell.vc-console .vc-mode-choices button{
+  position:relative;display:grid;grid-template-rows:clamp(48px,6.4vw,83px) auto;
+  min-width:0;min-height:98px;padding:0;overflow:hidden;border:1px solid #93a0ba9c;border-radius:7px;background:#111b2a;color:#f4f8ff
+ }
+ .vida-craque-shell.vc-console .vc-mode-choices button.chosen{
+  border:2px solid var(--vc-signing-gold);background:linear-gradient(#181f31,#484020);
+  box-shadow:inset 0 0 0 1px #f7e58478,0 0 15px #e9c95649
+ }
+ .vida-craque-shell.vc-console .vc-mode-choices button:hover,.vida-craque-shell.vc-console .vc-mode-choices button:focus-visible{outline-color:var(--vc-signing-gold);border-color:var(--vc-signing-gold)}
+ .vida-craque-shell.vc-console .vc-mode-choices button .vc-mode-thumb{
+  position:relative;overflow:hidden;height:100%;margin:0;border-radius:0;border-bottom:1px solid #a1adbd7f
+ }
+ .vida-craque-shell.vc-console .vc-mode-choices button .vc-mode-thumb .vc-career-photo,.vida-craque-shell.vc-console .vc-mode-choices button .vc-mode-thumb img{width:100%;height:100%;object-fit:cover}
+ .vida-craque-shell.vc-console .vc-mode-choices button .vc-signing-mode-select{position:absolute;display:none;top:5px;right:5px}
+ .vida-craque-shell.vc-console .vc-mode-choices button.chosen .vc-signing-mode-select{
+  display:grid;place-items:center;width:24px;height:24px;margin:0;border-radius:50%;background:var(--vc-signing-gold);color:#181822
+ }
+ .vida-craque-shell.vc-console .vc-mode-choices button .vc-signing-mode-copy{
+  display:flex;align-items:center;gap:8px;padding:6px 8px;margin:0;min-width:0
+ }
+ .vida-craque-shell.vc-console .vc-mode-choices .vc-signing-mode-copy svg{display:block;flex:none;color:#d3ddee}
+ .vida-craque-shell.vc-console .vc-mode-choices button.chosen .vc-signing-mode-copy svg{color:var(--vc-signing-gold)}
+ .vida-craque-shell.vc-console .vc-mode-choices .vc-signing-mode-copy strong{
+  display:block;font:italic 760 clamp(19px,1.74vw,25px)/.98 var(--vc-pc-display);letter-spacing:.025em;color:#f7f8ff
+ }
+ .vida-craque-shell.vc-console .vc-mode-choices .vc-signing-mode-copy strong+span{color:#e0e7f5;margin-top:3px;font-size:12px;line-height:1.13}
+ .vida-craque-shell.vc-console .vc-create-footer{
+  padding:7px clamp(15px,2.3vw,31px);border-color:#8c9fbeab;background:linear-gradient(90deg,#111c30f7,#15243aef)
+ }
+ .vida-craque-shell.vc-console .vc-signing-footer{position:relative;z-index:1;padding-top:8px;padding-bottom:8px}
+ .vida-craque-shell.vc-console .vc-create-footer p{color:#cbd7e9}
+ .vida-craque-shell.vc-console .vc-create-footer p svg{color:#b9df98}
+ .vida-craque-shell.vc-console .vc-create-actions .vc-create-next{
+  padding:6px 16px;min-height:40px;background:linear-gradient(130deg,#fff09b,#deb34e);color:#1f1514;border:1px solid #f5d579
+ }
+ .vida-craque-shell.vc-console .vc-signing-footer .vc-create-next{border-radius:4px;min-width:190px}
+ .vida-craque-shell.vc-console .vc-signing-start-wide{display:inline}
+ .vida-craque-shell.vc-console .vc-signing-start-short{display:none}
+ .vida-craque-shell.vc-console .vc-create-actions .vc-create-next:hover{background:#ffe792}
+ .vida-craque-shell.vc-console .vc-create-actions .vc-create-next:disabled{opacity:.55;cursor:not-allowed}
+ .vida-craque-shell.vc-console .vc-create-actions :is(button,a):focus-visible{outline-color:var(--vc-signing-gold)}
+}
+@media(min-width:1024px) and (max-height:780px){
+ .vida-craque-shell.vc-console .vc-create-heading{padding-block:10px 8px}
+ .vida-craque-shell.vc-console .vc-last-stage{min-height:376px}
+ .vida-craque-shell.vc-console .vc-signing-player{width:min(115%,297px,calc((100svh - 281px) * .64))}
+ .vida-craque-shell.vc-console .vc-last-content{padding-block:10px}
+ .vida-craque-shell.vc-console .vc-signing-header{padding-bottom:7px}
+ .vida-craque-shell.vc-console .vc-mode-choices button{grid-template-rows:clamp(47px,5.4vw,72px) auto}
+}

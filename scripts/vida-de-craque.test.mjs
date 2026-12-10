@@ -1,5 +1,6 @@
 import './vida-starter-balance.cases.mjs'
 import './vida-veteran-development.cases.mjs'
+import './vida-country-flags.cases.mjs'
 import './vida-training-habits.cases.mjs'
 import './vida-lifestyle.cases.mjs'
 import './vida-de-craque-national.cases.mjs'

@@ -1,13 +1,17 @@
 import LifestylePicker, { LifestyleSummary } from './LifestylePicker'
-import type { Lifestyle } from './lifestyle'
-import { useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react'
-import { ArrowLeft, ArrowRight, Check, ChevronRight, RefreshCw, Search, ShieldCheck, Sparkles, Trophy } from 'lucide-react'
+import { HOBBIES, PERSONALITIES, type Lifestyle } from './lifestyle'
+import { useEffect, useMemo, useRef, useState, type Dispatch, type KeyboardEvent, type SetStateAction } from 'react'
+import { ArrowLeft, ArrowRight, Check, ChevronRight, RefreshCw, Search, ShieldCheck, Sparkles, Trophy, BriefcaseBusiness, Crown, Gamepad2, Goal, Rocket, Scale, UserRound, IdCard, Shield, Users, Activity, CirclePlay, Globe2, Target, Pencil, X, Zap } from 'lucide-react'
 import { COUNTRIES, leaguesForCountry, clubsForLeague, clubDifficulty, BRAZIL_SEASON, MIXED_BRAZIL_LEAGUE, type Club } from './clubs'
 import { FEET, MODES, POSITIONS, AGENT_OPTIONS, initialPlayerStats, playerOverall, shirtLabel, type Foot, type Mode, type AgentType } from './engine'
 import { CraqueCrest } from './CareerHub'
 import PlayerJersey from './PlayerJersey'
 import CareerPhoto from './CareerPhoto'
+import CountryFlag from './CountryFlag'
+import SigningPortrait from './SigningPortrait'
 import './career-setup.css'
+import './career-signing-desktop.css'
+import './career-identity-desktop.css'
 
 type Props = {
   name:string;setName:Dispatch<SetStateAction<string>>
@@ -23,14 +27,7 @@ type Props = {
   agent:AgentType;setAgent:Dispatch<SetStateAction<AgentType>>
   lifestyle:Lifestyle;setLifestyle:Dispatch<SetStateAction<Lifestyle>>
   mode:Mode;setMode:Dispatch<SetStateAction<Mode>>
-  onStart:()=>void
-}
-const FLAGS:Record<string,string>={
-  'Brasil':'🇧🇷','Argentina':'🇦🇷','Portugal':'🇵🇹','Espanha':'🇪🇸',
-  'Inglaterra':'🏴','França':'🇫🇷','Itália':'🇮🇹',
-  'Alemanha':'🇩🇪','Países Baixos':'🇳🇱',
-  'Arábia Saudita':'🇸🇦','Catar':'🇶🇦','Emirados Árabes Unidos':'🇦🇪',
-  'Japão':'🇯🇵','Coreia do Sul':'🇰🇷','Estados Unidos':'🇺🇸','Canadá':'🇨🇦',
+  onStart:()=>void;onBackToCover:()=>void;onExit:()=>void
 }
 const FIELD_POSITIONS=[
   {id:'Ponta esquerda',short:'PE',x:19,y:20},
@@ -47,7 +44,13 @@ const FIELD_POSITIONS=[
   {id:'Lateral direito',short:'LD',x:82,y:70},
   {id:'Goleiro',short:'GOL',x:50,y:92},
 ] as const
+const STEP_ICONS={identity:IdCard,position:Target,club:Shield,agent:Users,lifestyle:Activity,start:CirclePlay}
+const NATIONALITY_ORDER=['Brasil','Alemanha','Argentina','Países Baixos','Portugal','Espanha','França','Estados Unidos','Inglaterra','Itália','Japão']
+const countryPriority=(name:string)=>NATIONALITY_ORDER.indexOf(name)<0?NATIONALITY_ORDER.length:NATIONALITY_ORDER.indexOf(name)
+const searchKey=(s:string)=>s.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase().trim()
 const MOBILE_QUERY='(max-width: 690px)'
+const SIGNING_DESKTOP_QUERY='(min-width: 1024px)'
+const MODE_ICON={rapido:Rocket,carreira:BriefcaseBusiness,lenda:Crown}
 const STAGES=[
   {id:'identity',label:'Identidade'},{id:'position',label:'Posição em campo'},
   {id:'club',label:'Seu clube'},{id:'agent',label:'Seu representante'},{id:'lifestyle',label:'Fora de campo'},{id:'start',label:'Início'},
@@ -58,6 +61,9 @@ export default function CareerSetup(props:Props){
  const [step,setStep]=useState<Step>('identity')
  const [mobile,setMobile]=useState(()=>typeof window!=='undefined'&&window.matchMedia(MOBILE_QUERY).matches)
  const mobileHeading=useRef<HTMLHeadingElement>(null)
+ const stageHeading=useRef<HTMLHeadingElement>(null)
+ const kitDialog=useRef<HTMLDialogElement>(null)
+ const modeGroup=useRef<HTMLDivElement>(null)
  useEffect(()=>{
   const query=window.matchMedia(MOBILE_QUERY)
   const update=()=>setMobile(query.matches)
@@ -74,9 +80,21 @@ export default function CareerSetup(props:Props){
    mobileHeading.current?.focus({preventScroll:true})
    mobileHeading.current?.scrollIntoView({block:'start',behavior:'instant'})
   })
+  else if(window.matchMedia(SIGNING_DESKTOP_QUERY).matches)requestAnimationFrame(()=>{
+   stageHeading.current?.focus({preventScroll:true})
+   if(window.scrollY>0)window.scrollTo({top:0,behavior:'instant'})
+  })
+ }
+ const pickMode=(e:KeyboardEvent<HTMLButtonElement>,index:number)=>{
+  const direction=e.key==='ArrowLeft'||e.key==='ArrowUp'?-1:e.key==='ArrowRight'||e.key==='ArrowDown'?1:0
+  if(!direction)return
+  e.preventDefault()
+  const next=(index+direction+MODES.length)%MODES.length
+  props.setMode(MODES[next].id)
+  modeGroup.current?.querySelectorAll<HTMLButtonElement>('button')[next]?.focus()
  }
  const [search,setSearch]=useState('')
- const countries=useMemo(()=>COUNTRIES.filter(c=>c.toLocaleLowerCase('pt-BR').includes(search.trim().toLocaleLowerCase('pt-BR'))),[search])
+ const countries=useMemo(()=>COUNTRIES.filter(c=>searchKey(c+(c==='Países Baixos'?' Holanda':'')).includes(searchKey(search))).sort((a,b)=>countryPriority(a)-countryPriority(b)),[search])
  const currentClubs=props.clubOptions
  const selectedClub=currentClubs.find(c=>c.id===props.starterClubId)
  const displayName=shirtLabel(props.name,props.shirtName)
@@ -84,7 +102,7 @@ export default function CareerSetup(props:Props){
  const initialOverall=playerOverall({stats:initialPlayerStats(props.position,props.foot)})
  const position=FIELD_POSITIONS.find(item=>item.id===props.position)?.short??props.position
  const positionCard=<div className="vc-create-card vc-create-position">
-   {!mobile&&<div className="vc-create-card-heading"><span>03</span><h3>Posição em campo</h3></div>}
+   {!mobile&&<div className="vc-create-card-heading"><span><Target size={21} aria-hidden="true"/></span><h3>Posição em campo</h3></div>}
    <p className="vc-create-caption">Selecione onde você quer atuar.</p>
    <div className="vc-tactical-pitch" role="radiogroup" aria-label="Posição no campo">
     <div className="vc-pitch-midline"/><div className="vc-pitch-center"/><div className="vc-pitch-box top"/><div className="vc-pitch-box bottom"/>
@@ -99,29 +117,46 @@ export default function CareerSetup(props:Props){
      </optgroup>)}
     </select>
    </label>
-   <div className="vc-position-summary"><span>Posição escolhida</span><strong>{props.position}</strong></div>
+   <div className="vc-position-summary"><Zap className="vc-identity-bolt" size={24} aria-hidden="true"/><span>Posição escolhida</span><strong>{props.position}</strong></div>
   </div>
- return <section className="vc-create" aria-label="Crie seu jogador">
+ return <section className="vc-create" data-setup-step={activeStep} aria-label="Crie seu jogador">
   {mobile?<div className="vc-mobile-step-heading">
    <span>Criação do atleta · {stepIndex+1} de {stages.length}</span>
    <h2 ref={mobileHeading} tabIndex={-1}>{stages[stepIndex].label}</h2>
    <progress aria-label="Progresso da criação" value={stepIndex+1} max={stages.length}/>
   </div>:<>
   <div className="vc-create-heading">
-    <div><p className="vc-create-kicker"><Sparkles size={15}/> SUA JORNADA COMEÇA AQUI</p>
-     <h2>Crie sua própria lenda</h2>
-     <p>Personalize o atleta, escolha onde começar e escreva sua história no futebol.</p></div>
-    <div className="vc-create-current">ETAPA <strong>0{stepIndex+1}</strong> / {String(stages.length).padStart(2,'0')}</div>
+    <div className="vc-signing-heading-copy">
+     <span className="vc-signing-mark" aria-hidden="true"><Goal size={31}/><span>VC</span></span>
+     <div><p className="vc-create-kicker"><Sparkles size={15}/> MODO CARREIRA</p>
+      <h2 ref={stageHeading} tabIndex={-1}>Crie sua <span className="vc-signing-title-extra">própria </span><em>lenda</em></h2>
+      <p>Personalize o atleta, escolha onde começar e escreva sua história no futebol.</p>
+     </div>
+    </div>
+    <div className="vc-create-meta"><div className="vc-create-current" aria-live="polite" aria-label={'Etapa '+(stepIndex+1)+' de '+stages.length}>
+     Etapa <strong>{String(stepIndex+1).padStart(2,'0')}</strong> / {String(stages.length).padStart(2,'0')}
+     <span className="vc-signing-progress" aria-hidden="true">{stages.map((stage,i)=><i key={stage.id} className={i<=stepIndex?'is-filled':''}/>)}</span></div><button className="vc-identity-exit" type="button" onClick={props.onExit}><X size={17}/> Sair</button></div>
   </div>
   <nav aria-label="Etapas da criação" className="vc-create-steps">
-   {stages.map((stage,i)=><button key={stage.id} type="button" disabled={i>stepIndex} onClick={()=>goToStep(stage.id)}
+   {stages.map((stage,i)=>{const Icon=STEP_ICONS[stage.id];return <button key={stage.id} type="button" disabled={i>stepIndex} onClick={()=>goToStep(stage.id)}
     className={i===stepIndex?'is-active':i<stepIndex?'is-done':''} aria-current={i===stepIndex?'step':undefined}>
-    <span className="vc-step-number">{i<stepIndex?<Check size={15}/>:i+1}</span><span>{stage.label}</span></button>)}
+    <span className="vc-step-number">{i<stepIndex?<Check size={15}/>:i+1}</span><Icon className="vc-identity-step-icon" size={21} aria-hidden="true"/><span>{stage.label}</span></button>})}
   </nav></>}
   {activeStep==='identity'&&<div className="vc-create-columns">
    <div className="vc-create-card vc-create-identity">
-     {!mobile&&<div className="vc-create-card-heading"><span>01</span><h3>Identidade</h3></div>}
-     <div className="vc-shirt-stage"><div className="vc-shirt-aura"/><PlayerJersey name={displayName} number={props.shirtNumber}/><div className="vc-shirt-caption">SEU UNIFORME · VISUALIZAÇÃO AO VIVO</div></div>
+     {!mobile&&<div className="vc-create-card-heading"><span className="vc-identity-stripes" aria-hidden="true">01</span><h3>Identidade</h3></div>}
+     <div className="vc-shirt-stage"><div className="vc-shirt-aura"/><PlayerJersey name={displayName} number={props.shirtNumber}/><DesktopKit name={displayName} number={props.shirtNumber}/><div className="vc-shirt-caption">SEU UNIFORME · VISUALIZAÇÃO AO VIVO</div></div>
+     <button type="button" className="vc-kit-open" onClick={()=>kitDialog.current?.showModal()}><Pencil size={17}/> Personalizar camisa</button>
+     <dialog className="vc-kit-dialog" ref={kitDialog} aria-labelledby="vc-kit-title">
+      <form method="dialog"><button type="submit" aria-label="Fechar personalização"><X size={19}/></button></form>
+      <h3 id="vc-kit-title">Personalizar camisa</h3>
+      <PlayerJersey name={displayName} number={props.shirtNumber}/>
+      <div className="vc-kit-edit"><label htmlFor="vc-kit-name">Nome da camisa</label>
+       <input id="vc-kit-name" maxLength={18} value={props.shirtName} placeholder="Seu apelido" onChange={e=>props.setShirtName(e.target.value)}/>
+       <label htmlFor="vc-kit-number">Número</label>
+       <input id="vc-kit-number" type="number" min={1} max={99} value={props.shirtNumber} onChange={e=>props.setShirtNumber(Math.min(99,Math.max(1,Math.round(Number(e.target.value))||1)))}/>
+      </div><form method="dialog"><button type="submit" className="vc-kit-save">Concluir</button></form>
+     </dialog>
      <div className="vc-create-fields">
        <label htmlFor="vc-real-name">Nome do jogador</label>
        <input id="vc-real-name" maxLength={32} autoComplete="off" placeholder="Seu nome" value={props.name} onChange={e=>props.setName(e.target.value)}/>
@@ -129,26 +164,32 @@ export default function CareerSetup(props:Props){
         <div><label htmlFor="vc-shirt-name">Nome da camisa</label><input id="vc-shirt-name" maxLength={18} placeholder="Seu apelido" value={props.shirtName} onChange={e=>props.setShirtName(e.target.value)}/></div>
         <div><label htmlFor="vc-shirt-number">Número</label><input id="vc-shirt-number" type="number" min={1} max={99} value={props.shirtNumber} onChange={e=>props.setShirtNumber(Math.min(99,Math.max(1,Math.round(Number(e.target.value))||1)))}/></div>
        </div>
+       <div className="vc-identity-selects">
+        <label>Idade<select aria-label="Idade inicial na identidade" value={props.startAge} onChange={e=>props.setStartAge(e.target.value==='17'?17:16)}><option value={16}>16 anos</option><option value={17}>17 anos</option></select></label>
+        <label>Perna dominante<select aria-label="Perna dominante na identidade" value={props.foot} onChange={e=>props.setFoot(e.target.value as Foot)}>{FEET.map(f=><option key={f}>{f}</option>)}</select></label>
+       </div>
        <label id="vc-foot-label">Perna dominante</label>
        <div className="vc-foot-options" role="radiogroup" aria-labelledby="vc-foot-label">
         {FEET.map(f=><button type="button" role="radio" aria-checked={props.foot===f} className={props.foot===f?'chosen':''} key={f} onClick={()=>props.setFoot(f)}>{f}</button>)}
        </div>
        {mobile&&<div className="vc-mobile-nationality">
         <label htmlFor="vc-mobile-nation">Nacionalidade</label>
-        <select id="vc-mobile-nation" value={props.nationality} onChange={e=>props.setNationality(e.target.value)}>
-         {COUNTRIES.map(country=><option key={country} value={country}>{FLAGS[country]} {country}</option>)}
-        </select>
+        <div className="vc-country-select"><CountryFlag country={props.nationality}/>
+         <select id="vc-mobile-nation" value={props.nationality} onChange={e=>props.setNationality(e.target.value)}>
+          {COUNTRIES.map(country=><option key={country} value={country}>{country}</option>)}
+         </select>
+        </div>
        </div>}
      </div>
    </div>
    {!mobile&&<><div className="vc-create-card vc-create-nations">
-    <div className="vc-create-card-heading"><span>02</span><h3>Nacionalidade</h3></div>
+    <div className="vc-create-card-heading"><span><Globe2 size={21} aria-hidden="true"/></span><h3>Nacionalidade</h3></div>
     <label htmlFor="vc-nation-search" className="vc-visually-hidden">Pesquisar país</label>
-    <div className="vc-country-search"><Search size={18}/><input id="vc-nation-search" type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Pesquisar país..."/></div>
+    <div className="vc-country-search"><Search size={18}/><input id="vc-nation-search" type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar país..."/></div>
     <div className="vc-country-list" role="radiogroup" aria-label="Nacionalidade">
      {countries.map(c=><button type="button" key={c} role="radio" aria-checked={props.nationality===c}
       className={props.nationality===c?'chosen':''} onClick={()=>props.setNationality(c)}>
-      <span className="vc-country-flag" aria-hidden="true">{FLAGS[c]||'🌍'}</span><span>{c}</span>{props.nationality===c&&<Check size={16}/>}</button>)}
+      <CountryFlag country={c}/><span>{c}</span>{props.nationality===c&&<Check size={16}/>}</button>)}
      {countries.length===0&&<p className="vc-country-empty">Nenhum país encontrado.</p>}
     </div>
     <p className="vc-create-help">A nacionalidade define sua identidade. Você poderá escolher a liga de outro país na próxima etapa.</p>
@@ -161,7 +202,7 @@ export default function CareerSetup(props:Props){
     {mobile&&<div className="vc-base-player" aria-label="Resumo do atleta">
      <div className="vc-base-overall"><span>Overall</span><strong>{initialOverall}</strong></div>
      <div className="vc-base-player-identity"><strong>{displayName}</strong>
-      <span>{FLAGS[props.nationality]} · #{props.shirtNumber} {position} · {props.startAge} anos</span>
+      <span className="vc-country-inline"><CountryFlag country={props.nationality}/> #{props.shirtNumber} {position} · {props.startAge} anos</span>
      </div>
     </div>}
     <div className="vc-league-controls">
@@ -205,32 +246,65 @@ export default function CareerSetup(props:Props){
    <LifestylePicker value={props.lifestyle} onChange={props.setLifestyle} namePrefix="criacao"/>
   </section>}
   {activeStep==='start'&&<div className="vc-last-stage">
-    <div className="vc-last-shirt"><PlayerJersey name={displayName} number={props.shirtNumber}/></div>
+    <SigningPortrait name={displayName} number={props.shirtNumber}/>
     <div className="vc-last-content">
       <div className="vc-signing-header">
        <div><span className="vc-create-kicker">Ficha de estreia</span><h3>{props.name.trim()||'Seu craque'}</h3>
-        <p>{FLAGS[props.nationality]||'🌍'} {props.nationality} · {props.position} · {props.startAge} anos</p></div>
+        <p className="vc-country-inline"><CountryFlag country={props.nationality}/> {props.nationality} · {props.position} · {props.startAge} anos</p></div>
        <div className="vc-start-overall"><span>Overall inicial</span><strong>{initialOverall}</strong></div>
       </div>
       {selectedClub&&<div className="vc-signing-club"><CraqueCrest name={selectedClub.name} size={43}/>
        <span><strong>{selectedClub.name}</strong><small>Clube de base · Começa como reserva</small></span></div>}
-      <p>Representante <strong>{AGENT_OPTIONS.find(x=>x.id===props.agent)?.name}</strong></p>
-      <LifestyleSummary value={props.lifestyle}/>
-      <h4>Ritmo da carreira</h4><div className="vc-mode-choices" role="radiogroup" aria-label="Modo de carreira">
-       {MODES.map(m=><button type="button" role="radio" aria-checked={props.mode===m.id} className={props.mode===m.id?'chosen':''} key={m.id} onClick={()=>props.setMode(m.id)}>
-         <span className="vc-mode-thumb"><CareerPhoto scene={m.id==='rapido'?'training-drill':m.id==='carreira'?'career':'trophy'}/></span>
-         <strong>{m.name}</strong><span>até {m.steps+6} escolhas</span></button>)}
+      <div className="vc-signing-compact-facts">
+       <p>Representante <strong>{AGENT_OPTIONS.find(x=>x.id===props.agent)?.name}</strong></p>
+       <LifestyleSummary value={props.lifestyle}/>
+      </div>
+      <dl className="vc-signing-facts">
+       <div><dt><UserRound size={22} aria-hidden="true"/>Representante</dt><dd>{AGENT_OPTIONS.find(x=>x.id===props.agent)?.name}</dd></div>
+       <div><dt><Scale size={22} aria-hidden="true"/>Personalidade</dt><dd>{PERSONALITIES.find(x=>x.id===props.lifestyle.personality)?.label}</dd></div>
+       <div><dt><Gamepad2 size={22} aria-hidden="true"/>Hobby</dt><dd>{HOBBIES.find(x=>x.id===props.lifestyle.hobby)?.label}</dd></div>
+      </dl>
+      <h4>Ritmo da carreira</h4><div className="vc-mode-choices" role="radiogroup" ref={modeGroup} aria-label="Modo de carreira">
+       {MODES.map((m,i)=>{
+        const Icon=MODE_ICON[m.id], selected=props.mode===m.id
+        return <button type="button" role="radio" aria-checked={selected} tabIndex={selected?0:-1} className={selected?'chosen':''} key={m.id}
+         onKeyDown={e=>pickMode(e,i)} onClick={()=>props.setMode(m.id)}>
+         <span className="vc-mode-thumb"><CareerPhoto scene={m.id==='rapido'?'training-drill':m.id==='carreira'?'coach-talk':'trophy'}/></span>
+         <span className="vc-signing-mode-select" aria-hidden="true">{selected&&<Check size={15}/>}</span>
+         <span className="vc-signing-mode-copy"><Icon size={24} aria-hidden="true"/><span>
+          <strong>{m.name}</strong><span>até {m.steps+6} escolhas</span>
+         </span></span>
+        </button>
+       })}
       </div>
     </div>
   </div>}
-  <footer className="vc-create-footer">
+  <footer className={'vc-create-footer'+(activeStep==='start'?' vc-signing-footer':'')}>
     <p><ShieldCheck size={17}/> Sem cadastro, sem custo. Suas partidas são simuladas e seu progresso fica salvo neste navegador.</p>
     <div className="vc-create-actions">
+     {stepIndex===0&&<button type="button" className="vc-create-back vc-identity-back" onClick={props.onBackToCover}><ArrowLeft size={18}/> Voltar</button>}
      {stepIndex>0&&<button type="button" className="vc-create-back" onClick={()=>goToStep(stages[stepIndex-1].id)}><ArrowLeft size={18}/> Voltar</button>}
      {stepIndex<stages.length-1?<button type="button" className="vc-create-next" disabled={activeStep==='identity'&&!validIdentity||activeStep==='club'&&!selectedClub} onClick={()=>goToStep(stages[stepIndex+1].id)}>
-       {activeStep==='position'?'Confirmar posição':'Continuar'} <ArrowRight size={18}/></button>:
-       <button type="button" className="vc-create-next" onClick={props.onStart}><Trophy size={18}/> Começar carreira <ChevronRight size={18}/></button>}
+       {activeStep==='position'?'Confirmar posição':<><span className="vc-create-next-short">Continuar</span><span className="vc-create-next-wide">Próxima etapa</span></>} <ArrowRight size={18}/></button>:
+       <button type="button" className="vc-create-next" onClick={props.onStart}><Trophy size={18}/><span className="vc-signing-start-short">Começar carreira</span><span className="vc-signing-start-wide">Iniciar jornada</span><ChevronRight size={18}/></button>}
     </div>
   </footer>
  </section>
+}
+
+function DesktopKit({name,number}:{name:string;number:number}){
+ const [failed,setFailed]=useState(false)
+ const label=name.toLocaleUpperCase('pt-BR')
+ return <div className="vc-kit-render" role="img" aria-label={'Camisa '+number+' de '+name}>
+  {failed?<PlayerJersey name={name} number={number}/>:<>
+   <picture aria-hidden="true">
+    <source media="(min-width:1024px)" srcSet={import.meta.env.BASE_URL+'vida-de-craque-media/camisa-identidade.webp'}/>
+    <img alt="" onError={()=>setFailed(true)}/>
+   </picture>
+   <svg viewBox="0 0 500 500" aria-hidden="true">
+    <text className="vc-kit-name" x="250" y="194" textAnchor="middle" textLength={Math.min(211,label.length*17)} lengthAdjust="spacingAndGlyphs">{label}</text>
+    <text className="vc-kit-number" x="250" y="359" textAnchor="middle" textLength={number>9?159:79} lengthAdjust="spacingAndGlyphs">{number}</text>
+   </svg>
+  </>}
+ </div>
 }

@@ -1,19 +1,60 @@
-import { ArrowRight, Flame, Gamepad2, Target } from 'lucide-react'
+import { useState } from 'react'
+import { ArrowLeft, Crown, Gamepad2, GitBranch, House, Layers, Play, Star, Target, Trophy } from 'lucide-react'
 
-export const gameCoverPath='vida-de-craque-media/cover-career.webp'
+export const gameCoverPath='vida-de-craque-media/capa-estadio.webp'
+const compactCoverPath='vida-de-craque-media/capa-estadio-mobile.webp'
 export const gameSharePath='vida-de-craque-media/cover-social.jpg'
+const PANELS=[
+ {id:'home',label:'Início',Icon:House},
+ {id:'game',label:'O jogo',Icon:Gamepad2},
+ {id:'features',label:'Recursos',Icon:Layers},
+ {id:'career',label:'Carreira',Icon:Trophy},
+] as const
+type Panel=typeof PANELS[number]['id']
+const sections={
+ game:{title:'O jogo',copy:'Crie seu atleta, escolha uma posição e comece na base. As partidas são simuladas; você decide como se prepara e como reage aos acontecimentos.'},
+ features:{title:'Recursos',copy:'Compare propostas, monte seu perfil e acompanhe seu Overall, sua fama e as manchetes da La Gazzetta del Calcio. Grátis, sem cadastro.'},
+ career:{title:'Sua carreira',copy:'Dispute espaço no elenco, mude de clube e monte seu legado. Seu progresso fica salvo neste navegador.'},
+}
 
-export default function GameCover({challenge,hasSave,onPlay}:{challenge?:number;hasSave:boolean;onPlay:()=>void}){
- return <section className="vc-cover" aria-labelledby="vc-game-title">
-  <img className="vc-cover-art" src={import.meta.env.BASE_URL+gameCoverPath} alt="" fetchPriority="high"/>
-  <div className="vc-cover-pattern" aria-hidden="true"/>
-  <div className="vc-cover-top"><Gamepad2 aria-hidden="true" size={16}/> <span>JOGO ORIGINAL</span><span>CARREIRA / FUTEBOL</span></div>
-  <div className="vc-cover-copy">
+export default function GameCover({challenge,hasSave,onPlay,onExit}:{challenge?:number;hasSave:boolean;onPlay:()=>void;onExit:()=>void}){
+ const [panel,setPanel]=useState<Panel>('home')
+ const action=hasSave?'Continuar minha carreira':challenge!==undefined?'Jogar o desafio':'Jogar agora'
+ const activePanel=panel==='home'?null:sections[panel]
+ return <section className="vc-cover vc-title-screen" aria-labelledby="vc-game-title">
+  <picture className="vc-title-art">
+   <source media="(max-width:700px)" srcSet={import.meta.env.BASE_URL+compactCoverPath}/>
+   <img className="vc-cover-art" src={import.meta.env.BASE_URL+gameCoverPath} alt="" fetchPriority="high"/>
+  </picture>
+  <div className="vc-title-lines" aria-hidden="true"><svg viewBox="0 0 800 480" preserveAspectRatio="none" fill="none"><path d="M4 5h132l73 111h173c91 0 72-114 187-114h230 M150 466h292l113-288c11-25 26-31 52-31h193" stroke="currentColor" strokeWidth="2" vectorEffect="non-scaling-stroke"/></svg></div>
+  <header className="vc-title-bar">
+   <button type="button" className="vc-title-brand" aria-label="Início do Vida de Craque" onClick={()=>setPanel('home')}>
+    <span className="vc-title-logo" aria-hidden="true">VC</span><span><strong>Vida de Craque</strong><small>Modo carreira</small></span>
+   </button>
+   <nav className="vc-title-nav" aria-label="Menu da capa">
+    {PANELS.map(({id,label,Icon})=><button type="button" key={id} aria-pressed={panel===id} className={panel===id?'is-active':''} onClick={()=>setPanel(id)}><Icon size={19} aria-hidden="true"/><span>{label}</span></button>)}
+   </nav>
+   <button type="button" className="vc-title-exit" onClick={onExit} aria-label="Voltar ao portal" title="Voltar ao portal"><ArrowLeft size={20} aria-hidden="true"/></button>
+   <button type="button" className="vc-title-enter" onClick={onPlay}>Entrar</button>
+  </header>
+  <div className="vc-cover-copy vc-title-copy">
    {challenge!==undefined&&<div className="vc-cover-challenge"><Target size={18} aria-hidden="true"/> <span>DESAFIO DE CARREIRA</span> <strong>{challenge} OVR</strong></div>}
-   <h1 id="vc-game-title">VIDA DE <em>CRAQUE</em></h1>
-   <p>{challenge!==undefined?'Alcance o geral do desafio e compartilhe o seu resultado.':'Da base ao estrelato. Cada escolha muda o rumo da sua carreira.'}</p>
-   <button type="button" onClick={onPlay} className="vc-arcade-cta">{hasSave?'Continuar minha carreira':challenge!==undefined?'Jogar o desafio':'Jogar agora'} <ArrowRight size={19} aria-hidden="true"/></button>
-   <div className="vc-cover-meta"><Flame size={13} aria-hidden="true"/> Grátis <span>·</span> Sem cadastro <span>·</span> Partidas automáticas</div>
+   <div className="vc-title-wordmark">
+    <div className="vc-title-kicker">Modo carreira</div>
+    <Crown className="vc-title-crown" size={46} aria-hidden="true"/>
+    <h1 id="vc-game-title">Vida de <em>Craque</em></h1>
+   </div>
+   {activePanel?<section className="vc-title-panel" aria-live="polite" aria-label={activePanel.title}>
+    <h2>{activePanel.title}</h2><p>{activePanel.copy}</p>
+   </section>:<>
+    <p>{challenge!==undefined?'Alcance o geral do desafio e compartilhe o seu resultado.':'Da base ao estrelato. Suas escolhas dentro e fora de campo moldam sua carreira, sua fama e seu legado.'}</p>
+    <ul className="vc-title-perks">
+     <li><GitBranch aria-hidden="true"/><span>Tome decisões<br/> de carreira</span></li>
+     <li><Trophy aria-hidden="true"/><span>Construa<br/> seu legado</span></li>
+     <li><Star aria-hidden="true"/><span>Viva a vida<br/> de um craque</span></li>
+    </ul>
+   </>}
+   <button type="button" onClick={onPlay} className="vc-arcade-cta vc-title-play"><Play size={25} fill="currentColor" aria-hidden="true"/><span>{action}</span></button>
   </div>
  </section>
 }

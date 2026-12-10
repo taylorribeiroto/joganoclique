@@ -21,6 +21,7 @@ import DecisionCards from './DecisionCards'
 import CareerPhoto from './CareerPhoto'
 import RookieRolePicker from './RookieRolePicker'
 import QuickDecision from './QuickDecision'
+import { EditorialRail } from './EditorialFront'
 import ConsequenceNews from './ConsequenceNews'
 import OverallProgress from './OverallProgress'
 import LegacyCard from './LegacyCard'
@@ -35,6 +36,8 @@ import './premium.css'
 import './gameface.css'
 import './career-console.css'
 import './career-desktop.css'
+import './career-broadcast.css'
+import './career-title-screen.css'
 const statNames: Record<Stat,string> = {talento:'Técnica',fisico:'Físico',mental:'Mental',reputacao:'Reputação',familia:'Família',disciplina:'Disciplina'}
 const colors: Record<Stat,string>={talento:'#22e6a0',fisico:'#38bdf8',mental:'#c084fc',reputacao:'#fbbf24',familia:'#fb7185',disciplina:'#a3e635'}
 function readSave(): Career|null { try {const raw=localStorage.getItem(SAVE_KEY); if(!raw)return null; const data:unknown=JSON.parse(raw);return validCareer(data)?finishAutomaticMatch(activateDilemmas(data)):null}catch{return null} }
@@ -164,9 +167,9 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  },[showCover,career])
  const peak=career?Math.max(career.peakOverall??0,playerOverall(career)):undefined
  const scene=career?.pendingNews?'news':(rival||earlyOffer||event?.id==='patrocinio')?'deal':recovery?'health':event?.category??'field'
- return <div className="vc-console-scene"><main className={'vida-craque-shell vc-compact-shell vc-gameface vc-console'+(career?'':' vc-setup-shell')} data-game-scene={scene} aria-label="Vida de Craque">
-   <CareerMasthead career={!showCover?(career??undefined):undefined} onExit={goHome}/>
-   {showCover ? <GameCover challenge={challenge} hasSave={!!career} onPlay={openGame}/> :
+ return <div className="vc-console-scene"><main className={'vida-craque-shell vc-compact-shell vc-gameface vc-console'+(career?'':' vc-setup-shell')+(showCover?' vc-title-shell':'')} data-game-scene={scene} aria-label="Vida de Craque">
+   {!showCover&&<CareerMasthead career={career??undefined} onExit={goHome}/>}
+   {showCover ? <GameCover challenge={challenge} hasSave={!!career} onPlay={openGame} onExit={goHome}/> :
     !career ? <div className="vc-setup-anchor" ref={setupAnchor} tabIndex={-1}>
      {challenge!==undefined&&<div className="vc-challenge-live"><strong>DESAFIO · {challenge} OVR</strong><span>Crie o jogador para começar</span></div>}
      <CareerSetup
@@ -182,7 +185,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
      setStarterClubId={setStarterClubId}
      agent={agent} setAgent={setAgent}
      lifestyle={lifestyle} setLifestyle={setLifestyle}
-     mode={mode} setMode={setMode} onStart={start}
+     mode={mode} setMode={setMode} onStart={start} onBackToCover={()=>setShowCover(true)} onExit={goHome}
    /></div> : <>
       <CareerBanner career={career} onClub={()=>openPanel('clube')}/>
       <CareerTabs tab={tab} select={selectTab} listRef={tabList}/>
@@ -248,7 +251,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
           </div>}
           {!career.pendingNews&&historyOpen&&<ol className="mt-5 space-y-3 max-h-[380px] overflow-auto" aria-label="Diário de decisões">{[...career.history].reverse().map((h,i)=><li key={i} className="border-l-2 border-emerald-400/50 pl-3 text-sm"><span className="text-slate-400">{h.age} anos · {h.title}</span><strong className="block">{h.choice}</strong><span className="text-emerald-200">{withoutContractAmounts(h.outcome)}</span></li>)}</ol>}
         </section>
-        <ConsoleSidebar career={career} open={openPanel}/>
+        {career.pendingNews?<EditorialRail career={career} current={career.pendingNews} onOpenJournal={()=>openPanel('jornal')}/>:<ConsoleSidebar career={career} open={openPanel}/>}
        </div>
       </section>
       <section id="vc-screen-atleta" role="tabpanel" aria-labelledby="vc-nav-atleta" hidden={tab!=='atleta'} tabIndex={0} className="vc-console-panel vc-console-detail">
@@ -278,7 +281,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
       </section>
       <section id="vc-screen-jornal" role="tabpanel" aria-labelledby="vc-nav-jornal" hidden={tab!=='jornal'} tabIndex={0} className="vc-console-panel vc-console-detail">
        {openedTabs.has('jornal')&&<>
-        <div className="vc-console-section-title"><span>COBERTURA DA CARREIRA</span><h2>Central de notícias</h2></div>
+        <div className="sr-only"><h2>Central de notícias</h2></div>
         <SportsNewspaper career={career}/>
        </>}
       </section>
