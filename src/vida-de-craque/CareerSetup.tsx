@@ -7,6 +7,7 @@ import { FEET, MODES, POSITIONS, AGENT_OPTIONS, initialPlayerStats, playerOveral
 import { CraqueCrest } from './CareerHub'
 import PlayerJersey from './PlayerJersey'
 import CareerPhoto from './CareerPhoto'
+import CountryFlag from './CountryFlag'
 import SigningPortrait from './SigningPortrait'
 import './career-setup.css'
 import './career-signing-desktop.css'
@@ -26,13 +27,6 @@ type Props = {
   lifestyle:Lifestyle;setLifestyle:Dispatch<SetStateAction<Lifestyle>>
   mode:Mode;setMode:Dispatch<SetStateAction<Mode>>
   onStart:()=>void
-}
-const FLAGS:Record<string,string>={
-  'Brasil':'🇧🇷','Argentina':'🇦🇷','Portugal':'🇵🇹','Espanha':'🇪🇸',
-  'Inglaterra':'🏴','França':'🇫🇷','Itália':'🇮🇹',
-  'Alemanha':'🇩🇪','Países Baixos':'🇳🇱',
-  'Arábia Saudita':'🇸🇦','Catar':'🇶🇦','Emirados Árabes Unidos':'🇦🇪',
-  'Japão':'🇯🇵','Coreia do Sul':'🇰🇷','Estados Unidos':'🇺🇸','Canadá':'🇨🇦',
 }
 const FIELD_POSITIONS=[
   {id:'Ponta esquerda',short:'PE',x:19,y:20},
@@ -159,9 +153,11 @@ export default function CareerSetup(props:Props){
        </div>
        {mobile&&<div className="vc-mobile-nationality">
         <label htmlFor="vc-mobile-nation">Nacionalidade</label>
-        <select id="vc-mobile-nation" value={props.nationality} onChange={e=>props.setNationality(e.target.value)}>
-         {COUNTRIES.map(country=><option key={country} value={country}>{FLAGS[country]} {country}</option>)}
-        </select>
+        <div className="vc-country-select"><CountryFlag country={props.nationality}/>
+         <select id="vc-mobile-nation" value={props.nationality} onChange={e=>props.setNationality(e.target.value)}>
+          {COUNTRIES.map(country=><option key={country} value={country}>{country}</option>)}
+         </select>
+        </div>
        </div>}
      </div>
    </div>
@@ -172,7 +168,7 @@ export default function CareerSetup(props:Props){
     <div className="vc-country-list" role="radiogroup" aria-label="Nacionalidade">
      {countries.map(c=><button type="button" key={c} role="radio" aria-checked={props.nationality===c}
       className={props.nationality===c?'chosen':''} onClick={()=>props.setNationality(c)}>
-      <span className="vc-country-flag" aria-hidden="true">{FLAGS[c]||'🌍'}</span><span>{c}</span>{props.nationality===c&&<Check size={16}/>}</button>)}
+      <CountryFlag country={c}/><span>{c}</span>{props.nationality===c&&<Check size={16}/>}</button>)}
      {countries.length===0&&<p className="vc-country-empty">Nenhum país encontrado.</p>}
     </div>
     <p className="vc-create-help">A nacionalidade define sua identidade. Você poderá escolher a liga de outro país na próxima etapa.</p>
@@ -185,7 +181,7 @@ export default function CareerSetup(props:Props){
     {mobile&&<div className="vc-base-player" aria-label="Resumo do atleta">
      <div className="vc-base-overall"><span>Overall</span><strong>{initialOverall}</strong></div>
      <div className="vc-base-player-identity"><strong>{displayName}</strong>
-      <span>{FLAGS[props.nationality]} · #{props.shirtNumber} {position} · {props.startAge} anos</span>
+      <span className="vc-country-inline"><CountryFlag country={props.nationality}/> #{props.shirtNumber} {position} · {props.startAge} anos</span>
      </div>
     </div>}
     <div className="vc-league-controls">
@@ -233,7 +229,7 @@ export default function CareerSetup(props:Props){
     <div className="vc-last-content">
       <div className="vc-signing-header">
        <div><span className="vc-create-kicker">Ficha de estreia</span><h3>{props.name.trim()||'Seu craque'}</h3>
-        <p>{FLAGS[props.nationality]||'🌍'} {props.nationality} · {props.position} · {props.startAge} anos</p></div>
+        <p className="vc-country-inline"><CountryFlag country={props.nationality}/> {props.nationality} · {props.position} · {props.startAge} anos</p></div>
        <div className="vc-start-overall"><span>Overall inicial</span><strong>{initialOverall}</strong></div>
       </div>
       {selectedClub&&<div className="vc-signing-club"><CraqueCrest name={selectedClub.name} size={43}/>

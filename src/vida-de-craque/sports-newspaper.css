@@ -1,83 +1,37 @@
-.vida-craque-shell .vc-newspaper {
-  min-width: 0;
-  overflow: hidden;
-  border: 1px solid #d7caaa;
-  border-radius: 6px;
-  background: #f8f1de;
-  color: #202722;
-  box-shadow: 0 13px 29px #060c134f;
+.vida-craque-shell .vc-newspaper{
+ min-width:0;border:1px solid #657795;border-radius:7px;background:linear-gradient(150deg,#1c2b46,#0e192c);
+ color:#f4f7ff;box-shadow:0 13px 29px #060c134f;font-family:"VC DM Sans","Segoe UI",sans-serif
 }
-.vida-craque-shell .vc-newspaper-header {
-  padding: 15px 15px 0;
-  text-align: center;
-  border-top: 5px solid #b13b2d;
+.vida-craque-shell .vc-newspaper-header{
+ padding:13px 14px 8px;text-align:left;border-top:3px solid #dc6671;border-radius:6px 6px 0 0;background:#16233c
 }
-.vida-craque-shell .vc-newspaper-header > p {
-  color: #555347;
-  font-size: 10px;
-  font-weight: 850;
-  text-transform: uppercase;
-  letter-spacing: .10em;
+.vida-craque-shell .vc-newspaper-header>p{color:#ffde82;font-size:11px;font-weight:750;text-transform:uppercase;letter-spacing:.13em}
+.vida-craque-shell .vc-newspaper-header h2{margin:3px 0 5px;font-size:clamp(27px,4.2vw,46px);font-weight:800;letter-spacing:-.055em;line-height:1}
+.vida-craque-shell .vc-newspaper-byline{display:flex;flex-wrap:wrap;gap:4px 9px;color:#d4def3;font-size:12px;overflow-wrap:anywhere}
+.vida-craque-shell .vc-newspaper-byline span+span{border-left:1px solid #8494ae;padding-left:9px}
+.vida-craque-shell .vc-newspaper-filters{display:flex;flex-wrap:wrap;gap:5px;padding:8px 14px 4px}
+.vida-craque-shell .vc-newspaper-filters button{
+ border:1px solid #647798;border-radius:4px;padding:4px 7px;min-height:32px;font-size:11px;font-weight:750;color:#e3ecff
 }
-.vida-craque-shell .vc-newspaper-header h2 {
-  margin: 4px 0 9px;
-  font: 900 clamp(32px,4vw,47px)/.98 Georgia,serif;
-  letter-spacing: -.075em;
+.vida-craque-shell .vc-newspaper-filters button.selected{background:#ffe178;color:#211b1f;border-color:#ffe178}
+.vida-craque-shell .vc-newspaper button:focus-visible{outline:2px solid #ffe178;outline-offset:2px}
+.vida-craque-shell .vc-newspaper-more{display:flex;gap:5px;align-items:center;margin:6px 14px 0;min-height:36px;font-size:12px;font-weight:750;color:#fce5a0}
+.vida-craque-shell .vc-newspaper-disclaimer,.vida-craque-shell .vc-newspaper-empty{padding:8px 14px;color:#c8d3e9;font-size:12px}
+.vida-craque-shell #jornal-do-craque{scroll-margin-top:75px}
+.vida-craque-shell .vc-newspaper-search{
+ display:flex;align-items:center;gap:7px;margin:4px 14px 5px;padding:5px 7px;min-height:34px;
+ border:1px solid #697fa0;border-radius:4px;color:#d5e0fc;background:#0e1a32
 }
-.vida-craque-shell .vc-newspaper-byline {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 3px 9px;
-  border-block: 3px double #4c5149;
-  padding: 5px 0;
-  color: #4d4f43;
-  font-size: 11px;
-  font-weight: 800;
-  overflow-wrap: anywhere;
+.vida-craque-shell .vc-newspaper-search input{width:100%;min-width:0;font-size:12px;color:#f4f7ff;background:transparent;outline:none}
+.vida-craque-shell .vc-newspaper-search input::placeholder{color:#c1cde8}
+.vida-craque-shell .vc-newspaper-search:focus-within{border-color:#ffe178}
+@media(max-width:840px){
+ .vida-craque-shell .vc-newspaper-filters{padding-inline:8px}
+ .vida-craque-shell .vc-newspaper-search{margin-inline:8px}
 }
-.vida-craque-shell .vc-newspaper-filters { display:flex;flex-wrap:wrap;gap:5px;padding:10px 15px 4px }
-.vida-craque-shell .vc-newspaper-filters button {
-  border: 1px solid #c9c1a9;
-  border-radius: 3px;
-  padding: 4px 6px;
-  font-size: 10px;
-  font-weight: 850;
-  color: #383e34;
+
+@media(min-width:1024px){
+ .vida-craque-shell .vc-newspaper-tools{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:6px 14px 4px;flex-wrap:wrap}
+ .vida-craque-shell .vc-newspaper-tools .vc-newspaper-filters{padding:0;flex:1 1 auto}
+ .vida-craque-shell .vc-newspaper-tools .vc-newspaper-search{flex:0 1 240px;min-width:160px;margin:0}
 }
-.vida-craque-shell .vc-newspaper-filters button.selected { background:#25382c;color:#fff8e7;border-color:#25382c }
-.vida-craque-shell .vc-newspaper-feed { list-style:none;margin:0;padding:0 15px }
-.vida-craque-shell .vc-newspaper-story { border-bottom:1px solid #c9c1a9 }
-.vida-craque-shell .vc-newspaper-story.lead { border-bottom:3px double #6c6c5b }
-.vida-craque-shell .vc-newspaper-story-button {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  width: 100%;
-  min-width: 0;
-  padding: 10px 0;
-  text-align: left;
-  color: #202722;
-}
-.vida-craque-shell .vc-newspaper-story-button:hover strong { text-decoration: underline }
-.vida-craque-shell .vc-newspaper button:focus-visible { outline-color:#983c29;outline-offset:1px }
-.vida-craque-shell .vc-newspaper-story-button > svg { flex-shrink:0;color:#4c5149 }
-.vida-craque-shell .vc-newspaper-story-button[aria-expanded="true"] > svg { transform:rotate(180deg) }
-.vida-craque-shell .vc-newspaper-story-copy { display:grid;flex:1;gap:4px;min-width:0;overflow-wrap:anywhere }
-.vida-craque-shell .vc-newspaper-story-copy small { color:#395644;font-size:10px;font-weight:900;text-transform:uppercase;letter-spacing:.055em }
-.vida-craque-shell .vc-newspaper-story.ruim .vc-newspaper-story-copy small { color:#98382b }
-.vida-craque-shell .vc-newspaper-story-copy strong { font:700 16px/1.12 Georgia,serif }
-.vida-craque-shell .vc-newspaper-story.lead .vc-newspaper-story-copy strong { font-size:clamp(22px,3vw,28px);letter-spacing:-.027em }
-.vida-craque-shell .vc-newspaper-article { display:flex;align-items:flex-start;gap:10px;padding:0 0 10px }
-.vida-craque-shell .vc-newspaper-story-summary { color:#353c31;font:14px/1.45 Georgia,serif;overflow-wrap:anywhere }
-.vida-craque-shell .vc-newspaper-more { display:flex;gap:5px;align-items:center;margin:10px 15px 0;font-size:11px;font-weight:850;color:#314c3a }
-.vida-craque-shell .vc-newspaper-disclaimer,.vida-craque-shell .vc-newspaper-empty { padding:10px 15px;color:#555347;font-size:11px }
-.vida-craque-shell #jornal-do-craque {scroll-margin-top:75px}
-.vida-craque-shell .vc-newspaper-search {
- display:flex;align-items:center;gap:7px;margin:7px 15px 9px;padding:5px 8px;
- border:1px solid #b4ac96;border-radius:3px;color:#344739;background:#fff9e9
-}
-.vida-craque-shell .vc-newspaper-search input {width:100%;min-width:0;font-size:11px;color:#2a352b;background:transparent;outline:none}
-.vida-craque-shell .vc-newspaper-search:focus-within {border-color:#425d45}
-.vida-craque-shell .vc-newspaper-cover{height:clamp(90px,13vw,155px);border-radius:5px;overflow:hidden}
-.vida-craque-shell .vc-newspaper-cover .vc-career-photo{border-radius:0}

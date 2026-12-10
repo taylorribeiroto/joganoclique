@@ -1,3 +1,4 @@
+import './vida-country-flags.cases.mjs'
 import './vida-training-habits.cases.mjs'
 import './vida-lifestyle.cases.mjs'
 import './vida-de-craque-national.cases.mjs'
