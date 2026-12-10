@@ -1,3 +1,4 @@
+import { VETERAN_DEVELOPMENT_AGE, VETERAN_DEVELOPMENT_NOTE } from './veteran-development'
 import TrainingProfile from './TrainingProfile'
 import { AthleteLifestyle } from './LifestylePicker'
 import { DEFAULT_LIFESTYLE, chooseLifestyle, type Lifestyle } from './lifestyle'
@@ -198,6 +199,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
           </div>}
           {!career.pendingNews&&!career.completed&&<>
            <OverallProgress career={career}/>
+           {career.age>=VETERAN_DEVELOPMENT_AGE&&<p className="mb-3 px-2 py-1.5 rounded-sm border-l-2 border-current text-xs leading-snug text-slate-200" aria-label="Evolução após os 32">{VETERAN_DEVELOPMENT_NOTE}</p>}
            {recovery&&<div className="vc-status-strip vc-injury-strip" aria-label="Recuperação do atleta">
             <HeartPulse size={16} aria-hidden="true"/><div><strong>{injuryLabel(recovery.kind)}</strong><small>{recovery.gamesRemaining} {recovery.gamesRemaining===1?'jogo restante':'jogos restantes'} de afastamento</small></div>
            </div>}
