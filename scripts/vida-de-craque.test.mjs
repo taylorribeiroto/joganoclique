@@ -1,3 +1,5 @@
+import './vida-starter-balance.cases.mjs'
+import './vida-veteran-development.cases.mjs'
 import './vida-training-habits.cases.mjs'
 import './vida-lifestyle.cases.mjs'
 import './vida-de-craque-national.cases.mjs'
@@ -23,7 +25,7 @@ import { buildLegacy, careerChallenge, legacyShareText } from "../src/vida-de-cr
 import { readCareerChallenge } from "../src/vida-de-craque/challenge.ts"
 import { fameRating, prestigeRating, careerRoleThresholds, mediaReaction } from "../src/vida-de-craque/engine.ts"
 import { VARIED_EVENTS, fitsTrajectory } from "../src/vida-de-craque/varied-events.ts"
-import { CLUBS, STARTER_CLUB_IDS, COUNTRIES, leaguesForCountry, clubsForLeague, starterClubs, clubDifficulty, clubById, MIXED_BRAZIL_LEAGUE } from '../src/vida-de-craque/clubs.ts'
+import { BASE_VARIETY_CLUBS, CLUBS, STARTER_CLUB_IDS, COUNTRIES, leaguesForCountry, clubsForLeague, starterClubs, clubDifficulty, clubById, MIXED_BRAZIL_LEAGUE } from '../src/vida-de-craque/clubs.ts'
 const rawCareer=(...args)=>({...engineCreateCareer(...args),veteranExtension:false})
 const createCareer=(...args)=>resolveRoleDecision(rawCareer(...args),'disputar')
 const ready=(c)=>c.pendingRoleDecision?resolveRoleDecision(c,'disputar'):c
@@ -731,7 +733,9 @@ test('escudos do atlas são únicos; clubes novos sem atlas usam o escudo ilustr
  const ids=[...CREST_IDS,...BRAZIL_CREST_IDS]
  assert.equal(new Set(ids).size,ids.length)
  assert.ok(ids.every(id=>clubById(id)))
- const known=CLUBS.filter(club=>!/^(ksa|qat|uae|jpn|kor|mls)-/.test(club.id))
+ const additions=new Set(BASE_VARIETY_CLUBS.map(club=>club.id))
+ const known=CLUBS.filter(club=>!additions.has(club.id)&&!/^(ksa|qat|uae|jpn|kor|mls)-/.test(club.id))
+ assert.ok(BASE_VARIETY_CLUBS.every(club=>!ids.includes(club.id)))
  assert.deepEqual(ids.sort(),[...known.map(club=>club.id),'amazonas'].sort())
  assert.ok(clubById('mls-inter-miami'))
  assert.ok(!ids.includes('mls-inter-miami'))

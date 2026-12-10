@@ -157,7 +157,7 @@ export default function CareerSetup(props:Props){
   </div>}
   {activeStep==='position'&&positionCard}
   {activeStep==='club'&&<div className="vc-next-stage">
-    <div className="vc-next-stage-intro">{!mobile&&<h3>Escolha onde sua carreira começa</h3>}<p>O sorteio inicial mistura clubes das Séries A e B. Você também pode escolher outra liga ou país.</p></div>
+    <div className="vc-next-stage-intro">{!mobile&&<h3>Escolha onde sua carreira começa</h3>}<p>Seu sorteio mistura clubes com mais espaço para estrear e elencos mais concorridos, sempre na liga escolhida.</p></div>
     {mobile&&<div className="vc-base-player" aria-label="Resumo do atleta">
      <div className="vc-base-overall"><span>Overall</span><strong>{initialOverall}</strong></div>
      <div className="vc-base-player-identity"><strong>{displayName}</strong>
@@ -174,7 +174,7 @@ export default function CareerSetup(props:Props){
         {([16,17] as const).map(age=><button key={age} type="button" role="radio" aria-checked={props.startAge===age} className={props.startAge===age?'chosen':''} onClick={()=>props.setStartAge(age)}>{age} anos</button>)}
       </div>
     </div>
-    <div className="vc-clubs-heading"><div><h4>{mobile?'Ofertas de base':currentClubs.length+' clubes sorteados para começar'}</h4><p>{props.league===MIXED_BRAZIL_LEAGUE?'Dois clubes por divisão, com elencos do Brasileirão de 2027.':props.country==='Brasil'?`Clubes confirmados para ${BRAZIL_SEASON}.`:'Escolha o clube onde você quer começar na base.'}</p></div>{clubsForLeague(props.country,props.league).length>currentClubs.length&&<button type="button" onClick={props.rotateClubs}><RefreshCw size={16}/> Sortear novamente</button>}</div>
+    <div className="vc-clubs-heading"><div><h4>{mobile?'Ofertas de base':currentClubs.length+' clubes sorteados para começar'}</h4><p>{props.league===MIXED_BRAZIL_LEAGUE?'Dois clubes por divisão, com elencos do Brasileirão de 2027.':props.country==='Brasil'?`Clubes confirmados para ${BRAZIL_SEASON}.`:'Compare a dificuldade para encontrar mais chances de ganhar minutos.'}</p></div>{clubsForLeague(props.country,props.league).length>currentClubs.length&&<button type="button" onClick={props.rotateClubs}><RefreshCw size={16}/> Sortear novamente</button>}</div>
     <div className="vc-club-grid" role="radiogroup" aria-label="Clube de base">
       {currentClubs.map(club=><button type="button" role="radio" aria-checked={props.starterClubId===club.id} className={props.starterClubId===club.id?'chosen':''} data-division={club.country==='Brasil'?(club.league==='Série B'?'B':'A'):undefined} key={club.id} onClick={()=>props.setStarterClubId(club.id)}>
         <CraqueCrest name={club.name} size={52}/>

@@ -1,3 +1,4 @@
+import { athleticScore, athleticStats, limitVeteranGain, validVeteranForm, veteranDevelopment, type VeteranForm } from './veteran-development.ts'
 import { adjustTrainingHabits, trainingMoment, validTrainingHabits, type HabitShift, type TrainingHabits } from './training-habits.ts'
 import { DEFAULT_LIFESTYLE, lifestyleMoment, validLifestyle, type Lifestyle } from './lifestyle.ts'
 import { nationalCallNews } from './national-teams.ts'
@@ -93,6 +94,7 @@ export type SeasonSummary = Partial<Omit<SeasonWorkload,'matches'|'goals'|'assis
 export type MarketValuePoint={season:number;age:number;club:string;value:number;previousValue?:number}
 export type Market = { season: number; summary: SeasonSummary; offers: Offer[] }
 export type Career = {
+  veteranForm?:VeteranForm;
   trainingHabits?:TrainingHabits;
   lifestyle?:Lifestyle; lifestyleChosenPhase?:number; lifestyleChosenYear?:number;
   newsQueue?:NewsOutcome[];
@@ -120,9 +122,6 @@ export function activeRecovery(career:PlayerCondition):Recovery|undefined {
   if(career.injurySeasons)return {gamesRemaining:career.injurySeasons*4,overallPenalty:career.injurySeasons*2}
 }
 
-const athleticWeights = { talento:.44, fisico:.22, mental:.20, disciplina:.14 } as const
-const athleticStats = Object.keys(athleticWeights) as (keyof typeof athleticWeights)[]
-const athleticScore = (stats:Choice['effects']) => athleticStats.reduce((total,k)=>total+(stats[k]??0)*athleticWeights[k],0)
 export function playerOverall(career:Pick<Career,'stats'>&PlayerCondition):number {
   const base=clamp(athleticScore(career.stats),0,99)
   return Math.max(50,base-(activeRecovery(career)?.overallPenalty??0))
@@ -904,6 +903,7 @@ export function resolveRoleDecision(c:Career,choice:RoleChoice):Career {
   if(choice==='disputar'){stats.talento=clamp(stats.talento+2);stats.fisico=clamp(stats.fisico-1)}
   if(choice==='titular'&&!ready){stats.reputacao=clamp(stats.reputacao-3);stats.mental=clamp(stats.mental-2)}
   if(path)for(const stat of Object.keys(path.effects) as Stat[])stats[stat]=clamp(stats[stat]+((path.effects as Choice['effects'])[stat]??0))
+  Object.assign(stats,limitVeteranGain(c,stats))
   const message=choice==='titular'&&!ready?'O treinador não concordou; sua confiança caiu.':
     role==='titular'?'Você conquistou a vaga entre os titulares!':
     role==='disputa'?'Você entrou na disputa por minutos.':'Você começará no banco de reservas.'
@@ -931,6 +931,7 @@ export function resolveMarket(c:Career,offerId:string):Career {
   stats.reputacao=clamp(stats.reputacao+(stay?3:2))
   stats.familia=clamp(stats.familia+(stay?3:-2))
   stats.mental=clamp(stats.mental+(stay?2:-1))
+  Object.assign(stats,limitVeteranGain(c,stats))
   const loan=offer.kind==='loan'||offer.id.startsWith('loan:')
   const roleBonus=offer.projectedRole==='Para o time titular'?12:offer.projectedRole==='Opção de elenco'?-5:0
   const trust=stay?clamp((c.coachTrust??45)+5):
@@ -1068,6 +1069,7 @@ export function resolveRivalWindow(c:Career,action:RivalAction):Career {
  ns.reputacao=clamp(c.stats.reputacao+(signed?-8:withdrawn?-1:5))
  if(signed)ns.mental=clamp(c.stats.mental-3)
  else ns.mental=clamp(c.stats.mental+(withdrawn?-2:2))
+ Object.assign(ns,limitVeteranGain(c,ns))
  const choice=signed?'Assinar com '+offer.club:withdrawn?'Negociar com o rival':'Continuar no '+c.club
  const headline=signed?offer.club+' contrata jogador do rival no meio da temporada':
   withdrawn?offer.club+' não aceita a contraproposta':'Jogador recusa '+offer.club+' e fica no '+c.club
@@ -1247,13 +1249,16 @@ function chooseVeteranPreparation(c:Career,event:Event,choice:Choice,index:numbe
  const newRecovery=kind?{kind,gamesRemaining:INJURY_PROFILES[kind].games,overallPenalty:INJURY_PROFILES[kind].overall}:undefined
  const trust=clamp((c.coachTrust??45)+(choice.coachTrust??0)+Math.round((choice.effects.disciplina??0)*.7+
   (choice.effects.mental??0)*.3+(choice.effects.reputacao??0)*.25)-(newRecovery?8:0))
+ const development=veteranDevelopment(c,ratings,choice,!!(newRecovery??previousInjury))
+ Object.assign(ratings,development.ratings)
  const news=newsFor(c,event,choice,ratings,newRecovery,0)
+ if(development.grew)news.summary+=' A sequência de boas decisões rendeu evolução no geral.'
  news.id=c.seed+'-veterano-'+(c.year+1)+'-abertura'
  if(captaincy.headline&&!newRecovery)news.headline=captaincy.headline
  if(!newRecovery)news.future=[captaincy.detail??(choice.footballPlan?FOOTBALL_PLANS[choice.footballPlan].summary:''),
   'A próxima escolha ajusta a preparação antes de simular o calendário.'].filter(Boolean).join(' ')
  const history=[...c.history,{age:c.age,title:event.title,choice:choice.label,outcome:captaincy.detail??choice.description}].slice(-120)
- return recordCareer(c,{...c,trainingHabits:adjustTrainingHabits(c,event,choice.habitShift),stats:ratings,history,veteranPreparationYear:c.year,previousOverall:playerOverall(c),
+ return recordCareer(c,{...c,veteranForm:development.form,trainingHabits:adjustTrainingHabits(c,event,choice.habitShift),stats:ratings,history,veteranPreparationYear:c.year,previousOverall:playerOverall(c),
   money:Math.max(0,c.money+(choice.money??0)),fame:Math.max(0,c.fame+(choice.fame??Math.round((ratings.reputacao-c.stats.reputacao)*.35))),
   coachTrust:trust,squadRole:roleFromTrust(trust,c),agentTrust:choice.agentTrust===undefined?c.agentTrust:clamp((c.agentTrust??55)+choice.agentTrust),
   nextMatchReadiness:readiness,footballPlan:choice.footballPlan??c.footballPlan,captainClub:captaincy.captainClub,
@@ -1292,6 +1297,8 @@ function playVeteranSeason(c:Career,selection?:{event:Event;choice:Choice;index:
    (riskRandom()<wear||riskRandom()<(choice.risk??0)*.55)?injuryKinds[seedHash(c.seed+'|veterano-lesao|'+season)%injuryKinds.length]:undefined)
  const newRecovery=kind?{kind,gamesRemaining:INJURY_PROFILES[kind].games,overallPenalty:INJURY_PROFILES[kind].overall}:undefined
  const injury=newRecovery??currentRecovery
+ const development=veteranDevelopment(c,ratings,choice,!!injury)
+ Object.assign(ratings,development.ratings)
  const nextTrust=clamp(trustBeforeInjury-(newRecovery?8:0))
  const role=choice?roleFromTrust(trustBeforeInjury,c):c.squadRole??'disputa'
  const performance=Math.max(.2,Math.min(.98,(ratings.talento*.32+ratings.fisico*.23+ratings.mental*.24+ratings.disciplina*.21)/100+readiness*.008))
@@ -1305,7 +1312,7 @@ function playVeteranSeason(c:Career,selection?:{event:Event;choice:Choice;index:
  const history=selection?[...c.history,{age,title:selection.event.title,choice:selection.choice.label,
    outcome:captaincy.detail??selection.choice.description}].slice(-120):c.history
  const agentTrust=choice?.agentTrust===undefined?c.agentTrust:clamp((c.agentTrust??55)+choice.agentTrust)
- let next:Career={...c,trainingHabits:adjustTrainingHabits(c,selection?.event,choice?.habitShift),year:season,age:age+1,stats:ratings,previousOverall:playerOverall(c),goals:c.goals+goals,assists:c.assists+assists,
+ let next:Career={...c,veteranForm:development.form,trainingHabits:adjustTrainingHabits(c,selection?.event,choice?.habitShift),year:season,age:age+1,stats:ratings,previousOverall:playerOverall(c),goals:c.goals+goals,assists:c.assists+assists,
     money:Math.max(0,c.money+summary.salary+(choice?.money??0)),trophies:c.trophies+(champion?1:0),history,captainClub:captaincy.captainClub,
     fame:Math.max(0,c.fame+(choice?(choice.fame??Math.round((ratings.reputacao-c.stats.reputacao)*.35)):0)),injuries:c.injuries+(newRecovery?1:0),
     relationship:choice?.relationship??c.relationship,sponsor:choice?.sponsor?.name??c.sponsor,
@@ -1335,6 +1342,7 @@ function playVeteranSeason(c:Career,selection?:{event:Event;choice:Choice;index:
  const decision=selection?newsFor(c,selection.event,selection.choice,ratings,newRecovery,0):undefined
  if(decision){
   decision.id=id+'-decisao'
+  if(development.grew)decision.summary+=' A sequência de boas decisões rendeu evolução no geral.'
   if(newRecovery)decision.future='A lesão tirou você de '+workload.gamesMissed+' jogos do calendário.'+
    (recovery?' Ainda restam '+recovery.gamesRemaining+' jogos de recuperação.':' A recuperação terminou nesta temporada.')
   else if(nextPlan)decision.future='Plano aplicado: '+workload.minutes+' minutos em '+workload.matches+' jogos nesta temporada.'
@@ -1421,11 +1429,16 @@ export function decide(c: Career, index: number): Career {
     (choice.effects.fisico||0)*.5+(choice.effects.reputacao||0)*.2))
   const momentum=clamp(Math.round((c.momentum||0)*.6)+choiceMomentum,-12,12)
   const readiness=clamp((c.nextMatchReadiness??0)+(choice.readiness??0),-20,20)
-  const performance=clamp(ns.talento*.37+Math.max(0,ns.fisico-nightPenalty)*.24+ns.mental*.19+ns.disciplina*.20+momentum*.9+readiness,0,100)/100
+  const grade=()=>clamp(ns.talento*.37+Math.max(0,ns.fisico-nightPenalty)*.24+ns.mental*.19+ns.disciplina*.20+momentum*.9+readiness,0,100)/100
+  const earlierPerformance=grade()
   // A condição física tende a cair no fim da carreira, em vez de crescer para sempre.
   if(crossed&&c.age>=30)ns.fisico=clamp(ns.fisico-2)
   if(crossed&&lifestyle==='farra')ns.disciplina=clamp(ns.disciplina-2)
   if(crossed&&lifestyle==='disciplinada')ns.fisico=clamp(ns.fisico+2)
+  const development=veteranDevelopment(c,ns,choice,!!(newRecovery??currentRecovery))
+  const restricted=development.ratings!==ns
+  Object.assign(ns,development.ratings)
+  const performance=restricted?grade():earlierPerformance
   const finalTrust=clamp(trust+Math.round(momentum*.35)-(newRecovery?8:0)-(lifestyle==='farra'&&crossed?4:0))
   const role=roleFromTrust(finalTrust,c)
   const selectionRole=roleFromTrust(clamp(finalTrust+(newRecovery?8:0)),c)
@@ -1477,11 +1490,12 @@ export function decide(c: Career, index: number): Career {
       : 'O plano ficou salvo e será usado no próximo calendário simulado.'
   }
   if(choice.coachTrust&&!newRecovery)pendingNews.summary+=choice.coachTrust>0?' Sua postura melhora a relação com o treinador.':' A relação com o treinador fica mais difícil.'
-  if(growth)pendingNews.future+=' Uma boa rotina somou evolução aos atributos sem custo negativo nesta escolha.'
+  if(development.grew)pendingNews.summary+=' A sequência de boas decisões rendeu evolução no geral.'
+  if(growth&&!restricted)pendingNews.future+=' Uma boa rotina somou evolução aos atributos sem custo negativo nesta escolha.'
   const agentTrust=clamp((c.agentTrust??55)+(choice.agentTrust??0)+(e.id==='agente-publicidade'?(index===1?5:index===0?2:-3):e.id==='agente-conflito'?(index===0?7:index===1?-5:-20):0))
   const agentConflicts=Math.min(40,(c.agentConflicts||0)+(e.id==='agente-conflito'&&index!==0?1:0))
   const agent=e.id==='agente-conflito'&&index===2?'independente':c.agent
-  const next:Career={...c,trainingHabits:adjustTrainingHabits(c,e,choice.habitShift),captainClub:captaincy.captainClub,wageArrears,storyThreads,footballPlan:crossed?undefined:footballPlan,pendingNews,newsArchive:[...(c.newsArchive||[]),pendingNews].slice(-NEWS_LIMIT),previousOverall:playerOverall(c),nextMatchReadiness:crossed?undefined:readiness,relationship:choice.relationship??c.relationship,momentum,agent,agentTrust,agentConflicts,sponsor,nightlife:lifestyle,injurySeasons:undefined,recovery,coachTrust:finalTrust,squadRole:role,phase:endStep,year:newYear,age:(c.startAge??15)+newYear,stats:ns,money,goals:c.goals+goals,assists:c.assists+assists,trophies:trophyCount,injuries:c.injuries+(newRecovery?1:0),level,club,fame:Math.max(0,c.fame+(choice.fame??Math.round((ns.reputacao-c.stats.reputacao)*.35))+(won?10:0)+goals),history,completed:false,legacy:'',
+  const next:Career={...c,veteranForm:development.form,trainingHabits:adjustTrainingHabits(c,e,choice.habitShift),captainClub:captaincy.captainClub,wageArrears,storyThreads,footballPlan:crossed?undefined:footballPlan,pendingNews,newsArchive:[...(c.newsArchive||[]),pendingNews].slice(-NEWS_LIMIT),previousOverall:playerOverall(c),nextMatchReadiness:crossed?undefined:readiness,relationship:choice.relationship??c.relationship,momentum,agent,agentTrust,agentConflicts,sponsor,nightlife:lifestyle,injurySeasons:undefined,recovery,coachTrust:finalTrust,squadRole:role,phase:endStep,year:newYear,age:(c.startAge??15)+newYear,stats:ns,money,goals:c.goals+goals,assists:c.assists+assists,trophies:trophyCount,injuries:c.injuries+(newRecovery?1:0),level,club,fame:Math.max(0,c.fame+(choice.fame??Math.round((ns.reputacao-c.stats.reputacao)*.35))+(won?10:0)+goals),history,completed:false,legacy:'',
     seasonHistory:summary?[...(c.seasonHistory||[]),summary]:c.seasonHistory}
   if(summary){
     // O jogador só toma decisões de vida/carreira; partidas e resultados são automáticos.
@@ -1536,6 +1550,7 @@ export function validCareer(v: unknown): v is Career {
     (c.peakMarketValue===undefined||(Number.isFinite(c.peakMarketValue)&&c.peakMarketValue>=0&&c.peakMarketValue<=1e12))&&
     (c.prestigePoints===undefined||(Number.isInteger(c.prestigePoints)&&c.prestigePoints>=0&&c.prestigePoints<=100))&&
     (c.clubPath===undefined||(Array.isArray(c.clubPath)&&c.clubPath.length<=85&&c.clubPath.every(club=>typeof club==='string'&&club.length<=80)))&&
+    (c.veteranForm===undefined||validVeteranForm(c.veteranForm,c.year!))&&
     (c.trainingHabits===undefined||validTrainingHabits(c.trainingHabits,c as Career))&&
     (c.lifestyle===undefined||validLifestyle(c.lifestyle))&&
     (c.lifestyleChosenPhase===undefined||(!!c.lifestyle&&Number.isInteger(c.lifestyleChosenPhase)&&c.lifestyleChosenPhase>=0&&c.lifestyleChosenPhase<=c.phase))&&

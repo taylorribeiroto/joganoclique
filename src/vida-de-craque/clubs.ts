@@ -138,6 +138,45 @@ const INTERNATIONAL_CLUBS: Club[] = [
   ]),
 ]
 
+export const BASE_VARIETY_CLUBS: Club[] = [
+  // Complementos da base 2026/27, verificados nos calendários oficiais. Níveis e salários são fictícios.
+  // https://www.premierleague.com/en/news/4365156
+  ...international('Inglaterra','Premier League','eng-',[
+    ['brentford','Brentford',2,7800],['fulham','Fulham',2,7900],['bournemouth','Bournemouth',2,7600],
+    ['coventry','Coventry City',2,6900],['hull','Hull City',2,6800],['ipswich','Ipswich Town',2,6700],
+    ['brighton','Brighton & Hove Albion',3,11600],['crystal-palace','Crystal Palace',3,10300],
+  ]),
+  // https://www.laliga.com/calendar-2026-2027/laliga-easports
+  ...international('Espanha','La Liga','esp-',[
+    ['getafe','Getafe',2,6900],['osasuna','Osasuna',2,7200],['rayo','Rayo Vallecano',2,7100],
+  ]),
+  // https://www.legaseriea.it/serie-a/classifica
+  ...international('Itália','Serie A','ita-',[
+    ['udinese','Udinese',2,7200],['lecce','Lecce',2,6200],['bologna','Bologna',3,10500],
+  ]),
+  // https://www.bundesliga.com/pt/bundesliga/clubes
+  ...international('Alemanha','Bundesliga','ger-',[
+    ['augsburg','Augsburg',2,7400],['mainz','Mainz 05',2,7300],['union-berlin','Union Berlin',2,7100],
+    ['freiburg','Freiburg',3,10400],
+  ]),
+  // https://ligue1.com/en/articles/l1_article_5284-ligue-1-mc-donald-s-le-calendrier-de-la-saison-26-27
+  ...international('França','Ligue 1','fra-',[
+    ['lehavre','Le Havre',2,6200],['paris-fc','Paris FC',2,7000],['toulouse','Toulouse',2,7400],
+  ]),
+  // https://www.ligaportugal.pt/competicao/915/liga-portugal-betclic/20262027/classificacao
+  ...international('Portugal','Liga Portugal','por-',[
+    ['gilvicente','Gil Vicente',2,4600],['famalicao','Famalicão',2,4900],['rioave','Rio Ave',2,4400],
+  ]),
+  // https://eredivisie.nl/competitie/stand/
+  ...international('Países Baixos','Eredivisie','ned-',[
+    ['go-ahead','Go Ahead Eagles',2,4700],['heerenveen','Heerenveen',2,5200],['sparta','Sparta Rotterdam',2,4700],
+  ]),
+  // https://www.ligaprofesional.ar/notas/primera/2025/12/11/fixtures-de-la-temporada-2026/
+  ...international('Argentina','Liga Argentina','arg-',[
+    ['defensa','Defensa y Justicia',1,3400],['platense','Platense',1,3200],['argentinos','Argentinos Juniors',2,4400],
+  ]),
+]
+
 export const CLUBS: Club[] = [
   ...BRAZIL_CLUBS,
   { id:'river',name:'River Plate',country:'Argentina',league:'Liga Argentina',tier:3,salary:7700 },
@@ -181,6 +220,7 @@ export const CLUBS: Club[] = [
   { id:'ger-leverkusen',name:'Bayer Leverkusen',country:'Alemanha',league:'Bundesliga',tier:5,salary:23000 },
   { id:'ger-frankfurt',name:'Eintracht Frankfurt',country:'Alemanha',league:'Bundesliga',tier:3,salary:12000 },
   ...INTERNATIONAL_CLUBS,
+  ...BASE_VARIETY_CLUBS,
 ]
 // Divisões brasileiras refletem a composição definida no fim de 2026; a carreira é fictícia.
 export const COUNTRIES=[...new Set(CLUBS.map(club=>club.country))].sort((a,b)=>a.localeCompare(b,'pt-BR'))
@@ -219,8 +259,20 @@ export const starterClubs=(country:string,league:string,page=0,seed=0)=>{
     return picks
   }
   const count=Math.min(STARTER_OPTION_COUNT,shuffled.length)
-  const start=(round*count)%shuffled.length
-  return Array.from({length:count},(_,i)=>shuffled[(start+i)%shuffled.length])
+  const take=(group:Club[],amount:number)=>Array.from({length:amount},(_,i)=>group[(round*amount+i)%group.length])
+  // Reserva espaço para elencos menos concorridos, sempre dentro da liga escolhida.
+  // Onde todo mundo é da mesma faixa (por exemplo, Série B), vale o menor nível relativo.
+  const easiest=shuffled.filter(c=>clubDifficulty(c).difficulty==='Fácil')
+  const floor=Math.min(...shuffled.map(c=>c.tier))
+  const lower=easiest.length&&easiest.length<shuffled.length?easiest:shuffled.filter(c=>c.tier===floor)
+  const upper=shuffled.filter(c=>!lower.includes(c))
+  if(!upper.length||shuffled.length<=count)return take(shuffled,count)
+  const lowSlots=Math.min(lower.length,Math.max(Math.ceil(count/2),count-upper.length))
+  const picks=[...take(lower,lowSlots),...take(upper,count-lowSlots)]
+  let mix=(state^Math.imul(round+1,0x9e3779b1))>>>0
+  for(let i=picks.length-1;i>0;i--){mix=(Math.imul(mix^mix>>>16,2246822507)+3266489909)>>>0
+    const j=mix%(i+1);[picks[i],picks[j]]=[picks[j],picks[i]]}
+  return picks
 }
 export const clubDifficulty=(club:Club)=>{
   if(club.country==='Brasil'){
@@ -253,6 +305,10 @@ export function roleThresholds(club?:Club):{dispute:number;starter:number}{
       if(club.tier===3)return {dispute:47,starter:75}
       return {dispute:43,starter:72}
     }
+  }
+  if(club){
+    if(club.tier<=2)return {dispute:35,starter:63}
+    if(club.tier>=4)return {dispute:club.tier>=5?50:46,starter:club.tier>=5?78:74}
   }
   return {dispute:40,starter:67}
 }

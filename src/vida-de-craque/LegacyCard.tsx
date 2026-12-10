@@ -122,15 +122,15 @@ export default function LegacyCard({career}:{career:Career}){
    </button>)}
   </div>
 
-  <section className="vc-legacy-actions vc-legacy-quick-actions" aria-label="WhatsApp e salvar imagem">
+  <section className="vc-legacy-actions vc-legacy-quick-actions" aria-label="Opções para compartilhar a carreira">
    <div className="vc-legacy-share">
-    <a href={whatsapp} target="_blank" rel="noopener noreferrer"><ArrowUpRight size={16} aria-hidden="true"/> WhatsApp</a>
+    <a href={whatsapp} target="_blank" rel="noopener noreferrer"><ArrowUpRight size={16} aria-hidden="true"/> <span>Compartilhar no WhatsApp</span></a>
     {poster?<a href={poster.url} download={poster.name}><Download size={16} aria-hidden="true"/> Salvar imagem</a>:
      <button type="button" disabled={!failed} aria-busy={!failed} onClick={()=>setRetry(prev=>active===0?{...prev,overview:prev.overview+1}:{...prev,card:prev.card+1})}>
       <Download size={16} aria-hidden="true"/> {failed?'Tentar salvar imagem':'Salvar imagem'}
      </button>}
    </div>
-   <p role="status" className="vc-legacy-action-hint">{failed?'Não deu para preparar o PNG. Toque para tentar novamente.':`WhatsApp abre a mensagem com o link. Salvar imagem baixa só a imagem ${active===0?'do':'da'} ${activeName}.`}</p>
+   <p role="status" className="vc-legacy-action-hint">{failed?'Não deu para preparar o PNG. Toque para tentar novamente.':`Compartilhar no WhatsApp abre uma mensagem pronta com o link do jogo. Salvar imagem baixa só a imagem ${active===0?'do':'da'} ${activeName}.`}</p>
   </section>
   <div hidden aria-hidden="true"><LegacyOverviewArtwork summary={summary} assets={assets??{}} svgRef={overview}/></div>
 
