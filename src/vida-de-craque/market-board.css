@@ -1,0 +1,314 @@
+/* Career market: visual room, offer comparison and original signed decisions. */
+.vida-craque-shell:has(#vc-screen-central:not([hidden]) .vc-transfer-room) .vc-console-tunnel {
+ display:none
+}
+.vida-craque-shell .vc-compact-game-grid:has(.vc-transfer-room){display:block}
+.vida-craque-shell .vc-compact-game-grid:has(.vc-transfer-room)>.vc-compact-main{
+ border:0!important;background:none!important;padding:0!important;box-shadow:none
+}
+.vida-craque-shell .vc-compact-game-grid:has(.vc-transfer-room)>.vc-console-side,
+.vida-craque-shell .vc-compact-game-grid:has(.vc-transfer-room) .vc-console-matchline,
+.vida-craque-shell .vc-compact-game-grid:has(.vc-transfer-room) .vc-overall-progress,
+.vida-craque-shell .vc-compact-game-grid:has(.vc-transfer-room) .vc-career-toolbar>button:first-child {display:none}
+.vida-craque-shell .vc-compact-game-grid:has(.vc-transfer-room) .vc-career-toolbar{
+ justify-content:flex-end;margin-top:4px!important;padding-top:0!important;border:0
+}
+.vida-craque-shell .vc-compact-game-grid:has(.vc-transfer-room) .vc-career-step{border:0}
+.vida-craque-shell .vc-transfer-room{
+ --transfer-outer:#55749d;--transfer-edge:#3c526f;--transfer-panel:#0d1a2b;--transfer-copy:#f1f5ff;
+ --transfer-muted:#c6d5e8;--transfer-gold:#ffd745;--transfer-lime:#d8ff67;
+ display:grid;grid-template-columns:minmax(0,2.75fr) minmax(217px,1fr);align-items:start;gap:10px;
+ width:100%;min-width:0;color:var(--transfer-copy);font-family:"VC DM Sans","Segoe UI",sans-serif
+}
+.vida-craque-shell .vc-transfer-room :is(p,dl,dd,figure,ol){margin:0}
+.vida-craque-shell .vc-transfer-front,.vida-craque-shell .vc-transfer-side{
+ min-width:0;border:1px solid var(--transfer-outer);border-radius:10px;
+ box-shadow:inset 0 0 17px #2967a630,0 10px 31px #050b16ab;overflow:hidden;
+ background:linear-gradient(135deg,#142339 0%,#0b1728 47%,#0c1825)
+}
+.vida-craque-shell .vc-transfer-hero{
+ position:relative;isolation:isolate;display:flex;justify-content:space-between;align-items:flex-end;min-height:116px;
+ gap:12px;padding:14px clamp(15px,2.6vw,34px);border-bottom:1px solid var(--transfer-edge);
+ background:linear-gradient(91deg,#0b152c 4%,#0b172cd4 53%,#0b1f3baa),url('/vida-de-craque-media/estadio-carreira.webp') center 26%/cover
+}
+.vida-craque-shell .vc-transfer-kicker{
+ display:block;color:var(--transfer-gold);font-size:11px;text-transform:uppercase;
+ letter-spacing:.21em;font-weight:850;line-height:1.3
+}
+.vida-craque-shell .vc-transfer-hero h2{
+ color:#f6f9ff;font:950 italic clamp(26px,3.15vw,46px)/.99 "VC DM Sans","Segoe UI",sans-serif;
+ letter-spacing:-.06em;text-transform:uppercase;margin:4px 0 7px;text-wrap:balance
+}
+.vida-craque-shell .vc-transfer-hero h2 em{font-style:inherit;color:var(--transfer-gold)}
+.vida-craque-shell .vc-transfer-hero p{color:var(--transfer-muted);font-size:clamp(12px,.97vw,15px);line-height:1.35}
+.vida-craque-shell .vc-transfer-window{
+ display:flex;align-items:center;gap:7px;padding:5px 8px;flex:none;
+ color:var(--transfer-copy);background:#0a1a289e;border:1px solid #78966b;border-radius:6px;white-space:nowrap
+}
+.vida-craque-shell .vc-transfer-window span{display:grid}
+.vida-craque-shell .vc-transfer-window :is(b,small){font-size:11px;line-height:1.24}
+.vida-craque-shell .vc-transfer-window b{color:var(--transfer-lime)}
+.vida-craque-shell .vc-transfer-arrows{position:absolute;inset:auto 6% 0 auto;width:min(28%,245px);height:92%;z-index:-1;opacity:.62;pointer-events:none}
+.vida-craque-shell .vc-transfer-board{display:grid;grid-template-columns:minmax(165px,1fr) minmax(0,2.38fr);padding:13px;gap:13px}
+.vida-craque-shell .vc-transfer-player{
+ min-width:0;overflow:hidden;position:relative;isolation:isolate;align-content:end;display:grid;
+ min-height:330px;border:1px solid #476383;border-radius:9px;background:linear-gradient(154deg,#87374e -5%,#132342 31%,#0b172b 65%)
+}
+.vida-craque-shell .vc-transfer-player-art{position:absolute;inset:0;z-index:-1;overflow:hidden}
+.vida-craque-shell .vc-transfer-player-art::after{
+ content:"";position:absolute;inset:0;background:linear-gradient(0deg,#0c172b 1%,#0c172bcc 28%,transparent 58%);pointer-events:none
+}
+.vida-craque-shell .vc-transfer-player-art img{
+ display:block;width:100%;height:100%;object-fit:cover;object-position:60% 27%;
+ -webkit-mask-image:linear-gradient(#000 66%,transparent 98%);mask-image:linear-gradient(#000 66%,transparent 98%)
+}
+.vida-craque-shell .vc-transfer-player-art svg{display:block;width:90%;height:58%;margin:3% auto}
+.vida-craque-shell .vc-transfer-player-art figcaption{
+ position:absolute;top:5px;right:5px;color:#ecf5ff;background:#081224c9;border-radius:3px;font-size:9px;line-height:1.22;padding:3px 4px;z-index:1
+}
+.vida-craque-shell .vc-transfer-player-card{padding:9px 10px 10px}
+.vida-craque-shell .vc-transfer-card-id,.vida-craque-shell .vc-transfer-card-club{
+ display:flex;align-items:center;gap:9px;min-width:0
+}
+.vida-craque-shell .vc-transfer-ovr{
+ display:grid;justify-items:center;align-content:center;min-width:52px;min-height:50px;padding:3px 6px;flex:none;
+ border:1px solid #a4d048;border-radius:7px;background:#102313d9
+}
+.vida-craque-shell .vc-transfer-ovr small{font-size:10px;color:#e2ebd9}
+.vida-craque-shell .vc-transfer-ovr strong{color:var(--transfer-lime);font-size:31px;line-height:.94;font-weight:950}
+.vida-craque-shell .vc-transfer-card-name,.vida-craque-shell .vc-transfer-card-club div{display:grid;min-width:0;overflow-wrap:anywhere}
+.vida-craque-shell .vc-transfer-card-name strong{font-size:clamp(16px,1.8vw,24px);line-height:1;text-shadow:0 2px 9px #081320;font-weight:900;font-style:italic}
+.vida-craque-shell .vc-transfer-card-name span,.vida-craque-shell .vc-transfer-card-club :is(small,span:not(.vc-crest)){color:var(--transfer-muted);font-size:11px;line-height:1.3}
+.vida-craque-shell .vc-transfer-card-name span{margin-top:3px}
+.vida-craque-shell .vc-transfer-card-id>.vc-country-art{width:23px;height:16px;flex:none;margin-left:auto;border-radius:3px}
+.vida-craque-shell .vc-transfer-card-club{margin-top:10px;border-top:1px solid #66809d64;padding-top:9px}
+.vida-craque-shell .vc-transfer-card-club strong{font-size:16px;line-height:1.15}
+.vida-craque-shell .vc-transfer-office{min-width:0;display:grid;align-content:start;gap:9px}
+.vida-craque-shell .vc-transfer-finances,.vida-craque-shell .vc-transfer-stats{
+ display:grid;min-width:0;align-items:stretch;border:1px solid var(--transfer-edge);border-radius:9px;background:#0a1629ba
+}
+.vida-craque-shell .vc-transfer-finances{grid-template-columns:repeat(3,minmax(0,1fr))}
+.vida-craque-shell .vc-transfer-stats{grid-template-columns:repeat(4,minmax(0,1fr))}
+.vida-craque-shell :is(.vc-transfer-finances,.vc-transfer-stats)>div{
+ min-width:0;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:8px;align-content:center;
+ min-height:55px;padding:6px 10px
+}
+.vida-craque-shell :is(.vc-transfer-finances,.vc-transfer-stats)>div+div{border-left:1px solid #7890b24b}
+.vida-craque-shell :is(.vc-transfer-finances,.vc-transfer-stats) svg{grid-column:1;grid-row:1/span 2;align-self:center;color:var(--transfer-gold)}
+.vida-craque-shell .vc-transfer-stats svg{color:#86eaa8}
+.vida-craque-shell :is(.vc-transfer-finances,.vc-transfer-stats) dt{color:var(--transfer-muted);font-size:clamp(10px,.85vw,13px);line-height:1.17}
+.vida-craque-shell :is(.vc-transfer-finances,.vc-transfer-stats) dd{
+ min-width:0;font-size:clamp(12px,1.18vw,17px);font-variant-numeric:tabular-nums;
+ line-height:1.2;font-weight:850;overflow-wrap:anywhere
+}
+.vida-craque-shell .vc-transfer-stats dt{grid-row:2;grid-column:2}
+.vida-craque-shell .vc-transfer-stats dd{grid-row:1;grid-column:2}
+.vida-craque-shell .vc-transfer-brief{
+ display:flex;align-items:center;gap:8px;padding:6px 9px;color:#ffe68e;background:linear-gradient(112deg,#423611,#342c13);
+ border:1px solid #b39a40;border-radius:7px;font-size:12px;font-style:italic;line-height:1.3
+}
+.vida-craque-shell .vc-transfer-brief svg{flex:none}
+.vida-craque-shell .vc-transfer-brief.is-down{color:#ffd8df;background:#492537;border-color:#a55872}
+.vida-craque-shell .vc-transfer-offers-head{
+ display:flex;justify-content:space-between;align-items:center;gap:10px;min-width:0;padding:5px 6px;
+ border-radius:6px;background:linear-gradient(90deg,#112845,#0a152600);border-bottom:1px solid var(--transfer-edge)
+}
+.vida-craque-shell .vc-transfer-offers-head h3,.vida-craque-shell .vc-transfer-side-box h3{
+ display:flex;align-items:center;gap:7px;color:var(--transfer-copy);font-style:italic;text-transform:uppercase;
+ font-size:clamp(12px,1.1vw,16px);font-weight:900;line-height:1.18;letter-spacing:-.025em
+}
+.vida-craque-shell .vc-transfer-offers-head h3 svg,.vida-craque-shell .vc-transfer-side-box h3 svg{flex:none}
+.vida-craque-shell .vc-transfer-offers-head label{
+ display:flex;align-items:center;justify-content:end;gap:5px;min-width:0;font-size:11px;color:var(--transfer-muted)
+}
+.vida-craque-shell .vc-transfer-offers-head select{
+ appearance:auto;min-width:0;max-width:100%;border:1px solid var(--transfer-edge);border-radius:5px;
+ padding:4px 5px;background:#101f34;color:var(--transfer-copy);font-size:11px;font-family:inherit;line-height:1.15
+}
+.vida-craque-shell .vc-transfer-offers{display:grid;gap:6px;min-width:0}
+.vida-craque-shell .vc-transfer-offer{
+ --offer-edge:#5d91c8;--offer-bg:#142441;--offer-badge:#224a88;
+ min-width:0;display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,.91fr) minmax(0,.68fr) auto 16px;
+ align-items:center;gap:7px;min-height:63px;padding:6px 8px;border:1px solid var(--offer-edge);border-radius:8px;
+ color:var(--transfer-copy);background:linear-gradient(138deg,var(--offer-bg),#0d1829);text-align:left;
+ transition:border-color .15s ease,box-shadow .15s ease
+}
+.vida-craque-shell .vc-transfer-offer.is-stay{--offer-edge:#52856c;--offer-bg:#17372e;--offer-badge:#305938}
+.vida-craque-shell .vc-transfer-offer.is-loan{--offer-edge:#9a7e49;--offer-bg:#3a2e22;--offer-badge:#665029}
+.vida-craque-shell .vc-transfer-offer.is-selected{
+ border-color:#91cafe;box-shadow:inset 0 0 15px #4085d78c,0 0 8px #3674ad70;background:linear-gradient(135deg,#23568c,var(--offer-bg) 80%)
+}
+.vida-craque-shell .vc-transfer-offer.is-stay.is-selected{border-color:#acefc4;background:linear-gradient(135deg,#286644,var(--offer-bg) 80%)}
+.vida-craque-shell .vc-transfer-offer.is-loan.is-selected{border-color:#ffe394;background:linear-gradient(135deg,#64522c,var(--offer-bg) 80%)}
+.vida-craque-shell .vc-transfer-offer:hover{border-color:#e7f5ff}
+.vida-craque-shell .vc-transfer-room :is(button,select):focus-visible{outline:2px solid var(--transfer-lime);outline-offset:2px}
+.vida-craque-shell .vc-transfer-offer :is(.vc-transfer-offer-club,.vc-transfer-offer-pay,.vc-transfer-offer-duration){display:grid;min-width:0;overflow-wrap:anywhere}
+.vida-craque-shell .vc-transfer-offer :is(.vc-transfer-offer-pay,.vc-transfer-offer-duration){border-left:1px solid #839db055;padding-left:7px}
+.vida-craque-shell .vc-transfer-offer strong{font-size:clamp(11px,.99vw,15px);font-weight:850;line-height:1.22;font-variant-numeric:tabular-nums}
+.vida-craque-shell .vc-transfer-offer-club strong{font-size:clamp(14px,1.21vw,17px)}
+.vida-craque-shell .vc-transfer-offer small{font-size:clamp(10px,.81vw,12px);color:var(--transfer-muted);line-height:1.2}
+.vida-craque-shell .vc-transfer-type{
+ text-align:center;font-size:10px;font-weight:800;border-radius:6px;background:var(--offer-badge);color:#f3f8ff;padding:4px 6px;white-space:nowrap
+}
+.vida-craque-shell :is(.vc-transfer-note,.vc-transfer-empty){color:var(--transfer-muted);font-size:10px;line-height:1.3}
+.vida-craque-shell .vc-transfer-actions{display:grid;grid-template-columns:1fr 1.03fr .95fr;gap:8px;padding:0 13px 13px}
+.vida-craque-shell .vc-transfer-actions>button,.vida-craque-shell .vc-transfer-athlete-link{
+ display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;min-width:0;padding:5px 9px;border:1px solid #6887a8;
+ border-radius:7px;background:linear-gradient(142deg,#1c3047,#0b1624);color:var(--transfer-copy);font-size:clamp(11px,1vw,14px);
+ font-weight:800;line-height:1.22;text-align:center
+}
+.vida-craque-shell .vc-transfer-actions>button svg,.vida-craque-shell .vc-transfer-athlete-link svg{flex:none}
+.vida-craque-shell .vc-transfer-actions>button:hover,.vida-craque-shell .vc-transfer-athlete-link:hover{border-color:#c1ddfa;background:#253d5d}
+.vida-craque-shell .vc-transfer-actions>button:disabled{opacity:.5;cursor:not-allowed}
+.vida-craque-shell :is(.vc-transfer-actions>button.vc-transfer-decide,.vc-transfer-sign){
+ border-color:#dafd69;background:linear-gradient(145deg,#e9ff9b,#c6f735 69%,#baf323);
+ color:#111b0c;font-weight:950;font-style:italic;box-shadow:inset 0 1px 0 #ffffffa9
+}
+.vida-craque-shell :is(.vc-transfer-actions>button.vc-transfer-decide,.vc-transfer-sign):hover{background:#edff94}
+.vida-craque-shell .vc-transfer-front>.vc-retire-option{margin:0 13px 13px;width:calc(100% - 26px)}
+.vida-craque-shell .vc-transfer-side{min-width:0;display:grid;align-content:start;gap:8px;padding:9px}
+.vida-craque-shell .vc-transfer-side-club{
+ display:flex;align-items:center;gap:8px;min-width:0;min-height:68px;padding:7px 9px;border:1px solid #536c8c;border-radius:7px;
+ background:linear-gradient(125deg,#0c2349 55%,#662340 88%,#172e50)
+}
+.vida-craque-shell .vc-transfer-side-club div{display:grid;min-width:0;overflow-wrap:anywhere}
+.vida-craque-shell .vc-transfer-side-club strong{font-size:clamp(17px,1.58vw,24px);line-height:1;font-weight:900;text-transform:uppercase}
+.vida-craque-shell .vc-transfer-side-club span{font-size:11px;color:var(--transfer-muted)}
+.vida-craque-shell .vc-transfer-side-box{
+ min-width:0;overflow:hidden;display:grid;gap:6px;padding:7px 8px;border:1px solid var(--transfer-edge);border-radius:7px;
+ background:linear-gradient(137deg,#142640,#0b1827)
+}
+.vida-craque-shell .vc-transfer-side-box h3{border-bottom:1px solid var(--transfer-edge);padding-bottom:6px}
+.vida-craque-shell .vc-transfer-side-box p,.vida-craque-shell .vc-transfer-trust-label{font-size:11px;color:var(--transfer-muted);line-height:1.25}
+.vida-craque-shell .vc-transfer-trust-label{display:flex;justify-content:space-between;gap:5px}
+.vida-craque-shell .vc-transfer-trust-label b{color:var(--transfer-lime);font-variant-numeric:tabular-nums}
+.vida-craque-shell .vc-transfer-side-box progress{
+ width:100%;height:6px;border:0;border-radius:12px;background:#344d69;accent-color:#c6ee58;overflow:hidden
+}
+.vida-craque-shell .vc-transfer-side-box progress::-webkit-progress-bar{background:#344d69;border-radius:12px}
+.vida-craque-shell .vc-transfer-side-box progress::-webkit-progress-value{background:#c6ee58;border-radius:12px}
+.vida-craque-shell .vc-transfer-side-box progress::-moz-progress-bar{background:#c6ee58}
+.vida-craque-shell .vc-transfer-stats.is-compact{border:0;background:none}
+.vida-craque-shell .vc-transfer-stats.is-compact>div{display:flex;flex-direction:column-reverse;align-items:center;min-height:0;padding:2px;font-size:10px;text-align:center}
+.vida-craque-shell .vc-transfer-stats.is-compact dt{font-size:9px}
+.vida-craque-shell .vc-transfer-stats.is-compact dd{font-size:17px}
+.vida-craque-shell .vc-transfer-story{overflow:hidden;border-radius:4px;background:#e6ecf5;color:#13243f}
+.vida-craque-shell .vc-transfer-story-image{height:86px;overflow:hidden;background:#10273b}
+.vida-craque-shell .vc-transfer-story-image :is(.vc-career-photo,img){display:block;width:100%;height:100%;object-fit:cover;border-radius:0}
+.vida-craque-shell .vc-transfer-story>div+div{display:grid;gap:4px;padding:6px 7px}
+.vida-craque-shell .vc-transfer-story small{color:#76273d;font-weight:900;text-transform:uppercase;letter-spacing:.02em;font-size:10px;line-height:1.2}
+.vida-craque-shell .vc-transfer-story strong{font-size:13px;font-weight:900;line-height:1.18;overflow-wrap:anywhere}
+.vida-craque-shell .vc-transfer-story button{
+ display:flex;align-items:center;gap:4px;width:fit-content;min-height:30px;color:#173e77;font-size:11px;font-weight:900
+}
+.vida-craque-shell .vc-transfer-story button:focus-visible{outline-color:#293f73}
+.vida-craque-shell .vc-transfer-athlete-link{justify-content:space-between}
+.vida-craque-shell .vc-transfer-dialog{
+ position:fixed;inset:0;width:min(680px,calc(100% - 24px));max-width:none;max-height:min(84vh,760px);
+ margin:auto;padding:0;overflow:auto;overscroll-behavior:contain;border:1px solid #7d9dc6;border-radius:11px;
+ color:var(--transfer-copy);background:#14233a;box-shadow:0 26px 70px #030b17dd
+}
+.vida-craque-shell .vc-transfer-dialog::backdrop{background:#030b19cf}
+.vida-craque-shell .vc-transfer-dialog-inner{display:grid;gap:12px;padding:15px}
+.vida-craque-shell .vc-transfer-dialog-inner header{
+ display:flex;align-items:center;justify-content:space-between;gap:8px;padding-bottom:8px;border-bottom:1px solid var(--transfer-edge)
+}
+.vida-craque-shell .vc-transfer-dialog-inner header h3{font-size:clamp(20px,2.5vw,30px);font-weight:900;line-height:1.1;overflow-wrap:anywhere}
+.vida-craque-shell .vc-transfer-dialog-inner header button{flex:none;display:grid;place-items:center;width:38px;height:38px;border:1px solid var(--transfer-edge);border-radius:6px;background:#223956}
+.vida-craque-shell .vc-transfer-dialog-inner p{font-size:13px;color:var(--transfer-muted);line-height:1.42}
+.vida-craque-shell .vc-transfer-route{
+ display:flex;align-items:center;flex-wrap:wrap;gap:7px;font-size:14px;line-height:1.16;padding:5px 0
+}
+.vida-craque-shell .vc-transfer-term-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.vida-craque-shell .vc-transfer-term-list>div{min-width:0;padding:6px 8px;background:#0b1a2c;border:1px solid #4b6a8d;border-radius:6px}
+.vida-craque-shell .vc-transfer-term-list dt{font-size:11px;color:var(--transfer-muted);line-height:1.22}
+.vida-craque-shell .vc-transfer-term-list dd{font-size:13px;font-weight:850;line-height:1.2;margin-top:3px;overflow-wrap:anywhere}
+.vida-craque-shell .vc-transfer-term-list dd small{display:block;font-size:10px;line-height:1.25;margin-top:2px}
+.vida-craque-shell .vc-transfer-term-list .is-higher{color:#aaf6b8}
+.vida-craque-shell .vc-transfer-term-list .is-lower{color:#ffc4c7}
+.vida-craque-shell .vc-transfer-sign{display:flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:8px 14px;border-radius:7px;border:1px solid}
+.vida-craque-shell .vc-transfer-comparison{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.vida-craque-shell .vc-transfer-comparison section{display:grid;gap:8px;min-width:0;padding:8px;border:1px solid #4b6a8d;border-radius:7px}
+.vida-craque-shell .vc-transfer-comparison h4{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:13px;font-weight:850}
+.vida-craque-shell .vc-transfer-comparison h4 small{color:var(--transfer-muted);font-size:10px}
+.vida-craque-shell .vc-transfer-comparison button{
+ display:flex;align-items:center;justify-content:space-between;gap:5px;min-height:36px;
+ color:var(--transfer-copy);text-align:left;font-size:12px;font-weight:850
+}
+.vida-craque-shell .vc-transfer-diary{list-style:none;display:grid;gap:8px;padding:0}
+.vida-craque-shell .vc-transfer-diary li{display:grid;gap:3px;padding:8px;border-left:2px solid #89aeda;background:#0d1b2f;font-size:13px}
+.vida-craque-shell .vc-transfer-diary li span{font-size:10px;color:var(--transfer-muted)}
+@media(max-width:950px){
+ .vida-craque-shell .vc-transfer-room{grid-template-columns:minmax(0,1fr)}
+ .vida-craque-shell .vc-transfer-side{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .vida-craque-shell :is(.vc-transfer-media,.vc-transfer-athlete-link,.vc-transfer-side-last){grid-column:1/-1}
+ .vida-craque-shell .vc-transfer-story{display:grid;grid-template-columns:minmax(72px,1fr) minmax(0,2fr)}
+ .vida-craque-shell .vc-transfer-story-image{height:auto;min-height:76px}
+}
+@media(max-width:620px){
+ .vida-craque-shell .vc-transfer-hero{min-height:0;display:grid;gap:7px;align-items:start;padding:11px}
+ .vida-craque-shell .vc-transfer-hero h2{font-size:clamp(24px,7.5vw,32px);margin:4px 0 5px}
+ .vida-craque-shell .vc-transfer-window{justify-self:start;padding:4px 6px}
+ .vida-craque-shell .vc-transfer-window svg{width:15px;height:15px}
+ .vida-craque-shell .vc-transfer-window span{display:flex;gap:6px;align-items:center}
+ .vida-craque-shell .vc-transfer-window :is(b,small){font-size:10px}
+ .vida-craque-shell .vc-transfer-arrows{height:63%;width:37%;right:3%}
+ .vida-craque-shell .vc-transfer-board{grid-template-columns:minmax(0,1fr);gap:8px;padding:8px}
+ .vida-craque-shell .vc-transfer-player{min-height:0;grid-template-columns:minmax(55px,22%) minmax(0,1fr)}
+ .vida-craque-shell .vc-transfer-player-art{position:relative;z-index:auto;inset:auto;min-height:85px;align-self:stretch}
+ .vida-craque-shell .vc-transfer-player-art img{position:absolute;inset:0;object-position:62% 18%;mask-image:none}
+ .vida-craque-shell .vc-transfer-player-art svg{height:76%}
+ .vida-craque-shell .vc-transfer-player-art::after{background:linear-gradient(90deg,transparent 52%,#0c172b 100%)}
+ .vida-craque-shell .vc-transfer-player-art figcaption{right:auto;top:auto;bottom:2px;left:2px;font-size:7px}
+ .vida-craque-shell .vc-transfer-player-card{min-width:0;display:grid;align-content:center;padding:5px 7px}
+ .vida-craque-shell .vc-transfer-card-id,.vida-craque-shell .vc-transfer-card-club{gap:5px}
+ .vida-craque-shell .vc-transfer-card-club{margin-top:4px;padding-top:4px}
+ .vida-craque-shell .vc-transfer-card-club>.vc-crest{width:24px!important;height:24px!important}
+ .vida-craque-shell .vc-transfer-card-club strong{font-size:13px}
+ .vida-craque-shell .vc-transfer-card-club :is(small,span:not(.vc-crest)){font-size:9px}
+ .vida-craque-shell .vc-transfer-ovr{min-width:40px;min-height:34px;padding:2px 3px}
+ .vida-craque-shell .vc-transfer-ovr small{font-size:8px}
+ .vida-craque-shell .vc-transfer-ovr strong{font-size:23px}
+ .vida-craque-shell .vc-transfer-card-name strong{font-size:16px}
+ .vida-craque-shell .vc-transfer-office{gap:7px}
+ .vida-craque-shell :is(.vc-transfer-finances,.vc-transfer-stats)>div{display:flex;flex-direction:column;min-height:43px;padding:4px 5px;gap:2px}
+ .vida-craque-shell :is(.vc-transfer-finances,.vc-transfer-stats) svg{display:none}
+ .vida-craque-shell .vc-transfer-stats>div{flex-direction:column-reverse;align-items:center;text-align:center;justify-content:center}
+ .vida-craque-shell .vc-transfer-offers-head{padding:4px 0;gap:5px}
+ .vida-craque-shell .vc-transfer-offers-head h3 svg{width:14px;height:14px}
+ .vida-craque-shell .vc-transfer-offers-head label>span{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden;white-space:nowrap}
+ .vida-craque-shell .vc-transfer-offers-head select{font-size:10px}
+ .vida-craque-shell .vc-transfer-offer{
+  grid-template-columns:auto minmax(0,1fr) minmax(0,.95fr) 14px;column-gap:6px;row-gap:3px;min-height:55px;padding:5px 6px
+ }
+ .vida-craque-shell .vc-transfer-offer>.vc-crest{grid-row:1/span 2;width:27px!important;height:27px!important}
+ .vida-craque-shell .vc-transfer-offer-club{grid-column:2;grid-row:1}
+ .vida-craque-shell .vc-transfer-offer-club strong{font-size:13px}
+ .vida-craque-shell .vc-transfer-offer :is(.vc-transfer-offer-duration,.vc-transfer-offer-pay){grid-column:3}
+ .vida-craque-shell .vc-transfer-offer-pay{grid-row:1}
+ .vida-craque-shell .vc-transfer-offer-duration{grid-row:2;display:flex!important;gap:3px;flex-wrap:wrap;align-items:center}
+ .vida-craque-shell .vc-transfer-offer-duration strong{font-size:9px}
+ .vida-craque-shell .vc-transfer-offer-duration small{font-size:9px}
+ .vida-craque-shell .vc-transfer-offer>svg:last-child{grid-column:4;grid-row:1/span 2}
+ .vida-craque-shell .vc-transfer-type{grid-column:2;grid-row:2;justify-self:start;font-size:9px;padding:2px 4px}
+ .vida-craque-shell .vc-transfer-actions{grid-template-columns:repeat(2,minmax(0,1fr));padding:0 8px 8px;gap:5px}
+ .vida-craque-shell .vc-transfer-actions>button svg{width:14px;height:14px}
+ .vida-craque-shell .vc-transfer-actions>button.vc-transfer-decide{grid-column:1/-1;grid-row:1}
+ .vida-craque-shell .vc-transfer-side-last{display:none}
+ .vida-craque-shell .vc-transfer-dialog-inner{padding:10px;gap:9px}
+ .vida-craque-shell .vc-transfer-comparison{grid-template-columns:minmax(0,1fr)}
+ .vida-craque-shell .vc-transfer-front>.vc-retire-option{margin:0 8px 8px;width:calc(100% - 16px)}
+}
+@media(max-width:375px){
+ .vida-craque-shell .vc-transfer-side{grid-template-columns:minmax(0,1fr)}
+ .vida-craque-shell .vc-transfer-card-id>.vc-country-art{width:17px;height:12px}
+}
+@media(prefers-reduced-motion:reduce){.vida-craque-shell .vc-transfer-offer{transition:none}}
+@media(min-width:1024px) and (max-height:815px){
+ .vida-craque-shell .vc-transfer-hero{min-height:96px;padding-block:11px}
+ .vida-craque-shell .vc-transfer-board{padding:10px;gap:10px}
+ .vida-craque-shell .vc-transfer-office{gap:7px}
+ .vida-craque-shell :is(.vc-transfer-finances,.vc-transfer-stats):not(.is-compact)>div{min-height:48px}
+ .vida-craque-shell .vc-transfer-offer{min-height:51px;padding-block:4px}
+ .vida-craque-shell .vc-transfer-actions{padding:0 10px 10px}
+}
