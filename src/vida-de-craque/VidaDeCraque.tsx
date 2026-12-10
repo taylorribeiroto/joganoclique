@@ -1,3 +1,4 @@
+import type { RenownedAgentId } from './renowned-agents'
 import ArenaRightRail from './ArenaRightRail'
 import { ArenaFinances, ArenaFooterGuide, ArenaOptions, ArenaRail, ArenaSeason, ArenaTopNav, type ArenaDestination } from './ArenaNavigation'
 import { DEFAULT_ATHLETE_APPEARANCE, type AthleteAppearance } from './athlete-appearance'
@@ -119,6 +120,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  const [foot,setFoot]=useState<Foot>('Direita')
  const [mode,setMode]=useState<SetupMode>('rapido')
  const [agent,setAgent]=useState<SelectableAgent>('familia')
+ const [renownedAgentId,setRenownedAgentId]=useState<RenownedAgentId>()
  const [appearance,setAppearance]=useState<AthleteAppearance>(DEFAULT_ATHLETE_APPEARANCE)
  const [lifestyle,setLifestyle]=useState<Lifestyle>(DEFAULT_LIFESTYLE)
  const [confirmReset,setConfirmReset]=useState(false)
@@ -217,17 +219,17 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  const rotateClubs=()=>setClubDraw(draw=>({...draw,page:draw.page+1,clubId:''}))
  const selectStarterClub=(clubId:string)=>setClubDraw(draw=>({...draw,clubId}))
  const start=()=>{
-   if(!selectedClub)return
+   if(!selectedClub||agent==='renomado'&&!renownedAgentId)return
    if(mode==='profissional'){
-    if(professionalSaveEnabled)openProfessional(createCareer(name,position,'lenda',undefined,shirtName,foot,shirtNumber,selectedClub.id,nationality,startAge,agent,lifestyle))
+    if(professionalSaveEnabled)openProfessional(createCareer(name,position,'lenda',undefined,shirtName,foot,shirtNumber,selectedClub.id,nationality,startAge,agent,lifestyle,renownedAgentId))
     return
    }
    setShowCover(false);setTab('central');setOpenedTabs(new Set(['central']))
-   const fresh=activateCareerVariety(activateStoryPack(createCareer(name,position,mode,undefined,shirtName,foot,shirtNumber,selectedClub.id,nationality,startAge,agent,lifestyle)))
+   const fresh=activateCareerVariety(activateStoryPack(createCareer(name,position,mode,undefined,shirtName,foot,shirtNumber,selectedClub.id,nationality,startAge,agent,lifestyle,renownedAgentId)))
    setCareer(mode==='lenda'?{...fresh,appearance}:fresh);setConfirmReset(false)
  }
  const reset=()=>{
-   setAppearance(DEFAULT_ATHLETE_APPEARANCE);setLifestyle(DEFAULT_LIFESTYLE);setCareer(null);setConfirmReset(false);setHistoryOpen(false);setShowCover(true);setTab('central');setOpenedTabs(new Set(['central']))
+   setAppearance(DEFAULT_ATHLETE_APPEARANCE);setLifestyle(DEFAULT_LIFESTYLE);setAgent('familia');setRenownedAgentId(undefined);setCareer(null);setConfirmReset(false);setHistoryOpen(false);setShowCover(true);setTab('central');setOpenedTabs(new Set(['central']))
    selectCountry(nationality)
  }
  const steps=career?totalSteps(career):0
@@ -304,7 +306,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
      startAge={startAge} setStartAge={setStartAge}
      selectCountry={selectCountry} selectLeague={selectLeague} rotateClubs={rotateClubs}
      selectStarterClub={selectStarterClub}
-     agent={agent} setAgent={setAgent}
+     agent={agent} setAgent={setAgent} renownedAgentId={renownedAgentId} setRenownedAgentId={setRenownedAgentId}
      lifestyle={lifestyle} setLifestyle={setLifestyle} appearance={appearance} setAppearance={setAppearance}
      mode={mode} setMode={setMode} professional={professionalSaveEnabled} onStart={start} onBackToCover={()=>setShowCover(true)} onExit={goHome}
    /></div> : <>

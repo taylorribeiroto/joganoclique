@@ -1,9 +1,11 @@
+import AgentPicker from './AgentPicker'
+import type { RenownedAgentId } from './renowned-agents'
 import LifestylePicker, { LifestyleSummary } from './LifestylePicker'
 import { HOBBIES, PERSONALITIES, type Lifestyle } from './lifestyle'
 import { useEffect, useMemo, useRef, useState, type Dispatch, type KeyboardEvent, type SetStateAction } from 'react'
 import { ArrowLeft, ArrowRight, Check, ChevronRight, Search, ShieldCheck, Sparkles, Trophy, BriefcaseBusiness, Crown, Gamepad2, Goal, Rocket, Scale, UserRound, IdCard, Shield, Users, Activity, CirclePlay, Globe2, Target, Pencil, X, Zap } from 'lucide-react'
 import { COUNTRIES, type Club } from './clubs'
-import { FEET, MODES, POSITIONS, AGENT_OPTIONS, initialPlayerStats, playerOverall, shirtLabel, type Foot, type Mode, type SelectableAgent } from './engine'
+import { FEET, MODES, POSITIONS, representativeLabel, initialPlayerStats, playerOverall, shirtLabel, type Foot, type Mode, type SelectableAgent } from './engine'
 import { CraqueCrest } from './CareerHub'
 import PlayerJersey from './PlayerJersey'
 import CareerPhoto from './CareerPhoto'
@@ -30,6 +32,7 @@ type Props = {
   selectCountry:(value:string)=>void;selectLeague:(value:string)=>void
   rotateClubs:()=>void;selectStarterClub:(id:string)=>void
   agent:SelectableAgent;setAgent:Dispatch<SetStateAction<SelectableAgent>>
+  renownedAgentId?:RenownedAgentId;setRenownedAgentId:(id:RenownedAgentId)=>void
   lifestyle:Lifestyle;setLifestyle:Dispatch<SetStateAction<Lifestyle>>
   mode:SetupMode;setMode:Dispatch<SetStateAction<SetupMode>>;professional?:boolean
   appearance?:AthleteAppearance;setAppearance?:Dispatch<SetStateAction<AthleteAppearance>>
@@ -216,21 +219,7 @@ export default function CareerSetup(props:Props){
       <h3>Quem vai cuidar da sua carreira?</h3>
       <p>Compare as propostas e comissões de cada perfil. Você pode trocar de empresário durante a carreira.</p>
     </div>
-    <div className="vc-agent-grid" role="radiogroup" aria-label="Representante do atleta" onKeyDown={e=>{
-      const direction=e.key==='ArrowRight'||e.key==='ArrowDown'?1:e.key==='ArrowLeft'||e.key==='ArrowUp'?-1:0
-      if(!direction&&!['Home','End'].includes(e.key))return
-      e.preventDefault()
-      const position=AGENT_OPTIONS.findIndex(o=>o.id===props.agent)
-      const next=e.key==='Home'?0:e.key==='End'?AGENT_OPTIONS.length-1:(position+direction+AGENT_OPTIONS.length)%AGENT_OPTIONS.length
-      props.setAgent(AGENT_OPTIONS[next].id)
-      e.currentTarget.querySelectorAll<HTMLButtonElement>('button')[next]?.focus()
-     }}>
-     {AGENT_OPTIONS.map(option=><button type="button" key={option.id} role="radio" aria-checked={props.agent===option.id} tabIndex={props.agent===option.id?0:-1}
-       className={'vc-agent-card '+(props.agent===option.id?'chosen':'')} onClick={()=>props.setAgent(option.id)}>
-       <span className="vc-agent-card-top"><span className="vc-agent-avatar" data-agent={option.id} aria-hidden="true"/><span><strong>{option.name}</strong><small>{option.description}</small></span>{props.agent===option.id&&<Check size={18} aria-hidden="true"/>}</span>
-       <span className="vc-agent-effects"><em><b>Vantagem:</b>{option.benefit}</em><em><b>Em troca:</b>{option.cost}</em></span>
-     </button>)}
-    </div>
+    <AgentPicker agent={props.agent} onAgent={props.setAgent} profile={props.renownedAgentId} onProfile={props.setRenownedAgentId}/>
    </section>}
   {activeStep==='lifestyle'&&<section className="vc-lifestyle-stage">
    {!mobile&&<h3>Quem é seu jogador fora de campo?</h3>}
@@ -250,11 +239,11 @@ export default function CareerSetup(props:Props){
       {selectedClub&&<div className="vc-signing-club"><CraqueCrest name={selectedClub.name} size={43}/>
        <span><strong>{selectedClub.name}</strong><small>Clube de base · Começa como reserva</small></span></div>}
       <div className="vc-signing-compact-facts">
-       <p>Representante <strong>{AGENT_OPTIONS.find(x=>x.id===props.agent)?.name}</strong></p>
+       <p>Representante <strong>{representativeLabel(props.agent,props.renownedAgentId)}</strong></p>
        <LifestyleSummary value={props.lifestyle}/>
       </div>
       <dl className="vc-signing-facts">
-       <div><dt><UserRound size={22} aria-hidden="true"/>Representante</dt><dd>{AGENT_OPTIONS.find(x=>x.id===props.agent)?.name}</dd></div>
+       <div><dt><UserRound size={22} aria-hidden="true"/>Representante</dt><dd>{representativeLabel(props.agent,props.renownedAgentId)}</dd></div>
        <div><dt><Scale size={22} aria-hidden="true"/>Personalidade</dt><dd>{PERSONALITIES.find(x=>x.id===props.lifestyle.personality)?.label}</dd></div>
        <div><dt><Gamepad2 size={22} aria-hidden="true"/>Hobby</dt><dd>{HOBBIES.find(x=>x.id===props.lifestyle.hobby)?.label}</dd></div>
       </dl>
@@ -312,7 +301,7 @@ export default function CareerSetup(props:Props){
     <div className="vc-create-actions">
      {stepIndex===0&&<button type="button" className="vc-create-back vc-identity-back" onClick={props.onBackToCover}><ArrowLeft size={18}/> Voltar</button>}
      {stepIndex>0&&<button type="button" className="vc-create-back" onClick={()=>goToStep(stages[stepIndex-1].id)}><ArrowLeft size={18}/> Voltar</button>}
-     {stepIndex<stages.length-1?<button type="button" className="vc-create-next" disabled={activeStep==='identity'&&!validIdentity||activeStep==='club'&&!selectedClub} onClick={()=>goToStep(stages[stepIndex+1].id)}>
+     {stepIndex<stages.length-1?<button type="button" className="vc-create-next" disabled={activeStep==='identity'&&!validIdentity||activeStep==='club'&&!selectedClub||activeStep==='agent'&&props.agent==='renomado'&&!props.renownedAgentId} onClick={()=>goToStep(stages[stepIndex+1].id)}>
        {activeStep==='position'?'Confirmar posição':<><span className="vc-create-next-short">Continuar</span><span className="vc-create-next-wide">Próxima etapa</span></>} <ArrowRight size={18}/></button>:
        <button type="button" className="vc-create-next" onClick={props.onStart}><Trophy size={18}/><span className="vc-signing-start-short">{props.mode==='profissional'?'Ir para o Profissional':'Começar carreira'}</span><span className="vc-signing-start-wide">{props.mode==='profissional'?'Ir para o Profissional':'Iniciar jornada'}</span><ChevronRight size={18}/></button>}
     </div>

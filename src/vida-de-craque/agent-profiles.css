@@ -1,0 +1,22 @@
+.vida-craque-shell .vc-agent-profile-hint{margin-top:auto;display:flex;align-items:center;gap:6px;color:#f1ffc2;font-size:14px;font-weight:800}
+.vida-craque-shell .vc-agent-profiles{border:1px solid #667c5d;border-radius:10px;min-inline-size:0;margin:17px 0 0;padding:11px;background:#101920;scroll-margin:16px}
+.vida-craque-shell .vc-agent-profiles>legend{display:flex;align-items:center;gap:6px;padding-inline:5px;color:#edffc0;font-size:1rem;font-weight:850}
+.vida-craque-shell .vc-agent-profiles>p{margin:0 0 10px;color:#d9e7ec;font-size:.87rem;line-height:1.45}
+.vc-agent-profile-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.vc-agent-profile-card{cursor:pointer;display:grid;gap:9px;position:relative;padding:11px;min-width:0;background:#18222f;border:1px solid #53667a;border-radius:8px;color:#f6fbff}
+.vc-agent-profile-card:has(input:checked){border-color:#d3fa72;background:#213326;box-shadow:inset 0 0 0 1px #d3fa72}
+.vc-agent-profile-card:has(input:focus-visible){outline:2px solid #ebffc7;outline-offset:2px}
+.vida-craque-shell .vc-agent-profile-card>input{position:absolute;inset:0 auto auto 0;inline-size:1px!important;block-size:1px!important;clip-path:inset(50%);overflow:hidden;margin:0;padding:0}
+.vc-agent-profile-top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center}
+.vc-agent-profile-top strong,.vc-agent-profile-top small{display:block;color:#f5fcff;line-height:1.2;overflow-wrap:break-word}
+.vc-agent-profile-top small{font-size:.73rem;color:#d2eadb;margin-bottom:3px}
+.vc-agent-profile-top strong{font-size:1rem;font-weight:850}
+.vc-agent-profile-mark{display:grid;place-items:center;width:35px;height:35px;background:#0a141d;border:1px solid currentColor;border-radius:8px;font-weight:900;font-size:.76rem}
+.vc-agent-profile-check{width:19px;height:19px;border-radius:50%;border:1px solid #809381;display:grid;place-items:center;color:transparent}
+.vc-agent-profile-card:has(input:checked) .vc-agent-profile-check{background:#e3ffa6;color:#142519;border-color:#e3ffa6}
+.vc-agent-profile-facts{display:grid;gap:5px;font-size:.85rem;line-height:1.35;color:#f0f7fc;align-content:start}
+.vc-agent-profile-facts small{font-size:.79rem;color:#d2dfe8}
+.vc-agent-profile-fee{justify-self:start;font-size:.79rem;font-weight:850;color:#ffe2a7;background:#3c2a1b;border-radius:4px;padding:3px 6px}
+@media(max-width:900px){.vc-agent-profile-grid{grid-template-columns:minmax(0,1fr)}}
+.vida-craque-shell .vc-pro-agent-picker{grid-column:1/-1;min-width:0;margin:4px 0 0}
+.vida-craque-shell .vc-pro-agent-picker>.vc-agent-grid{margin-top:8px}

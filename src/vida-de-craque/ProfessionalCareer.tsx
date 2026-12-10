@@ -1,3 +1,6 @@
+import AgentPicker from './AgentPicker'
+import type { RenownedAgentId } from './renowned-agents'
+import type { SelectableAgent } from './engine'
 import NationalMomentHeading from './NationalMomentHeading'
 import { isNationalMoment } from './national-moments'
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
@@ -70,6 +73,8 @@ function ProChoiceCopy({choice,index}:{choice:ProfessionalChoice;index:number}){
 export default function ProfessionalCareer({draft,onBack}:{draft?:Career;onBack:()=>void}){
  const cloud=useProfessionalSave<ProfessionalSave>(validProfessionalSave)
  const [login,setLogin]=useState<'login'|'register'|'reset'>('login')
+ const [setupAgent,setSetupAgent]=useState<SelectableAgent>(draft?.agent==='renomado'?'renomado':draft?.agent==='familia'?'familia':'independente')
+ const [setupAgentId,setSetupAgentId]=useState<RenownedAgentId|undefined>(draft?.renownedAgentId)
  const [tab,setTab]=useState<ArenaDestination>('inicio')
  const [operation,setOperation]=useState(false)
  const block=useRef(false)
@@ -131,9 +136,9 @@ export default function ProfessionalCareer({draft,onBack}:{draft?:Career;onBack:
  }
  const create=(event:FormEvent<HTMLFormElement>)=>{
   event.preventDefault()
-  if(!name.trim()||!startingClub||cloud.status!=='ready')return
-  const useDraft=draft&&name.trim()===draft.name&&position===draft.position&&nationality===draft.nationality&&startingClub.id===draft.clubId&&startAge===(draft.startAge??16)
-  const source=useDraft?draft:activateStoryPack(createCareer(name.trim(),position,'lenda',seed,draft?.shirtName??name.trim(),draft?.dominantFoot??'Direita',draft?.shirtNumber??10,startingClub.id,nationality,startAge))
+  if(!name.trim()||!startingClub||cloud.status!=='ready'||(setupAgent==='renomado'&&!setupAgentId))return
+  const useDraft=draft&&name.trim()===draft.name&&position===draft.position&&nationality===draft.nationality&&startingClub.id===draft.clubId&&startAge===(draft.startAge??16)&&setupAgent===draft.agent&&(setupAgent!=='renomado'||setupAgentId===draft.renownedAgentId)
+  const source=useDraft?draft:activateStoryPack(createCareer(name.trim(),position,'lenda',seed,draft?.shirtName??name.trim(),draft?.dominantFoot??'Direita',draft?.shirtNumber??10,startingClub.id,nationality,startAge,setupAgent,draft?.lifestyle,setupAgentId))
   void run(()=>cloud.commit(createProfessionalCareer(source,true),'setup'),'Carreira criada. Seu progresso fica separado do modo sem conta.')
  }
  const pick=(id:string)=>{
@@ -241,7 +246,10 @@ export default function ProfessionalCareer({draft,onBack}:{draft?:Career;onBack:
       selectCountry={selectClubCountry} selectLeague={league=>{setClubLeague(league);setClubId('');setClubDraw(0)}}
       rotateClubs={()=>{setClubId('');setClubDraw(n=>n+1)}} selectStarterClub={setClubId} setStartAge={setStartAge}/>
     </div>
-    <button type="submit" className="vc-pro-primary" disabled={busy||!startingClub||!name.trim()}>Começar carreira online <ArrowRight size={17}/></button>
+    <section className="vc-pro-agent-picker" aria-label="Quem vai representar o atleta"><h3>Quem vai representar seu atleta?</h3>
+     <AgentPicker agent={setupAgent} onAgent={setSetupAgent} profile={setupAgentId} onProfile={setSetupAgentId}/>
+    </section>
+    <button type="submit" className="vc-pro-primary" disabled={busy||!startingClub||!name.trim()||setupAgent==='renomado'&&!setupAgentId}>Começar carreira online <ArrowRight size={17}/></button>
    </form>
   </section>}
   {career&&state&&<div className="vc-pro-desk">

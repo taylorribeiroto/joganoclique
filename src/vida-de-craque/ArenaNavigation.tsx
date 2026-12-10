@@ -3,7 +3,7 @@ import {
  ArrowLeft, Activity, CornerDownLeft, BarChart3, BriefcaseBusiness, CalendarDays, ChartNoAxesColumnIncreasing,
  CircleHelp, ClipboardList, Coins, Dumbbell, Handshake, House, Newspaper, Settings, Shield, Trophy, UsersRound, X,
 } from 'lucide-react'
-import type { Career } from './engine'
+import { representativeCommission, representativeLabel, type Career } from './engine'
 
 export type ArenaDestination='inicio'|'carreira'|'calendario'|'desempenho'|'financas'|'relacionamentos'|'historico'|
  'treino'|'contratos'|'vida'|'midia'|'estatisticas'|'conquistas'|'opcoes'
@@ -72,6 +72,7 @@ export function ArenaFinances({career}:{career:Career}){
    <div><dt>Salário mensal atual</dt><dd>{career.monthlySalary===undefined?'Não registrado':cash.format(career.monthlySalary)}</dd></div>
    <div><dt>Valor de mercado</dt><dd>{career.marketValue===undefined?'Não registrado':cash.format(career.marketValue)}</dd></div>
   </dl>
+  {career.agent&&<p><BriefcaseBusiness size={16} aria-hidden="true"/> Representante: {representativeLabel(career.agent,career.renownedAgentId)} · {Math.round(representativeCommission(career.agent,career.renownedAgentId)*100)}% das luvas</p>}
   <p><Handshake size={16} aria-hidden="true"/> Veja abaixo os contratos e patrocínios registrados na simulação.</p>
  </section>
 }

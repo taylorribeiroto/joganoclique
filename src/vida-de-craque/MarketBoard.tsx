@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Activity, ArrowDownRight, ArrowRight, ArrowUpRight, BarChart3, BookOpen, CalendarDays, Check, ChevronRight, Coins, FileText, Goal, Newspaper, Scale, Shield, Star, Trophy, UserRound, Wallet, X } from 'lucide-react'
-import { canRetireCareer, careerMarketValue, offerDuration, playerOverall, roleName, type Career, type Offer } from './engine'
+import { canRetireCareer, careerMarketValue, offerDuration, playerOverall, representativeCommission, representativeLabel, roleName, type Career, type Offer } from './engine'
 import { clubById, clubByName } from './clubs'
 import { CraqueCrest } from './CareerHub'
 import CountryFlag from './CountryFlag'
@@ -35,12 +35,16 @@ function ContractField({label,icon,value}:{label:string;icon:ReactNode;value:str
  return <div>{icon}<dt>{label}</dt><dd>{value}</dd></div>
 }
 function Terms({offer,currentSalary,career}:{offer:Offer;currentSalary:number|undefined;career:Career}){
+ const rate=representativeCommission(career.agent,career.renownedAgentId)
+ const namedCommission=career.renownedAgentId&&offer.bonus>0?Math.round(offer.bonus*rate):undefined
  return <dl className="vc-transfer-term-list">
   <div><dt>Salário mensal</dt><dd>{money(offer.salary)}
    {currentSalary!==undefined&&offer.salary!==currentSalary&&<small className={offer.salary>currentSalary?'is-higher':'is-lower'}>
     {offer.salary>currentSalary?'+':'−'}{money(Math.abs(offer.salary-currentSalary))} vs. atual
    </small>}</dd></div>
   <div><dt>Luvas na assinatura</dt><dd>{offer.bonus>0?money(offer.bonus):'Sem luvas'}</dd></div>
+  {namedCommission!==undefined&&<><div><dt>Comissão · {representativeLabel(career.agent,career.renownedAgentId)} ({Math.round(rate*100)}%)</dt><dd>{money(namedCommission)}</dd></div>
+   <div><dt>Luvas líquidas</dt><dd>{money(offer.bonus-namedCommission)}</dd></div></>}
   <div><dt>Duração</dt><dd>{career.pendingMarket?.storyContract&&offer.isStay?'Contrato atual':period(offerDuration(offer))}</dd></div>
   {!!offer.fee&&offer.fee>0&&<div><dt>Valor entre clubes</dt><dd>{money(offer.fee)}</dd></div>}
   {!offer.isStay&&career.pendingMarket?.storyContract?.action==='rescindir'&&<div><dt>Valor entre clubes</dt><dd>Sem taxa por acordo</dd></div>}
