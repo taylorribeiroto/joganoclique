@@ -180,3 +180,25 @@ button, a { -webkit-tap-highlight-color: transparent; }
   box-shadow: 0 0 0 3px rgba(34,230,160,.45), 0 0 0 5px rgba(124,58,237,.35);
 }
 :focus-visible { outline: 3px solid #22E6A0; outline-offset: 2px; }
+
+/* Conteúdo pré-gerado (SSG) exibido enquanto o catálogo carrega (ver prerendered.ts) */
+.jnc-prerendered { color: #cbd5e1; line-height: 1.55; }
+.jnc-prerendered h1 { font-size: 1.6rem; font-weight: 800; color: #fff; margin: 0 0 .5rem; line-height: 1.2; }
+.jnc-prerendered h2 { font-size: 1.15rem; font-weight: 800; color: #fff; margin: 1.25rem 0 .5rem; }
+.jnc-prerendered h3 { font-size: .85rem; font-weight: 700; color: #fff; margin: .4rem .1rem .6rem; line-height: 1.25; }
+.jnc-prerendered p { margin: 0 0 .75rem; }
+.jnc-prerendered ul { list-style: disc; padding-left: 1.25rem; margin: 0 0 .75rem; }
+.jnc-prerendered a { color: #22E6A0; text-decoration: none; }
+.jnc-prerendered nav { display: flex; flex-wrap: wrap; gap: .4rem 1rem; margin: 0 0 .75rem; }
+.jnc-prerendered img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: .9rem; background: #141B2D; }
+.jnc-prerendered > img { max-width: 28rem; margin: .5rem 0 .75rem; }
+.jnc-prerendered article { display: inline-block; vertical-align: top; width: calc(50% - .35rem); margin: 0 .3rem .4rem 0; }
+.jnc-prerendered article a { color: #fff; }
+.jnc-prerendered-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; }
+.jnc-prerendered-cards article { display: block; width: auto; margin: 0; }
+@media (min-width: 640px) {
+  .jnc-prerendered article { width: calc(33.333% - .45rem); }
+  .jnc-prerendered-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 768px) { .jnc-prerendered-cards { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 1280px) { .jnc-prerendered-cards { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
