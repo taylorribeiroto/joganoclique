@@ -1,4 +1,5 @@
-import { rapidOpeningLife } from './rapid-life-opening'
+import { rapidSeasonPersonal } from './rapid-season'
+import RapidMatchMoment from './RapidMatchMoment'
 import { DEFAULT_PRESS_LANGUAGE,type PressLanguage } from './press-language'
 import type { RenownedAgentId } from './renowned-agents'
 import ArenaRightRail from './ArenaRightRail'
@@ -17,11 +18,11 @@ import EarlyForeignOfferCard from './EarlyForeignOfferCard'
 import NaturalizationChoice from './NaturalizationChoice'
 import { naturalizationOffer } from './national-teams'
 import { withoutContractAmounts } from './career-copy'
-import { lazy, Suspense, useEffect, useRef, useState, type SetStateAction } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type SetStateAction } from 'react'
 import { BookOpen, Heart, HeartPulse, RotateCcw, Sparkles, Trophy, Zap } from 'lucide-react'
 import RivalOffer from './RivalOffer'
 import { CareerFeature, CareerMasthead, CareerTabs, ClubOverview, ConsoleSidebar, type CareerTab } from './CareerConsole'
-import { earlyForeignOfferFor, resolveEarlyForeignOffer, resolveRapidOpeningLife, resolveNaturalization, rivalWindowFor, resolveRivalWindow, activeRecovery, injuryLabel, fameRating, playerOverall, activateCareerVariety, activateStoryPack, activateDilemmas, createCareer, currentEvent, decide, finishAutomaticMatch, continueVeteran, veteranEvent, veteranStage, decideVeteran, retireCareer, canRetireCareer, MIN_RETIREMENT_AGE, MAX_RETIREMENT_AGE, resolveMarket, resolveRoleDecision, SAVE_KEY, totalSteps, validCareer, type Career, type Foot, type SelectableAgent, type Event, type Stat } from './engine'
+import { earlyForeignOfferFor, resolveEarlyForeignOffer, resolveRapidSeasonPersonal, rapidSeasonOffice, resolveRapidSeasonOffice, rapidSeasonMatch, resolveRapidSeasonMatch, resolveNaturalization, rivalWindowFor, resolveRivalWindow, activeRecovery, injuryLabel, fameRating, playerOverall, activateCareerVariety, activateStoryPack, activateDilemmas, createCareer, currentEvent, decide, finishAutomaticMatch, continueVeteran, veteranEvent, veteranStage, decideVeteran, retireCareer, canRetireCareer, MIN_RETIREMENT_AGE, MAX_RETIREMENT_AGE, resolveMarket, resolveRoleDecision, SAVE_KEY, totalSteps, validCareer, type Career, type Foot, type SelectableAgent, type Event, type Stat } from './engine'
 import { CareerIdentity } from './StadiumScene'
 import CareerSetup, {type SetupMode} from './CareerSetup'
 import { professionalSaveEnabled } from './use-professional-save'
@@ -240,7 +241,9 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  const naturalization=career?naturalizationOffer(career):undefined
  const nationalMoment=career?nationalMomentEvent(career):undefined
  const debut=career?debutMemoryEvent(career):undefined
- const firstPersonal=career?rapidOpeningLife(career):undefined
+ const firstPersonal=career?rapidSeasonPersonal(career):undefined
+ const rapidOffice=career&&!firstPersonal?rapidSeasonOffice(career):undefined
+ const rapidMatch=useMemo(()=>career&&!firstPersonal&&!rapidOffice?rapidSeasonMatch(career):undefined,[career,firstPersonal,rapidOffice])
  const event=career&&!earlyOffer&&!naturalization&&!career.completed&&!career.pendingNews&&!career.pendingMarket&&!career.pendingFixture&&!career.pendingRoleDecision&&career.phase<totalSteps(career)?currentEvent(career):null
  const rival=career?rivalWindowFor(career):undefined
  const veteranChoice=career&&career.phase>=steps?veteranEvent(career):undefined
@@ -261,7 +264,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  const stage=career?.pendingNews?'Resultado da escolha':career?.pendingGoalMoment?'Comemoração do gol':career?.completed?'Fim de carreira':
    debut?'Memória da estreia':nationalMoment?'Seleção nacional':
    career?.pendingRoleDecision?'Definição de titularidade':career?.pendingFixture?'Partida simulada':
-   career?.pendingMarket?'Janela de transferências':earlyOffer?'Primeira proposta do exterior':naturalization?'Naturalização':rival?'Janela intermediária':firstPersonal?.title??event?.title??veteranChoice?.title??'Próxima etapa da carreira'
+   career?.pendingMarket?'Janela de transferências':earlyOffer?'Primeira proposta do exterior':naturalization?'Naturalização':rival?'Janela intermediária':firstPersonal?.title??rapidOffice?.title??rapidMatch?.title??event?.title??veteranChoice?.title??'Próxima etapa da carreira'
  const stepKey=career&&!showCover ? [career.seed,career.phase,career.year,stage,career.pendingNews?.id,rival?.revised?'revisada':''].join(':') : null
  const previousStep=useRef(stepKey)
  useEffect(()=>{
@@ -293,7 +296,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  if(proOpen)return <Suspense fallback={<main className="vida-craque-shell" aria-label="Modo Profissional">Carregando carreira Profissional…</main>}>
   <ProfessionalCareer draft={proDraft} onBack={backToOffline}/>
  </Suspense>
- const scene=career?.pendingNews?'news':firstPersonal?'pessoal':(career?.pendingMarket||rival||earlyOffer||event?.id==='patrocinio')?'deal':recovery?'health':event?.category??'field'
+ const scene=career?.pendingNews?'news':firstPersonal?'pessoal':rapidMatch?'field':(career?.pendingMarket||rival||earlyOffer||event?.id==='patrocinio')?'deal':recovery?'health':event?.category??'field'
  return <div className="vc-console-scene vc-pro-arena"><main className={'vida-craque-shell vc-compact-shell vc-gameface vc-console vc-arena-unified'+(career?'':' vc-setup-shell')+(career&&!showCover?' vc-arena-broadcast-menu':'')+(showCover?' vc-title-shell':'')} data-game-scene={scene} aria-label="Vida de Craque">
    {!showCover&&<CareerMasthead career={career??undefined} onExit={goHome} onProfessional={professionalSaveEnabled&&career?()=>openProfessional():undefined} navigation={career?<><CareerTabs tab={tab} select={selectTab} listRef={tabList}/><ArenaTopNav active={arenaNav} go={goArena}/></>:undefined} actions={career?<ArenaSeason career={career} go={goArena}/>:undefined}/>}
    {showCover ? <GameCover challenge={challenge} hasSave={!!career} onPlay={openGame} onExit={goHome} onProfessional={professionalSaveEnabled?()=>openProfessional():undefined}/> :
@@ -362,7 +365,15 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
           :naturalization ? <NaturalizationChoice key={naturalization.to} offer={naturalization} onChoose={action=>setCareer(prev=>prev&&prev===career?resolveNaturalization(prev,action):prev)}/>
           :rival ? <RivalOffer key={rival.season+'-'+rival.offer.id+'-'+Number(!!rival.revised)} window={rival}
             canCounter={!rival.revised} onResolve={chooseRival}/>
-          :firstPersonal ? <ArenaDecision career={career} event={firstPersonal} label="Fora de campo · Início da carreira" onSelect={i=>setCareer(prev=>prev&&prev===career?resolveRapidOpeningLife(prev,i):prev)}/>
+          :firstPersonal ? <>
+            {firstPersonal.quick?<><p className="vc-arena-quick-context">Temporada {career.year+1} · 1 de 2 · Vida pessoal</p><QuickDecision key={firstPersonal.id+'-'+career.year} event={firstPersonal} onSelect={i=>setCareer(prev=>prev&&prev===career?resolveRapidSeasonPersonal(prev,i):prev)}/></>:
+             <ArenaDecision career={career} event={firstPersonal} label={'Temporada '+(career.year+1)+' · 1 de 2 · Vida pessoal'} onSelect={i=>setCareer(prev=>prev&&prev===career?resolveRapidSeasonPersonal(prev,i):prev)}/>}
+            {canRetireCareer(career)&&<button type="button" className="vc-retire-option mt-3" onClick={()=>setCareer(prev=>prev&&prev===career?retireCareer(prev):prev)}>Encerrar carreira aos {career.age} anos</button>}
+           </>
+          :rapidOffice ? <ArenaDecision career={career} event={rapidOffice} label="Bastidores · Contratos" onSelect={i=>setCareer(prev=>prev&&prev===career?resolveRapidSeasonOffice(prev,i):prev)}/>
+          :rapidMatch ? <><RapidMatchMoment match={rapidMatch} onChoose={id=>setCareer(prev=>prev&&prev===career?resolveRapidSeasonMatch(prev,id):prev)}/>
+            {canRetireCareer(career)&&<button type="button" className="vc-retire-option mt-3" onClick={()=>setCareer(prev=>prev&&prev===career?retireCareer(prev):prev)}>Encerrar carreira aos {career.age} anos</button>}
+           </>
           :career.phase>=steps ? <section aria-label="Escolha da temporada veterana">
 
             {veteranChoice?<>{veteranChoice.quick?

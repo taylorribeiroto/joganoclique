@@ -1,0 +1,44 @@
+import type { Career,Event } from './engine.ts'
+import { varietyHash } from './career-variety.ts'
+import { rapidAdultLife,rapidOpeningLife,RAPID_LIFE_OPENERS } from './rapid-life-opening.ts'
+import { lifeVarietyFor } from './variety-life.ts'
+import { lateChanceOptions,matchChoices,setPieceOptions,type Fixture } from './matches.ts'
+
+export const rapidSeasonActive=(c:Career)=>c.mode==='rapido'&&c.decisionLimit===17&&!c.completed&&c.age<40
+export const rapidSeasonReady=(c:Career)=>rapidSeasonActive(c)&&!c.pendingNews&&!c.pendingRoleDecision&&
+ !c.pendingMarket&&!c.pendingFixture&&!c.pendingGoalMoment
+
+export function rapidPersonalDone(c:Career):boolean{
+ if(c.rapidPersonalSeason===c.year+1)return true
+ // Uma carreira que já viu o prólogo publicado no #88 não precisa refazê-lo.
+ return c.year<=1&&c.history.some(log=>log.age===c.age&&RAPID_LIFE_OPENERS.some(e=>e.title===log.title))
+}
+
+export function rapidSeasonPersonal(c:Career):Event|undefined{
+ if(!rapidSeasonReady(c)||rapidPersonalDone(c))return
+ const opening=rapidOpeningLife(c)
+ if(opening)return opening
+ const titles=new Set(c.history.map(log=>log.title))
+ const seen=new Set(c.newsArchive?.map(n=>n.eventId))
+ const fresh=(event:Event)=>!titles.has(event.title)&&!seen.has(event.id)
+ const adult=rapidAdultLife(c).filter(fresh)
+ const variety=lifeVarietyFor(c).filter(e=>fresh(e)&&/^vida-var-(?:amizade|familia|festa|relacao|dinheiro)-/.test(e.id))
+ const timed=variety.filter(e=>e.quick)
+ const invited=adult.filter(e=>e.id.endsWith('famosa-premiacao'))
+ const recent=c.newsArchive?.slice(-4).some(n=>n.eventId.endsWith('famosa-premiacao'))
+ const pool=c.year%4===2&&timed.length?timed:invited.length&&!recent?invited:
+  c.year%3!==0&&adult.length?adult:variety.length?variety:adult.length?adult:RAPID_LIFE_OPENERS
+ return pool[varietyHash(c.seed+'|rapido-temporada|'+c.year+'|'+c.club)%pool.length]
+}
+
+export function rapidMatchMoment(f:Fixture,available:boolean){
+ // A disputa de bola parada ou o cruzamento só é oferecida a quem está no lance.
+ if(available&&f.moment===1)return {
+  minute:57,title:'Falta perigosa',story:'O árbitro marcou falta perto da área. Quem vai bater?',options:setPieceOptions,
+ }
+ if(available&&f.moment===2&&f.scoreUs===0&&f.scoreThem===0)return {
+  minute:81,title:'A bola chegou na área',story:'O jogo está empatado. Um cruzamento abre a chance de decidir.',options:lateChanceOptions,
+ }
+ return {minute:f.moment===1?57:81,title:'Decisão em campo',
+  story:'Seu time precisa decidir como jogar este lance. A escolha muda o que acontece na partida.',options:matchChoices}
+}
