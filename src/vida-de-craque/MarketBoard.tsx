@@ -1,7 +1,7 @@
 import { transferCurrency, transferMoney, transferSalaryEquivalent } from './transfer-currency'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Activity, ArrowDownRight, ArrowRight, ArrowUpRight, BarChart3, BookOpen, CalendarDays, Check, ChevronRight, Coins, FileText, Goal, Newspaper, Scale, Shield, Star, Trophy, UserRound, Wallet, X } from 'lucide-react'
-import { canRetireCareer, careerMarketValue, offerDuration, playerOverall, representativeCommission, representativeLabel, roleName, type Career, type Offer } from './engine'
+import { canRetireCareer, careerMarketValue, eligibleMarketOffers, offerDuration, playerOverall, representativeCommission, representativeLabel, roleName, type Career, type Offer } from './engine'
 import { clubById, clubByName } from './clubs'
 import { CraqueCrest } from './CareerHub'
 import CountryFlag from './CountryFlag'
@@ -85,7 +85,7 @@ export default function MarketBoard({career,onAccept,onRetire,onAthlete,onJourna
  const lastValue=career.valueHistory?.filter(x=>x.season===market.season).at(-1)
  const realDelta=lastValue?.value===selectedStats&&lastValue.previousValue!==undefined?lastValue.value-lastValue.previousValue:0
  const contract=dismissal?'Encerrado pelo clube':career.contractUntilSeason===undefined?'Não registrado':career.contractUntilSeason>market.season?'Temporada '+career.contractUntilSeason:'Encerrado'
- const ordered=[...market.offers].sort((a,b)=>{
+ const ordered=[...eligibleMarketOffers(career)].sort((a,b)=>{
   if(sort==='salario')return b.salary-a.salary
   if(sort==='luvas')return b.bonus-a.bonus
   if(sort==='duracao')return offerDuration(b)-offerDuration(a)

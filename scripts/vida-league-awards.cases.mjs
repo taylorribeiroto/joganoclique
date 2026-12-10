@@ -62,3 +62,12 @@ test('simulação separa produção da liga, copas e continental em todos os seg
  }
  assert.ok(different>60,{different})
 })
+
+test('os líderes da MLS e da liga saudita têm faixas próprias no calendário de 34 rodadas',()=>{
+ for(const [league,min,max] of [['MLS',23,30],['Saudi Pro League',25,35]]){
+  const editions=Array.from({length:96},(_,i)=>simulatedLeagueLeaders(77,i+1,league,27))
+  assert.ok(Math.min(...editions.map(x=>x.goals))>=min)
+  assert.ok(Math.max(...editions.map(x=>x.goals))<=max)
+  assert.ok(new Set(editions.map(x=>x.goals)).size>=5)
+ }
+})

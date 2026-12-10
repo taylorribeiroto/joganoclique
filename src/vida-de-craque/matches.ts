@@ -1,4 +1,5 @@
-import { CLUBS, clubById } from './clubs.ts'
+import { careerClub, clubsInCareer, type BrazilDivisions } from './brazil-divisions.ts'
+import { isRapidPlayAction,rapidPlayAttempt,rapidPlayLine,rapidPlaySalt,validRapidPlayAt,type RapidPlayAction } from './rapid-play-actions.ts'
 
 export type MatchChoice='atacar'|'equilibrar'|'segurar'
 export type SetPieceChoice='bater-falta'|'ceder-falta'|'ensaiar-falta'
@@ -11,7 +12,7 @@ export const distanceOptions:{id:DistanceChance;label:string;detail:string}[]=[
  {id:'girar-a-posse',label:'Girar a bola e manter a posse',detail:'Menos risco de perder a bola no meio, mas a defesa ganha tempo para se fechar.'},
 ]
 export const isDistanceChance=(value:unknown):value is DistanceChance=>distanceOptions.some(o=>o.id===value)
-export type MatchAction=MatchChoice|SetPieceChoice|LateChance|DistanceChance
+export type MatchAction=MatchChoice|SetPieceChoice|LateChance|DistanceChance|RapidPlayAction
 export const derbyPreparations:{id:DerbyPreparation;label:string;detail:string;confirmed:string}[]=[
  {id:'foco-treino',label:'Evitar entrevistas e focar no treino',detail:'Você preserva energia e chega mais concentrado, sem ampliar a pressão diante da torcida.',
   confirmed:'Você fechou a semana de preparação sem dar entrevista. A concentração extra vale para este clássico.'},
@@ -36,7 +37,7 @@ export function derbyFeedback(preparation:DerbyPreparation|undefined,ours:number
  if(preparation==='estudo-rival')return {fame:0,fans:0,text:'A leitura do adversário obtida no vídeo foi aplicada aos lances do clássico.'}
 }
 export type MatchLine={ minute:number; text:string; kind:'goal'|'save'|'chance'|'event';
- scorer?:'athlete'|'teammate'|'opponent'; assisted?:true; setPiece?:SetPieceChoice; lateChance?:LateChance; distanceChance?:DistanceChance }
+ scorer?:'athlete'|'teammate'|'opponent'; assisted?:true; setPiece?:SetPieceChoice; lateChance?:LateChance; distanceChance?:DistanceChance; rapidPlay?:RapidPlayAction }
 export const setPieceOptions:{id:SetPieceChoice;label:string;detail:string}[]=[
  {id:'bater-falta',label:'Assumir a cobrança',detail:'Você bate direto. Se marcar, ganha força para virar opção nas próximas faltas; se perder a chance, custa confiança.'},
  {id:'ceder-falta',label:'Deixar com o cobrador do time',detail:'O especialista fica com a batida direta. Respeitar a ordem melhora a confiança da comissão.'},
@@ -71,12 +72,14 @@ function award(a:TableRow,b:TableRow,ga:number,gb:number){
   else if(ga<gb){b.win++;a.loss++;b.points+=3}
   else {a.draw++;b.draw++;a.points++;b.points++}
 }
-export function createFixture(seed:number,season:number,club:string,tier:number,clubId?:string,preferredOpponentId?:string):Fixture {
+export function createFixture(seed:number,season:number,club:string,tier:number,clubId?:string,preferredOpponentId?:string,brazilDivisions?:BrazilDivisions):Fixture {
   const r=rng(seed ^ Math.imul(season,1103515245) ^ 0x16f00d)
-  const league=clubById(clubId||'')?.league||'Brasileirão'
-  let candidates=CLUBS.filter(x=>x.league===league && x.name!==club)
-  if(candidates.length<5)candidates=CLUBS.filter(x=>x.country===(clubById(clubId||'')?.country||'Brasil')&&x.name!==club)
-  if(candidates.length<5)candidates=CLUBS.filter(x=>x.name!==club)
+  const team=careerClub({clubId,club,brazilDivisions})
+  const league=team?.league||'Brasileirão'
+  const clubs=clubsInCareer(brazilDivisions)
+  let candidates=clubs.filter(x=>x.league===league && x.name!==club)
+  if(candidates.length<5)candidates=clubs.filter(x=>x.country===(team?.country||'Brasil')&&x.name!==club)
+  if(candidates.length<5)candidates=clubs.filter(x=>x.name!==club)
   const unique=[...candidates].sort((a,b)=>Math.abs(a.tier-tier)-Math.abs(b.tier-tier)||a.name.localeCompare(b.name))
   const preferred=preferredOpponentId?candidates.find(x=>x.id===preferredOpponentId):undefined
   const selection=preferred?[preferred,...unique.filter(x=>x.id!==preferred.id).slice(0,7)]:unique.slice(0,8)
@@ -103,10 +106,12 @@ export function playMoment(f:Fixture,choice:MatchAction,talent:number,mental:num
   const isSetPiece=isSetPieceChoice(choice)
   const late=isLateChance(choice)
   const distance=isDistanceChance(choice)
-  if(!isSetPiece&&!late&&!distance&&!matchChoices.some(x=>x.id===choice))throw Error('Tática inválida')
+  const rapid=isRapidPlayAction(choice)
+  if(!isSetPiece&&!late&&!distance&&!rapid&&!matchChoices.some(x=>x.id===choice))throw Error('Tática inválida')
   const i=f.moment
-  if(i<0||i>=3||(isSetPiece&&(i!==1||!manual))||(late&&(i!==2||!manual||f.scoreUs!==0||f.scoreThem!==0))||(distance&&(i!==2||!manual||!f.distanceScenario)))throw Error('Momento inválido')
-  const r=rng(f.seed ^ Math.imul(i+1,2654435761))
+  if(i<0||i>=3||(isSetPiece&&(i!==1||!manual))||(late&&(i!==2||!manual||f.scoreUs!==0||f.scoreThem!==0))||(distance&&(i!==2||!manual||!f.distanceScenario))||
+   (rapid&&(!manual||!validRapidPlayAt(f,choice))))throw Error('Momento inválido')
+  const r=rng(f.seed ^ Math.imul(i+1,2654435761) ^ (rapid?rapidPlaySalt(choice):0))
   const prep=f.derbyPrep
   // Match-only effects: the preparation is not an increase in the player's permanent attributes.
   const attackShift=prep==='foco-treino'?.04:prep==='declaracao-classico'?.025:prep==='estudo-rival'?.025:0
@@ -122,15 +127,16 @@ export function playMoment(f:Fixture,choice:MatchAction,talent:number,mental:num
   const fromDistance=choice==='chutar-de-longe'?.09+talent/560+mental/1800-f.opponentTier*.017:
    choice==='tocar-na-infiltracao'?.12+talent/770+mental/750-f.opponentTier*.012:
    .05+mental/950-f.opponentTier*.009
+  const rapidChance=rapid?rapidPlayAttempt(choice,f,talent,mental,physical,distanceAthlete,individualPressure):undefined
   const pressure=choice==='bater-falta'||choice==='desviar-cruzamento'||(choice==='chutar-de-longe'&&distanceAthlete)?individualPressure:0
-  const chance=Math.max(distance?.035:late?.06:isSetPiece?.08:.12,Math.min(distance?.45:late?.48:isSetPiece?.44:.82,
-   (distance?fromDistance:late?lateChance:isSetPiece?special:openPlay)+attackShift-pressure))
+  const chance=Math.max(rapid?.015:distance?.035:late?.06:isSetPiece?.08:.12,Math.min(rapid?.56:distance?.45:late?.48:isSetPiece?.44:.82,
+   (rapidChance?.attack??(distance?fromDistance:late?lateChance:isSetPiece?special:openPlay))+attackShift-pressure))
   const attack=r()<chance
-  const danger=r()<((distance?(choice==='chutar-de-longe'?.31:choice==='tocar-na-infiltracao'?.22:.10)+f.opponentTier*.012:late
+  const danger=r()<((rapidChance?.danger??(distance?(choice==='chutar-de-longe'?.31:choice==='tocar-na-infiltracao'?.22:.10)+f.opponentTier*.012:late
    ?(choice==='desviar-cruzamento'?.33:choice==='amortecer-e-servir'?.21:.105)+f.opponentTier*.013
    :isSetPiece
    ?(choice==='ensaiar-falta'?.32:choice==='ceder-falta'?.18:.22)+f.opponentTier*.016
-   :.27+(choice==='atacar'?.22:choice==='segurar'?-.15:0)+f.opponentTier*.017)+dangerShift)
+   :.27+(choice==='atacar'?.22:choice==='segurar'?-.15:0)+f.opponentTier*.017))+dangerShift)
   let scoreUs=f.scoreUs,scoreThem=f.scoreThem
   const minute=matchMoments[i].minute
   const line=[...f.line]
@@ -141,6 +147,8 @@ export function playMoment(f:Fixture,choice:MatchAction,talent:number,mental:num
     attack?'GOL! Seu passe na falta ensaiada deixa o companheiro em condição de marcar.':'A defesa lê a jogada ensaiada e corta seu passe.'
    line.push({minute,text,kind:attack?'goal':'chance',setPiece:choice,
     ...(attack?{scorer:choice==='bater-falta'?'athlete':'teammate',...(choice==='ensaiar-falta'?{assisted:true}:{})}:{})})
+  }else if(rapid){
+   line.push(rapidPlayLine(choice,minute,attack,danger,distanceAthlete))
   }else if(distance){
    const actor=distanceAthlete?'Você':'O time'
    const shot=choice==='chutar-de-longe',pass=choice==='tocar-na-infiltracao'

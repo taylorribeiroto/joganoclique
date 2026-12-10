@@ -22,7 +22,7 @@ test('mercados ajustam salário pelo nível e pela liga, sem confundir luvas com
  },()=>.5)
  const holland=quote('ned-az')
  assert.ok(holland.salary>=150000)
- assert.ok(quote('ned-az',{...player,age:22}).salary>=230000)
+ assert.ok(quote('ned-az',{...player,age:22}).salary>=300000)
  assert.ok(quote('ned-az',{...player,nationality:'Portugal'}).salary<holland.salary)
  assert.ok(quote('mls-dallas').salary>=50000)
  assert.ok(quote('arsenal').salary>quote('flamengo').salary)

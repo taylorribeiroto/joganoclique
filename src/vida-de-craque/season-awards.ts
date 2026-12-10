@@ -1,4 +1,5 @@
-import { clubByName, type Club } from './clubs.ts'
+import type { Club } from './clubs.ts'
+import { careerClub, type BrazilDivisions } from './brazil-divisions.ts'
 import type { SeasonSummary } from './engine.ts'
 import { leagueRounds, type LeagueProduction } from './season-simulation.ts'
 
@@ -8,6 +9,10 @@ const rates:Record<string,readonly [number,number,number,number]>={
  'Série B':[15,20,8,12], 'Brasileirão':[18,24,10,14],
  'Premier League':[21,29,12,17], 'La Liga':[20,28,11,16],
  'Bundesliga':[22,30,12,17], 'Serie A':[18,25,10,15], 'Ligue 1':[19,27,10,15],
+ // Capacidade de 38 rodadas, convertida abaixo para o calendário de 34.
+ // MLS: histórico oficial Golden Boot e líderes de assistências 2025/26.
+ // Saudita: artilharias oficiais 2023/24 a 2025/26; assistência segue a faixa padrão.
+ 'MLS':[26,33,16,22], 'Saudi Pro League':[28,39,9,14],
 }
 const youthRates=[13,19,7,11] as const
 const defaultRates=[17,24,9,14] as const
@@ -28,7 +33,7 @@ export function simulatedLeagueLeaders(seed:number,season:number,league:string,a
  return {goals:total(table[0],table[1],'goals'),assists:total(table[2],table[3],'assists')}
 }
 
-export function leagueProductionAwards(seed:number,summary:SeasonSummary,club?:Club):string[]{
+export function leagueProductionAwards(seed:number,summary:SeasonSummary,club?:Club,brazilDivisions?:BrazilDivisions):string[]{
  const divisions=new Map<string,LeagueProduction>()
  const add=(league:string,production:LeagueProduction)=>{
   const previous=divisions.get(league)
@@ -37,7 +42,7 @@ export function leagueProductionAwards(seed:number,summary:SeasonSummary,club?:C
  if(summary.clubSpells?.length){
   // A troca de clube não apaga números da mesma divisão, mas não soma ligas diferentes.
   for(const spell of summary.clubSpells){
-   const club=clubByName(spell.club)
+   const club=careerClub({club:spell.club,brazilDivisions})
    if(club&&spell.leagueProduction)add(club.league,spell.leagueProduction)
   }
  }else if(summary.leagueProduction){

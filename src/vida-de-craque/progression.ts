@@ -1,5 +1,6 @@
 import type { Career, SeasonSummary } from './engine'
-import { ASIAN_CLUB_COUNTRIES, NORTH_AMERICAN_CLUB_COUNTRIES, clubById } from './clubs.ts'
+import { ASIAN_CLUB_COUNTRIES, NORTH_AMERICAN_CLUB_COUNTRIES } from './clubs.ts'
+import { brazilDivision, careerClub, type BrazilDivisionMove } from './brazil-divisions.ts'
 import { leagueProductionAwards } from './season-awards.ts'
 import { nationalSelection, nationalTeamName } from './national-teams.ts'
 
@@ -9,6 +10,7 @@ export type SeasonReport={
   season:number;age:number;club:string;stage:CareerStage;minutes:number;
   averageRating:number;competitions:CompetitionResult[];awards:string[];
   calledUp:boolean;nationalTeam?:string;headline:string; squadRole:string; leagueStatus?:'Campeão'|'Permaneceu'|'Rebaixado'; marketValue?:number;
+  divisionMove?:BrazilDivisionMove;
 }
 export type CareerAward={season:number;title:string}
 export type CareerMilestone={season:number;age:number;title:string;detail:string}
@@ -41,7 +43,7 @@ export function continentalTournament(country:string):string{
 }
 export function createSeasonReport(c:Career,summary:SeasonSummary):SeasonReport{
   const stage=careerStage(summary.age)
-  const team=clubById(c.clubId||'')
+  const team=careerClub({clubId:summary.club===c.club?c.clubId:undefined,club:summary.club,brazilDivisions:c.brazilDivisions})
   const country=team?.country||'Brasil'
   const primary=team?.league||'Liga Nacional'
   const league=summary.clubMatches!==undefined&&summary.age<19?primary+' '+stage:primary
@@ -54,9 +56,14 @@ export function createSeasonReport(c:Career,summary:SeasonSummary):SeasonReport{
     Math.min(1.2,(summary.goals+summary.assists)/Math.max(1,summary.matches)*.65)+
     (roll(c.seed,summary.season+'rating')-.5)*.7,5,9.9))
   const leagueTitle=summary.champion
-  // Resultado fictício da liga, com risco de queda maior para elencos frágeis e temporadas ruins.
-  const relegated=primary!=='MLS'&&!leagueTitle&&stage!=='Sub-17'&&stage!=='Sub-20'&&
+  // Só há transição onde as duas divisões estão no jogo. A classificação da rodada
+  // em destaque não decide o destino do clube no fim da temporada.
+  const senior=stage==='Profissional'||stage==='Veterano'
+  const division=brazilDivision(team)
+  const relegated=division==='Brasileirão'&&senior&&!leagueTitle&&
     roll(c.seed,summary.season+'relegation'+summary.club)<clamp(.12+(4-c.level)*.085+(6.7-rating)*.14,.025,.65)
+  const promoted=division==='Série B'&&senior&&leagueTitle
+  const divisionMove:BrazilDivisionMove|undefined=relegated?{from:'Brasileirão',to:'Série B'}:promoted?{from:'Série B',to:'Brasileirão'}:undefined
   const leagueStatus=leagueTitle?'Campeão':relegated?'Rebaixado':'Permaneceu'
   const hasCup=summary.calendar?summary.calendar.cup>0:true
   const cupWon=hasCup&&c.level>=2 && roll(c.seed,summary.season+'cup'+c.club)<clamp(.065+quality*.20+(c.level-2)*.014,0,.38)
@@ -69,7 +76,7 @@ export function createSeasonReport(c:Career,summary:SeasonSummary):SeasonReport{
   if(qualifiesContinental)comps.push({name:continentalTournament(country),result:continentalWon?'Campeão':'Participação',champion:continentalWon})
   const awards:string[]=[]
   if(summary.matches>=13&&rating>=7.6&&summary.age>=17)awards.push('Destaque da temporada')
-  awards.push(...leagueProductionAwards(c.seed,summary,team))
+  awards.push(...leagueProductionAwards(c.seed,summary,team,c.brazilDivisions))
   if(stage==='Sub-17'&&rating>=6.8)awards.push('Promessa da base')
   const nation=nationalSelection(c)
   const calledUp=!!nation&&summary.age>=19&&summary.matches>=10&&quality>=.70&&c.stats.reputacao>=45&&
@@ -84,8 +91,10 @@ export function createSeasonReport(c:Career,summary:SeasonSummary):SeasonReport{
   if(continentalWon)headline='Uma conquista continental inesquecível!'
   else if(leagueTitle)headline='Seu clube conquistou o título da liga!'
   else if(nationalTeam)headline='Você foi convocado para a '+nationalTeamName(nationalTeam).replace(/^Seleção/,'seleção')+'!'
+  if(promoted)headline='Seu clube foi campeão da Série B e conquistou o acesso à Série A!'
+  else if(relegated)headline='Seu clube disputará a Série B na próxima temporada.'
   return {season:summary.season,age:summary.age,club:summary.club,stage,minutes,
-    averageRating:rating,competitions:comps,awards,calledUp,nationalTeam,headline,squadRole:role,leagueStatus,marketValue:c.marketValue}
+    averageRating:rating,competitions:comps,awards,calledUp,nationalTeam,headline,squadRole:role,leagueStatus,marketValue:c.marketValue,divisionMove}
 }
 export function newMilestones(c:Career,summary:SeasonSummary,report:SeasonReport):CareerMilestone[]{
   const result:CareerMilestone[]=[]

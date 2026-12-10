@@ -124,5 +124,5 @@ test('a proteção de cotações mensais absurdas não limita por ano nem altera
   assert.equal(a.salary,b.salary)
  }
  const eredivisie=quote('ned-az',{...established,nationality:'Brasil'},{valuation:175000})
- assert.equal(eredivisie.salary,230000,'o piso da liga não é reduzido por uma avaliação antiga')
+ assert.equal(eredivisie.salary,300000,'o piso da liga não é reduzido por uma avaliação antiga')
 })

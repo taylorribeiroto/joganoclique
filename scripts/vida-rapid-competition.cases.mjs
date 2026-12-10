@@ -4,6 +4,7 @@ import { acknowledgeNews, careerRoleThresholds, createCareer, playerOverall, pre
  rapidSeasonMatch, rapidSeasonOffice, resolveRapidSeasonMatch, resolveRapidSeasonOffice, resolveRoleDecision,
  validCareer } from '../src/vida-de-craque/engine.ts'
 import { createFixture } from '../src/vida-de-craque/matches.ts'
+import { isRapidPlayAction,rapidPlayOption } from '../src/vida-de-craque/rapid-play-actions.ts'
 import { rapidCompetition } from '../src/vida-de-craque/rapid-competition.ts'
 
 const create=(id,seed,mode='rapido')=>createCareer('Gabriel','Centroavante',mode,seed,'GABI','Direita',9,id,'Brasil',17)
@@ -17,7 +18,9 @@ const base=(id,seed,trust=39,boost=false)=>{
  if(office)state=clear(resolveRapidSeasonOffice(state,office.choices.length-1))
  return state
 }
-const goalAction=(match)=>match.options.find(({id})=>['chutar-de-longe','desviar-cruzamento','bater-falta','atacar'].includes(id))?.id
+const directGoal=(id)=>isRapidPlayAction(id)?rapidPlayOption(id).credit==='gol':
+ ['chutar-de-longe','desviar-cruzamento','bater-falta','atacar'].includes(id)
+const bestAction=(options)=>options.find(({id})=>directGoal(id))?.id??options[0]?.id
 
 test('na mesma confiança e OVR, o Flamengo é mais exigente para promover; escolhas fortes ganham espaço',()=>{
  const small=base('criciuma',12,50)
@@ -42,13 +45,15 @@ test('em 96 sementes pareadas o jovem reserva joga e marca menos na elite, sem g
  const counts={small:stats(),giant:stats(),prepared:stats()}
  let sameAction=0
  for(let seed=1;seed<=96;seed++){
+  const entries=[['small','criciuma',39,false],['giant','flamengo',39,false],['prepared','flamengo',76,true]]
+   .map(([group,id,trust,trained])=>{const state=base(id,seed,trust,trained);return {group,id,state,match:rapidSeasonMatch(state)}})
+  const common=entries[0].match.options.filter(option=>entries[1].match.options.some(other=>other.id===option.id))
+  const paired=bestAction(common)
   const tactic={}
-  for(const [group,id,trust,trained] of [['small','criciuma',39,false],['giant','flamengo',39,false],['prepared','flamengo',76,true]]){
-   const state=base(id,seed,trust,trained)
-   const match=rapidSeasonMatch(state)
+  for(const {group,id,state,match} of entries){
    assert.ok(match,[seed,id])
    assert.deepEqual(rapidSeasonMatch(JSON.parse(JSON.stringify(state))),match)
-   const action=goalAction(match)
+   const action=match.options.some(option=>option.id===paired)?paired:bestAction(match.options)
    assert.ok(action,[seed,id])
    tactic[group]=action
    const next=resolveRapidSeasonMatch(state,action)
@@ -69,7 +74,9 @@ test('em 96 sementes pareadas o jovem reserva joga e marca menos na elite, sem g
   }
   if(tactic.small===tactic.giant)sameAction++
  }
- assert.ok(sameAction>60)
+ // Club/score-specific scenes may have no overlap. The separately controlled same-shot
+ // test below still compares 256 identical decisions and isolates elite pressure.
+ assert.ok(sameAction>60,{sameAction})
  for(const key of ['appearances','minutes','starts','goals','played','featuredGoals']){
   assert.ok(counts.small[key]>counts.giant[key]&&counts.prepared[key]>counts.giant[key],JSON.stringify(counts))
  }

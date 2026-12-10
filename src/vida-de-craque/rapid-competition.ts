@@ -1,13 +1,13 @@
 import type { Career, SquadRole } from './engine.ts'
-import { clubById, clubByName } from './clubs.ts'
+import { careerClub } from './brazil-divisions.ts'
 
-type Context=Partial<Pick<Career,'mode'|'decisionLimit'|'age'|'clubId'|'club'|'level'>>
+type Context=Partial<Pick<Career,'mode'|'decisionLimit'|'age'|'clubId'|'club'|'level'|'brazilDivisions'>>
 const clamp=(n:number,min:number,max:number)=>Math.max(min,Math.min(max,n))
 
 // Profiles belong only to the shortened interactive mode. They fade as a player
 // matures, reaches first-team quality, or earns a starting place.
 export function rapidCompetition(c:Context,quality:number,trust:number,role:SquadRole){
- const tier=clubById(c.clubId??'')?.tier??clubByName(c.club??'')?.tier??c.level??3
+ const tier=careerClub(c)?.tier??c.level??3
  const age=c.age??40
  const prospect=c.mode==='rapido'&&c.decisionLimit===17&&age<24
  const ageWeight=prospect?clamp((24-age)/4,0,1):0

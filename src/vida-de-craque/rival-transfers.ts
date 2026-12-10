@@ -1,4 +1,5 @@
 import { clubById, clubByName, type Club } from './clubs.ts'
+import { careerClub, careerClubEntry } from './brazil-divisions.ts'
 import type { Career, Offer } from './engine.ts'
 import type { SeasonWorkload } from './season-simulation.ts'
 
@@ -42,16 +43,18 @@ const derbies:[string,string,string][]=[
  ['mls-los-angeles','mls-la-galaxy','El Tráfico'],
  ['mls-toronto','mls-montreal','Clássico canadense'],
 ]
-function rivalsInLeague(c:Pick<Career,'clubId'|'club'>,pairs:readonly [string,string,string][]):{club:Club;label:string}[]{
- const from=clubById(c.clubId??'')??clubByName(c.club)
+type RivalClub=Pick<Career,'clubId'|'club'|'brazilDivisions'>
+function rivalsInLeague(c:RivalClub,pairs:readonly [string,string,string][]):{club:Club;label:string}[]{
+ const from=careerClub(c)
  if(!from)return []
  return pairs.flatMap(([a,b,label])=>{
    const rival=from.id===a?b:from.id===b?a:undefined
-   const club=clubById(rival??'')
+   const entry=clubById(rival??'')
+   const club=entry?careerClubEntry(entry,c.brazilDivisions):undefined
    return club&&club.country===from.country&&club.league===from.league?[{club,label}]:[]
  })
 }
-export function clubRivals(c:Pick<Career,'clubId'|'club'>):{club:Club;label:string}[]{
+export function clubRivals(c:RivalClub):{club:Club;label:string}[]{
  // A investida continua restrita aos pares pré-existentes na janela de transferência.
  return rivalsInLeague(c,derbies)
 }
@@ -70,8 +73,12 @@ const extraMatchDerbies:[string,string,string][]=[
  ['sao-paulo','palmeiras','Choque-Rei'],
  ['sao-paulo','santos','San-São'],
 ]
-export function featuredMatchRivals(c:Pick<Career,'clubId'|'club'>):{club:Club;label:string}[]{
+export function featuredMatchRivals(c:RivalClub):{club:Club;label:string}[]{
  return [...clubRivals(c),...rivalsInLeague(c,extraMatchDerbies)]
+}
+export function recordedRivalryName(club:string,opponent:string):string|undefined{
+ const a=clubByName(club)?.id,b=clubByName(opponent)?.id
+ return [...derbies,...extraMatchDerbies].find(([x,y])=>(a===x&&b===y)||(a===y&&b===x))?.[2]
 }
 const sum=(data:SeasonWorkload)=>data.calendar.league+data.calendar.cup+data.calendar.continental===data.clubMatches
 export function validRivalSeason(v:unknown):v is RivalSeason {

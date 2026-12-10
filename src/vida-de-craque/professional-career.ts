@@ -13,7 +13,7 @@ import { podcastInviteFor, podcastReplyFor } from './variety-podcast.ts'
 import {
  acknowledgeNews,activateCareerVariety,activateDilemmas,activateStoryPack,activeRecovery,applyCareerSideDecision,canRetireCareer,careerRoleThresholds,
  createCareer,currentEvent,decide,decideVeteran,earlyForeignOfferFor,finishAutomaticMatch,MAX_RETIREMENT_AGE,NEWS_LIMIT,
- offerDuration,playerOverall,resolveDebutMemory,resolveNationalMoment,resolveEarlyForeignOffer,resolveMarket,resolveNaturalization,resolveRivalWindow,resolveRoleDecision,
+ eligibleMarketOffers,offerDuration,playerOverall,resolveDebutMemory,resolveNationalMoment,resolveEarlyForeignOffer,resolveMarket,resolveNaturalization,resolveRivalWindow,resolveRoleDecision,
  retireCareer,rivalWindowFor,ROLE_CHOICES,totalSteps,validCareer,veteranEvent,
  type Career,type Event,type NewsOutcome,type Offer,type RoleChoice,
 } from './engine.ts'
@@ -52,7 +52,7 @@ export type ProfessionalOutcome={category:ProfessionalCategory;title:string;summ
 export type ProfessionalSave={
  version:1;career:Career;decisionCount:number;seasonProgress:number;routine:RoutineState;
  recentRoutine:string[];seasonRoutine:string[];sideGrowth?:SideGrowth;lastOutcome?:ProfessionalOutcome;
- matchChoicesVersion?:1; pendingMatch?:PendingProfessionalMatch;pendingCelebration?:GoalMoment;
+ routineQualityVersion?:1; matchChoicesVersion?:1; pendingMatch?:PendingProfessionalMatch;pendingCelebration?:GoalMoment;
 }
 
 type ActionKind='side'|'routine'|'role'|'market'|'foreign'|'rival'|'national'|'central'|'veteran'|'retire'|'match'|'debut-memory'|'national-moment'|'celebration'
@@ -94,7 +94,7 @@ export function createProfessionalCareer(career:Career,enhanced=false):Professio
   career.shirtName,career.dominantFoot,career.shirtNumber,career.clubId,
   career.nationality,career.startAge,career.agent,career.lifestyle,career.renownedAgentId),
   ...(career.pressLanguage!==undefined?{pressLanguage:career.pressLanguage}:{})}
- return {version:1,career:activateStoryPack(activateDilemmas(enhanced?activateCareerVariety(independent):independent)),decisionCount:0,
+ return {version:1,routineQualityVersion:1,career:activateStoryPack(activateDilemmas(enhanced?activateCareerVariety(independent):independent)),decisionCount:0,
   seasonProgress:0,routine:fresh(),recentRoutine:[],seasonRoutine:[],...(enhanced?{matchChoicesVersion:1}:{})}
 }
 
@@ -111,6 +111,7 @@ export function validProfessionalSave(value:unknown):value is ProfessionalSave{
    typeof c.position!=='string'||c.position.length<2||c.position.length>40||
    !Number.isFinite(c.fame)||!Number.isFinite(c.goals)||!Number.isFinite(c.assists)||!Number.isFinite(c.trophies)||
    !Number.isFinite(c.injuries)||c.money<0||
+   (s.routineQualityVersion!==undefined&&s.routineQualityVersion!==1)||
    (s.matchChoicesVersion!==undefined&&s.matchChoicesVersion!==1)||
    (s.pendingMatch!==undefined&&(s.matchChoicesVersion!==1||!validPendingMatch(s.pendingMatch,c)))||c.pendingNews||c.newsQueue?.length||c.pendingFixture||
    (s.pendingCelebration!==undefined&&(s.matchChoicesVersion!==1||s.pendingMatch!==undefined||!validGoalMoment(s.pendingCelebration,c)))||
@@ -155,7 +156,7 @@ function routinePrice(c:Career,impact:RoutineImpact){
  if(!impact.cost)return 0
  return Math.min(1800,Math.max(180,Math.round((c.monthlySalary??5000)*.035*impact.cost/10)*10))
 }
-type Preview={state:RoutineState;career:Career;description:string}
+type Preview={state:RoutineState;career:Career;description:string;effective:boolean}
 function previewRoutine(s:ProfessionalSave,impact:RoutineImpact,cost:number):Preview{
  const c=s.career
  const dimensions={
@@ -189,7 +190,7 @@ function previewRoutine(s:ProfessionalSave,impact:RoutineImpact,cost:number):Pre
  const next:Career={...c,nextMatchReadiness:values.readiness,coachTrust:values.trust,squadRole:role,
   fame:values.exposure,money:c.money-cost,stats,previousOverall:overallBefore,
   peakOverall:Math.max(c.peakOverall??overallBefore,playerOverall({...c,stats}))}
- return {state,career:next,description:changes.length?changes.join(' · '):'Os efeitos desta opção chegaram ao limite da etapa; os valores não mudam.'}
+ return {state,career:next,effective:changes.length>0,description:changes.length?changes.join(' · '):'Os efeitos desta opção chegaram ao limite da etapa; os valores não mudam.'}
 }
 
 function routineDecision(s:ProfessionalSave):Internal|undefined{
@@ -200,23 +201,39 @@ function routineDecision(s:ProfessionalSave):Internal|undefined{
  if(!ready.length)return
  const recentIndex=new Map(s.recentRoutine.map((id,i)=>[id,i]))
  const lastCategory=PROFESSIONAL_ROUTINES.find(item=>item.id===s.seasonRoutine.at(-1))?.category
- const candidates=ready.filter(e=>e.category!==lastCategory)
- const pool=(candidates.length?candidates:ready).map(e=>({
+ const rank=ready.map(e=>({
   e,
   rank:(recentIndex.get(e.id)??-2)*4096+hash([c.seed,c.club,c.year,s.seasonProgress,e.id].join('|'))%4096,
- }))
- pool.sort((a,b)=>a.rank-b.rank)
- const scene=pool[0].e
- const block=Math.min(10,1+Math.floor(s.seasonProgress*10/PROFESSIONAL_SEASON_TARGET))
- const context='Temporada '+(c.year+1)+' · bloco '+block+'/10 · '+c.club+'. '+scene.context
- return {key:'rotina-'+scene.id,category:scene.category,title:scene.title,context,
-  actions:scene.options.flatMap(([label,profile],i)=>{
+ })).sort((a,b)=>a.rank-b.rank).map(item=>item.e)
+ const alternating=rank.filter(e=>e.category!==lastCategory)
+ const pool=alternating.length?alternating:rank
+ function preview(scene:typeof ready[number]){
+  const effects=new Set<string>()
+  const actions=scene.options.flatMap(([label,profile],i)=>{
    const impact=routineImpact(profile)
    const cost=routinePrice(c,impact)
    if(cost>c.money)return []
-   return [{...option('routine','o'+i,label,previewRoutine(s,impact,cost).description),impact,cost}]
-  }),
+   const result=previewRoutine(s,impact,cost)
+   if(result.effective)effects.add(result.description)
+   return [{...option('routine','o'+i,label,result.description),impact,cost}]
+  })
+  return {scene,actions,distinct:effects.size}
  }
+ let chosen=preview(pool[0])
+ if(s.routineQualityVersion===1&&chosen.distinct<2){
+  // Respect caps and prior scenes. Keep the same ranked choice whenever it
+  // has two different effective outcomes, and prefer changing category.
+  for(const candidate of [...pool.slice(1),...rank.filter(e=>!pool.includes(e))]){
+   const alternate=preview(candidate)
+   if(alternate.distinct>chosen.distinct)chosen=alternate
+   if(chosen.distinct>=2)break
+  }
+ }
+ const {scene,actions}=chosen
+ const block=Math.min(10,1+Math.floor(s.seasonProgress*10/PROFESSIONAL_SEASON_TARGET))
+ const context='Temporada '+(c.year+1)+' · bloco '+block+'/10 · '+c.club+'. '+scene.context
+ return {key:'rotina-'+scene.id,category:scene.category,title:scene.title,context,actions}
+
 }
 
 function eventCategory(e:Event):ProfessionalCategory{
@@ -313,7 +330,7 @@ function internal(s:ProfessionalSave):Internal|null{
   return {key:'mercado-'+market.season,category:'mercado',
    title:contract?'Propostas após o pedido de contrato':'Janela de transferências',
    context:contract?'Sua conversa abriu estas propostas. Seu vínculo não muda sem a sua confirmação.':'Compare as propostas para o próximo período. É possível manter seu vínculo atual.',
-   actions:[...market.offers.map(offer=>option('market',offer.id,marketLabel(offer),renderOffer(offer),offer.id)),...retirement(c)]}
+   actions:[...eligibleMarketOffers(c).map(offer=>option('market',offer.id,marketLabel(offer),renderOffer(offer),offer.id)),...retirement(c)]}
  }
  const abroad=earlyForeignOfferFor(c)
  if(abroad)return {key:'primeira-proposta',category:'mercado',title:'Primeira proposta no exterior',
@@ -481,7 +498,8 @@ export function applyProfessionalChoice(s:ProfessionalSave,id:string,enhanced=fa
  }
  const pendingCelebration=matchResult&&(enhanced||s.pendingMatch?.goalMoments)?
   goalMomentFor(s.career,career,matchResult):undefined
- return {...s,career,matchChoicesVersion,pendingMatch:undefined,pendingCelebration,decisionCount,seasonProgress:newSeason?0:
+ // Activate only after applying the exact scene an older save was already showing.
+ return {...s,career,routineQualityVersion:1,matchChoicesVersion,pendingMatch:undefined,pendingCelebration,decisionCount,seasonProgress:newSeason?0:
   (action.kind==='debut-memory'||action.kind==='national-moment')?s.seasonProgress:Math.min(MAX_LOCAL_PROGRESS,s.seasonProgress+1),
   routine:newSeason?fresh():routine,sideGrowth:newSeason?undefined:sideGrowth,recentRoutine,seasonRoutine:newSeason?[]:seasonRoutine,lastOutcome}
 }

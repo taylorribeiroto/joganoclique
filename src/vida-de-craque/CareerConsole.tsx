@@ -3,7 +3,8 @@ import { ArrowLeft, ArrowUpRight, CalendarDays, ChevronRight, Columns3, Coins, G
 import { Fragment, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
 import { careerRoleThresholds, fameRating, MODES, playerOverall, prestigeRating, roleName, type Career } from './engine'
 import { CraqueCrest } from './CareerHub'
-import { clubById, clubByName } from './clubs'
+import { clubByName } from './clubs'
+import { brazilDivisionLabel, careerClub } from './brazil-divisions'
 import CountryFlag from './CountryFlag'
 import ProfessionalShirt from './ProfessionalShirt'
 
@@ -15,8 +16,8 @@ const TABS=[
 ] as const
 export type CareerTab=typeof TABS[number]['id']
 
-function clubData(c:Career){return clubById(c.clubId??'')??clubByName(c.club)}
-const info=(c:Career)=>[clubData(c)?.league,clubData(c)?.country].filter(Boolean).join(' · ')
+const clubData=careerClub
+const info=(c:Career)=>{const club=clubData(c);return club?[brazilDivisionLabel(club.league),club.country].join(' · '):''}
 const money=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0})
 export function MarketValueIndicator({value,className}:{value?:number;className:string}){
  const formatted=value===undefined?undefined:money.format(value)

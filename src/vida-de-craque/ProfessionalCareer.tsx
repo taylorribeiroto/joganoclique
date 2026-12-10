@@ -10,7 +10,7 @@ import {
  ArrowLeft,ArrowRight,BedDouble,CalendarDays,Check,ChevronDown,Cloud,Footprints,
  HeartPulse,Infinity as InfinityIcon,MapPin,Newspaper,ShieldCheck,TrafficCone,Trophy,UsersRound,
 } from 'lucide-react'
-import { activateStoryPack, createCareer, fameRating, careerRoleThresholds, playerOverall, POSITIONS, type Career } from './engine'
+import { activateStoryPack, createCareer, fameRating, careerRoleThresholds, playerOverall, POSITIONS, type Career, type SeasonSummary } from './engine'
 import { COUNTRIES, clubById, starterClubs, starterLeagueForCountry } from './clubs'
 import CareerPhoto from './CareerPhoto'
 import BaseOffers from './BaseOffers'
@@ -69,6 +69,25 @@ function ProChoiceCopy({choice,index}:{choice:ProfessionalChoice;index:number}){
     {quantified?<span className="vc-pro-choice-effects" role="list">{fragments.map((part,i)=><span role="listitem" data-effect={/\+\s*\d+$/.test(part)?'up':'down'} key={i}><ChevronDown size={15} aria-hidden="true"/>{part}</span>)}</span>:<span>{choice.description}</span>}
    </span>
  </>
+}
+
+
+function SeasonParticipation({reports,performance=false}:{reports:readonly SeasonSummary[];performance?:boolean}){
+ return <ol className="vc-pro-history" aria-label={performance?'Números por temporada':'Participação por temporada'}>
+  {[...reports].reverse().map(report=><li key={report.season}>
+   <span>Temporada {report.season} · {report.club}</span>
+   <strong>Atuou em {report.matches} {report.matches===1?'partida':'partidas'}</strong>
+   {(report.clubMatches!==undefined||report.gamesMissed!==undefined)&&<p>
+    {report.clubMatches!==undefined&&<>No calendário: {report.clubMatches}</>}
+    {report.clubMatches!==undefined&&report.gamesMissed!==undefined&&' · '}
+    {report.gamesMissed!==undefined&&<>Perdeu por lesão: {report.gamesMissed}</>}
+   </p>}
+   {performance&&<>
+    <p>{report.goals} {report.goals===1?'gol':'gols'} · {report.assists} {report.assists===1?'assistência':'assistências'}</p>
+    {report.minutes!==undefined&&<p>{report.minutes.toLocaleString('pt-BR')} minutos em campo</p>}
+   </>}
+  </li>)}
+ </ol>
 }
 
 export default function ProfessionalCareer({draft,onBack}:{draft?:Career;onBack:()=>void}){
@@ -344,13 +363,15 @@ export default function ProfessionalCareer({draft,onBack}:{draft?:Career;onBack:
       {availableFixture?<ProfessionalMatchBoard match={availableFixture} title={availableFixture.status==='live'?'Partida em andamento':'Próxima partida em destaque'}
        detail="Acompanhe os lances da partida. Para decidir em campo, volte à central da carreira." onContinue={()=>onTab('carreira')}/>:
        <p>Não há uma partida em destaque pendente agora. As próximas rodadas aparecem conforme a carreira avança.</p>}
-      <h3>Resultados registrados</h3>
-      {recordedMatches.length?<ol className="vc-pro-history">{recordedMatches.slice(-12).reverse().map((m,i)=><li key={m.season+'-'+m.round+'-'+i}>
+      <h3>Placares em destaque</h3>
+      <p>Até 12 partidas em destaque com placar registrado. As outras partidas entram no calendário simulado da temporada, sem placar individual aqui.</p>
+      {recordedMatches.length?<ol className="vc-pro-history" aria-label="Placares das partidas em destaque">{recordedMatches.slice(-12).reverse().map((m,i)=><li key={m.season+'-'+m.round+'-'+i}>
        <span>Temporada {m.season} · Rodada {m.round}</span><strong>{m.club} {m.scoreUs} × {m.scoreThem} {m.opponent}</strong>
        <p>{m.playerGoals} {m.playerGoals===1?'gol':'gols'} · {m.playerAssists} {m.playerAssists===1?'assistência':'assistências'} do atleta</p></li>)}</ol>:
-       career.matchHistory?.length?<ol className="vc-pro-history">{career.matchHistory.slice(-12).reverse().map((m,i)=><li key={m.season+'-'+i}>
+       career.matchHistory?.length?<ol className="vc-pro-history" aria-label="Placares das partidas em destaque">{career.matchHistory.slice(-12).reverse().map((m,i)=><li key={m.season+'-'+i}>
         <span>Temporada {m.season}</span><strong>Contra {m.opponent}: {m.scoreUs} × {m.scoreThem}</strong></li>)}</ol>:
        <p>Seu primeiro placar aparecerá depois da partida simulada.</p>}
+      {reports.length>0&&<><h3>Participação por temporada</h3><SeasonParticipation reports={reports}/></>}
      </section>
      <ClubOverview career={career}/>
      <CareerDashboard career={career}/>
@@ -383,16 +404,13 @@ export default function ProfessionalCareer({draft,onBack}:{draft?:Career;onBack:
     {tab==='estatisticas'&&<section className="vc-pro-panel">
      <h2>Estatísticas</h2><p>Totais da carreira, sem somar de novo as partidas em destaque.</p>
      <dl className="vc-pro-broadcast-numbers">
-      <div><dt>Jogos registrados</dt><dd>{reports.reduce((sum,r)=>sum+r.matches,0)}</dd></div>
+      <div><dt>Partidas disputadas pelo atleta</dt><dd>{reports.reduce((sum,r)=>sum+r.matches,0)}</dd></div>
       <div><dt>Gols</dt><dd>{career.goals}</dd></div><div><dt>Assistências</dt><dd>{career.assists}</dd></div>
       <div><dt>Lesões</dt><dd>{career.injuries}</dd></div>
       <div><dt>Convocações</dt><dd>{career.nationalCaps??0}</dd></div>
       <div><dt>Títulos</dt><dd>{career.trophies}</dd></div>
      </dl>
-     {!!reports.length&&<ol className="vc-pro-history" aria-label="Números por temporada">{[...reports].reverse().map(r=><li key={r.season}>
-      <span>Temporada {r.season} · {r.club}</span><strong>{r.matches} jogos · {r.goals} gols · {r.assists} assistências</strong>
-      {r.minutes!==undefined&&<p>{r.minutes.toLocaleString('pt-BR')} minutos em campo</p>}
-     </li>)}</ol>}
+     {reports.length>0&&<SeasonParticipation reports={reports} performance/>}
     </section>}
     {tab==='historico'&&<div className="vc-pro-broadcast-stack"><CareerTimeline career={career}/>
      <section className="vc-pro-panel"><h2>Histórico da carreira</h2>
