@@ -23,6 +23,8 @@ function Crest({club,assets,x,y,size}:{club:string;assets:CardAssets;x:number;y:
  </g>
 }
 
+export { Crest as LegacyCrest }
+
 const flags:Record<string,ReactNode>={
  BR:<><rect width="150" height="92" fill="#008f48"/><path d="m75 11 61 35-61 35-61-35Z" fill="#ffda33"/><circle cx="75" cy="46" r="22" fill="#173886"/><path d="M55 40q17-6 40 10v5q-24-14-42-8Z" fill="#fff"/></>,
  AR:<><rect width="150" height="92" fill="#77b9ef"/><rect width="150" y="30" height="32" fill="#fff"/><circle cx="75" cy="46" r="7" fill="#efb33f" stroke="#ad6420" strokeWidth="1"/></>,

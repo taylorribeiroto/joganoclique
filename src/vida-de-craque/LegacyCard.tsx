@@ -1,12 +1,13 @@
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
-import { ArrowUpRight, Check, Download, Link2, Route, Share2, Star, TrendingDown, Trophy, ListChecks, ChevronDown } from 'lucide-react'
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
+import { ArrowUpRight, Download, Route, Star, TrendingDown, Trophy, ListChecks, ChevronDown } from 'lucide-react'
 import type { Career } from './engine'
 import LegacyOverview from './LegacyOverview'
+import LegacyOverviewArtwork from './LegacyOverviewArtwork'
 import LegacyArtwork, { cardMedia, type CardAssets } from './LegacyArtwork'
-import { buildLegacy, careerChallenge, formatValue, legacyShareText, type LegacyMoment } from './legacy-data'
+import { buildLegacy, formatValue, legacyShareText, type LegacyMoment, type LegacySummary } from './legacy-data'
 import './legacy-card.css'
 
-type Poster={file:File;url:string}
+type Poster={url:string;name:string}
 const tabs=['Trajetória','Ver cartinha'] as const
 
 async function imageData(asset:string,signal:AbortSignal){
@@ -34,13 +35,32 @@ async function pngFromSvg(svg:SVGSVGElement){
    image.src=source
   })
   const canvas=document.createElement('canvas')
-  canvas.width=1080
-  canvas.height=1920
+  canvas.width=svg.viewBox.baseVal.width||1080
+  canvas.height=svg.viewBox.baseVal.height||1920
   const ctx=canvas.getContext('2d')
   if(!ctx)return null
   ctx.drawImage(img,0,0,canvas.width,canvas.height)
   return await new Promise<Blob|null>(resolve=>canvas.toBlob(resolve,'image/png'))
  }finally{URL.revokeObjectURL(source)}
+}
+
+function useLegacyPoster(svg:RefObject<SVGSVGElement|null>,ready:boolean,summary:LegacySummary,asset:CardAssets|string|undefined|null,name:string,attempt:number){
+ const [poster,setPoster]=useState<Poster|null>(null)
+ const [failed,setFailed]=useState(false)
+ useEffect(()=>{
+  if(!ready||!svg.current)return
+  let alive=true
+  let url:string|undefined
+  setPoster(null);setFailed(false)
+  pngFromSvg(svg.current).then(blob=>{
+   if(!alive)return
+   if(!blob){setFailed(true);return}
+   url=URL.createObjectURL(blob)
+   setPoster({url,name})
+  }).catch(()=>{if(alive)setFailed(true)})
+  return ()=>{alive=false;if(url)URL.revokeObjectURL(url)}
+ },[ready,summary,asset,name,attempt,svg])
+ return [poster,failed] as const
 }
 
 function Moments({entries,empty}:{entries:LegacyMoment[];empty:string}){
@@ -54,44 +74,37 @@ function Moments({entries,empty}:{entries:LegacyMoment[];empty:string}){
 export default function LegacyCard({career}:{career:Career}){
  const summary=useMemo(()=>buildLegacy(career),[career])
  const shareText=useMemo(()=>legacyShareText(summary),[summary])
- const challenge=careerChallenge(summary.knownOverall)
- const [poster,setPoster]=useState<Poster|null>(null)
- const [status,setStatus]=useState('')
- const [showUrl,setShowUrl]=useState(false)
  const [active,setActive]=useState(0)
- const [cartReady,setCartReady]=useState(false)
  const [assets,setAssets]=useState<CardAssets|null>(null)
- const svg=useRef<SVGSVGElement>(null)
- const urlField=useRef<HTMLInputElement>(null)
+ const [portrait,setPortrait]=useState<CardAssets['portrait']>()
+ const [portraitReady,setPortraitReady]=useState(false)
+ const [retry,setRetry]=useState({overview:0,card:0})
+ const artwork=useRef<SVGSVGElement>(null)
+ const overview=useRef<SVGSVGElement>(null)
  const tabRefs=useRef<Array<HTMLButtonElement|null>>([])
  const id=useId()
- useEffect(()=>{if(active===1)setCartReady(true)},[active])
  useEffect(()=>{
-  if(!cartReady)return
   const abort=new AbortController()
   const timeout=window.setTimeout(()=>abort.abort(),5000)
   let alive=true
-  const options=[imageData('cover-career.webp',abort.signal),imageData('escudos.webp',abort.signal),imageData('escudos-brasil-2027.webp',abort.signal)]
-  Promise.all(options).then(([portrait,crests,brazil])=>{
-   if(alive)setAssets({portrait,crests,brazil})
+  Promise.all([imageData('escudos.webp',abort.signal),imageData('escudos-brasil-2027.webp',abort.signal)]).then(([crests,brazil])=>{
+   if(alive)setAssets({crests,brazil})
   }).finally(()=>clearTimeout(timeout))
   return ()=>{alive=false;clearTimeout(timeout);abort.abort()}
- },[cartReady])
+ },[])
  useEffect(()=>{
-  if(!assets||!svg.current)return
+  if(active!==1||portraitReady)return
+  const abort=new AbortController()
+  const timeout=window.setTimeout(()=>abort.abort(),5000)
   let alive=true
-  let url:string|undefined
-  setPoster(null)
-  pngFromSvg(svg.current).then(blob=>{
-   if(!alive||!blob)return
-   const file=new File([blob],'carta-vida-de-craque.png',{type:'image/png'})
-   url=URL.createObjectURL(file)
-   setPoster({file,url})
-  }).catch(()=>{if(alive)setStatus('A imagem não ficou disponível neste aparelho. Você ainda pode compartilhar pelo WhatsApp.')})
-  return ()=>{alive=false;if(url)URL.revokeObjectURL(url)}
- },[assets,summary])
- useEffect(()=>{if(showUrl){urlField.current?.focus();urlField.current?.select()}},[showUrl])
- const canShareFile=poster!==null&&typeof navigator!=='undefined'&&typeof navigator.share==='function'&&navigator.canShare?.({files:[poster.file]})===true
+  imageData('cover-career.webp',abort.signal).then(value=>{if(alive){setPortrait(value);setPortraitReady(true)}}).finally(()=>clearTimeout(timeout))
+  return ()=>{alive=false;clearTimeout(timeout);abort.abort()}
+ },[active,portraitReady])
+ const [overviewPoster,overviewFailed]=useLegacyPoster(overview,!!assets,summary,assets,'resumo-vida-de-craque.png',retry.overview)
+ const [cardPoster,cardFailed]=useLegacyPoster(artwork,!!assets&&portraitReady,summary,portrait,'carta-vida-de-craque.png',retry.card)
+ const poster=active===0?overviewPoster:cardPoster
+ const failed=active===0?overviewFailed:cardFailed
+ const activeName=active===0?'resumo':'cartinha'
  const whatsapp='https://wa.me/?text='+encodeURIComponent(shareText)
  function onTabs(event:KeyboardEvent<HTMLButtonElement>){
   let index=active
@@ -101,12 +114,6 @@ export default function LegacyCard({career}:{career:Career}){
   else return
   event.preventDefault();setActive(index);tabRefs.current[index]?.focus()
  }
- async function copyChallenge(){
-  try{
-   await navigator.clipboard.writeText(challenge)
-   setShowUrl(false);setStatus('Link do desafio copiado!')
-  }catch{setShowUrl(true);setStatus('Copie o link do desafio abaixo.')}
- }
  return <section className="vc-legacy-wrap" aria-label="Card final da carreira">
   <div className="vc-legacy-tabs" role="tablist" aria-label="Seu legado">
    {tabs.map((tab,i)=><button key={tab} ref={node=>{tabRefs.current[i]=node}} type="button" role="tab" id={id+'tab'+i}
@@ -114,6 +121,18 @@ export default function LegacyCard({career}:{career:Career}){
     {i===0?<Route size={15} aria-hidden="true"/>:<Star size={15} aria-hidden="true"/>}{tab}
    </button>)}
   </div>
+
+  <section className="vc-legacy-actions vc-legacy-quick-actions" aria-label="WhatsApp e salvar imagem">
+   <div className="vc-legacy-share">
+    <a href={whatsapp} target="_blank" rel="noopener noreferrer"><ArrowUpRight size={16} aria-hidden="true"/> WhatsApp</a>
+    {poster?<a href={poster.url} download={poster.name}><Download size={16} aria-hidden="true"/> Salvar imagem</a>:
+     <button type="button" disabled={!failed} aria-busy={!failed} onClick={()=>setRetry(prev=>active===0?{...prev,overview:prev.overview+1}:{...prev,card:prev.card+1})}>
+      <Download size={16} aria-hidden="true"/> {failed?'Tentar salvar imagem':'Salvar imagem'}
+     </button>}
+   </div>
+   <p role="status" className="vc-legacy-action-hint">{failed?'Não deu para preparar o PNG. Toque para tentar novamente.':`WhatsApp abre a mensagem com o link. Salvar imagem baixa só a imagem ${active===0?'do':'da'} ${activeName}.`}</p>
+  </section>
+  <div hidden aria-hidden="true"><LegacyOverviewArtwork summary={summary} assets={assets??{}} svgRef={overview}/></div>
 
   <div role="tabpanel" id={id+'panel0'} aria-labelledby={id+'tab0'} hidden={active!==0} className="vc-legacy-story">
    <LegacyOverview summary={summary}/>
@@ -152,7 +171,7 @@ export default function LegacyCard({career}:{career:Career}){
    </details>
   </div>
   <div role="tabpanel" id={id+'panel1'} aria-labelledby={id+'tab1'} hidden={active!==1} className="vc-legacy-image">
-   {cartReady&&<LegacyArtwork data={summary} assets={assets??{}} svgRef={svg}/>}
+   <LegacyArtwork data={summary} assets={{...assets,portrait}} svgRef={artwork}/>
    <div className="vc-legacy-accessible">
     <h2>{summary.name} · {summary.legacy}</h2>
     <p>{summary.position} · {summary.partialOverall?'Maior geral registrado':'Geral máximo'}: {summary.knownOverall}/99 · Pico de mercado: {formatValue.format(summary.bestValue)}</p>
@@ -162,19 +181,6 @@ export default function LegacyCard({career}:{career:Career}){
   </div>
   {summary.partialOverall&&<p className="vc-legacy-note">Save antigo: este é o maior geral registrado; parte do histórico não era salva.</p>}
 
-  <div className="vc-legacy-actions" aria-label="Compartilhar sua carta" hidden={active!==1}>
-   <button type="button" className="vc-legacy-challenge" onClick={copyChallenge}><Link2 size={19} aria-hidden="true"/><span><strong>Desafiar um amigo</strong><small>Copiar link para {summary.knownOverall===99?'igualar':'superar'} seu OVR</small></span><ArrowUpRight size={19} aria-hidden="true"/></button>
-   <div className="vc-legacy-share">
-    <a href={whatsapp} target="_blank" rel="noopener noreferrer"><ArrowUpRight size={15} aria-hidden="true"/> WhatsApp</a>
-    {canShareFile&&poster&&<button type="button" onClick={()=>{
-     navigator.share({files:[poster.file],title:'Minha carta no Vida de Craque'}).catch(err=>{
-      if(err?.name!=='AbortError')setStatus('Não deu para abrir o compartilhamento. Baixe a carta ou envie seu desafio pelo WhatsApp.')
-     })
-    }}><Share2 size={15} aria-hidden="true"/> Compartilhar imagem</button>}
-    {poster&&<a href={poster.url} download={poster.file.name}><Download size={15} aria-hidden="true"/> Baixar PNG</a>}
-   </div>
-   {status&&<p role="status" className="vc-legacy-status">{!showUrl&&status==='Link do desafio copiado!'&&<Check size={14} aria-hidden="true"/>}{status}</p>}
-   {showUrl&&<input ref={urlField} className="vc-legacy-url" aria-label="Link do desafio" readOnly value={challenge} onClick={event=>event.currentTarget.select()}/>}
-  </div>
+
  </section>
 }

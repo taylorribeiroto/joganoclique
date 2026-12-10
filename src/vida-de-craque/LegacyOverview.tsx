@@ -13,10 +13,10 @@ const prizes=[
  {top:'#fff7d4',mid:'#ecd38a',dark:'#8d5a23',shape:'M32 5a13 13 0 1 1 0 26 13 13 0 0 1 0-26Z',base:'M15 18h4l5 14 8 8 8-8 5-14h4l-4 17-8 11v5l8 5v5H19v-5l8-5v-5l-8-11Z',handles:false},
  {top:'#edf7fb',mid:'#ccd9df',dark:'#586675',shape:'M15 8h34l-6 14-9 18h-4l-9-18Z',base:'M29 38h6v13l10 5v5H19v-5l10-5Z',handles:false},
 ] as const
-function TrophyArt({variant}:{variant:number}){
+export function TrophyArt({variant}:{variant:number}){
  const id=useId()
  const {top,mid,dark,shape,base,handles}=prizes[variant%prizes.length]
- return <svg viewBox="0 0 64 66" aria-hidden="true" className="vc-summary-trophy-art">
+ return <svg viewBox="0 0 64 66" width="64" height="66" aria-hidden="true" className="vc-summary-trophy-art">
   <defs><linearGradient id={id} x1="0%" x2="100%" y1="10%" y2="30%"><stop stopColor={dark}/><stop offset=".34" stopColor={mid}/><stop offset=".49" stopColor={top}/><stop offset=".73" stopColor={mid}/><stop offset="1" stopColor={dark}/></linearGradient></defs>
   {handles&&<path d="M18 15H8v7c0 11 8 15 14 14m24-21h10v7c0 11-8 15-14 14" fill="none" stroke={mid} strokeWidth="3"/>}
   <path d={base} fill={`url(#${id})`} stroke={dark} strokeWidth=".6"/>
