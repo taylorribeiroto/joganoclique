@@ -24,6 +24,6 @@
   content:"";position:absolute;inset:0;z-index:-1;
   background:linear-gradient(90deg,#1f1942 0%,#1f1942 50%,#1f1942de 67%,#1f194293 100%);
  }
- .vida-craque-shell .vc-quick-actions .vc-story-choice{min-height:56px;padding-block:4px}
- .vida-craque-shell .vc-quick-actions .vc-play-image,.vida-craque-shell .vc-quick-actions .vc-play-image .vc-career-photo{min-height:46px}
+ .vida-craque-shell .vc-quick-actions .vc-story-choice{min-height:66px;padding-block:5px}
+ .vida-craque-shell .vc-quick-actions .vc-play-image,.vida-craque-shell .vc-quick-actions .vc-play-image .vc-career-photo{min-height:53px}
 }

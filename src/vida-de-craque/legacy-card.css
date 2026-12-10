@@ -39,3 +39,28 @@
 .vida-craque-shell .vc-legacy-share a:first-child{color:#a5f4cd}
 .vida-craque-shell .vc-legacy-status{display:flex;gap:4px;align-items:center;color:#fae1a9;font-size:11px;line-height:1.4}
 .vida-craque-shell .vc-legacy-url{width:100%;min-width:0;border:1px solid #ab957d;background:#15192d;color:#fff0cc;padding:5px;font-size:12px}
+.vida-craque-shell .vc-legacy-wrap{width:min(100%,560px)}
+.vida-craque-shell .vc-legacy-image,.vida-craque-shell .vc-legacy-actions{width:min(100%,390px);margin-inline:auto}
+.vida-craque-shell .vc-legacy-tabs button{min-height:46px;font-size:13px}
+.vida-craque-shell .vc-legacy-story{background:linear-gradient(145deg,#242047,#121a37 84%);border-color:#a996de80}
+.vida-craque-shell .vc-legacy-story-head p{font-size:12px}
+.vida-craque-shell .vc-legacy-story-records{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,.6fr);gap:4px;margin:7px 0}
+.vida-craque-shell .vc-legacy-story-records>span{display:grid;gap:3px;min-width:0;padding:7px 4px;background:#131a36;border:1px solid #ad9de04d;border-radius:8px;color:#e8deff;font-size:10px;text-align:center}
+.vida-craque-shell .vc-legacy-story-records strong{font-size:clamp(12px,3.45vw,17px);color:#fce4a7;overflow-wrap:anywhere}
+.vida-craque-shell .vc-legacy-clubs li{gap:5px;min-height:33px;font-size:12px}
+.vida-craque-shell .vc-legacy-moments li strong{font-size:12px}
+.vida-craque-shell .vc-legacy-moments li span{font-size:11px}
+.vida-craque-shell .vc-legacy-chronology{display:grid;gap:5px}
+.vida-craque-shell .vc-legacy-chronology li details{background:#11162e;border:1px solid #8876bd7c;border-radius:8px}
+.vida-craque-shell .vc-legacy-chronology li summary{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:6px;padding:6px 8px;min-height:44px;cursor:pointer;font-weight:850;font-size:12px;color:#ffe5aa;list-style:none}
+.vida-craque-shell .vc-legacy-chronology li summary::-webkit-details-marker{display:none}
+.vida-craque-shell .vc-legacy-chronology details[open] summary{border-bottom:1px solid #8876bd57}
+.vida-craque-shell .vc-legacy-chronology details[open] summary svg{transform:rotate(180deg)}
+.vida-craque-shell .vc-legacy-chronology li summary small{font-size:11px;color:#e5dcfa;overflow-wrap:anywhere}
+.vida-craque-shell .vc-legacy-season-result{padding:6px 8px;color:#f2e8ff;font-size:11px}
+.vida-craque-shell .vc-legacy-decision-list li{padding:7px 8px;border-top:1px solid #8876bd40;display:grid;gap:2px;overflow-wrap:anywhere;font-size:12px}
+.vida-craque-shell .vc-legacy-decision-list small{color:#d9c6f2;font-size:10px}
+.vida-craque-shell .vc-legacy-decision-list li>span,.vida-craque-shell .vc-legacy-decision-list li>p{font-size:11px;color:#dfd9f0}
+.vida-craque-shell .vc-legacy-trades{display:grid;gap:2px;font-size:11px}
+.vida-craque-shell .vc-legacy-trades span{color:#c6f69f}
+.vida-craque-shell .vc-legacy-trades span:has(b):last-child:not(:first-child),.vida-craque-shell .vc-legacy-trades span[data-cost]{color:#ffbbcd}
