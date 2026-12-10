@@ -16,7 +16,7 @@ import { lazy, Suspense, useEffect, useRef, useState, type SetStateAction } from
 import { BookOpen, Heart, HeartPulse, RotateCcw, Sparkles, Trophy, Zap } from 'lucide-react'
 import RivalOffer from './RivalOffer'
 import { CareerFeature, CareerMasthead, CareerTabs, ClubOverview, ConsoleSidebar, type CareerTab } from './CareerConsole'
-import { earlyForeignOfferFor, resolveEarlyForeignOffer, resolveNaturalization, rivalWindowFor, resolveRivalWindow, activeRecovery, injuryLabel, fameRating, playerOverall, activateCareerVariety, activateStoryPack, activateDilemmas, createCareer, currentEvent, decide, finishAutomaticMatch, continueVeteran, veteranEvent, veteranStage, decideVeteran, retireCareer, canRetireCareer, MIN_RETIREMENT_AGE, MAX_RETIREMENT_AGE, resolveMarket, resolveRoleDecision, SAVE_KEY, totalSteps, validCareer, type Career, type Foot, type AgentType, type Event, type Stat } from './engine'
+import { earlyForeignOfferFor, resolveEarlyForeignOffer, resolveNaturalization, rivalWindowFor, resolveRivalWindow, activeRecovery, injuryLabel, fameRating, playerOverall, activateCareerVariety, activateStoryPack, activateDilemmas, createCareer, currentEvent, decide, finishAutomaticMatch, continueVeteran, veteranEvent, veteranStage, decideVeteran, retireCareer, canRetireCareer, MIN_RETIREMENT_AGE, MAX_RETIREMENT_AGE, resolveMarket, resolveRoleDecision, SAVE_KEY, totalSteps, validCareer, type Career, type Foot, type SelectableAgent, type Event, type Stat } from './engine'
 import { CareerIdentity } from './StadiumScene'
 import CareerSetup, {type SetupMode} from './CareerSetup'
 import { professionalSaveEnabled } from './use-professional-save'
@@ -115,7 +115,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  const [shirtNumber,setShirtNumber]=useState(10)
  const [foot,setFoot]=useState<Foot>('Direita')
  const [mode,setMode]=useState<SetupMode>('rapido')
- const [agent,setAgent]=useState<AgentType>('pai')
+ const [agent,setAgent]=useState<SelectableAgent>('familia')
  const [appearance,setAppearance]=useState<AthleteAppearance>(DEFAULT_ATHLETE_APPEARANCE)
  const [lifestyle,setLifestyle]=useState<Lifestyle>(DEFAULT_LIFESTYLE)
  const [confirmReset,setConfirmReset]=useState(false)

@@ -30,6 +30,15 @@ test('o Profissional cria um save separado sem herdar caixa, idade, OVR e histó
  assert.throws(()=>createProfessionalCareer({name:'Taylor',position:'Volante'}),/inválidos/)
 })
 
+test('o Profissional aceita o perfil família e continua abrindo representantes antigos',()=>{
+ for(const agent of ['familia','pai','mae']){
+  const save=createProfessionalCareer({...avatar(),agent},true)
+  assert.equal(save.career.agent,agent)
+  assert.equal(save.career.agentTrust,75)
+  assert.ok(validProfessionalSave(JSON.parse(JSON.stringify(save))))
+ }
+})
+
 test('uma escolha determinística não permite replay e cada transição seleciona uma única decisão',()=>{
  const before=createProfessionalCareer(avatar())
  const p=professionalDecision(before)

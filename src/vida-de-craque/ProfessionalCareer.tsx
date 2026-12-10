@@ -14,7 +14,6 @@ import { ArenaPlayerPortrait } from './CareerConsole'
 import ProfessionalMatchBoard from './ProfessionalMatchBoard'
 import GoalCelebration from './GoalCelebration'
 import { DecisionConsequence } from './ConsequenceNews'
-import ClubArrivalScreen from './ClubArrivalScreen'
 import { activeClubArrival } from './club-arrival'
 import { currentEditorialStory } from './press-pacing'
 import WorldPressDesk from './WorldPressDesk'
@@ -267,8 +266,8 @@ export default function ProfessionalCareer({draft,onBack}:{draft?:Career;onBack:
        <DecisionConsequence key={resultKey} career={career} title={displayOutcome.title} detail={displayOutcome.summary}
         choice={displayOutcome.choice} tone={displayOutcome.tone} impacts={state.pendingMatch?[]:career.decisionPresentation?.impacts??[]}
         teamTitles={state.pendingMatch?undefined:career.decisionPresentation?.teamTitles} trophyScope="professional"
-        feature={displayOutcome.match||clubArrival?<>{displayOutcome.match&&<ProfessionalMatchBoard match={displayOutcome.match} title={displayOutcome.title} detail={displayOutcome.summary}/>}
-         {clubArrival&&<ClubArrivalScreen career={career} arrival={clubArrival}/>}</>:undefined}
+        arrival={clubArrival} arrivalKey={String(displayOutcome.atDecision)}
+        feature={displayOutcome.match?<ProfessionalMatchBoard match={displayOutcome.match} title={displayOutcome.title} detail={displayOutcome.summary}/>:undefined}
         story={resultStory} onContinue={()=>setDismissed(resultKey)} onOpenJournal={()=>onTab('jornal')}/>}
      </div>:null}
      {!showingResult&&(!decision?<><h2>Seu legado ficou registrado</h2><p>Confira as temporadas e as notícias que marcaram sua carreira.</p></>:

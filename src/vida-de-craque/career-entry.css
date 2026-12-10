@@ -1,21 +1,44 @@
-.vc-console .vc-entry-role .vc-entry-role-options{display:grid;grid-template-columns:minmax(0,1fr);gap:7px}
-.vc-console .vc-entry-role-options .vc-role-option{
- display:grid;grid-template-columns:42px minmax(0,1fr) 15px;gap:8px;align-items:center;width:100%;min-width:0;
- min-height:64px;padding:6px 7px;text-align:left;cursor:pointer
+/* Hero and palette are shared, but these six illustrated actions must remain fully
+   legible at the narrowest mobile viewport as well as in the desktop side-by-side grid. */
+.vida-craque-shell.vc-console .vc-entry-role .vc-entry-role-options{
+ display:grid;grid-template-columns:minmax(0,1fr);gap:.55rem
 }
-.vc-console .vc-entry-role-options .vc-choice-thumb{display:block;width:42px;height:44px;overflow:hidden;border-radius:3px}
-.vc-console .vc-entry-role-options .vc-choice-thumb img{width:100%;height:100%;object-fit:cover}
-.vc-console .vc-entry-role-text{display:grid;gap:3px;color:#edf9fa;min-width:0;overflow-wrap:anywhere}
-.vc-console .vc-entry-role-text strong{font-size:13px;line-height:1.14}
-.vc-console .vc-entry-role-text strong+span{font-size:11px;line-height:1.22;margin:0;color:#d0e1e3}
-.vc-console .vc-entry-role-text small{justify-self:start;font-size:10px;font-weight:850;color:#fae58d;line-height:1.16}
-.vc-console .vc-entry-role-text .vc-entry-role-risk{color:#ffb9a7}
-.vc-console .vc-entry-role-options .vc-role-option>svg{color:#f8d75e}
-.vc-console .vc-entry-role-options .vc-role-option:focus-visible{outline:2px solid #f8d75e;outline-offset:2px}
+.vida-craque-shell.vc-console .vc-entry-role .vc-role-option{
+ display:grid;grid-template-columns:clamp(2.5rem,4.4vw,3.65rem) minmax(0,1fr) 1rem;gap:.65rem;
+ align-items:center;width:100%;min-width:0;min-height:5.25rem;height:auto;padding:.6rem .55rem;
+ text-align:left;cursor:pointer
+}
+.vida-craque-shell.vc-console .vc-entry-role .vc-choice-thumb{
+ position:relative;display:block;width:100%;height:auto;aspect-ratio:1;overflow:hidden;border-radius:.35rem
+}
+.vida-craque-shell.vc-console .vc-entry-role .vc-choice-thumb img{width:100%;height:100%;object-fit:cover}
+.vida-craque-shell.vc-console .vc-entry-role .vc-entry-role-text{
+ display:grid;gap:.25rem;min-width:0;white-space:normal;overflow-wrap:anywhere;color:#f4f8ff
+}
+.vida-craque-shell.vc-console .vc-entry-role .vc-entry-role-text>strong{
+ font-size:clamp(1rem,.91rem + .35vw,1.2rem);font-weight:800;line-height:1.22;color:#fff
+}
+.vida-craque-shell.vc-console .vc-entry-role .vc-entry-role-text>.vc-entry-role-description{
+ font-size:clamp(.9rem,.85rem + .24vw,1rem);font-weight:500;line-height:1.43;margin:0;color:#e9f2ff
+}
+.vida-craque-shell.vc-console .vc-entry-role .vc-entry-role-text>small{
+ justify-self:start;font-size:.78rem;font-weight:750;line-height:1.25;color:#ebffab
+}
+.vida-craque-shell.vc-console .vc-entry-role .vc-entry-role-text>.vc-entry-role-risk{color:#ffd4c6}
+.vida-craque-shell.vc-console .vc-entry-role .vc-role-option>svg{color:#edff9c}
+.vida-craque-shell.vc-console .vc-entry-role .vc-role-option:focus-visible{
+ outline:2px solid #efffa2;outline-offset:2px;position:relative;z-index:1
+}
+@media(max-width:360px){
+ .vida-craque-shell.vc-console .vc-entry-role .vc-role-option{
+  grid-template-columns:2.1rem minmax(0,1fr) .8rem;gap:.42rem;padding-inline:.45rem
+ }
+ .vida-craque-shell.vc-console .vc-entry-role .vc-role-option>svg{width:.8rem;height:.8rem}
+}
 .vc-console .vc-entry-role .vc-rookie-details summary{display:flex;align-items:center;gap:6px;min-height:36px}
 .vc-console .vc-entry-role .vc-rookie-details summary svg{transition:transform .15s}
 .vc-console .vc-entry-role .vc-rookie-details[open] summary svg{transform:rotate(180deg)}
 .vc-early-foreign .vc-early-league{line-height:1.2;font-size:11px;color:#c9e1e2;text-align:center}
 @media (min-width:580px) and (max-width:690px),(min-width:890px){
- .vc-console .vc-entry-role .vc-entry-role-options{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .vida-craque-shell.vc-console .vc-entry-role .vc-entry-role-options{grid-template-columns:repeat(2,minmax(0,1fr))}
 }

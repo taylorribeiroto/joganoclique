@@ -1,0 +1,101 @@
+.vida-craque-shell .vc-intl-offer{
+ container-type:inline-size;min-width:0;overflow:hidden;color:#faf5ff;border:1px solid #a77a956b;border-radius:1rem;
+ background:linear-gradient(146deg,#2c2244,#17192b 61%,#141728);
+}
+.vida-craque-shell .vc-intl-hero{
+ position:relative;isolation:isolate;overflow:hidden;display:grid;gap:.38rem;padding:clamp(.8rem,3.1cqi,1.65rem);
+ background:radial-gradient(ellipse at 95% -25%,#a44b655c,transparent 68%),linear-gradient(110deg,#432a51,#251d3a);
+ border-bottom:1px solid #d8aece4d;
+}
+.vida-craque-shell .vc-intl-hero::after{
+ position:absolute;z-index:-1;content:"";width:53%;height:200%;left:64%;top:-70%;transform:rotate(17deg);
+ border:1px solid #f6c99340;border-radius:52%;background:repeating-linear-gradient(0deg,transparent 0 11px,#ffdba015 12px 13px);
+}
+.vida-craque-shell .vc-intl-kicker{display:flex;align-items:center;gap:.4rem;margin:0;color:#ffd5a5;font-size:clamp(.61rem,2.15cqi,.78rem);letter-spacing:.13em;font-weight:900}
+.vida-craque-shell .vc-intl-hero h2{margin:0;max-width:25ch;color:#fff8ff;font-size:clamp(1.48rem,5.1cqi,2.65rem);line-height:1;letter-spacing:-.055em;font-weight:950;text-wrap:balance}
+.vida-craque-shell .vc-intl-hero>p:last-child{max-width:72ch;margin:0;color:#e6d8ef;font-size:clamp(.75rem,2.35cqi,.95rem);line-height:1.38}
+.vida-craque-shell .vc-intl-hero>p:last-child strong{color:#fff8ff}
+.vida-craque-shell .vc-intl-body{display:grid;gap:.58rem;padding:clamp(.68rem,2.65cqi,1.35rem)}
+.vida-craque-shell .vc-intl-compare{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(.35rem,1.55cqi,.8rem);position:relative}
+.vida-craque-shell .vc-intl-club{
+ display:grid;grid-template-rows:auto 1fr auto;gap:.5rem;min-width:0;padding:clamp(.4rem,2.35cqi,1.05rem);
+ background:linear-gradient(145deg,#33274a,#24223a);border:1px solid #a899bf57;border-radius:.72rem;
+}
+.vida-craque-shell .vc-intl-club[data-destination=true]{background:linear-gradient(138deg,#60394d,#342139);border-color:#f3b78890}
+.vida-craque-shell .vc-intl-club-label{
+ color:#e7d8ef;text-transform:uppercase;font-size:clamp(.54rem,2.22cqi,.71rem);font-weight:880;line-height:1.15;letter-spacing:.055em;
+}
+.vida-craque-shell .vc-intl-club[data-destination=true] .vc-intl-club-label{color:#ffe0bc}
+.vida-craque-shell .vc-intl-club-id{display:grid;gap:.27rem;justify-items:start;min-width:0;align-content:start}
+.vida-craque-shell .vc-intl-club-id strong{display:block;min-width:0;color:#fff8ff;font-size:clamp(.84rem,3.2cqi,1.28rem);line-height:1.12;font-weight:920;overflow-wrap:anywhere}
+.vida-craque-shell .vc-intl-crest{
+ width:3.7rem;height:3.7rem;display:grid;place-items:center;border-radius:.7rem;box-shadow:0 7px 16px #100d2055;
+ background:#1b142cd0;border:1px solid #e6c8f437;
+}
+.vida-craque-shell .vc-intl-hometown{margin:.22rem 0 0;display:grid;gap:.12rem;color:#e1d4ed;font-size:clamp(.55rem,2.2cqi,.75rem);line-height:1.2}
+.vida-craque-shell .vc-intl-hometown span{display:flex;gap:.25rem;align-items:center}
+.vida-craque-shell .vc-intl-hometown svg{width:.94rem;height:.71rem;flex:none;border-radius:.1rem}
+.vida-craque-shell .vc-intl-hometown small{font-size:inherit;color:#ccbddc;overflow-wrap:anywhere}
+.vida-craque-shell .vc-intl-wage{min-width:0;border-top:1px solid #eac9f040;padding-top:.43rem}
+.vida-craque-shell .vc-intl-wage>span{display:block;color:#ded0eb;font-size:clamp(.55rem,2.05cqi,.74rem);line-height:1.2;font-weight:750}
+.vida-craque-shell .vc-intl-wage strong{color:#fff6ff;font-size:clamp(.91rem,4.9cqi,1.93rem);font-variant-numeric:tabular-nums;letter-spacing:-.045em;line-height:1.16;white-space:nowrap}
+.vida-craque-shell .vc-intl-wage small{color:#e4d6ee;font-size:clamp(.57rem,2cqi,.77rem);white-space:nowrap}
+.vida-craque-shell .vc-intl-club[data-destination=true] .vc-intl-wage strong{color:#ffe2ad}
+.vida-craque-shell .vc-intl-route{
+ position:absolute;z-index:1;left:50%;top:45%;transform:translate(-50%,-50%);width:1.6rem;height:1.6rem;display:none;place-items:center;
+ border-radius:50%;color:#ffe1be;background:#57394e;border:1px solid #f6c99e7c;box-shadow:0 0 0 3px #261f36;
+}
+.vida-craque-shell .vc-intl-delta{
+ display:flex;flex-wrap:wrap;align-items:center;gap:.15rem .4rem;min-width:0;padding:.4rem .52rem;color:#e8deff;
+ border:1px solid #85779799;border-radius:.55rem;background:#302745;font-size:clamp(.72rem,2.35cqi,.93rem);line-height:1.15;font-variant-numeric:tabular-nums;
+}
+.vida-craque-shell .vc-intl-delta[data-trend=up]{color:#e0ffb7;background:#29392d;border-color:#86a761a6}
+.vida-craque-shell .vc-intl-delta[data-trend=down]{color:#ffd2df;background:#46263c;border-color:#d1859bb0}
+.vida-craque-shell .vc-intl-delta svg{flex:none;width:1rem;height:1rem}
+.vida-craque-shell .vc-intl-delta>span{margin-left:auto;padding:.18rem .32rem;border:1px solid currentColor;border-radius:.25rem;font-size:.72em;font-weight:870;white-space:nowrap}
+.vida-craque-shell .vc-intl-delta small{font-size:inherit;font-weight:650}
+.vida-craque-shell .vc-intl-terms-head{display:flex;justify-content:space-between;gap:.5rem;align-items:baseline;margin:.12rem 0 -.27rem}
+.vida-craque-shell .vc-intl-terms-head h3{margin:0;color:#f9f2ff;font-size:clamp(.8rem,2.8cqi,1.15rem);font-weight:850}
+.vida-craque-shell .vc-intl-terms-head span{color:#cbbdd8;font-size:clamp(.57rem,2cqi,.75rem);text-align:right}
+.vida-craque-shell .vc-intl-terms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.36rem;margin:0}
+.vida-craque-shell .vc-intl-terms>div{
+ position:relative;display:grid;min-width:0;align-content:start;gap:.18rem;padding:.42rem .42rem .46rem;
+ background:#31263f;border:1px solid #d0abde40;border-radius:.52rem;
+}
+.vida-craque-shell .vc-intl-terms svg{color:#f5caa2;width:1rem;height:1rem}
+.vida-craque-shell .vc-intl-terms dt{color:#decfee;font-size:clamp(.64rem,2.1cqi,.79rem);font-weight:740;line-height:1.15}
+.vida-craque-shell .vc-intl-terms dd{margin:0;color:#fcf5ff;font-size:clamp(.74rem,2.55cqi,1rem);font-weight:880;line-height:1.13;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.vida-craque-shell .vc-intl-terms small{color:#d5c5e4;font-size:clamp(.59rem,2cqi,.74rem);line-height:1.2;overflow-wrap:anywhere}
+.vida-craque-shell .vc-intl-note{display:flex;gap:.36rem;align-items:center;margin:0;color:#dfd4ed;font-size:clamp(.68rem,2.25cqi,.86rem);line-height:1.36}
+.vida-craque-shell .vc-intl-note svg{flex:none;color:#b7dcad;width:1rem;height:1rem}
+.vida-craque-shell .vc-intl-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:.4rem}
+.vida-craque-shell .vc-intl-actions button{
+ display:flex;justify-content:center;align-items:center;gap:.36rem;min-width:0;min-height:46px;padding:.42rem .45rem;text-align:center;
+ border:1px solid #b696cf91;border-radius:.62rem;background:#372946;color:#fff6ff;font-size:clamp(.76rem,2.35cqi,.91rem);font-weight:890;line-height:1.18;cursor:pointer;
+}
+.vida-craque-shell .vc-intl-actions button svg{flex:none}
+.vida-craque-shell .vc-intl-actions button:hover{background:#503863}
+.vida-craque-shell .vc-intl-actions .is-primary{background:#e4f9a6;border-color:#f2ffba;color:#1e2615}
+.vida-craque-shell .vc-intl-actions .is-primary:hover{background:#f1ffc5}
+.vida-craque-shell .vc-intl-actions button:focus-visible,.vida-craque-shell .vc-intl-review h3:focus{outline:2px solid #ffe3a7;outline-offset:2px}
+.vida-craque-shell .vc-intl-cta-arrow{display:none}
+.vida-craque-shell .vc-intl-review{display:grid;gap:.44rem;padding:.63rem;background:#462c43;border:1px solid #e8bb9299;border-radius:.62rem}
+.vida-craque-shell .vc-intl-review h3{margin:0;color:#fff2df;font-size:clamp(.88rem,3cqi,1.2rem);font-weight:900;line-height:1.15}
+.vida-craque-shell .vc-intl-review p{margin:0;color:#f0ddef;font-size:clamp(.69rem,2.3cqi,.93rem);line-height:1.3}
+.vida-craque-shell .vc-intl-disclaimer{margin:0;color:#d2bfdf;font-size:clamp(.61rem,2.1cqi,.77rem);text-align:center;line-height:1.27}
+@container (max-width:365px){
+ .vida-craque-shell .vc-intl-crest{width:2.7rem;height:2.7rem}
+ .vida-craque-shell .vc-intl-crest .vc-crest{width:38px!important;height:38px!important}
+}
+@container (min-width:500px){
+ .vida-craque-shell .vc-intl-body{gap:.72rem}
+ .vida-craque-shell .vc-intl-route{display:grid}
+ .vida-craque-shell .vc-intl-compare{gap:1.55rem}
+ .vida-craque-shell .vc-intl-club-id{grid-template-columns:auto minmax(0,1fr);align-items:center;gap:.65rem}
+ .vida-craque-shell .vc-intl-terms>div{padding:.55rem .62rem}
+ .vida-craque-shell .vc-intl-actions{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+ .vida-craque-shell .vc-intl-cta-arrow{display:block}
+}
+@container (min-width:650px){
+ .vida-craque-shell .vc-intl-terms{grid-template-columns:repeat(4,minmax(0,1fr))}
+}

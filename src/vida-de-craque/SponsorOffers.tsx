@@ -69,7 +69,7 @@ export default function SponsorOffers({ event, onSelect }: { event: Event; onSel
     const profile = meta ? SPONSOR_PROFILES[meta.profile] : undefined
     const slogan = sponsorSlogan(boot?.brand??offer.sponsor?.name)
     return <li key={offer.label}>
-     <button type="button" className="vc-sponsor-offer" aria-haspopup="dialog" aria-controls={dialogId}
+     <button type="button" className={boot?'vc-sponsor-offer vc-sponsor-offer-boot':'vc-sponsor-offer'} aria-haspopup="dialog" aria-controls={dialogId}
       onClick={e => { confirming.current = false; opener.current = e.currentTarget; setSelected(index) }}>
       <span className="vc-sponsor-thumb"><CareerPhoto scene={choicePhoto(event, offer, index)}/></span>
       <span className="vc-sponsor-info">

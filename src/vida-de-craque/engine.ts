@@ -75,13 +75,18 @@ export function shirtLabel(name: string, shirtName?: string) {
   return cleaned || 'CRAQUE'
 }
 export type Stat = 'talento' | 'fisico' | 'mental' | 'reputacao' | 'familia' | 'disciplina'
-export type AgentType='pai'|'mae'|'renomado'|'independente'
-export const AGENT_OPTIONS:{id:AgentType;name:string;description:string;benefit:string;cost:string}[]=[
- {id:'pai',name:'Meu pai',description:'Proteção e proximidade da família.',benefit:'Mais apoio familiar',cost:'Menos contatos no mercado'},
- {id:'mae',name:'Minha mãe',description:'Cuidado com o futuro e decisões equilibradas.',benefit:'Equilíbrio emocional',cost:'Negociações conservadoras'},
- {id:'renomado',name:'Empresário renomado',description:'Contatos com grandes clubes, mídia e patrocínios.',benefit:'Propostas mais ambiciosas',cost:'Comissões e pressão altas'},
- {id:'independente',name:'Empresário independente',description:'Agente em ascensão com atenção exclusiva.',benefit:'Liberdade e custos moderados',cost:'Pouca influência inicial'}
+export type SelectableAgent='familia'|'renomado'|'independente'
+/** pai/mae still occur in older offline and cloud saves. Their stored careers stay intact. */
+export type AgentType=SelectableAgent|'pai'|'mae'
+export const isFamilyAgent=(agent?:AgentType)=>agent==='familia'||agent==='pai'||agent==='mae'
+export const AGENT_OPTIONS:readonly {id:SelectableAgent;name:string;description:string;benefit:string;cost:string}[]=[
+ {id:'familia',name:'Empresário da família',description:'Alguém da sua família acompanha suas decisões de perto.',benefit:'Mais confiança e comissão menor',cost:'Menos força nas negociações'},
+ {id:'renomado',name:'Empresário renomado',description:'Tem contatos com clubes grandes e acesso a mais propostas.',benefit:'Propostas mais ambiciosas',cost:'Comissão maior'},
+ {id:'independente',name:'Empresário independente',description:'Tem uma rede menor e trabalha com mais autonomia.',benefit:'Comissão moderada',cost:'Menos influência que o renomado'}
 ]
+const validAgent=(agent:unknown):agent is AgentType=>
+ agent==='pai'||agent==='mae'||AGENT_OPTIONS.some(x=>x.id===agent)
+const representativeLabel=(agent?:AgentType)=>AGENT_OPTIONS.find(x=>x.id===(isFamilyAgent(agent)?'familia':agent))?.name
 type Sponsor = { name: string; category: string }
 export type CareerVisual='training'|'rest'|'night'|'health'|'career'|'social'|'home'|'trophy'|'racing'|'fashion'|'wedding'
 export type Relationship='solteiro'|'namorando'|'casado'
@@ -448,7 +453,7 @@ export function initialPlayerStats(position:string,foot:Foot):Record<Stat,number
 export function createCareer(name: string, position: string, mode: Mode, seed = Math.floor(Math.random() * 4294967295), shirtName = '', dominantFoot: Foot = 'Direita', shirtNumber = 10, starterClubId?: string, nationality = 'Brasil', startAge:16|17 = 16, agent:AgentType='independente', lifestyle?:Lifestyle): Career {
   const safe = name.trim().replace(/[<>]/g, '').slice(0, 32) || 'Craque'
   const info = positionInfo(position)
-  const agentId=AGENT_OPTIONS.some(x=>x.id===agent)?agent:'independente'
+  const agentId=validAgent(agent)?agent:'independente'
   const foot = FEET.includes(dominantFoot) ? dominantFoot : 'Direita'
   // Preserva a escolha explícita, inclusive para quem decidir começar fora do seu país.
   const defaultLeague=starterLeagueForCountry(nationality)
@@ -460,7 +465,7 @@ export function createCareer(name: string, position: string, mode: Mode, seed = 
   const valuation=academyValuation(starter,startAge)
   return {
     ...(lifestyle===undefined?{}:{lifestyle:validLifestyle(lifestyle)?{...lifestyle}:{...DEFAULT_LIFESTYLE}}),
-    version: 1, dilemmaVersion:1, name: safe, position: info.name, shirtName: shirtLabel(safe, shirtName), agent:agentId,agentTrust:agentId==='pai'||agentId==='mae'?75:55,agentConflicts:0,
+    version: 1, dilemmaVersion:1, name: safe, position: info.name, shirtName: shirtLabel(safe, shirtName), agent:agentId,agentTrust:isFamilyAgent(agentId)?75:55,agentConflicts:0,
     dominantFoot: foot, shirtNumber: Math.min(99, Math.max(1, Math.round(shirtNumber) || 10)),
     mode, seed: seed >>> 0, startAge, age: startAge, year: 0, phase: 0,
     decisionLimit: MODES.find(m=>m.id===mode)!.steps, nightlife:'equilibrada', veteranExtension:true,
@@ -671,7 +676,7 @@ export function acknowledgeNews(c:Career,showNextEdition=false):Career{
  return {...c,pendingNews:next,newsQueue:rest.length?rest:undefined}
 }
 
-const agentName=(c:Career)=>AGENT_OPTIONS.find(o=>o.id===c.agent)?.name||'Seu empresário'
+const agentName=(c:Career)=>representativeLabel(c.agent)||'Seu empresário'
 /** As cenas do agente substituem decisões comuns, sem acrescentar passos. */
 export function agentEvent(c:Career):Event|null{
  if(!c.agent||c.phase<3||c.completed)return null
@@ -969,7 +974,7 @@ export function generateMarket(c: Career, summary: SeasonSummary, options?:{dome
   add(cl=>cl.tier>preferredTier||cl.country!==country)
   shortlist.push(...sorted.filter(cl=>!shortlist.includes(cl)))
   const baseSalary=Math.max(1500,Math.round(c.monthlySalary||current?.salary||2500))
-  const agencyMultiplier=c.agent==='renomado'?1.13:c.agent==='pai'?.96:c.agent==='mae'?.95:1.02
+  const agencyMultiplier=c.agent==='renomado'?1.13:c.agent==='mae'?.95:isFamilyAgent(c.agent)?.96:1.02
   const valuation=careerMarketValue(c)
   const remaining=options?.released?0:Math.max(0,(c.contractUntilSeason??summary.season+1)-summary.season)
   const offers:Offer[]=[{
@@ -1129,7 +1134,7 @@ export function resolveMarket(c:Career,offerId:string):Career {
   const roleBonus=offer.projectedRole==='Para o time titular'?12:offer.projectedRole==='Opção de elenco'?-5:0
   const trust=stay?clamp((c.coachTrust??45)+5):
     clamp(Math.max(18,(c.coachTrust??45)*.62+(c.level-offer.level)*5+roleBonus))
-  const rate=c.agent==='renomado'?.15:c.agent==='pai'||c.agent==='mae'?.02:.07
+  const rate=c.agent==='renomado'?.15:isFamilyAgent(c.agent)?.02:.07
   const commission=Math.round(offer.bonus*rate)
   const duration=offerDuration(offer)
   const contractUntilSeason=loan?Math.max(c.contractUntilSeason??0,market.season+1):market.season+duration
@@ -1139,7 +1144,7 @@ export function resolveMarket(c:Career,offerId:string):Career {
   })
   const marketNews:NewsOutcome={clubArrival,edition:stay?undefined:'mercado',id:storyId??c.seed+'-market-'+market.season,age:c.age,eventId:'transferencia',club:offer.club,choice:stay?'Ficar em '+c.club:loan?'Ir por empréstimo ao '+offer.club:'Assinar com '+offer.club,
     headline:released?'Após saída por acordo, '+offer.club+' contrata o atleta':stay?'Jogador renova e aposta na continuidade':loan?'Empréstimo confirmado: '+offer.club+' recebe o atleta':'Transferência confirmada: '+offer.club+' é o novo destino',
-    summary:(released?'Na carreira simulada, o vínculo anterior foi encerrado por acordo e sem taxa entre clubes. Parte da torcida não aprovou a saída.':stay?'A torcida conhece a escolha. A continuidade fortalece a relação com o elenco.':loan?'O atleta jogará por uma temporada por empréstimo e depois retornará ao clube de origem.':'A mudança de clube abre oportunidades, mas exige adaptação a um novo treinador.')+' '+terms+' A negociação foi conduzida por '+(AGENT_OPTIONS.find(x=>x.id===c.agent)?.name||'seu representante')+'.',
+    summary:(released?'Na carreira simulada, o vínculo anterior foi encerrado por acordo e sem taxa entre clubes. Parte da torcida não aprovou a saída.':stay?'A torcida conhece a escolha. A continuidade fortalece a relação com o elenco.':loan?'O atleta jogará por uma temporada por empréstimo e depois retornará ao clube de origem.':'A mudança de clube abre oportunidades, mas exige adaptação a um novo treinador.')+' '+terms+' A negociação foi conduzida por '+(representativeLabel(c.agent)||'seu representante')+'.',
     tone:'mista',
     impacts:(Object.keys(stats) as Stat[]).filter(k=>stats[k]!==c.stats[k]).map(stat=>({stat,direction:(stats[stat]>c.stats[stat]?'up':'down') as 'up'|'down'})),
     future:stay?'O entrosamento ajuda, mas ficar também significa abrir mão de novas experiências.':
@@ -2002,7 +2007,7 @@ export function validCareer(v: unknown): v is Career {
     (c.valueHistory===undefined||(Array.isArray(c.valueHistory)&&c.valueHistory.length<=MAX_SEASONS&&c.valueHistory.every(x=>Number.isFinite(x.value)&&x.value>=0&&
       (x.previousValue===undefined||(Number.isFinite(x.previousValue)&&x.previousValue>=0)))))&&
     (c.veteranExtension===undefined||typeof c.veteranExtension==='boolean')&&
-    (c.agent===undefined||AGENT_OPTIONS.some(o=>o.id===c.agent))&&
+    (c.agent===undefined||validAgent(c.agent))&&
     (c.agentTrust===undefined||(Number.isInteger(c.agentTrust)&&c.agentTrust>=0&&c.agentTrust<=100))&&
     (c.agentConflicts===undefined||(Number.isInteger(c.agentConflicts)&&c.agentConflicts>=0&&c.agentConflicts<=40))&&
     (c.loanParentClub===undefined||(typeof c.loanParentClub==='string'&&c.loanParentClub.length<=80))&&
