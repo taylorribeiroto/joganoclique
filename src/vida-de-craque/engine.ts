@@ -1,3 +1,4 @@
+import { rapidMatchMoment,rapidPersonalDone,rapidSeasonPersonal,rapidSeasonReady } from './rapid-season.ts'
 import { rapidOpeningLife } from './rapid-life-opening.ts'
 import { validPressLanguage,type PressLanguage } from './press-language.ts'
 import { renownedAgentById, renownedMarketPreference, type RenownedAgentId } from './renowned-agents.ts'
@@ -125,6 +126,7 @@ export type Market = { season: number; summary: SeasonSummary; offers: Offer[]; 
 export type Career = {
   healthStoryVersion?:1; lockerMedicine?:LockerMedicineStory;
   pressLanguage?:PressLanguage;
+  rapidPersonalSeason?:number;
   pendingGoalMoment?:GoalMoment;
   nationalMoments?:NationalMoments;
   sportingState?:SportingState;
@@ -147,7 +149,7 @@ export type Career = {
   fame: number; prestigePoints?:number; peakOverall?:number; peakOverallPartial?:boolean; peakMarketValue?:number; clubPath?:string[]; completed: boolean; legacy: string; history: Log[]; decisionLimit?: number; sponsor?: string; nightlife?: 'equilibrada'|'farra'|'disciplinada'; injurySeasons?: number; recovery?:Recovery; pendingNews?:NewsOutcome; newsArchive?:NewsOutcome[]; relationship?:Relationship; nextMatchReadiness?:number; momentum?:number; marketValue?:number; previousOverall?:number; valueHistory?:MarketValuePoint[]; loanParentClub?:string; loanParentClubId?:string; loanParentSalary?:number; contractUntilSeason?:number; loanUntilSeason?:number; veteranExtension?:boolean; retirementReason?:string; agent?:AgentType; renownedAgentId?:RenownedAgentId; agentTrust?:number; agentConflicts?:number
 }
 export const MODES: { id: Mode; name: string; detail: string; steps: number }[] = [
-  { id: 'rapido', name: 'Rápido', detail: 'Carreira objetiva, 17 decisões importantes', steps: 17 },
+  { id: 'rapido', name: 'Rápido', detail: 'Um momento pessoal e um lance decisivo por temporada', steps: 17 },
   { id: 'carreira', name: 'Intermediário', detail: 'Mais histórias e decisões pessoais sorteadas', steps: 19 },
   { id: 'lenda', name: 'Lenda', detail: 'Uma saga completa em menos de 30 decisões', steps: 22 },
 ]
@@ -1657,7 +1659,7 @@ function playVeteranSeason(c:Career,selection?:{event:Event;choice:Choice;index:
  const withEditions=queueSeasonEditions({...next,pendingNews:news,newsArchive:[...(next.newsArchive||[]),...seasonNews].slice(-NEWS_LIMIT)},report)
  return recordCareer(c,withEditions,choice?.effects)
 }
-export function finishAutomaticMatch(c:Career,tactics:readonly MatchAction[]=[]):Career {
+export function finishAutomaticMatch(c:Career,tactics:readonly (MatchAction|undefined)[]=[]):Career {
   let next=c
   while(next.pendingFixture && !next.completed){
     const index=next.pendingFixture.moment
@@ -1679,7 +1681,7 @@ function finishShortFormat(c:Career){
  c.completed=true
  c.legacy=outcome(c)
 }
-export type SeasonFixtureControl={capture?:boolean;tactics?:readonly MatchAction[];derbyPrep?:DerbyPreparation}
+export type SeasonFixtureControl={capture?:boolean;tactics?:readonly (MatchAction|undefined)[];derbyPrep?:DerbyPreparation;eventOverride?:Event}
 function seasonFixture(c:Career,season:number,readiness:number,featured?:SeasonFixtureControl):Fixture {
   // Alongside the simulated table, the featured slot chooses a real rival from the same league when possible.
   const rival=featured?featuredMatchRivals(c):[]
@@ -1690,7 +1692,7 @@ function seasonFixture(c:Career,season:number,readiness:number,featured?:SeasonF
 
 export function decide(c: Career, index: number,featured?:SeasonFixtureControl): Career {
   if(c.completed || c.phase>=totalSteps(c) || c.pendingMarket || c.pendingFixture || c.pendingRoleDecision) return c
-  const e=currentEvent(c), selected=e.choices[index]
+  const e=featured?.eventOverride??currentEvent(c), selected=e.choices[index]
   if(!selected) throw new Error('Escolha inválida')
   const choice=storyLifeResolveChoice(c,e,selected)
   const captaincy=captaincyForChoice(c,e.id,index)
@@ -1904,6 +1906,70 @@ export function applyCareerSideDecision(c:Career,event:Event,index:number,serial
    pendingNews:news,newsArchive:[...(c.newsArchive??[]),news].slice(-NEWS_LIMIT)}
  return recordCareer(c,next,effects)
 }
+/** Uma decisão pessoal e um lance em campo por temporada; contratos ficam à parte. */
+export function resolveRapidSeasonPersonal(c:Career,index:number):Career {
+ const event=rapidSeasonPersonal(c)
+ if(!event)return c
+ const next=c.year<=1&&rapidOpeningLife(c)?.id===event.id?resolveRapidOpeningLife(c,index):
+  applyCareerSideDecision(c,event,index,-100-c.year)
+ return {...next,rapidPersonalSeason:c.year+1}
+}
+
+export function rapidSeasonOffice(c:Career):Event|undefined {
+ if(!rapidSeasonReady(c)||!rapidPersonalDone(c))return
+ const event=c.phase>=totalSteps(c)?veteranEvent(c):currentEvent(c)
+ if(!event||!['patrocinio',BOOT_SPONSORSHIP_EVENT_ID,'primeiro-contrato'].includes(event.id)||
+    c.newsArchive?.some(n=>n.id===c.seed+'-diario-'+(-200-c.year)))return
+ return event
+}
+export function resolveRapidSeasonOffice(c:Career,index:number):Career {
+ const event=rapidSeasonOffice(c)
+ return event?applyCareerSideDecision(c,event,index,-200-c.year):c
+}
+
+const rapidFixtureBase:Event={id:'rapido-jogo-decisivo',category:'campo',title:'Decisão em campo',
+ story:'Último jogo em destaque na temporada.',choices:[C('Disputar o lance','O placar foi apurado pelo motor da partida.',{})]}
+function runRapidFixture(c:Career,event:Event,control:SeasonFixtureControl){
+ return c.phase>=totalSteps(c)?playVeteranSeason(c,{event,choice:event.choices[0],index:0},control):
+  decide(c,0,{...control,eventOverride:event})
+}
+export function rapidSeasonMatch(c:Career){
+ if(!rapidSeasonReady(c)||!rapidPersonalDone(c)||rapidSeasonOffice(c))return
+ // Everything before the chosen moment is deterministic and never written as a partial season.
+ const projected=runRapidFixture(c,rapidFixtureBase,{capture:true})
+ const opening=projected.pendingFixture
+ if(!opening)return
+ const slot=c.year%3===1?1:2
+ const auto=projected.squadRole==='titular'?['atacar','equilibrar']:
+  projected.squadRole==='reserva'?['segurar','equilibrar']:['equilibrar','atacar']
+ let fixture=opening
+ while(fixture.moment<slot)fixture=previewFixtureMoment(projected,fixture,auto[fixture.moment] as MatchChoice,false)
+ const moment=rapidMatchMoment(fixture,canTakeFeaturedFreeKick(projected,fixture))
+ return {fixture,...moment}
+}
+export function resolveRapidSeasonMatch(c:Career,id:MatchAction):Career {
+ const match=rapidSeasonMatch(c)
+ const option=match?.options.find(item=>item.id===id)
+ if(!match||!option)return c
+ const tactics:Array<MatchAction|undefined>=[]
+ tactics[match.fixture.moment]=id
+ const event={...rapidFixtureBase,choices:[{...rapidFixtureBase.choices[0],label:option.label}]}
+ const next=runRapidFixture(c,event,{tactics})
+ const last=next.matchHistory?.at(-1)
+ if(!last||last.season!==next.year||next.year!==c.year+1)return next
+ const moment=last.line.filter(line=>line.minute===match.minute).map(line=>line.text).join(' ')
+ const score=match.fixture.club+' '+last.scoreUs+' × '+last.scoreThem+' '+last.opponent
+ const summary=score+'. '+(moment||'O lance não terminou em gol.')
+ const freshId=next.pendingNews?.id
+ const stamp=(n:NewsOutcome)=>n.id===freshId&&(n.eventId===event.id||next.completed)?{
+  ...n,headline:next.completed?n.headline:score,
+  summary:n.injury||next.completed?(summary+' '+n.summary).slice(0,649):summary,
+  future:n.injury||next.completed?n.future:'O placar e a sua participação ficam registrados no histórico.',
+ }:n
+ return {...next,pendingNews:next.pendingNews?stamp(next.pendingNews):undefined,newsArchive:next.newsArchive?.map(stamp),
+  pressMatches:next.pressMatches?.map(row=>row.season===last.season&&row.opponent===last.opponent?{...row,featured:true}:row)}
+}
+
 /** O primeiro convite pessoal não consome uma temporada nem uma das 17 escolhas centrais. */
 export function resolveRapidOpeningLife(c:Career,index:number):Career {
  const event=rapidOpeningLife(c)
@@ -1983,6 +2049,7 @@ export function validCareer(v: unknown): v is Career {
     (c.trainingHabits===undefined||validTrainingHabits(c.trainingHabits,c as Career))&&
     (c.lifestyle===undefined||validLifestyle(c.lifestyle))&&
     (c.pressLanguage===undefined||validPressLanguage(c.pressLanguage))&&
+    (c.rapidPersonalSeason===undefined||(c.mode==='rapido'&&Number.isInteger(c.rapidPersonalSeason)&&c.rapidPersonalSeason>=1&&c.rapidPersonalSeason<=c.year!+1))&&
     (c.lifestyleChosenPhase===undefined||(!!c.lifestyle&&Number.isInteger(c.lifestyleChosenPhase)&&c.lifestyleChosenPhase>=0&&c.lifestyleChosenPhase<=c.phase))&&
     (c.lifestyleChosenYear===undefined||(!!c.lifestyle&&Number.isInteger(c.lifestyleChosenYear)&&c.lifestyleChosenYear>=0&&c.lifestyleChosenYear<=c.year!))&&
     (c.dilemmaVersion===undefined||c.dilemmaVersion===1)&&

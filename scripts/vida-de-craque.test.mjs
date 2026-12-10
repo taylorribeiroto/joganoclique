@@ -1,3 +1,4 @@
+import './vida-rapid-season.cases.mjs'
 import './vida-rapid-life.cases.mjs'
 import './vida-press-language.cases.mjs'
 import './vida-transfer-currency.cases.mjs'
