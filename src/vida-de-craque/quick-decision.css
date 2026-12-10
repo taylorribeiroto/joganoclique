@@ -27,3 +27,16 @@
  .vida-craque-shell .vc-quick-actions .vc-story-choice{min-height:66px;padding-block:5px}
  .vida-craque-shell .vc-quick-actions .vc-play-image,.vida-craque-shell .vc-quick-actions .vc-play-image .vc-career-photo{min-height:53px}
 }
+
+.vida-craque-shell .vc-quick-area{min-width:0}
+.vida-craque-shell .vc-quick-help{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1px 8px}
+.vida-craque-shell .vc-quick-help small{font-size:11px;line-height:1.35;color:#dfcde9}
+.vida-craque-shell .vc-quick-help button,.vida-craque-shell .vc-quick-recovery button{
+ display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:44px;color:#eadfff;font-size:12px;font-weight:800;cursor:pointer
+}
+.vida-craque-shell .vc-quick-help button{text-decoration:underline;text-underline-offset:2px;padding:0 4px}
+.vida-craque-shell .vc-quick-recovery{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:8px;border-radius:8px;background:#2c204c;border:1px solid #b394ff63}
+.vida-craque-shell .vc-quick-recovery p{grid-column:1/-1;margin:0;color:#ffe5b1;font-size:12px;font-weight:800}
+.vida-craque-shell .vc-quick-recovery button{border:1px solid #baa5fb70;border-radius:7px;background:#473577;padding:3px 6px}
+.vida-craque-shell .vc-quick-recovery button:first-of-type{color:#242015;background:#dbfa8e;border-color:transparent}
+.vida-craque-shell .vc-quick-recovery button svg{flex:none}

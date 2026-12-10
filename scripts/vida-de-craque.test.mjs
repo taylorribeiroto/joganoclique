@@ -1,8 +1,12 @@
+import './vida-contextual.test.mjs'
+import './vida-context-flow.cases.mjs'
+import './vida-de-craque-veterans.test.mjs'
+import './vida-timed-decisions.cases.mjs'
 import './vida-de-craque-market.cases.mjs'
 import * as legacyFixtureModule from '../src/vida-de-craque/matches.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createCareer as engineCreateCareer, continueVeteran, retireCareer, updateMarketValue, playerOverall, activeRecovery, recoveryOverallLoss, currentEvent, quickMoment, QUICK_EVENTS, decide, acknowledgeNews, totalSteps, EVENTS, MODES, validCareer, outcome, FEET, POSITIONS, positionInfo, shirtLabel, finishAutomaticMatch, resolveFixture, resolveMarket, resolveRoleDecision, roleName, generateMarket, choiceHeadline, AGENT_OPTIONS, agentEvent } from '../src/vida-de-craque/engine.ts'
+import { createCareer as engineCreateCareer, continueVeteran, retireCareer, updateMarketValue, playerOverall, activeRecovery, recoveryOverallLoss, currentEvent, QUICK_EVENTS, decide, acknowledgeNews, totalSteps, EVENTS, MODES, validCareer, outcome, FEET, POSITIONS, positionInfo, shirtLabel, finishAutomaticMatch, resolveFixture, resolveMarket, resolveRoleDecision, roleName, generateMarket, choiceHeadline, AGENT_OPTIONS, agentEvent } from '../src/vida-de-craque/engine.ts'
 import { CREST_IDS, BRAZIL_CREST_IDS } from '../src/vida-de-craque/crest-atlas.ts'
 import { simulateSeason } from "../src/vida-de-craque/season-simulation.ts"
 import { FOOTBALL_EVENTS, FOOTBALL_PLANS, eligibleFootballEvents, footballRole } from "../src/vida-de-craque/football-decisions.ts"
@@ -15,6 +19,8 @@ import { CLUBS, STARTER_CLUB_IDS, COUNTRIES, leaguesForCountry, clubsForLeague, 
 const rawCareer=(...args)=>({...engineCreateCareer(...args),veteranExtension:false})
 const createCareer=(...args)=>resolveRoleDecision(rawCareer(...args),'disputar')
 const ready=(c)=>c.pendingRoleDecision?resolveRoleDecision(c,'disputar'):c
+// Fixtures que começam em plena carreira carregam o relâmpago já jogado.
+const playedQuick={age:18,title:'Festa surpresa dos amigos',choice:'Ficar em casa',outcome:'Preservou o descanso.'}
 test('três modos possuem durações crescentes',()=>{
  assert.deepEqual(MODES.map(m=>m.steps),[17,19,22])
 })
@@ -506,29 +512,6 @@ test('save antigo continua com mercado anual e diálogo de vestiário',()=>{
  assert.ok(validCareer(c))
 })
 
-test('momentos relampago sao aleatorios, curtos e nao adicionam decisoes',()=>{
- assert.equal(QUICK_EVENTS.length,5)
- for(const seed of [42,512,2026,8073]){
-  let c={...createCareer('A','Centroavante','rapido',seed),dilemmaVersion:undefined}
-  let quick=0
-  while(!c.completed){
-   if(c.pendingMarket)c=resolveMarket(c,'stay')
-   c=ready(c)
-   const e=currentEvent(c)
-   if(e.quick){
-    quick++
-    assert.ok([2,3].includes(e.choices.length))
-    assert.equal(quickMoment(c)?.id,e.id)
-    assert.ok(e.choices[1].effects.disciplina>0)
-   }
-   c=decide(c,e.quick?1:0)
-  }
-  assert.equal(quick,3)
-  assert.equal(c.phase,17)
-  assert.equal(c.seasonHistory.length,17)
-  assert.ok(validCareer(c))
- }
-})
 test('mercado veterano inclui equipes de menor nivel e mantém a opcao de ficar',()=>{
  const c=createCareer('V','Volante','rapido',17)
  const old=generateMarket(c,{season:3,age:19,club:c.club,matches:20,goals:1,assists:1,champion:false,salary:100})
@@ -590,12 +573,14 @@ test('notícias relâmpago identificam o convite aceito ou recusado',()=>{
 })
 test('o convite de Fórmula 1 troca preparação por fama e permite remarcar',()=>{
  const initial=createCareer('Atleta','Volante','lenda',801)
+ const history=[playedQuick]
  let first
- for(let seed=0;seed<30&&!first;seed++){
+ for(let seed=0;seed<800&&!first;seed++){
   for(let phase=8;phase<=10;phase++){
    const year=Math.floor(phase*17/22)
    const nextYear=Math.floor((phase+1)*17/22)
-   const candidate={...initial,dilemmaVersion:undefined,agent:undefined,seed,age:16+year,year,phase}
+   const candidate={...initial,dilemmaVersion:undefined,agent:undefined,seed,age:16+year,year,phase,history,
+    clubId:'flamengo',club:'Flamengo',fame:150,stats:{...initial.stats,reputacao:60}}
    if(nextYear===year&&currentEvent(candidate).id==='convite-formula1'){first=candidate;break}
   }
  }
@@ -615,10 +600,15 @@ test('casamento exige relacionamento e só é registrado quando o atleta aceita'
  const initial=createCareer('Atleta','Volante','rapido',88)
  const earlier=['A peneira decisiva','Disputa por uma vaga','Contrato de patrocínio','A festa antes do jogo',
    'Um amigo é flagrado com drogas','Uma dor no joelho','Um encontro fora dos holofotes']
- const history=earlier.map(title=>({age:18,title,choice:'decisão anterior',outcome:''}))
+ const history=[playedQuick,...earlier.map(title=>({age:18,title,choice:'decisão anterior',outcome:''}))]
  // A cena de campo anterior satisfaz a cadência profissional sem tomar este turno pessoal.
- const career={...initial,seed:250,phase:7,year:7,age:23,relationship:'namorando',history,
-   newsArchive:[{id:'250-6',eventId:'fut-mapa-do-treino',headline:'Treino individual',summary:'Preparação concluída'}]}
+ let career
+ for(let seed=0;seed<4000&&!career;seed++){
+  const candidate={...initial,seed,phase:7,year:7,age:23,relationship:'namorando',history,
+   newsArchive:[{id:seed+'-6',eventId:'fut-mapa-do-treino',headline:'Treino individual',summary:'Preparação concluída'}]}
+  if(currentEvent(candidate).id==='vida-casamento')career=candidate
+ }
+ assert.ok(career,'nenhuma oportunidade de casamento para atleta em relacionamento')
  assert.equal(currentEvent(career).id,'vida-casamento')
  assert.notEqual(currentEvent({...career,relationship:'solteiro'}).id,'vida-casamento')
  const married=decide(career,0), postponed=decide(career,2), ended=decide(career,3)
@@ -638,7 +628,7 @@ test('patrocínios fictícios pagam bônus e podem melhorar ou prejudicar a imag
  const initial=resolveRoleDecision(engineCreateCareer('Atleta','Volante','rapido',554),'disputar')
  assert.ok(initial.age<18)
  assert.notEqual(currentEvent(initial).id,'patrocinio')
- const career={...initial,age:18,phase:4,year:2,pendingNews:undefined}
+ const career={...initial,age:18,phase:4,year:2,pendingNews:undefined,history:[playedQuick]}
  const event=currentEvent(career)
  assert.equal(event.id,'patrocinio')
  assert.equal(event.choices.filter(choice=>choice.sponsor).length,4)
@@ -709,7 +699,7 @@ test('termos refletem vínculo ativo e taxa entre clubes não entra no caixa do 
 })
 test('polêmicas publicam a reação escolhida e afetam apoio e imagem de formas distintas',()=>{
  const base=resolveRoleDecision(engineCreateCareer('Atleta','Volante','rapido',1,'','Direita',10,'santos'),'disputar')
- const history=[{age:18,title:'Contrato de patrocínio',choice:'Recusar as propostas',outcome:'Sem novo contrato'}]
+ const history=[playedQuick,{age:18,title:'Contrato de patrocínio',choice:'Recusar as propostas',outcome:'Sem novo contrato'}]
  const scenarios=[
   {id:'polemica-drogas',age:20,phase:4,title:'Um amigo é flagrado com drogas'},
   {id:'polemica-apostas',age:24,phase:8,title:'Um amigo é flagrado apostando'},
@@ -742,7 +732,7 @@ test('escudos do atlas são únicos; clubes novos sem atlas usam o escudo ilustr
 })
 test('os três tipos de lesão têm previsões distintas e forçar o retorno piora ambas',()=>{
  const initial=resolveRoleDecision(engineCreateCareer('Craque','Volante','rapido',781,'','Direita',10,'santos'),'disputar')
- const history=['Contrato de patrocínio','Um amigo é flagrado com drogas'].map(title=>({title,age:18,choice:'',outcome:''}))
+ const history=[playedQuick,...['Contrato de patrocínio','Um amigo é flagrado com drogas'].map(title=>({title,age:18,choice:'',outcome:''}))]
  const cases={muscular:[4,3],ankle:[7,5],knee:[12,7]}
  const seen=new Set()
  for(let seed=1;seed<=80&&seen.size<3;seed++){
@@ -882,7 +872,7 @@ test('empresario renomado altera contratos e cobra comissao maior',()=>{
 test('decisões do representante afetam confiança e permitem trocar de agente',()=>{
  const base=engineCreateCareer('Teste','Volante','rapido',311,'TEST','Direita',6,'santos','Brasil',16,'mae')
  const phase=Math.floor(totalSteps(base)*.72)
- const c={...base,dilemmaVersion:undefined,phase,age:27,pendingRoleDecision:false}
+ const c={...base,dilemmaVersion:undefined,phase,age:27,pendingRoleDecision:false,history:[playedQuick]}
  const event=agentEvent(c)
  assert.equal(event.id,'agente-conflito')
  assert.equal(currentEvent(c).id,'agente-conflito')
@@ -997,7 +987,7 @@ test('posição e decisões da carreira liberam cenas diferentes',()=>{
 })
 
 test('a mesma carreira não repete as novas cenas; sementes distintas sorteiam mais de 60 delas',()=>{
- const bank=new Map(VARIED_EVENTS.map(e=>[e.id,e]))
+ const bank=new Map([...VARIED_EVENTS,...DILEMMAS].map(e=>[e.id,e]))
  const distinct=new Set()
  for(let seed=0;seed<100;seed++){
   let c=engineCreateCareer('Atleta',POSITIONS[seed%POSITIONS.length].name,'lenda',seed)
@@ -1040,7 +1030,8 @@ test('todo atleta começa em 52; boas escolhas podem levar a 99 nos três modos,
   const peaks=Array.from({length:24},(_,seed)=>play(mode,seed,true))
   assert.ok(peaks.includes(99),mode+' não chega a 99')
 
-  assert.ok(play(mode,1,false)<52)
+  assert.ok(peaks.some(peak=>peak<99),mode+' chega sempre a 99')
+  assert.ok(Array.from({length:12},(_,seed)=>seed).some(seed=>play(mode,seed,false)<52),mode+' nunca cai abaixo de 52')
  }
 })
 
@@ -1112,18 +1103,22 @@ test('legado conserva picos, passagens, troféus e texto para WhatsApp',()=>{
  assert.equal(buildLegacy(decide(old,0)).partialOverall,true)
 })
 
-test('escolhas da carreira podem chegar a 99 de geral e 10 de fama e de prestígio',()=>{
- let c=engineCreateCareer('Atleta','Segundo atacante','lenda',7,'','Direita',10,'brasil-b')
+test('uma mesma carreira pode chegar a 99 de geral e 10 de fama e de prestígio',()=>{
  const score=x=>playerOverall(x)*2+x.prestigePoints*.55+x.fame*.05
- while(c.phase<totalSteps(c)){
-  if(c.pendingMarket)c=resolveMarket(c,'stay')
-  c=acknowledgeNews(ready(c))
-  const options=currentEvent(c).choices.map((_,i)=>decide(c,i)).sort((a,b)=>score(b)-score(a))
-  c=options[0]
-  assert.ok(c.newsArchive.some(n=>n.id===c.pendingNews.id))
+ let maxed
+ for(let seed=0;seed<24&&!maxed;seed++){
+  let c=engineCreateCareer('Atleta','Segundo atacante','lenda',seed,'','Direita',10,'brasil-b')
+  while(c.phase<totalSteps(c)){
+   if(c.pendingMarket)c=resolveMarket(c,'stay')
+   c=acknowledgeNews(ready(c))
+   const options=currentEvent(c).choices.map((_,i)=>decide(c,i)).sort((a,b)=>score(b)-score(a))
+   c=options[0]
+   assert.ok(c.newsArchive.some(n=>n.id===c.pendingNews.id))
+  }
+  if(playerOverall(c)===99&&fameRating(c)===10&&prestigeRating(c)===10)maxed=c
  }
- assert.deepEqual([playerOverall(c),fameRating(c),prestigeRating(c)],[99,10,10])
- assert.equal(c.peakOverall,99)
+ assert.ok(maxed,'nenhuma carreira da amostra atingiu os três tetos')
+ assert.equal(maxed.peakOverall,99)
 })
 
 test('meta do desafio aceita apenas um geral inteiro entre 50 e 99, sem dados de carreira',()=>{
@@ -1220,7 +1215,7 @@ test('a atualização não inventa números para temporadas concluídas em saves
 })
 
 function findDilemma(id){
- const history=[{age:18,title:'Contrato de patrocínio',choice:'Recusar as propostas',outcome:''}]
+ const history=[playedQuick,{age:18,title:'Contrato de patrocínio',choice:'Recusar as propostas',outcome:''}]
  for(let seed=0;seed<400;seed++){
   const career={...engineCreateCareer('Atleta','Meia central','rapido',seed,'','Direita',10,'brasil-b'),
    phase:9,year:9,age:25,money:100_000,coachTrust:66,squadRole:'titular',pendingRoleDecision:false,history}
@@ -1413,7 +1408,7 @@ test('aposentadoria: salva carreira ativa antiga, preserva histórico e só ence
  assert.throws(()=>retireCareer(c),/34 anos/)
  for(const expectedAge of [33,34,35,36,37,38,39,40]){
    if(c.pendingMarket)c=resolveMarket(c,'stay')
-   c=continueVeteran(acknowledgeNews(c))
+   c=continueVeteran(acknowledgeNews(ready(c)))
    assert.equal(c.age,expectedAge)
    assert.equal(c.completed,expectedAge===40)
    assert.ok(validCareer(JSON.parse(JSON.stringify(c))))

@@ -35,6 +35,14 @@ export function choicePhoto(event:Pick<Event,'id'|'title'|'visual'>,choice:Pick<
  if(incident)return incident
  if(id==='noitada')return /disciplinada/.test(action)?'rest':/farra/.test(action)?'night-social':'home'
  if(choice.visual==='night')return 'night-social'
+ if(id.startsWith('ctx-')){
+  if(choice.visual==='racing'||event.visual==='racing')return 'racing'
+  if(choice.visual==='fashion'||event.visual==='fashion')return 'fashion'
+  if(/podcast|jornal|entrevista|manchete|zona mista|microfone|imprensa|coletiva/.test(context))return 'press-room'
+  if(/capit[aã]|braçadeira|vesti[aá]rio|treinador|comissão/.test(context))return 'coach-talk'
+  if(/noite|festa|folga/.test(context)&&event.visual==='night')return 'night-social'
+  if(choice.visual==='training'||event.visual==='training')return 'training-drill'
+ }
  if(id.startsWith('var-')){
   if(choice.visual==='home')return 'private-support'
   if(choice.visual==='training')return 'training-drill'

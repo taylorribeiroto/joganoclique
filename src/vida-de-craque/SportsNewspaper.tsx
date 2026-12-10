@@ -12,7 +12,7 @@ type Category=typeof categories[number]
 const personalEvents=new Set(['noitada','familia','saudade','estudos','investimento','educacao-financeira','midia','instituto','vida-modelo','vida-casamento','auge-comunidade','veterano-despedida',...QUICK_EVENTS.map(event=>event.id)])
 
 function newsCategory(eventId:string):Category {
- if(eventId.startsWith('dil-')){
+ if(eventId.startsWith('dil-')||eventId.startsWith('ctx-')){
   const theme=dilemmaTheme(eventId)
   if(theme==='familia'||theme==='amizades')return 'Vida pessoal'
   if(theme==='contrato')return 'Mercado'
