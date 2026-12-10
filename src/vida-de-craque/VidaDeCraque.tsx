@@ -261,7 +261,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  const stats=career?.stats
  const recovery=career?activeRecovery(career):undefined
  const stepAnchor=useRef<HTMLDivElement>(null)
- const stage=career?.pendingNews?'Resultado da escolha':career?.pendingGoalMoment?'Comemoração do gol':career?.completed?'Fim de carreira':
+ const stage=career?.pendingGoalMoment?'Comemoração do gol':career?.pendingNews?'Resultado da escolha':career?.completed?'Fim de carreira':
    debut?'Memória da estreia':nationalMoment?'Seleção nacional':
    career?.pendingRoleDecision?'Definição de titularidade':career?.pendingFixture?'Partida simulada':
    career?.pendingMarket?'Janela de transferências':earlyOffer?'Primeira proposta do exterior':naturalization?'Naturalização':rival?'Janela intermediária':firstPersonal?.title??rapidOffice?.title??rapidMatch?.title??event?.title??veteranChoice?.title??'Próxima etapa da carreira'
@@ -324,7 +324,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
        <div className="vc-arena-main">
        <CareerFeature career={career}/>
       <section id="vc-screen-central" tabIndex={-1} role="tabpanel" aria-labelledby="vc-nav-central" hidden={tab!=='central'} className="vc-console-panel">
-       <div className={'vc-compact-game-grid vc-career-focus'+(career.completed&&!career.pendingNews?' vc-career-finished':'')+(career.pendingNews?' vc-world-focus':'')}>
+       <div className={'vc-compact-game-grid vc-career-focus'+(career.completed&&!career.pendingNews?' vc-career-finished':'')+(career.pendingNews&&!career.pendingGoalMoment?' vc-world-focus':'')}>
         <section className="vc-panel vc-main-panel vc-compact-main">
           <div className="vc-console-matchline"><span>{career.completed?'ARQUIVO DA CARREIRA':'EM CAMPO'}</span><span>{stage}</span><i aria-hidden="true"/></div>
           <div className="vc-career-step" ref={stepAnchor} tabIndex={-1} role="region" aria-label={stage}>
@@ -337,10 +337,10 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
             <HeartPulse size={16} aria-hidden="true"/><div><strong>{injuryLabel(recovery.kind)}</strong><small>{recovery.gamesRemaining} {recovery.gamesRemaining===1?'jogo restante':'jogos restantes'} de afastamento</small></div>
            </div>}
           </>}
-          {career.pendingNews ? <ConsequenceNews career={career} news={career.pendingNews} onOpenJournal={()=>openPanel('jornal')} onContinue={()=>commitCareer(prev=>prev&&prev===career?acknowledgeKeepingClubArrivals(prev,edition=>queuedImportantHeadline(prev,edition)):prev)}/>
-           :career.pendingGoalMoment ? <GoalCelebration key={career.pendingGoalMoment.kind+'-'+career.pendingGoalMoment.season}
+          {career.pendingGoalMoment ? <GoalCelebration key={career.pendingGoalMoment.kind+'-'+career.pendingGoalMoment.season}
             moment={career.pendingGoalMoment} title={goalMomentTitle(career.pendingGoalMoment)} context={goalMomentStory(career.pendingGoalMoment)}
             choices={celebrationOptions(career.pendingGoalMoment)} onConfirm={id=>setCareer(prev=>prev&&prev===career?resolveOfflineGoalMoment(prev,id):prev)}/>
+           :career.pendingNews ? <ConsequenceNews career={career} news={career.pendingNews} onOpenJournal={()=>openPanel('jornal')} onContinue={()=>commitCareer(prev=>prev&&prev===career?acknowledgeKeepingClubArrivals(prev,edition=>queuedImportantHeadline(prev,edition)):prev)}/>
            :career.completed ? <div className="vc-legado-end"><LegacyCard career={career}/>{!career.postCareer&&<details className="vc-next-career">
   <summary>E depois da aposentadoria?</summary>
   <p className="text-slate-300 text-sm mb-4">Sua história continua. Escolha o próximo capítulo para registrar seu legado.</p>

@@ -95,6 +95,8 @@ function breaksEditorialSpacing(fact:PressFact):boolean{
 export function collectEditorialFacts(c:Career):PressFact[]{
  const used=new Set<string>()
  return collectPressFacts(c).filter(fact=>{
+  // Enquanto o atleta ainda escolhe a comemoração, o jornal não antecipa a rodada recém-jogada.
+  if(c.pendingGoalMoment&&fact.season===c.pendingGoalMoment.season)return false
   if(!priority(fact))return false
   const key=matchFact(fact)?fact.id:[fact.kind,fact.season,fact.club,fact.headline.normalize('NFC').trim().toLowerCase()].join('|')
   if(used.has(key))return false

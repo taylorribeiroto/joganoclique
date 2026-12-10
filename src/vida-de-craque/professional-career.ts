@@ -380,8 +380,11 @@ export function applyProfessionalChoice(s:ProfessionalSave,id:string,enhanced=fa
  if(action.kind==='celebration'&&s.pendingCelebration){
   const {career:celebrated,summary}=applyGoalCelebration(career,s.pendingCelebration,String(action.target))
   const decisionCount=s.decisionCount+1
-  return {...s,career:stampDecisionPresentation(career,celebrated,true),pendingCelebration:undefined,decisionCount,
-   lastOutcome:{category:'clube',title:'Comemoração registrada',choice:action.label,summary,atDecision:decisionCount}}
+  const previous=s.lastOutcome
+  // A pauta e o placar da partida permanecem prontos para depois da comemoração.
+  return {...s,career:celebrated,pendingCelebration:undefined,decisionCount,
+   lastOutcome:previous?{...previous,choice:action.label,summary:(summary+' '+previous.summary).slice(0,950),atDecision:decisionCount}:
+    {category:'clube',title:'Comemoração registrada',choice:action.label,summary,atDecision:decisionCount}}
  }
  if(matchChoicesVersion&&(action.kind==='central'||action.kind==='veteran')){
   const plan:PendingProfessionalMatch={stage:action.kind,event:d.key,index:Number(action.target),season:career.year+1,...(enhanced?{goalMoments:true,featuredChoices:true}:{})}
