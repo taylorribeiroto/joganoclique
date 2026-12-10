@@ -1,3 +1,4 @@
+import './vida-de-craque-market.cases.mjs'
 import * as legacyFixtureModule from '../src/vida-de-craque/matches.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -240,17 +241,17 @@ test('clube inicial inválido utiliza fallback seguro e nenhuma escolha anterior
   assert.ok(validCareer(legacy))
 })
 
-test('jornada país, liga e quatro clubes funciona para todas as ligas',()=>{
+test('jornada país, liga e até quatro clubes funciona para todas as ligas',()=>{
   assert.ok(COUNTRIES.length>=8)
   for(const country of COUNTRIES){
     const leagues=leaguesForCountry(country)
     assert.ok(leagues.length>=1)
     for(const league of leagues){
       const pool=clubsForLeague(country,league)
-      assert.ok(pool.length>=4, country+' '+league+' precisa de 4 clubes')
+      assert.ok(pool.length>=3, country+' '+league+' precisa de pelo menos 3 clubes')
       const options=starterClubs(country,league,0)
-      assert.equal(options.length,4)
-      assert.equal(new Set(options.map(x=>x.id)).size,4)
+      assert.equal(options.length,Math.min(4,pool.length))
+      assert.equal(new Set(options.map(x=>x.id)).size,options.length)
       assert.ok(options.every(x=>x.country===country&&(league===MIXED_BRAZIL_LEAGUE?['Brasileirão','Série B'].includes(x.league):x.league===league)))
       for(const team of options){
         const c=rawCareer('Jogador','Volante','rapido',123,'X','Direita',8,team.id)
@@ -400,12 +401,12 @@ test('idade inicial 16 ou 17 acompanha a carreira ate aposentadoria',()=>{
     assert.equal(c.seasonHistory.length,17)
   }
 })
-test('os quatro times iniciais sao aleatorios, sem repeticoes e sempre da liga escolhida',()=>{
+test('os times iniciais sao aleatorios, sem repeticoes e sempre da liga escolhida',()=>{
   for(const country of COUNTRIES)for(const league of leaguesForCountry(country)){
     for(const seed of [1,12345,913]){
       const options=starterClubs(country,league,0,seed)
-      assert.equal(options.length,4)
-      assert.equal(new Set(options.map(c=>c.id)).size,4)
+      assert.equal(options.length,Math.min(4,clubsForLeague(country,league).length))
+      assert.equal(new Set(options.map(c=>c.id)).size,options.length)
       assert.ok(options.every(c=>c.country===country&&(league===MIXED_BRAZIL_LEAGUE?['Brasileirão','Série B'].includes(c.league):c.league===league)))
       assert.deepEqual(options,starterClubs(country,league,0,seed))
     }
@@ -615,12 +616,10 @@ test('casamento exige relacionamento e só é registrado quando o atleta aceita'
  const earlier=['A peneira decisiva','Disputa por uma vaga','Contrato de patrocínio','A festa antes do jogo',
    'Um amigo é flagrado com drogas','Uma dor no joelho','Um encontro fora dos holofotes']
  const history=earlier.map(title=>({age:18,title,choice:'decisão anterior',outcome:''}))
- let career
- for(let seed=1;seed<60;seed++){
-  const candidate={...initial,seed,phase:7,year:7,age:23,relationship:'namorando',history}
-  if(currentEvent(candidate).id==='vida-casamento'){career=candidate;break}
- }
- assert.ok(career)
+ // A cena de campo anterior satisfaz a cadência profissional sem tomar este turno pessoal.
+ const career={...initial,seed:250,phase:7,year:7,age:23,relationship:'namorando',history,
+   newsArchive:[{id:'250-6',eventId:'fut-mapa-do-treino',headline:'Treino individual',summary:'Preparação concluída'}]}
+ assert.equal(currentEvent(career).id,'vida-casamento')
  assert.notEqual(currentEvent({...career,relationship:'solteiro'}).id,'vida-casamento')
  const married=decide(career,0), postponed=decide(career,2), ended=decide(career,3)
  assert.equal(married.relationship,'casado')
@@ -732,10 +731,14 @@ test('polêmicas publicam a reação escolhida e afetam apoio e imagem de formas
   history.push({age:scene.age,title:scene.title,choice:'Não se envolver',outcome:'Sem entrevista'})
  }
 })
-test('todos os clubes têm um escudo sem repetir posição no atlas',()=>{
+test('escudos do atlas são únicos; clubes novos sem atlas usam o escudo ilustrativo',()=>{
  const ids=[...CREST_IDS,...BRAZIL_CREST_IDS]
  assert.equal(new Set(ids).size,ids.length)
- assert.deepEqual(ids.sort(),[...CLUBS.map(club=>club.id),'amazonas'].sort())
+ assert.ok(ids.every(id=>clubById(id)))
+ const known=CLUBS.filter(club=>!/^(ksa|qat|uae|jpn|kor|mls)-/.test(club.id))
+ assert.deepEqual(ids.sort(),[...known.map(club=>club.id),'amazonas'].sort())
+ assert.ok(clubById('mls-inter-miami'))
+ assert.ok(!ids.includes('mls-inter-miami'))
 })
 test('os três tipos de lesão têm previsões distintas e forçar o retorno piora ambas',()=>{
  const initial=resolveRoleDecision(engineCreateCareer('Craque','Volante','rapido',781,'','Direita',10,'santos'),'disputar')
@@ -793,7 +796,7 @@ test('valor de mercado sobe e cai com desempenho e rebaixamento',()=>{
  assert.ok(playerOverall({...c,stats:{...c.stats,fisico:c.stats.fisico-10}})<playerOverall(c))
  assert.equal(low.valueHistory.length,2)
 })
-test('jogador decide se aposentar depois dos 30 e veterano continua ate os 40',()=>{
+test('jogador decide se aposentar a partir dos 34 e veterano continua ate os 40',()=>{
  let c=resolveRoleDecision(engineCreateCareer('Veterano','Volante','rapido',401),'disputar')
  while(c.phase<totalSteps(c)){
   if(c.pendingMarket)c=resolveMarket(c,'stay')
@@ -804,12 +807,19 @@ test('jogador decide se aposentar depois dos 30 e veterano continua ate os 40',(
  assert.equal(c.completed,false)
  assert.ok(c.pendingMarket)
  assert.equal(c.seasonHistory.length,17)
+ assert.equal(c.age,33)
+ assert.throws(()=>retireCareer(c),/34 anos/)
  c=resolveMarket(c,'stay')
  c=acknowledgeNews(c)
+ assert.throws(()=>retireCareer(c),/34 anos/)
+ c=continueVeteran(c)
+ assert.equal(c.age,34)
+ assert.equal(c.completed,false)
  const retired=retireCareer(c)
  assert.equal(retired.completed,true)
+ assert.equal(retired.age,34)
  assert.equal(retired.retirementReason,'Decisão do jogador')
- assert.equal(retired.seasonHistory.length,17)
+ assert.equal(retired.seasonHistory.length,18)
  while(!c.completed){
   if(c.pendingMarket)c=resolveMarket(c,'stay')
   c=acknowledgeNews(c)
@@ -1390,4 +1400,40 @@ test('planos mudam os minutos e as chances por 90 sem reembaralhar o calendário
   if(assist.assists>finisher.assists)creationImproved++
  }
  assert.ok(goalImproved>20&&creationImproved>18)
+})
+
+test('aposentadoria: salva carreira ativa antiga, preserva histórico e só encerra aos 34 ou mais',()=>{
+ const initial=acknowledgeNews(ready(engineCreateCareer('Veterano legado','Volante','rapido',312)))
+ const newest={...initial,age:32,year:17,startAge:undefined,decisionLimit:undefined,veteranExtension:undefined}
+ const veteran={...newest,phase:totalSteps(newest)}
+ const finishedOld={...veteran,completed:true,legacy:'Ídolo do futebol'}
+ assert.ok(validCareer(finishedOld),'save concluído antes da atualização deve continuar legível')
+ assert.equal(finishedOld.age,32)
+ let c={...veteran}
+ assert.throws(()=>retireCareer(c),/34 anos/)
+ for(const expectedAge of [33,34,35,36,37,38,39,40]){
+   if(c.pendingMarket)c=resolveMarket(c,'stay')
+   c=continueVeteran(acknowledgeNews(c))
+   assert.equal(c.age,expectedAge)
+   assert.equal(c.completed,expectedAge===40)
+   assert.ok(validCareer(JSON.parse(JSON.stringify(c))))
+ }
+ assert.equal(c.year,25)
+ assert.equal(c.seasonHistory.at(-1).age,39)
+ assert.equal(c.retirementReason,'Limite de idade')
+ assert.ok(c.newsArchive.some(news=>news.eventId==='aposentadoria'&&news.age===40&&news.summary.includes('limite de idade')))
+})
+
+test('aposentadoria: formato curto antigo não pode encerrar automaticamente aos 33',()=>{
+ let c=acknowledgeNews(ready(engineCreateCareer('Legado antigo','Volante','rapido',313)))
+ c={...c,startAge:undefined,veteranExtension:false,age:15}
+ assert.throws(()=>retireCareer({...c,age:32}),/34 anos/)
+ while(c.phase<totalSteps(c)){
+   if(c.pendingMarket)c=resolveMarket(c,'stay')
+   c=decide(acknowledgeNews(c),0)
+   assert.ok(!c.completed||c.age>=34)
+ }
+ assert.equal(c.completed,true)
+ assert.equal(c.age,34)
+ assert.ok(validCareer(JSON.parse(JSON.stringify(c))))
 })

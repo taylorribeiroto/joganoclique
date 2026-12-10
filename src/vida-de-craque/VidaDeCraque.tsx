@@ -1,7 +1,7 @@
 import { withoutContractAmounts } from './career-copy'
 import { useEffect, useRef, useState } from 'react'
 import { ArrowLeft, BookOpen, ChevronRight, Heart, HeartPulse, RotateCcw, Sparkles, Trophy, Zap, Newspaper } from 'lucide-react'
-import { activeRecovery, injuryLabel, fameRating, playerOverall, careerRoleThresholds, activateDilemmas, createCareer, currentEvent, decide, acknowledgeNews, finishAutomaticMatch, continueVeteran, retireCareer, resolveMarket, resolveRoleDecision, roleName, ROLE_CHOICES, SAVE_KEY, totalSteps, validCareer, type Career, type Foot, type Mode, type AgentType, type Stat } from './engine'
+import { activeRecovery, injuryLabel, fameRating, playerOverall, careerRoleThresholds, activateDilemmas, createCareer, currentEvent, decide, acknowledgeNews, finishAutomaticMatch, continueVeteran, retireCareer, canRetireCareer, MIN_RETIREMENT_AGE, MAX_RETIREMENT_AGE, resolveMarket, resolveRoleDecision, roleName, ROLE_CHOICES, SAVE_KEY, totalSteps, validCareer, type Career, type Foot, type Mode, type AgentType, type Stat } from './engine'
 import { CareerIdentity } from './StadiumScene'
 import CareerSetup from './CareerSetup'
 import GameCover, {gameSharePath} from './GameCover'
@@ -197,11 +197,11 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
           </div>
           :career.pendingFixture ? <p className="text-slate-300">Finalizando a simulação automática da temporada...</p>
           :career.pendingMarket ? <MarketBoard career={career} onAccept={id=>setCareer(prev=>prev?resolveMarket(prev,id):prev)} onRetire={()=>setCareer(prev=>prev?retireCareer(prev):prev)}/>
-          :career.veteranExtension&&career.phase>=steps ? <div className="vc-veteran-panel"><span className="vc-hub-kicker">CARREIRA VETERANA</span><h2>O próximo capítulo é seu</h2><p>Você está com {career.age} anos no {career.club}. Seu valor de mercado é {money(career.marketValue||0)}. Pode continuar jogando ou se aposentar. Aos 40 anos a carreira se encerra automaticamente.</p><div className="vc-veteran-actions"><button type="button" onClick={()=>setCareer(prev=>prev?continueVeteran(prev):prev)}>Simular próxima temporada</button><button type="button" onClick={()=>setCareer(prev=>prev?retireCareer(prev):prev)}>Encerrar carreira agora</button></div></div>
+          :career.phase>=steps ? <div className="vc-veteran-panel"><span className="vc-hub-kicker">CARREIRA VETERANA</span><h2>O próximo capítulo é seu</h2><p>Você está com {career.age} anos no {career.club}. Seu valor de mercado é {money(career.marketValue||0)}. {canRetireCareer(career)?'Você pode continuar jogando ou se aposentar.':`Você pode se aposentar aos ${MIN_RETIREMENT_AGE} anos. Até lá, siga jogando.`} Aos {MAX_RETIREMENT_AGE} anos a carreira se encerra automaticamente.</p><div className="vc-veteran-actions"><button type="button" onClick={()=>setCareer(prev=>prev?continueVeteran(prev):prev)}>Simular próxima temporada</button>{canRetireCareer(career)&&<button type="button" onClick={()=>setCareer(prev=>prev?retireCareer(prev):prev)}>Encerrar carreira agora</button>}</div></div>
                     :event&&<><div className="vc-scene-label vc-season-label"><Zap size={16}/> Temporada {career.year+1} · {careerStage(career.age)} · Decisão {career.phase+1}/{steps}</div>
             {event.quick?<QuickDecision key={career.seed+'-'+career.phase} event={event} onSelect={i=>setCareer(prev=>prev?decide(prev,i):prev)}/>:<><h2 className="vc-story-heading">{event.title}</h2><p className="vc-story-narrative">{event.story}</p><DecisionCards event={event} onSelect={i=>setCareer(prev=>prev?decide(prev,i):prev)}/></>}
             <p className="vc-choice-footer">Imprevistos podem alterar o resultado. O jogo salva sozinho.</p>
-            {career.age>=30&&<button type="button" className="vc-retire-option mt-3" onClick={()=>setCareer(prev=>prev?retireCareer(prev):prev)}>Encerrar carreira aos {career.age} anos</button>}
+            {canRetireCareer(career)&&<button type="button" className="vc-retire-option mt-3" onClick={()=>setCareer(prev=>prev?retireCareer(prev):prev)}>Encerrar carreira aos {career.age} anos</button>}
           </>}
           </div>
           {!career.pendingNews&&<div className="mt-8 pt-5 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">

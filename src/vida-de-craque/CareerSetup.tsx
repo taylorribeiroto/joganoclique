@@ -26,6 +26,8 @@ const FLAGS:Record<string,string>={
   'Brasil':'🇧🇷','Argentina':'🇦🇷','Portugal':'🇵🇹','Espanha':'🇪🇸',
   'Inglaterra':'🏴','França':'🇫🇷','Itália':'🇮🇹',
   'Alemanha':'🇩🇪','Países Baixos':'🇳🇱',
+  'Arábia Saudita':'🇸🇦','Catar':'🇶🇦','Emirados Árabes Unidos':'🇦🇪',
+  'Japão':'🇯🇵','Coreia do Sul':'🇰🇷','Estados Unidos':'🇺🇸','Canadá':'🇨🇦',
 }
 const FIELD_POSITIONS=[
   {id:'Ponta esquerda',short:'PE',x:19,y:20},

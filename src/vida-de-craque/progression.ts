@@ -1,5 +1,5 @@
 import type { Career, SeasonSummary } from './engine'
-import { clubById } from './clubs.ts'
+import { ASIAN_CLUB_COUNTRIES, NORTH_AMERICAN_CLUB_COUNTRIES, clubById } from './clubs.ts'
 
 export type CareerStage='Sub-17'|'Sub-20'|'Profissional'|'Veterano'
 export type CompetitionResult={name:string;result:string;champion:boolean}
@@ -27,9 +27,14 @@ export function careerStage(age:number):CareerStage{
 export function nationalTournament(country:string):string{
   return ({Brasil:'Copa Nacional',Argentina:'Copa Argentina',Portugal:'Taça de Portugal',
     Inglaterra:'Copa da Inglaterra',Espanha:'Copa do Rei',Itália:'Copa Itália',
-    Alemanha:'Copa da Alemanha',França:'Copa da França','Países Baixos':'Copa dos Países Baixos'} as Record<string,string>)[country]||'Copa Nacional'
+    Alemanha:'Copa da Alemanha',França:'Copa da França','Países Baixos':'Copa dos Países Baixos',
+    'Arábia Saudita':'Copa do Rei Saudita',Catar:'Copa do Emir','Emirados Árabes Unidos':'Copa do Presidente',
+    Japão:'Copa do Imperador','Coreia do Sul':'Copa da Coreia',
+    'Estados Unidos':'Copa doméstica (simulação)',Canadá:'Campeonato Canadense'} as Record<string,string>)[country]||'Copa Nacional'
 }
 export function continentalTournament(country:string):string{
+  if(ASIAN_CLUB_COUNTRIES.includes(country))return 'Liga Continental Asiática'
+  if(NORTH_AMERICAN_CLUB_COUNTRIES.includes(country))return 'Liga Continental da Concacaf'
   return country==='Brasil'||country==='Argentina'?'Copa Continental Sul-Americana':'Liga Continental Europeia'
 }
 export function createSeasonReport(c:Career,summary:SeasonSummary):SeasonReport{
@@ -48,16 +53,17 @@ export function createSeasonReport(c:Career,summary:SeasonSummary):SeasonReport{
     (roll(c.seed,summary.season+'rating')-.5)*.7,5,9.9))
   const leagueTitle=summary.champion
   // Resultado fictício da liga, com risco de queda maior para elencos frágeis e temporadas ruins.
-  const relegated=!leagueTitle&&stage!=='Sub-17'&&stage!=='Sub-20'&&
+  const relegated=primary!=='MLS'&&!leagueTitle&&stage!=='Sub-17'&&stage!=='Sub-20'&&
     roll(c.seed,summary.season+'relegation'+summary.club)<clamp(.12+(4-c.level)*.085+(6.7-rating)*.14,.025,.65)
   const leagueStatus=leagueTitle?'Campeão':relegated?'Rebaixado':'Permaneceu'
-  const cupWon=c.level>=2 && roll(c.seed,summary.season+'cup'+c.club)<clamp(.065+quality*.20+(c.level-2)*.014,0,.38)
+  const hasCup=summary.calendar?summary.calendar.cup>0:true
+  const cupWon=hasCup&&c.level>=2 && roll(c.seed,summary.season+'cup'+c.club)<clamp(.065+quality*.20+(c.level-2)*.014,0,.38)
   const qualifiesContinental=summary.calendar?summary.calendar.continental>0:c.level>=4&&summary.age>=18
   const continentalWon=qualifiesContinental && roll(c.seed,summary.season+'continental'+c.club)<clamp((quality-.38)*.16+(c.level-4)*.018,.01,.16)
   const comps:CompetitionResult[]=[
     {name:league,result:leagueTitle?'Campeão':stage==='Sub-17'?'Desenvolvimento na base':stage==='Sub-20'?'Desenvolvimento na base':leagueStatus,champion:leagueTitle},
-    {name:summary.clubMatches!==undefined&&summary.age<19?'Copa '+stage:nationalTournament(country),result:cupWon?'Campeão':'Participação',champion:cupWon},
   ]
+  if(hasCup)comps.push({name:summary.clubMatches!==undefined&&summary.age<19?'Copa '+stage:nationalTournament(country),result:cupWon?'Campeão':'Participação',champion:cupWon})
   if(qualifiesContinental)comps.push({name:continentalTournament(country),result:continentalWon?'Campeão':'Participação',champion:continentalWon})
   const awards:string[]=[]
   if(summary.matches>=13&&rating>=7.6&&summary.age>=17)awards.push('Destaque da temporada')
