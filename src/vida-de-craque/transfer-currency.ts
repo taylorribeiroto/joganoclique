@@ -29,3 +29,10 @@ export function transferMoney(amountInBrl:number,country?:string):string {
  }
  return formatter.format(amountInBrl/BRL_PER_UNIT[currency])
 }
+
+/** Equivalente mensal para comparar propostas, sem mudar a moeda em que são assinadas. */
+export function transferSalaryEquivalent(amountInBrl:number,offerCountry?:string,currentCountry?:string):string|undefined {
+ const base=transferCurrency(currentCountry)
+ if(base===transferCurrency(offerCountry))return
+ return '≈ '+transferMoney(amountInBrl,currentCountry)+'/mês'
+}

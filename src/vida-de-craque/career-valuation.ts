@@ -52,11 +52,20 @@ export function nextCareerValuation(p:ValuationInput) {
  const recentRun=1+positionalForm+.08*sample+(p.champion?.055:0)-healthDiscount-
   (p.relegated?.16:0)+(p.discipline-50)*.0018+(p.reputation-45)*.0022+Math.min(18,p.caps)*.011
  const ability=175000*1.112**bound(p.overall-50,0,49)
- const target=bound(ability*showcase(p.club,p.level)*ageOutlook*bound(recentRun,.53,1.72),floor,ceiling)
+ // Jogos e minutos consistentes na fase adulta diminuem o peso da avaliação
+ // antiga de base. Use a disponibilidade recente, não o salário nem a oferta.
+ const established=bound((p.overall-65)/13,0,1)*bound((p.age-18)/4,0,1)*
+  bound((32-p.age)/4,0,1)*sample*(1-healthDiscount*2)*(p.relegated?.50:1)
+ const target=bound(ability*showcase(p.club,p.club?.tier??p.level)*ageOutlook*
+  bound(recentRun,.53,1.72)*(1+.66*established),floor,ceiling)
  const improving=p.overall-(p.previousOverall??p.overall)
  const mood=.025+.10*sample+positionalForm*.42+bound(improving*.008,-.06,.13)+
   (p.champion?.035:0)-healthDiscount-(p.relegated?.13:0)-Math.max(0,p.age-28)*.024
  const priceCorrection=bound(Math.log(target/current)*.28,-.24,.38)
  const growth=bound(mood+priceCorrection,-.39,p.age<=23?.61:.49)
- return round(bound(current*(1+growth),floor,ceiling))
+ // Reprecifique uma avaliação subestimada se o jogador já provou seu nível.
+ // Sem a amostra acima (jovem, reserva, veterano), mantenha a evolução gradual.
+ const catchUp=Math.max(0,target*.74-current)*established*.73
+ const change=catchUp>0?Math.max(current*growth,catchUp):current*growth
+ return round(bound(current+change,floor,ceiling))
 }

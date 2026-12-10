@@ -366,8 +366,8 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
           :rival ? <RivalOffer key={rival.season+'-'+rival.offer.id+'-'+Number(!!rival.revised)} window={rival}
             canCounter={!rival.revised} onResolve={chooseRival}/>
           :firstPersonal ? <>
-            {firstPersonal.quick?<><p className="vc-arena-quick-context">Temporada {career.year+1} · 1 de 2 · Vida pessoal</p><QuickDecision key={firstPersonal.id+'-'+career.year} event={firstPersonal} onSelect={i=>setCareer(prev=>prev&&prev===career?resolveRapidSeasonPersonal(prev,i):prev)}/></>:
-             <ArenaDecision career={career} event={firstPersonal} label={'Temporada '+(career.year+1)+' · 1 de 2 · Vida pessoal'} onSelect={i=>setCareer(prev=>prev&&prev===career?resolveRapidSeasonPersonal(prev,i):prev)}/>}
+            {firstPersonal.quick?<><p className="vc-arena-quick-context">Temporada {career.year+1} · Vida pessoal</p><QuickDecision key={firstPersonal.id+'-'+career.year} event={firstPersonal} onSelect={i=>setCareer(prev=>prev&&prev===career?resolveRapidSeasonPersonal(prev,i):prev)}/></>:
+             <ArenaDecision career={career} event={firstPersonal} label={'Temporada '+(career.year+1)+' · Vida pessoal'} onSelect={i=>setCareer(prev=>prev&&prev===career?resolveRapidSeasonPersonal(prev,i):prev)}/>}
             {canRetireCareer(career)&&<button type="button" className="vc-retire-option mt-3" onClick={()=>setCareer(prev=>prev&&prev===career?retireCareer(prev):prev)}>Encerrar carreira aos {career.age} anos</button>}
            </>
           :rapidOffice ? <ArenaDecision career={career} event={rapidOffice} label="Bastidores · Contratos" onSelect={i=>setCareer(prev=>prev&&prev===career?resolveRapidSeasonOffice(prev,i):prev)}/>
