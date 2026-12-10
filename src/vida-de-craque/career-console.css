@@ -1,0 +1,154 @@
+/* Estádio e identidade próprios: a central não depende do tema do portal. */
+.vc-console-scene{position:relative;isolation:isolate;min-height:100svh;background:#071419;color:#f9faf6}
+.vc-console-scene::before{content:"";position:fixed;z-index:-1;inset:0;pointer-events:none;
+ background:linear-gradient(180deg,#05191e10 0%,#07171f42 37%,#07191bae 78%,#081719 100%),
+  url('/vida-de-craque-media/estadio-carreira.webp') center 47%/cover no-repeat}
+.vida-craque-shell.vc-gameface.vc-console{
+ --vc-electric:#f8d75e;--vc-violet:#a6ced6;--vc-paper:#f7faf6;--vc-border:#c8e0dd34;--vc-night:#0d2027;--vc-card:#173038;
+ width:min(100%,1152px);min-height:100svh;margin-inline:auto;padding:clamp(10px,3vw,26px) clamp(9px,3vw,24px) 28px!important;
+ border:0;border-radius:0;background:none;color:#f7faf6;box-shadow:none
+}
+.vc-console [hidden]{display:none!important}
+.vc-console-mast{display:flex;align-items:center;gap:12px;min-height:58px;padding:7px clamp(8px,2vw,16px);
+ border:1px solid #d7e9e940;border-bottom:2px solid #f8d75e;background:linear-gradient(102deg,#0c2028f7,#17343fec);box-shadow:0 8px 24px #0008}
+.vc-console-brand{display:flex;align-items:center;gap:9px;min-width:0}
+.vc-console-mark{display:grid;place-items:center;width:38px;height:38px;color:#08191d;background:#f8d75e;flex:none;
+ clip-path:polygon(0 0,100% 0,100% 75%,76% 100%,0 100%)}
+.vc-console-overline,.vc-console-matchline>span:first-child,.vc-console-section-title>span{display:block;color:#f8d75e;font-size:9px;letter-spacing:.15em;font-weight:900}
+.vc-console-brand p{margin:1px 0 0;color:#f0f7f7;font-size:clamp(13px,2.6vw,20px);font-weight:650;letter-spacing:-.04em;line-height:1.15;white-space:nowrap}
+.vc-console-brand p strong{font-weight:1000}
+.vc-console-mast-stat{display:flex;align-items:center;gap:6px;color:#c8dcdf;border-left:1px solid #bbdfde42;padding-left:12px;font-size:12px;font-weight:800}
+.vc-console.vc-gameface #vc-portal-back{margin:0 0 0 auto;display:inline-flex;align-items:center;gap:5px;color:#effafa;flex:none;
+ min-height:44px;padding:4px 7px;font-size:12px;border:1px solid #a0c5c247;background:#ffffff0c;cursor:pointer}
+.vc-console.vc-gameface #vc-portal-back:hover{color:#ffe176;border-color:#f8d75e}
+.vc-console-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;margin:9px 0;
+ padding:3px;background:#0c2029eb;border:1px solid #b9d2d33b;box-shadow:0 8px 20px #0005}
+.vc-console-tabs button{position:relative;display:flex;align-items:center;justify-content:center;gap:8px;min-width:0;min-height:46px;
+ padding:3px 4px;background:#1b333c;color:#edf7f6;font-size:clamp(10px,2.9vw,14px);font-weight:850;
+ transition:background .16s ease,color .16s ease;cursor:pointer}
+.vc-console-tabs button:hover{background:#2b4650}
+.vc-console-tabs button[aria-selected=true]{background:linear-gradient(110deg,#fae173,#efc64e);color:#141b17;box-shadow:inset 0 -3px #a88226}
+.vc-console-tabs button[aria-selected=true]::after{content:"";position:absolute;top:0;right:0;width:11px;height:11px;
+ background:linear-gradient(45deg,transparent 50%,#472e1d6f 51%);pointer-events:none}
+.vc-console-panel,.vc-console-side,.vc-console-modules>*{min-width:0}
+.vc-console .vc-career-focus{display:grid;gap:12px;grid-template-columns:minmax(0,1.68fr) minmax(0,1fr);align-items:start}
+.vc-console .vc-career-focus>.vc-compact-main,.vc-console .vc-career-focus:not(.vc-career-finished)>.vc-compact-main{
+ background:linear-gradient(145deg,#112b33f7,#0b1d24f7 83%);box-shadow:0 9px 28px #0006;
+ border:1px solid #a9ccce50!important;border-radius:4px;padding:clamp(10px,2.1vw,20px)!important}
+.vc-console .vc-compact-main .vc-overall-progress{--ovr-bg:#1e4149;--ovr-accent:#f8d75e;background:linear-gradient(125deg,var(--ovr-bg),#132c37 85%);border-radius:5px}
+.vc-console .vc-overall-social>span{background:#10212a96}
+.vc-console .vc-focus-club small{color:#c1dde0}
+.vc-console .vc-story-heading{color:#fff}
+.vc-console .vc-scene-label{color:#f7db79}
+.vc-console .vc-choice-footer{color:#bdcfd0}
+.vc-console .vc-story-choice,.vc-console .vc-story-choice:nth-child(even),.vc-console .vc-rookie-options .vc-role-option{
+ background:linear-gradient(115deg,#203d46,#163039 78%);border-color:#75999b8f;border-radius:5px}
+.vc-console .vc-story-choice:hover,.vc-console .vc-rookie-options .vc-role-option:hover{
+ background:#2e474a;border-color:#f8d75e;box-shadow:inset 2px 0 #f8d75e}
+.vc-console .vc-play-arrow{color:#f8d75e}
+.vc-console .vc-story-choice .vc-play-index{background:#10232b;color:#fbe17f}
+.vc-console .vc-play-details{background:#1b3540;border-color:#7aa1a478;border-radius:5px;color:#ecf6f5}
+.vc-console .vc-sponsor-offer{border-radius:5px;background:linear-gradient(105deg,#233b42,#192e3b)}
+.vc-console .vc-market-offer{border-radius:5px}
+.vc-console .vc-compact-main .vc-quick-event{background:#122e39;border-color:#adcac871}
+.vc-console .vc-console-matchline{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;
+ gap:6px 9px;min-height:28px;padding:4px 7px;margin-bottom:11px;border:1px solid #8fbaba36;background:#172e37}
+.vc-console-matchline>span:nth-child(2){color:#d5e7ea;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;font-weight:750}
+.vc-console-matchline i{width:6px;height:6px;border-radius:50%;background:#efd269;box-shadow:0 0 10px #efd26995}
+.vc-console .vc-console-journal-link{display:inline-flex;align-items:center;gap:5px;min-height:44px;padding:4px 6px;flex:none;
+ color:#f8dd74;font-size:12px;font-weight:850;cursor:pointer}
+.vc-console .vc-console-journal-link:hover{text-decoration:underline}
+.vc-console-side{display:grid;gap:8px}
+.vc-desk{border:1px solid #d5e3de9e;background:#eef1e8;color:#152830;box-shadow:0 8px 22px #0007}
+.vc-clubpass{position:relative;display:grid;grid-template-columns:64px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:76px;padding:7px 10px;
+ background:linear-gradient(120deg,#fae584,#ebc95e);border-bottom:2px solid #aa873d;color:#142323}
+.vc-clubpass-insignia{display:grid;place-items:center;width:64px;height:64px;background:#18262c;border:1px solid #fff9}
+.vc-clubpass-name span{display:block;color:#3c3730;font-size:9px;letter-spacing:.12em;font-weight:950}
+.vc-clubpass-name h2{margin:2px 0;color:#101d21;font-size:clamp(16px,2.5vw,23px);line-height:1.06;font-weight:1000;letter-spacing:-.035em;overflow-wrap:anywhere}
+.vc-clubpass-name p{font-size:11px;line-height:1.23;font-weight:750;color:#283536}
+.vc-clubpass-ovr{display:grid;place-items:center;align-content:center;padding:3px 6px;min-width:38px;min-height:39px;color:#f9e384;background:#243735}
+.vc-clubpass-ovr b{font-size:19px;line-height:1;letter-spacing:-.06em}
+.vc-clubpass-ovr span{font-size:8px;line-height:1.1;font-weight:850;letter-spacing:.08em}
+.vc-desk-body{padding:11px 12px 13px;background:linear-gradient(140deg,#fafbf5,#dae5dc)}
+.vc-desk-body h3{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:950}
+.vc-desk-role,.vc-desk-last{margin:5px 0 0;color:#2e4b4c;font-size:11px;font-weight:750}
+.vc-console-goal{margin:8px 0 13px;padding:7px;background:#d1ddd3;border-left:3px solid #405e58}
+.vc-console-goal>div{display:flex;justify-content:space-between;gap:4px;font-size:11px}
+.vc-console-goal progress{appearance:none;display:block;width:100%;height:5px;margin:4px 0;background:#a9bfaf;accent-color:#385d50}
+.vc-console-goal progress::-webkit-progress-bar{background:#a9bfaf}
+.vc-console-goal progress::-webkit-progress-value,.vc-console-goal progress::-moz-progress-bar{background:#385d50}
+.vc-console-goal p{font-size:10px;color:#314d47;line-height:1.3}
+.vc-desk-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:7px 0 0}
+.vc-desk-grid>div{background:#cddbd4;border-top:2px solid #8aa6a0;padding:4px 6px}
+.vc-desk-grid dt{font-size:10px;color:#24423b;font-weight:800;overflow-wrap:anywhere}
+.vc-desk-grid dd{font-size:20px;line-height:1.05;font-weight:1000}
+.vc-console-lead,.vc-console-shortcut{display:flex;align-items:center;min-height:46px;gap:8px;padding:7px 9px;
+ border:1px solid #aad2ce58;background:#132e39ed;color:#ecf6f5;text-align:left;font-size:13px;font-weight:850;cursor:pointer}
+.vc-console-lead:hover,.vc-console-shortcut:hover{border-color:#f8d75e;background:#24464c}
+.vc-console-lead>span{flex:1;min-width:0}
+.vc-console-lead>span strong{display:block;font-size:13px;line-height:1.25}
+.vc-console-lead small{display:block;color:#f8d75e;font-size:8px;letter-spacing:.12em}
+.vc-console-lead>svg,.vc-console-shortcut>svg{color:#f8d75e;flex:none}
+.vc-console-shortcut>svg:last-child{margin-left:auto}
+.vc-console-detail{border:1px solid #a9ccce50;background:#10262bf6;padding:clamp(10px,2vw,20px);box-shadow:0 9px 28px #0006}
+.vc-console-section-title{border-left:4px solid #f8d75e;padding-left:9px;margin-bottom:12px}
+.vc-console-section-title h2{color:#f4f9f8;font-size:clamp(21px,4.4vw,33px);font-weight:1000;letter-spacing:-.045em}
+.vc-console-modules{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;align-items:start}
+.vc-console-detail .vc-newspaper{margin:0}
+.vc-console-foot{display:flex;align-items:center;gap:5px;width:fit-content;max-width:100%;margin-top:10px;padding:3px 6px;color:#cedddb;background:#091f26b8;font-size:10px;line-height:1.3}
+.vc-console-mast+.vc-cover,.vc-console-mast+.vc-setup-anchor{margin-top:10px}
+.vc-console .vc-cover{border-radius:5px;border-color:#e6d68c7d;min-height:clamp(405px,53vw,575px)}
+.vc-console .vc-arcade-cta{box-shadow:0 4px 0 #997721;color:#142126}
+.vc-console .vc-arcade-cta:hover{background:#ffec9b}
+.vc-console .vc-create,.vc-console .vc-create-card,.vc-console .vc-next-stage,.vc-console .vc-agent-stage{background-color:#142d35;border-color:#9dc4bd66}
+.vc-console .vc-mobile-step-heading,.vc-console .vc-create-steps,.vc-console .vc-create-footer{background:#152932;border-color:#9dc4bd66}
+.vc-console .vc-create-steps button.is-active{background:#e8c652;color:#14201e}
+.vc-console :is(button,a,[role=tabpanel]):focus-visible{outline:2px solid #ffdf6a;outline-offset:2px}
+@media(max-width:840px){
+ .vc-console .vc-career-focus,.vc-console-modules{grid-template-columns:minmax(0,1fr)}
+ .vc-console-side{display:none}
+}
+@media(max-width:550px){
+ .vc-console-scene::before{background-position:56% center}
+ .vc-console-mast{gap:7px;min-height:52px;padding:3px 6px}
+ .vc-console-mark{width:30px;height:30px}
+ .vc-console-mark svg{width:19px}
+ .vc-console-brand{gap:6px}
+ .vc-console-mast-stat{font-size:9px;padding-left:5px;gap:3px}
+ .vc-console-mast-stat svg{width:11px;flex:none}
+ .vc-console.vc-gameface #vc-portal-back{font-size:10px;gap:2px;padding:3px 4px;min-height:44px}
+ .vc-console.vc-gameface #vc-portal-back svg{width:13px}
+ .vc-console-tabs button{gap:4px;min-height:44px}
+ .vc-console-tabs button svg{width:14px}
+ .vc-console-tabs{margin:6px 0}
+ .vc-console .vc-career-focus .vc-compact-main{padding:8px!important}
+ .vc-console-matchline{margin-bottom:7px}
+}
+@media(max-width:345px){.vc-console-mast-stat{display:none}}
+@media(prefers-reduced-motion:reduce){.vc-console-tabs button{transition:none}}
+
+/* A faixa de estádio aparece mesmo quando a central ocupa toda a tela do celular. */
+.vc-console-tunnel{display:flex;justify-content:space-between;align-items:end;gap:12px;min-height:98px;margin-top:9px;padding:10px;
+ border:1px solid #b7cfcf7a;border-left:3px solid #f8d75e;box-shadow:0 8px 18px #0005;
+ background:linear-gradient(93deg,#0b2330ec 0%,#102c35b6 33%,#0b233032 65%,#0c243cc2 100%),
+  linear-gradient(0deg,#10232cd6,transparent 56%),url('/vida-de-craque-media/estadio-carreira.webp') center 64%/cover no-repeat}
+.vc-console-tunnel-copy{display:grid;gap:2px;min-width:0}
+.vc-console-tunnel-copy>span{color:#fae187;font-size:9px;letter-spacing:.12em;font-weight:950}
+.vc-console-tunnel-copy>strong{color:#fff;font-size:clamp(18px,4.8vw,32px);line-height:1;font-weight:1000;letter-spacing:-.055em;overflow-wrap:anywhere}
+.vc-console-tunnel-copy>small{font-size:11px;color:#ebf8fa;font-weight:780;line-height:1.2}
+.vc-console-tunnel-club{display:flex;align-items:center;gap:6px;min-height:46px;min-width:0;max-width:47%;padding:4px 6px;
+ background:#101f29e8;border:1px solid #eff3bc74;color:#f8fbfb;cursor:pointer;text-align:left}
+.vc-console-tunnel-club:hover{border-color:#f8d75e;background:#244d4f}
+.vc-console-tunnel-club small,.vc-console-tunnel-club strong{display:block;line-height:1.18;overflow-wrap:anywhere}
+.vc-console-tunnel-club small{color:#f8d75e;font-size:8px;letter-spacing:.06em;font-weight:950}
+.vc-console-tunnel-club strong{font-size:12px;font-weight:900}
+.vc-console-tunnel-club>svg:last-child{color:#ffdf72;flex:none}
+@media(max-width:550px){
+ .vc-console-tunnel{min-height:75px;margin-top:6px;gap:6px;padding:5px 6px;background-position:center 67%}
+ .vc-console-tunnel-copy>span{font-size:8px;letter-spacing:.075em}
+ .vc-console-tunnel-copy>small{font-size:10px}
+ .vc-console-tunnel-club{max-width:51%;gap:4px}
+ .vc-console-tunnel-club strong{font-size:10px}
+ .vc-console-tunnel-club>svg:last-child{width:11px}
+ .vc-console-tunnel-club>.vc-crest{width:27px!important;height:27px!important}
+}
