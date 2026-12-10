@@ -182,7 +182,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
      setStarterClubId={setStarterClubId}
      agent={agent} setAgent={setAgent}
      lifestyle={lifestyle} setLifestyle={setLifestyle}
-     mode={mode} setMode={setMode} onStart={start}
+     mode={mode} setMode={setMode} onStart={start} onBackToCover={()=>setShowCover(true)} onExit={goHome}
    /></div> : <>
       <CareerBanner career={career} onClub={()=>openPanel('clube')}/>
       <CareerTabs tab={tab} select={selectTab} listRef={tabList}/>
