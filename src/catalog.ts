@@ -1,5 +1,4 @@
 import rawCategories from './data/categories.json'
-import { slugifyTitle } from './slug.mjs'
 import rawGuides from './data/guides.json'
 
 export interface Game {
@@ -116,21 +115,17 @@ export function loadCatalogIndex(): Promise<GameLight[]> {
     indexPromise = fetch(`${BASE}/data/index.json`)
       .then(r => { if (!r.ok) throw new Error('index ' + r.status); return r.json() })
       .then(d => {
-        if (d.v !== 2 && d.v !== 3) return d.games as GameLight[] // formato antigo
+        if (d.v !== 2) return d.games as GameLight[] // formato antigo
         const cats = d.cats as string[]
-        const toLight = (id: string, slug: string, title: string, thumb: string, catIdx: number[], flags: number, editorRank: number, i: number): GameLight => ({
-          id, slug, title,
-          thumbUrl: thumb.startsWith('http') ? thumb : `https://img.gamemonetize.com/${thumb}/512x384.jpg`,
-          categories: catIdx.map(x => cats[x]),
-          featured: !!(flags & 1), mobile: !!(flags & 2), light: !!(flags & 4),
-          feedOrder: i + 1, sourceCategory: '',
-          ...(editorRank ? { editorRank } : {}),
-        })
-        // v3: [título, thumb, categorias, flags, editorRank, slug?] — slug omitido quando = slugifyTitle(título).
-        if (d.v === 3) return (d.games as [string, string, number[], number, number, string?][]).map(
-          ([title, thumb, catIdx, flags, editorRank, slug], i) => { const s = slug ?? slugifyTitle(title); return toLight(s, s, title, thumb, catIdx, flags, editorRank, i) })
         return (d.games as [string, string, string, string, number[], number, number][]).map(
-          ([id, slug, title, thumb, catIdx, flags, editorRank], i) => toLight(id, slug, title, thumb, catIdx, flags, editorRank, i))
+          ([id, slug, title, thumb, catIdx, flags, editorRank], i): GameLight => ({
+            id, slug, title,
+            thumbUrl: thumb.startsWith('http') ? thumb : `https://img.gamemonetize.com/${thumb}/512x384.jpg`,
+            categories: catIdx.map(x => cats[x]),
+            featured: !!(flags & 1), mobile: !!(flags & 2), light: !!(flags & 4),
+            feedOrder: i + 1, sourceCategory: '',
+            ...(editorRank ? { editorRank } : {}),
+          }))
       })
       .catch(e => { indexPromise = null; throw e })
   }
@@ -164,6 +159,7 @@ export const SEARCH_ALIASES: Record<string, string[]> = {
   'mario': ['mario'], 'minecraft': ['minecraft'], 'sonic': ['sonic'],
   'carro': ['carros', 'corrida'], 'carros': ['carros'], 'moto': ['motos'],
   'futebol': ['futebol'], 'penalti': ['penaltis', 'futebol'], 'penaltis': ['penaltis'],
+  'carreira': ['futebol', 'penaltis'], 'simulador': ['simuladores', 'futebol'], 'jogador': ['futebol'], 'craque': ['futebol'], 'vida de craque': ['futebol'],
   'maquiagem': ['maquiagem'], 'moda': ['moda', 'jogos-de-vestir'], 'vestir': ['jogos-de-vestir', 'moda'],
   'princesa': ['jogos-de-princesa'], 'colorir': ['jogos-de-colorir'], 'cozinhar': ['jogos-de-cozinhar'],
   'terror': ['terror'], 'zumbi': ['zumbis'], 'zumbis': ['zumbis'],
@@ -176,17 +172,4 @@ export const SEARCH_ALIASES: Record<string, string[]> = {
   'caminhao': ['caminhoes'], 'caminhoes': ['caminhoes'], 'policia': ['policia'],
   'estacionar': ['estacionamento'], 'estacionamento': ['estacionamento'],
   'corrida infinita': ['corrida'], 'obby': ['jogos-de-obby'], 'parkour': ['jogos-de-obby', 'plataforma'],
-}
-
-// A página de jogo pede só os dados do título aberto (≈1 KB) em vez do
-// details.json completo (centenas de KB); o arquivo completo fica só para o admin.
-const gameDetails = new Map<string, Promise<GameDetail>>()
-export function loadGameDetail(slug: string): Promise<GameDetail> {
-  const cached = gameDetails.get(slug)
-  if (cached) return cached
-  const entry = fetch(`${BASE}/data/game/${encodeURIComponent(slug)}.json`)
-    .then(r => { if (!r.ok) throw new Error('game ' + r.status); return r.json() as Promise<GameDetail> })
-    .catch(e => { gameDetails.delete(slug); throw e })
-  gameDetails.set(slug, entry)
-  return entry
 }
