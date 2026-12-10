@@ -24,3 +24,14 @@
 .vc-match-choices button span{font-size:.77rem;line-height:1.22;color:#daebef}
 .vc-match-content>.vc-pro-primary{width:100%;justify-content:center}
 @media(max-width:420px){.vc-match-choices{grid-template-columns:minmax(0,1fr)}}
+
+.vc-goal-board .vc-match-hero{min-height:9rem;align-content:center}
+.vc-goal-board .vc-match-hero:after{background:linear-gradient(180deg,#14251462,#071720e8)}
+.vc-goal-board .vc-match-pill{color:#f3ffbf;background:#21381e;border-color:#8eac65}
+.vc-goal-club{display:flex;align-items:center;justify-content:center;gap:.55rem;max-width:100%;font-size:.94rem;overflow-wrap:anywhere}
+.vc-goal-board .vc-goal-choices{grid-template-columns:minmax(0,1fr)}
+.vc-goal-choices button{display:grid;grid-template-columns:1.5rem minmax(0,1fr);align-items:center;min-height:3rem}
+.vc-goal-choices button>b{font-size:1rem;text-align:center;color:#bde293}
+.vc-goal-choices button>span{display:grid;gap:.2rem}
+.vc-goal-choices button strong{font-size:.94rem}
+.vc-goal-choices button small{color:#dae9db;font-size:.78rem}

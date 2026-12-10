@@ -91,7 +91,7 @@ function positionRoleGoals(position:string){return /Atacante|Ponta|Centroavante|
 export function newMilestones(c:Career,summary:SeasonSummary,report:SeasonReport):CareerMilestone[]{
   const result:CareerMilestone[]=[]
   if(summary.season===1)result.push({season:summary.season,age:summary.age,title:'Primeira temporada',detail:`Estreia na base do ${summary.club}`})
-  if(report.stage==='Profissional'&&!(c.milestones||[]).some(x=>x.title==='Estreia profissional'))
+  if(report.stage==='Profissional'&&summary.matches>0&&report.minutes>0&&!(c.milestones||[]).some(x=>x.title==='Estreia profissional'))
     result.push({season:summary.season,age:summary.age,title:'Estreia profissional',detail:'Seu primeiro ano como atleta profissional'})
   for(const competition of report.competitions.filter(x=>x.champion))
     result.push({season:summary.season,age:summary.age,title:'Campeão',detail:competition.name})

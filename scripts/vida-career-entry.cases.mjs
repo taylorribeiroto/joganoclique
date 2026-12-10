@@ -109,3 +109,27 @@ test('recusar mantém os termos atuais e não repete a oferta, inclusive após r
  }
  assert.throws(()=>resolveEarlyForeignOffer(acknowledgeNews(decline),'accept'),/Nenhuma proposta/)
 })
+
+test('o primeiro contrato aparece na fase inicial, uma vez, sem inventar chance nem aumentar o número de fases',async()=>{
+ const { currentEvent,totalSteps,activateCareerVariety }=await import('../src/vida-de-craque/engine.ts')
+ for(const mode of ['rapido','carreira','lenda']){
+  const initial=activateCareerVariety(acknowledgeNews(resolveRoleDecision(setup(17,mode),'reserva')))
+  assert.notEqual(currentEvent(initial).id,'primeiro-contrato')
+  let c=initial,seen=0
+  for(let i=0;i<8;i++){
+   const e=currentEvent(c)
+   if(e.id==='primeiro-contrato'){
+    seen++
+    assert.ok(c.age>=17&&c.age<=21)
+    assert.match(e.story,/família/)
+    assert.equal(e.choices.length,3)
+   }
+   c=acknowledgeNews(decide(c,0))
+   if(c.pendingMarket)break
+  }
+  assert.equal(seen,1,mode)
+  assert.equal(totalSteps(c),totalSteps(initial))
+  const veteran={...c,year:10,age:27,phase:11,pendingMarket:undefined}
+  assert.notEqual(currentEvent(veteran).id,'primeiro-contrato')
+ }
+})

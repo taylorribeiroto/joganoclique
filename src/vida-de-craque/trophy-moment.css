@@ -1,0 +1,64 @@
+.vc-trophy-moment{
+ position:relative;isolation:isolate;display:grid;justify-items:center;align-content:center;gap:.36rem;
+ width:min(100%,56rem);min-width:0;min-height:clamp(430px,64vh,650px);margin-inline:auto;
+ padding:clamp(12px,3vw,32px);overflow:hidden;text-align:center;color:#fff8e7;border:1px solid #947044;border-radius:14px;
+ background:radial-gradient(ellipse at 50% 27%,#3e603e64,transparent 49%),
+  radial-gradient(ellipse at 50% 66%,#1d2534,#0b0e17 64%,#06070b);
+ box-shadow:0 18px 48px #02030a82;
+}
+.vc-trophy-moment::before{
+ position:absolute;inset:0;content:"";pointer-events:none;z-index:-1;
+ background:
+  repeating-linear-gradient(113deg,transparent 0 72px,#fbe49a13 73px 74px,transparent 75px 138px),
+  linear-gradient(134deg,transparent 10%,#bda06022 10.2%,transparent 33%);
+}
+.vc-trophy-overline{
+ display:inline-flex;align-items:center;gap:6px;color:#ffdb8b;font-weight:850;font-size:clamp(.62rem,2vw,.76rem);
+ letter-spacing:.12em;line-height:1.4
+}
+.vc-trophy-podium{
+ position:relative;display:grid;place-items:center;width:min(100%,360px);isolation:isolate
+}
+.vc-trophy-podium::before,.vc-trophy-podium::after{
+ content:"";position:absolute;aspect-ratio:1;border-radius:50%;pointer-events:none;z-index:-1
+}
+.vc-trophy-podium::before{
+ width:70%;background:radial-gradient(circle at 50% 31%,#477454,#17463b 58%,#142c2b);
+ box-shadow:0 0 60px #54856650,inset 0 0 0 1px #d6c5836e;
+}
+.vc-trophy-podium::after{
+ width:80%;border:1px solid #d7bd6963;border-left-color:transparent;border-right-color:transparent;transform:rotate(26deg)
+}
+.vc-trophy-art{
+ display:block;width:100%;height:auto;max-height:32vh;filter:drop-shadow(0 14px 10px #050606a1)
+}
+.vc-trophy-kicker{font-size:.72rem;font-weight:850;text-transform:uppercase;letter-spacing:.18em;color:#ffdb8b}
+.vida-craque-shell .vc-trophy-moment h2{
+ max-width:100%;margin:0;font:900 clamp(2.05rem,6.8vw,4.55rem)/.98 var(--vc-pc-display,system-ui,sans-serif);
+ letter-spacing:-.025em;overflow-wrap:anywhere;color:#fff9ea;text-shadow:0 3px 16px #010101a6
+}
+.vc-trophy-team{display:inline-flex;gap:6px;align-items:center;color:#f1e2bc;font-weight:820;font-size:clamp(.86rem,2.7vw,1.03rem);margin-top:.25rem}
+.vc-trophy-more{
+ display:flex;flex-wrap:wrap;justify-content:center;gap:.26rem;max-width:100%;padding:0;margin:.35rem 0 0;list-style:none
+}
+.vc-trophy-more li{
+ display:inline-flex;gap:.36rem;align-items:center;color:#ffe7a4;background:#2b271c;border:1px solid #c7aa655f;
+ border-radius:6px;padding:.26rem .45rem;font-size:.73rem;font-weight:750
+}
+.vc-trophy-moment p{margin:.28rem 0 .48rem;color:#dfd7c7;font-size:.86rem;line-height:1.35}
+.vida-craque-shell .vc-trophy-moment button{
+ display:inline-flex;gap:8px;align-items:center;justify-content:center;min-height:44px;padding:.55rem 1.15rem;
+ background:linear-gradient(120deg,#fff2b0,#e8b75c);border:1px solid #ffdda0;border-radius:7px;
+ color:#241b0d;font-size:.90rem;font-weight:900
+}
+.vida-craque-shell .vc-trophy-moment button:hover{background:#fff0b4}
+.vida-craque-shell .vc-trophy-moment button:focus-visible{outline:2px solid #fff7de;outline-offset:3px}
+@media(prefers-reduced-motion:no-preference){
+ .vc-trophy-podium{animation:vc-trophy-reveal .4s ease-out both}
+ @keyframes vc-trophy-reveal{from{opacity:.56;transform:translateY(7px) scale(.96)}to{opacity:1;transform:none}}
+}
+@media(max-width:690px){
+ .vc-trophy-moment{min-height:425px;padding:12px 9px 16px;gap:.28rem}
+ .vc-trophy-podium{width:min(100%,262px)}
+ .vc-trophy-art{max-height:29vh}
+}

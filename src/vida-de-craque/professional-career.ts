@@ -1,19 +1,22 @@
+import { activeClubArrival, validClubArrival, type ClubArrival } from './club-arrival.ts'
 import { choicePhoto, type PhotoScene } from './career-visuals.ts'
 import { stampDecisionPresentation } from './press-pacing.ts'
 import { athleticStats } from './veteran-development.ts'
 import { bootSponsorshipEvent } from './boot-sponsorship.ts'
+import { debutMemoryEvent } from './debut-memory.ts'
 import { drawCareerVariety, varietyHash } from './career-variety.ts'
 import { podcastInviteFor, podcastReplyFor } from './variety-podcast.ts'
 import {
  acknowledgeNews,activateCareerVariety,activateDilemmas,activateStoryPack,activeRecovery,applyCareerSideDecision,canRetireCareer,careerRoleThresholds,
  createCareer,currentEvent,decide,decideVeteran,earlyForeignOfferFor,finishAutomaticMatch,MAX_RETIREMENT_AGE,NEWS_LIMIT,
- offerDuration,playerOverall,resolveEarlyForeignOffer,resolveMarket,resolveNaturalization,resolveRivalWindow,resolveRoleDecision,
+ offerDuration,playerOverall,resolveDebutMemory,resolveEarlyForeignOffer,resolveMarket,resolveNaturalization,resolveRivalWindow,resolveRoleDecision,
  retireCareer,rivalWindowFor,ROLE_CHOICES,totalSteps,validCareer,veteranEvent,
  type Career,type Event,type NewsOutcome,type Offer,type RoleChoice,
 } from './engine.ts'
-import { finalMatchReport, fullMatchView, prepareMatchView, previewSeasonChoice, professionalTactics, replaySeasonChoice, validMatchView, validPendingMatch,
+import { finalMatchReport, fullMatchView, offersSetPiece, prepareMatchView, previewSeasonChoice, professionalTactics, replaySeasonChoice, validMatchView, validPendingMatch,
  type PendingProfessionalMatch,type ProfessionalMatchView } from './professional-matches.ts'
-import type { MatchChoice } from './matches.ts'
+import { setPieceOptions, type MatchAction,type MatchChoice } from './matches.ts'
+import { applyGoalCelebration, celebrationOptions, goalMomentFor, goalMomentStory, goalMomentTitle, validGoalMoment, type GoalMoment } from './goal-moments.ts'
 import { naturalizationOffer } from './national-teams.ts'
 import {
  PROFESSIONAL_ROUTINES,ROUTINE_IDS,routineApplies,routineImpact,
@@ -38,19 +41,19 @@ const money=(n:number)=>cash.format(n)
 
 export type ProfessionalChoice={id:string;label:string;description:string;photo:PhotoScene}
 export type ProfessionalDecision={
- id:string;category:ProfessionalCategory;title:string;context:string;choices:readonly ProfessionalChoice[];event?:Event;match?:ProfessionalMatchView;
+ id:string;category:ProfessionalCategory;title:string;context:string;choices:readonly ProfessionalChoice[];event?:Event;match?:ProfessionalMatchView;celebration?:GoalMoment;
 }
 export type ProfessionalOutcome={category:ProfessionalCategory;title:string;summary:string;atDecision:number;
- choice?:string;tone?:NewsOutcome['tone'];match?:ProfessionalMatchView}
+ choice?:string;tone?:NewsOutcome['tone'];match?:ProfessionalMatchView;clubArrival?:ClubArrival}
 export type ProfessionalSave={
  version:1;career:Career;decisionCount:number;seasonProgress:number;routine:RoutineState;
  recentRoutine:string[];seasonRoutine:string[];sideGrowth?:SideGrowth;lastOutcome?:ProfessionalOutcome;
- matchChoicesVersion?:1; pendingMatch?:PendingProfessionalMatch;
+ matchChoicesVersion?:1; pendingMatch?:PendingProfessionalMatch;pendingCelebration?:GoalMoment;
 }
 
-type ActionKind='side'|'routine'|'role'|'market'|'foreign'|'rival'|'national'|'central'|'veteran'|'retire'|'match'
+type ActionKind='side'|'routine'|'role'|'market'|'foreign'|'rival'|'national'|'central'|'veteran'|'retire'|'match'|'debut-memory'|'celebration'
 type Action={key:string;label:string;description:string;kind:ActionKind;target?:string|number;impact?:RoutineImpact;cost?:number;photo?:PhotoScene}
-type Internal={key:string;category:ProfessionalCategory;title:string;context:string;actions:Action[];event?:Event;match?:ProfessionalMatchView}
+type Internal={key:string;category:ProfessionalCategory;title:string;context:string;actions:Action[];event?:Event;match?:ProfessionalMatchView;celebration?:GoalMoment}
 type Prepared={career:Career;headlines:NewsOutcome[]}
 
 function unpackNews(c:Career):Prepared{
@@ -105,6 +108,7 @@ export function validProfessionalSave(value:unknown):value is ProfessionalSave{
    !Number.isFinite(c.injuries)||c.money<0||
    (s.matchChoicesVersion!==undefined&&s.matchChoicesVersion!==1)||
    (s.pendingMatch!==undefined&&(s.matchChoicesVersion!==1||!validPendingMatch(s.pendingMatch,c)))||c.pendingNews||c.newsQueue?.length||c.pendingFixture||
+   (s.pendingCelebration!==undefined&&(s.matchChoicesVersion!==1||s.pendingMatch!==undefined||!validGoalMoment(s.pendingCelebration,c)))||
    !ranged(s.decisionCount,0,MAX_COMMITS)||!ranged(s.seasonProgress,0,MAX_LOCAL_PROGRESS)||s.seasonProgress!>s.decisionCount!||
    (s.sideGrowth!==undefined&&(!s.sideGrowth||typeof s.sideGrowth!=='object'||
    Object.entries(s.sideGrowth).some(([key,value])=>!athleticStats.some(stat=>stat===key)||!ranged(value,0,SIDE_GROWTH_CAP))))||
@@ -115,6 +119,7 @@ export function validProfessionalSave(value:unknown):value is ProfessionalSave{
    typeof last.title==='string'&&last.title.length>=1&&last.title.length<=250&&typeof last.summary==='string'&&last.summary.length<=950&&
    (last.choice===undefined||(typeof last.choice==='string'&&last.choice.length<=250))&&
    (last.tone===undefined||['boa','ruim','mista'].includes(last.tone))&&
+   (last.clubArrival===undefined||validClubArrival(last.clubArrival))&&
    (last.match===undefined||(s.matchChoicesVersion===1&&validMatchView(last.match)&&last.match.status!=='pre')))
 }
 
@@ -244,7 +249,7 @@ function sideScene(s:ProfessionalSave):Event|undefined {
   return drawCareerVariety(c,'rotina-'+progress,shouldBeQuick?'quick':'regular',focus)
  }
 }
-function fromEvent(chosen:Event,kind:'central'|'veteran'|'side',retirementActions:Action[]=[]):Internal{
+function fromEvent(chosen:Event,kind:'central'|'veteran'|'side'|'debut-memory',retirementActions:Action[]=[]):Internal{
  const showEvent=chosen.quick||chosen.id==='patrocinio'||chosen.id==='patrocinio-chuteira'
  return {key:chosen.id,category:eventCategory(chosen),title:chosen.title,context:chosen.story,
   actions:[...chosen.choices.map((choice,i)=>({...option(kind,'o'+i,choice.label,choice.description,i),photo:choicePhoto(chosen,choice,i)})),...(!showEvent?retirementActions:[])],
@@ -252,8 +257,13 @@ function fromEvent(chosen:Event,kind:'central'|'veteran'|'side',retirementAction
 }
 
 function matchDecision(s:ProfessionalSave,plan:PendingProfessionalMatch):Internal {
- const match=prepareMatchView(s.career,previewSeasonChoice(s.career,plan),plan)
+ const prepared=previewSeasonChoice(s.career,plan)
+ const match=prepareMatchView(s.career,prepared,plan)
  const during=match.status==='live'
+ if(offersSetPiece(prepared,plan))return {key:'partida-'+match.season+'-durante',category:'clube',
+  title:'57 minutos: quem bate a falta?',
+  context:'Falta na entrada da área. Você chega à bola na mesma hora do cobrador do time; também dá para chamar a jogada ensaiada.',
+  actions:setPieceOptions.map(t=>option('match',t.id,t.label,t.detail,t.id)),match}
  return {key:'partida-'+match.season+(during?'-durante':'-pre'),category:'clube',
   title:during?'57 minutos: como ajustar o time?':'Antes do apito: qual é o plano?',
   context:during?'O primeiro lance já foi simulado. Defina o que o time fará na chance dos 57 minutos. Os minutos finais serão simulados.':
@@ -264,8 +274,15 @@ function matchDecision(s:ProfessionalSave,plan:PendingProfessionalMatch):Interna
 
 function internal(s:ProfessionalSave):Internal|null{
  const c=s.career
+ if(s.pendingCelebration){
+  const m=s.pendingCelebration
+  return {key:'comemoracao-'+m.kind+'-'+m.season,category:'clube',title:goalMomentTitle(m),context:goalMomentStory(m),celebration:m,
+   actions:celebrationOptions(m).map(o=>({...option('celebration',o.id,o.label,o.description,o.id),photo:'trophy'}))}
+ }
  if(c.completed)return null
  if(s.pendingMatch)return matchDecision(s,s.pendingMatch)
+ const debut=debutMemoryEvent(c)
+ if(debut)return fromEvent(debut,'debut-memory')
  if(c.pendingRoleDecision)return {key:'estadio',category:'elenco',title:'Seu lugar no elenco',
   context:'Decida como conquistar espaço no '+c.club+'. A resposta afeta confiança, atributos e os minutos que você pode disputar.',
   actions:ROLE_CHOICES.map(role=>option('role',role.id,role.label,role.description,role.id))}
@@ -328,7 +345,7 @@ const choiceId=(s:ProfessionalSave,d:Internal,a:Action)=>decisionId(s,d)+':'+a.k
 export function professionalDecision(s:ProfessionalSave):ProfessionalDecision|null{
  const d=internal(s)
  if(!d)return null
- return {id:decisionId(s,d),category:d.category,title:d.title,context:d.context,event:d.event,match:d.match,
+ return {id:decisionId(s,d),category:d.category,title:d.title,context:d.context,event:d.event,match:d.match,celebration:d.celebration,
   choices:d.actions.map(a=>({id:choiceId(s,d,a),label:a.label,description:a.description,photo:actionPhoto(d,a)}))}
 }
 
@@ -338,8 +355,14 @@ export function applyProfessionalChoice(s:ProfessionalSave,id:string,enhanced=fa
  let career=s.career,routine=s.routine,seasonRoutine=s.seasonRoutine,recentRoutine=s.recentRoutine
  let routineResult:string|undefined,sideGrowth=s.sideGrowth,matchResult:ProfessionalMatchView|undefined
  const matchChoicesVersion=(enhanced||s.matchChoicesVersion===1)?1:undefined
+ if(action.kind==='celebration'&&s.pendingCelebration){
+  const {career:celebrated,summary}=applyGoalCelebration(career,s.pendingCelebration,String(action.target))
+  const decisionCount=s.decisionCount+1
+  return {...s,career:stampDecisionPresentation(career,celebrated,true),pendingCelebration:undefined,decisionCount,
+   lastOutcome:{category:'clube',title:'Comemoração registrada',choice:action.label,summary,atDecision:decisionCount}}
+ }
  if(matchChoicesVersion&&(action.kind==='central'||action.kind==='veteran')){
-  const plan:PendingProfessionalMatch={stage:action.kind,event:d.key,index:Number(action.target),season:career.year+1}
+  const plan:PendingProfessionalMatch={stage:action.kind,event:d.key,index:Number(action.target),season:career.year+1,...(enhanced?{goalMoments:true}:{})}
   if(previewSeasonChoice(career,plan).pendingFixture){
    const decisionCount=s.decisionCount+1
    return {...s,matchChoicesVersion,pendingMatch:plan,decisionCount,lastOutcome:{category:d.category,
@@ -357,7 +380,7 @@ export function applyProfessionalChoice(s:ProfessionalSave,id:string,enhanced=fa
     title:match.scoreUs?'Gol no primeiro lance':'Primeiro lance sem gol do seu time',summary:'Veja o que aconteceu aos 22 minutos.',
     match,atDecision:decisionCount}}
   }
-  career=replaySeasonChoice(career,plan,{tactics:plan.opening?[plan.opening,selected as MatchChoice]:[]})
+  career=replaySeasonChoice(career,plan,{tactics:plan.opening?[plan.opening,selected as MatchAction]:[]})
   const result=career.matchHistory?.at(-1)
   const record=career.pressMatches?.at(-1)
   if(!result||!record||result.season!==plan.season||record.season!==result.season||record.opponent!==result.opponent)
@@ -375,6 +398,7 @@ export function applyProfessionalChoice(s:ProfessionalSave,id:string,enhanced=fa
   recentRoutine=[...s.recentRoutine.filter(id=>id!==sceneId),sceneId].slice(-RECENT_LIMIT)
  }else{
   switch(action.kind){
+   case 'debut-memory':career=resolveDebutMemory(career,Number(action.target));break
    case 'side':{
     const event=sideScene(s)
     if(!event)throw Error('Evento adicional indisponível')
@@ -401,8 +425,10 @@ export function applyProfessionalChoice(s:ProfessionalSave,id:string,enhanced=fa
  const lastArticle=settled.headlines[0]??(career.completed&&career.newsArchive?.at(-1)?{
   ...career.newsArchive.at(-1)!,
  }:undefined)
+ const clubArrival=settled.headlines.map(article=>activeClubArrival(career,article.clubArrival)).find(Boolean)
  const decisionCount=s.decisionCount+1
  const lastOutcome:ProfessionalOutcome={
+  ...(clubArrival?{clubArrival}:{}),
   category:d.category,
   ...(matchResult?{match:matchResult}:{}),
   title:(matchResult?'Placar final':action.label).slice(0,250),
@@ -412,6 +438,9 @@ export function applyProfessionalChoice(s:ProfessionalSave,id:string,enhanced=fa
   choice:action.label.slice(0,250),tone:lastArticle?.tone,
   atDecision:decisionCount,
  }
- return {...s,career,matchChoicesVersion,pendingMatch:undefined,decisionCount,seasonProgress:newSeason?0:Math.min(MAX_LOCAL_PROGRESS,s.seasonProgress+1),
+ const pendingCelebration=matchResult&&(enhanced||s.pendingMatch?.goalMoments)?
+  goalMomentFor(s.career,career,matchResult):undefined
+ return {...s,career,matchChoicesVersion,pendingMatch:undefined,pendingCelebration,decisionCount,seasonProgress:newSeason?0:
+  action.kind==='debut-memory'?s.seasonProgress:Math.min(MAX_LOCAL_PROGRESS,s.seasonProgress+1),
   routine:newSeason?fresh():routine,sideGrowth:newSeason?undefined:sideGrowth,recentRoutine,seasonRoutine:newSeason?[]:seasonRoutine,lastOutcome}
 }

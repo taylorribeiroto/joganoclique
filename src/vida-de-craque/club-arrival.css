@@ -1,0 +1,41 @@
+.vida-craque-shell .vc-arrival{position:relative;min-width:0;overflow:hidden;margin:0 0 .35rem;border-radius:1.05rem;border:1px solid #365255;background:#091e25;color:#effdf8}
+.vida-craque-shell .vc-arrival-hero{position:relative;isolation:isolate;padding:clamp(1.05rem,3vw,2.15rem);background:var(--arrival-club,#185e38);color:#fff}
+.vida-craque-shell .vc-arrival-hero[data-surface=light]{color:#000}
+.vida-craque-shell .vc-arrival-pitch{position:absolute;z-index:-1;inset:0;overflow:hidden;pointer-events:none;opacity:.2}
+.vida-craque-shell .vc-arrival-pitch::before{content:"";position:absolute;inset:-80% -14% -74% 56%;transform:rotate(18deg);background:repeating-linear-gradient(90deg,currentColor 0 2px,transparent 2px 19px);mask-image:linear-gradient(90deg,transparent,#000)}
+.vida-craque-shell .vc-arrival-pitch::after,.vida-craque-shell .vc-arrival-pitch i{content:"";position:absolute;right:-18%;top:-7%;width:53%;aspect-ratio:1;border:1px solid currentColor;border-radius:50%}
+.vida-craque-shell .vc-arrival-pitch i{right:-12%;top:8%;width:41%;opacity:.6}
+.vida-craque-shell .vc-arrival-hero-top{display:flex;align-items:flex-start;justify-content:space-between;gap:.5rem}
+.vida-craque-shell .vc-arrival-crest{display:grid;place-items:center;inline-size:4.1rem;block-size:4.1rem;border-radius:1.05rem;border:1px solid #fff5;background:#0a1118e8;box-shadow:0 6px 16px #08131d40;flex-shrink:0}
+.vida-craque-shell .vc-arrival-flag{display:inline-flex;align-items:center;gap:.32rem;min-height:1.75rem;padding:.32rem .5rem;background:#07141ce8;border:1px solid #eaffed4a;border-radius:.45rem;color:#f1fdf6;font-size:clamp(.57rem,1.2vw,.74rem);font-weight:760;line-height:1.2;white-space:normal}
+.vida-craque-shell .vc-arrival-flag svg{flex:none;color:#b8ffe0}
+.vida-craque-shell .vc-arrival-edition{margin:.8rem 0 .35rem;color:inherit;font-size:clamp(.56rem,1vw,.75rem);font-weight:880;letter-spacing:.135em}
+.vida-craque-shell .vc-arrival-edition span{padding-inline:.18rem;opacity:.6}
+.vida-craque-shell .vc-arrival .vc-arrival-hero h2{display:block;position:relative;max-width:21ch;margin:0;color:inherit;font-size:clamp(1.65rem,5.8vw,4.15rem);font-weight:720;line-height:.99;letter-spacing:-.063em;overflow-wrap:anywhere;text-wrap:balance}
+.vida-craque-shell .vc-arrival h2 strong{font-weight:950}
+.vida-craque-shell .vc-arrival h2 span{display:block;font-size:.69em;font-weight:800;letter-spacing:-.035em;line-height:1.08}
+.vida-craque-shell .vc-arrival-location,.vida-craque-shell .vc-arrival-route{display:flex;align-items:center;gap:.36rem;margin:.6rem 0 0;color:inherit;font-size:clamp(.7rem,1.5vw,.92rem);font-weight:760;line-height:1.25}
+.vida-craque-shell .vc-arrival-route{flex-wrap:wrap;width:max-content;max-width:100%;margin-top:.65rem;padding:.35rem .48rem;color:#e6fff5;border-radius:.5rem;background:#081721e8;font-size:.72rem}
+.vida-craque-shell .vc-arrival-facts{display:grid;grid-template-columns:1.1fr 1fr;min-width:0;background:linear-gradient(155deg,#0b2229,#091a22)}
+.vida-craque-shell .vc-arrival-facts>section{min-width:0;padding:.85rem clamp(.95rem,2.4vw,1.55rem)}
+.vida-craque-shell .vc-arrival-facts h3{display:flex;align-items:center;gap:.38rem;margin:0;color:#f4fffa;font-size:clamp(.9rem,1.65vw,1.07rem);font-weight:850;overflow-wrap:anywhere}
+.vida-craque-shell .vc-arrival-facts h3 svg{color:#7fe5b8;flex:none}
+.vida-craque-shell .vc-arrival-facts p{margin:.14rem 0 .47rem;color:#b9d5d0;font-size:.72rem;font-weight:650}
+.vida-craque-shell .vc-arrival-facts dl{margin:0}
+.vida-craque-shell .vc-arrival-facts dt{color:#c4ddd7;font-size:clamp(.62rem,1.3vw,.74rem);line-height:1.2;font-weight:700}
+.vida-craque-shell .vc-arrival-facts dd{color:#f6fffb;margin:0;white-space:normal;font-weight:870;font-variant-numeric:tabular-nums}
+.vida-craque-shell .vc-arrival-stats{display:flex;flex-wrap:wrap;gap:.4rem .72rem}
+.vida-craque-shell .vc-arrival-stats>div{display:flex;flex-direction:column-reverse;gap:.08rem;min-width:2rem}
+.vida-craque-shell .vc-arrival-stats dd{font-size:clamp(1rem,2.1vw,1.38rem);line-height:1}
+.vida-craque-shell .vc-arrival-contract{border-left:1px solid #a8e4d42b}
+.vida-craque-shell .vc-arrival-contract dl{display:grid;gap:.28rem;margin-top:.4rem}
+.vida-craque-shell .vc-arrival-contract dl>div{display:flex;gap:.38rem;align-items:baseline;justify-content:space-between}
+.vida-craque-shell .vc-arrival-contract dd{font-size:clamp(.67rem,1.6vw,.87rem);text-align:right}
+@media(max-width:480px){
+ .vida-craque-shell .vc-arrival-hero{padding:.85rem}
+ .vida-craque-shell .vc-arrival-facts{grid-template-columns:1fr}
+ .vida-craque-shell .vc-arrival-facts>section{padding:.65rem .85rem}
+ .vida-craque-shell .vc-arrival-contract{border-left:0;border-top:1px solid #a8e4d42b}
+ .vida-craque-shell .vc-arrival-crest{width:3.45rem;height:3.45rem}
+ .vida-craque-shell .vc-arrival-crest .vc-crest{width:46px!important;height:46px!important}
+}

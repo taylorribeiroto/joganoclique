@@ -1,7 +1,16 @@
 import { CLUBS, clubById } from './clubs.ts'
 
 export type MatchChoice='atacar'|'equilibrar'|'segurar'
-export type MatchLine={ minute:number; text:string; kind:'goal'|'save'|'chance'|'event' }
+export type SetPieceChoice='bater-falta'|'ceder-falta'|'ensaiar-falta'
+export type MatchAction=MatchChoice|SetPieceChoice
+export type MatchLine={ minute:number; text:string; kind:'goal'|'save'|'chance'|'event';
+ scorer?:'athlete'|'teammate'|'opponent'; assisted?:true; setPiece?:SetPieceChoice }
+export const setPieceOptions:{id:SetPieceChoice;label:string;detail:string}[]=[
+ {id:'bater-falta',label:'Assumir a cobrança',detail:'Você bate direto. Se marcar, ganha força para virar opção nas próximas faltas; se perder a chance, custa confiança.'},
+ {id:'ceder-falta',label:'Deixar com o cobrador do time',detail:'O especialista fica com a batida direta. Respeitar a ordem melhora a confiança da comissão.'},
+ {id:'ensaiar-falta',label:'Propor a jogada ensaiada',detail:'Você serve um companheiro. Se ele marcar, a assistência é sua; se a defesa ler o passe, pode contra-atacar.'},
+]
+export const isSetPieceChoice=(v:unknown):v is SetPieceChoice=>setPieceOptions.some(o=>o.id===v)
 export type TableRow={ club:string; played:number; win:number; draw:number; loss:number; goals:number; conceded:number; points:number }
 export type Fixture={
   season:number; round:number; home:string; away:string; club:string; opponent:string; opponentTier:number;
@@ -56,22 +65,40 @@ export function createFixture(seed:number,season:number,club:string,tier:number,
     opponentTier:opponent.tier,scoreUs:0,scoreThem:0,moment:0,finished:false,line:[],
     standings:rows,seed}
 }
-export function playMoment(f:Fixture,choice:MatchChoice,talent:number,mental:number,physical:number,manual=true):Fixture {
+export function playMoment(f:Fixture,choice:MatchAction,talent:number,mental:number,physical:number,manual=true,
+ specialist=false):Fixture {
   if(f.finished)throw Error('Partida encerrada')
-  if(!matchChoices.some(x=>x.id===choice))throw Error('Tática inválida')
+  const isSetPiece=isSetPieceChoice(choice)
+  if(!isSetPiece&&!matchChoices.some(x=>x.id===choice))throw Error('Tática inválida')
   const i=f.moment
-  if(i<0||i>=3)throw Error('Momento inválido')
+  if(i<0||i>=3||(isSetPiece&&(i!==1||!manual)))throw Error('Momento inválido')
   const r=rng(f.seed ^ Math.imul(i+1,2654435761))
-  const chance=Math.max(.12,Math.min(.82,.26+talent/270+mental/650+physical/900-f.opponentTier*.035+
-    (choice==='atacar'?.16:choice==='segurar'?-.10:.045)))
+  const openPlay=.26+talent/270+mental/650+physical/900-f.opponentTier*.035+
+    (choice==='atacar'?.16:choice==='segurar'?-.10:.045)
+  const special=choice==='bater-falta'?.10+talent/550+mental/1800+(specialist?.075:0)-f.opponentTier*.016:
+   choice==='ceder-falta'?.28-f.opponentTier*.022:
+   .14+talent/630+mental/720-f.opponentTier*.021
+  const chance=Math.max(isSetPiece?.08:.12,Math.min(isSetPiece?.44:.82,isSetPiece?special:openPlay))
   const attack=r()<chance
-  const danger=r()<(.27+(choice==='atacar'?.22:choice==='segurar'?-.15:0)+f.opponentTier*.017)
+  const danger=r()<(isSetPiece
+   ?(choice==='ensaiar-falta'?.32:choice==='ceder-falta'?.18:.22)+f.opponentTier*.016
+   :.27+(choice==='atacar'?.22:choice==='segurar'?-.15:0)+f.opponentTier*.017)
   let scoreUs=f.scoreUs,scoreThem=f.scoreThem
   const minute=matchMoments[i].minute
   const line=[...f.line]
-  if(attack){scoreUs++;line.push({minute,text:manual?'GOOOL! O time aproveita a oportunidade após sua decisão.':'GOOOL! O time aproveita a oportunidade no lance simulado.',kind:'goal'})}
-  else line.push({minute,text:choice==='segurar'?'A defesa se reorganiza e neutraliza a jogada.':'Boa construção, mas a finalização não entra.',kind:choice==='segurar'?'save':'chance'})
-  if(danger){scoreThem++;line.push({minute:minute+4,text:f.opponent+' encontra espaço e marca.',kind:'goal'})}
+  if(attack)scoreUs++
+  if(isSetPiece){
+   const text=choice==='bater-falta'?(attack?'GOL! Você acerta a cobrança direta.':'Sua cobrança direta não entra.'):
+    choice==='ceder-falta'?(attack?'GOL! O cobrador do time converte a falta.':'O cobrador do time bate, mas não marca.'):
+    attack?'GOL! Seu passe na falta ensaiada deixa o companheiro em condição de marcar.':'A defesa lê a jogada ensaiada e corta seu passe.'
+   line.push({minute,text,kind:attack?'goal':'chance',setPiece:choice,
+    ...(attack?{scorer:choice==='bater-falta'?'athlete':'teammate',...(choice==='ensaiar-falta'?{assisted:true}:{})}:{})})
+  }else if(attack){
+   line.push({minute,text:manual?'GOOOL! O time aproveita a oportunidade após sua decisão.':'GOOOL! O time aproveita a oportunidade no lance simulado.',kind:'goal'})
+  }else{
+   line.push({minute,text:choice==='segurar'?'A defesa se reorganiza e neutraliza a jogada.':'Boa construção, mas a finalização não entra.',kind:choice==='segurar'?'save':'chance'})
+  }
+  if(danger){scoreThem++;line.push({minute:minute+4,text:f.opponent+' encontra espaço e marca.',kind:'goal',scorer:'opponent'})}
   else if(!attack)line.push({minute:minute+3,text:'Seu time resiste à pressão adversária.',kind:'save'})
   if(i===2){
     const rows=f.standings.map(x=>({...x}))

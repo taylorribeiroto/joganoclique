@@ -1,10 +1,14 @@
 import { ArrowRight, ClipboardCheck, Newspaper } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { playerOverall, type Career, type NewsOutcome } from './engine'
 import { formatPressImpactValue, type PressFact, type PressImpact } from './press-facts'
 import { currentEditorialStory } from './press-pacing'
 import { WorldBreakingNews } from './WorldPressDesk'
 import CurrentPlayerCard from './CurrentPlayerCard'
+import ClubArrivalScreen from './ClubArrivalScreen'
+import { activeClubArrival } from './club-arrival'
+import TrophyMoment from './TrophyMoment'
+import { rememberTeamTitles, unseenTeamTitles, type TeamTitle, type TrophyScope } from './trophy-moment'
 import './consequence-news.css'
 import './decision-consequence.css'
 
@@ -20,18 +24,26 @@ function ImpactRows({values}:{values:readonly PressImpact[]}){
   <strong>{i.delta>0?'+':'−'}{formatPressImpactValue(Math.abs(i.delta),i.unit)}</strong>
  </li>)}</ul>
 }
-export function DecisionConsequence({career,title,detail,choice,tone,impacts,story,onContinue,onOpenJournal,feature}:{
+export function DecisionConsequence({career,title,detail,choice,tone,impacts,story,onContinue,onOpenJournal,feature,teamTitles,trophyScope='offline'}:{
  career:Career;title:string;detail:string;choice?:string;tone?:NewsOutcome['tone'];impacts:readonly PressImpact[];
- story?:PressFact;onContinue:()=>void;onOpenJournal?:()=>void;feature?:ReactNode
+ story?:PressFact;onContinue:()=>void;onOpenJournal?:()=>void;feature?:ReactNode;teamTitles?:readonly TeamTitle[];trophyScope?:TrophyScope
 }){
  const [paper,setPaper]=useState(false)
+ const [viewedTitle,setViewedTitle]=useState(false)
+ const resultAnchor=useRef<HTMLElement>(null)
+ const freshTitles=!viewedTitle&&teamTitles?.length?unseenTeamTitles(trophyScope,career.seed,teamTitles):[]
+ if(freshTitles.length)return <TrophyMoment titles={freshTitles} onContinue={()=>{
+  rememberTeamTitles(trophyScope,career.seed,freshTitles)
+  setViewedTitle(true)
+  requestAnimationFrame(()=>resultAnchor.current?.focus({preventScroll:true}))
+ }}/>
  const values=sortedImpacts(impacts).filter(i=>i.key!=='rating')
  const previousOverall=impacts.find(i=>i.key==='rating')?.before??(career.decisionPresentation?playerOverall(career):career.previousOverall)
  if(paper&&story)return <section className="vc-world-pending vc-result-newspaper" aria-label="Manchete da carreira">
   <WorldBreakingNews career={career} story={story} onOpenJournal={onOpenJournal}
    controls={<button type="button" className="vc-world-continue" onClick={onContinue}>Continuar minha carreira <ArrowRight size={19} aria-hidden="true"/></button>}/>
  </section>
- return <section className="vc-result-sheet" aria-label="Consequência da escolha">
+ return <section className="vc-result-sheet" ref={resultAnchor} tabIndex={-1} aria-label="Consequência da escolha">
   <div className="vc-result-overline"><ClipboardCheck size={17} aria-hidden="true"/> CONSEQUÊNCIA DA ESCOLHA</div>
   {feature}
   <CurrentPlayerCard career={{...career,previousOverall}} showDelta/>
@@ -52,8 +64,11 @@ export function DecisionConsequence({career,title,detail,choice,tone,impacts,sto
 
 export default function ConsequenceNews({career,news,onContinue,onOpenJournal}:{career:Career;news:NewsOutcome;onContinue:()=>void;onOpenJournal?:()=>void}){
  const presentation=career.decisionPresentation
+ const arrival=activeClubArrival(career,news.clubArrival)
  const measured=presentation?.resultId===news.id?presentation.impacts:news.press?.impacts??[]
  return <DecisionConsequence key={news.id} career={career} title={news.choice}
   detail={news.summary} tone={news.tone} impacts={measured}
+  feature={arrival&&<ClubArrivalScreen career={career} arrival={arrival}/>}
+  teamTitles={presentation?.resultId===news.id?presentation.teamTitles:undefined}
   story={currentEditorialStory(career,news)} onContinue={onContinue} onOpenJournal={onOpenJournal}/>
 }

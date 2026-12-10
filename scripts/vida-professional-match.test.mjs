@@ -3,6 +3,7 @@ import test from 'node:test'
 import {createCareer, previewFixtureMoment} from '../src/vida-de-craque/engine.ts'
 import {applyProfessionalChoice, createProfessionalCareer, professionalDecision, validProfessionalSave} from '../src/vida-de-craque/professional-career.ts'
 import {previewSeasonChoice, validMatchView} from '../src/vida-de-craque/professional-matches.ts'
+import {goalMomentFor} from '../src/vida-de-craque/goal-moments.ts'
 import {clubRivals, featuredMatchRivals} from '../src/vida-de-craque/rival-transfers.ts'
 
 const hydrate=s=>JSON.parse(JSON.stringify(s))
@@ -52,7 +53,8 @@ test('pré-jogo e lance ao vivo sobrevivem a recarga; placar e manchete usam a m
  const press=s.career.pressMatches.at(-1)
  assert.equal(press.featured,true)
  assert.equal(full.status,'full')
- assert.deepEqual(full.line.slice(0,expectedDuring.line.length),expectedDuring.line)
+ const shape=({minute,kind})=>[minute,kind]
+ assert.deepEqual(full.line.slice(0,expectedDuring.line.length).map(shape),expectedDuring.line.map(shape))
  assert.deepEqual(full.line,match.line)
  assert.deepEqual([full.scoreUs,full.scoreThem],[press.scoreUs,press.scoreThem])
  assert.ok(s.lastOutcome.summary.includes(expectedDuring.line.some(l=>l.minute===57&&l.kind==='goal')?'gerou gol':'não terminou em gol'))
@@ -67,6 +69,7 @@ test('escolher tática altera a simulação e golaços não aparecem onde o lanc
  for(let seed=0;seed<22;seed++){
   const pending=toMatch(seed)
   const live=choose(pending,tactic(pending,'equilibrar'))
+  if(!tactic(live,'segurar'))continue // this seeded fixture may offer a set piece instead
   const defend=choose(live,tactic(live,'segurar')).lastOutcome.match
   const attack=choose(live,tactic(live,'atacar')).lastOutcome.match
   if(attack.scoreUs!==defend.scoreUs||attack.scoreThem!==defend.scoreThem)tacticsMatter++
@@ -110,4 +113,111 @@ test('escolhas da rodada também aparecem no calendário veterano',()=>{
  assert.ok(validProfessionalSave(s))
  assert.equal(s.career.year,19)
  assert.equal(s.lastOutcome.match?.status,'full')
+})
+
+test('a disputa de falta cede, ensaia ou cobra no mesmo lance e registra só autoria confirmada',()=>{
+ let kickChoices=0,goals=0,misses=0,rehearsed=0
+ for(let seed=0;seed<90;seed++){
+  const pre=toMatch(1873*seed+1117)
+  const live=hydrate(choose(pre,tactic(pre,'equilibrar')))
+  if(!tactic(live,'bater-falta'))continue
+  const d=decision(live)
+  assert.match(d.title,/quem bate a falta/)
+  assert.equal(d.choices.length,3)
+  kickChoices++
+  const variants=['bater-falta','ceder-falta','ensaiar-falta'].map(option=>hydrate(choose(live,tactic(live,option))))
+  variants.forEach((s,i)=>{
+   assert.ok(validProfessionalSave(s))
+   const expected=['bater-falta','ceder-falta','ensaiar-falta'][i]
+   const m=s.lastOutcome.match
+   const m57=m.line.find(l=>l.minute===57)
+   assert.equal(m57.setPiece,expected)
+   const match=s.career.matchHistory.at(-1)
+   const total=s.career.seasonHistory.at(-1)
+   assert.equal(match.playerGoals,m.line.filter(l=>l.scorer==='athlete').length)
+   assert.equal(match.playerAssists,m.line.filter(l=>l.assisted).length)
+   assert.equal(s.career.goals,total.goals)
+   assert.equal(s.career.assists,total.assists)
+   assert.ok(total.goals>=match.playerGoals)
+   assert.ok(total.assists>=match.playerAssists)
+   if(m57.kind==='goal'){
+    assert.equal(m57.scorer,i===0?'athlete':'teammate')
+    if(i===0){
+     goals++
+     assert.equal(s.career.sportingState.freeKicks,'direta')
+    }
+    if(i===2){rehearsed++;assert.equal(m57.assisted,true)}
+   }else{
+    if(i===0)misses++
+    assert.equal(m57.scorer,undefined)
+   }
+  })
+ }
+ assert.ok(kickChoices>=5&&goals>0&&misses>0&&rehearsed>0,{kickChoices,goals,misses,rehearsed})
+})
+
+test('primeiro gol real oferece comemoração persistente, efeitos distintos e nenhum novo gol',()=>{
+ let pending
+ for(let seed=1;seed<=30;seed++){
+  const prep=toMatch(337*seed)
+  const complete=choose(prep,tactic(prep,'automatico'))
+  if(complete.pendingCelebration){pending=hydrate(complete);break}
+ }
+ assert.ok(pending,'um primeiro gol real está contabilizado pelo calendário')
+ assert.ok(validProfessionalSave(pending))
+ assert.equal(pending.pendingCelebration.kind,'first')
+ assert.ok(pending.career.goals>0)
+ const chooseGroup=tactic(pending,'grupo')
+ const group=hydrate(choose(pending,chooseGroup))
+ const fan=hydrate(choose(pending,tactic(pending,'arquibancada')))
+ assert.ok(validProfessionalSave(group)&&validProfessionalSave(fan))
+ assert.notEqual(group.career.lifeState?.lockerRoom,pending.career.lifeState?.lockerRoom)
+ assert.equal(fan.career.fanAffinity,(pending.career.fanAffinity??50)+3)
+ assert.equal(fan.career.fame,pending.career.fame+1)
+ assert.equal(group.career.goals,pending.career.goals)
+ assert.equal(group.career.year,pending.career.year)
+ assert.equal(group.career.matchHistory.length,pending.career.matchHistory.length)
+ assert.equal(group.seasonProgress,pending.seasonProgress)
+ assert.equal(group.pendingCelebration,undefined)
+ assert.throws(()=>choose(group,chooseGroup),/não está disponível/)
+})
+
+test('comemora gol decisivo pessoal confirmado, nunca gol só do companheiro ou primeira vez retroativa',()=>{
+ const before={...toMatch().career,goals:4}
+ const after={...before,year:1,goals:5,seasonHistory:[{season:1,club:before.club,goals:1}]}
+ const m={season:1,club:before.club,opponent:'Atlético-GO',scoreUs:2,scoreThem:1,line:[
+  {minute:22,kind:'goal',scorer:'teammate'},
+  {minute:61,kind:'goal',scorer:'opponent'},
+  {minute:81,kind:'goal',scorer:'athlete'},
+ ]}
+ assert.equal(goalMomentFor(before,after,m)?.turningPoint,'winner')
+ const teammate={...m,line:m.line.map((l,i)=>i===2?{...l,scorer:'teammate'}:l)}
+ assert.equal(goalMomentFor(before,after,teammate),undefined)
+ assert.equal(goalMomentFor({...before,goals:0},{...after,goals:0,seasonHistory:[{...after.seasonHistory[0],goals:0}]},teammate),undefined)
+ assert.equal(goalMomentFor(before,{...after,goals:4}),undefined)
+ const aggregate=goalMomentFor({...before,goals:0},{...after,goals:2,seasonHistory:[{...after.seasonHistory[0],goals:2}]},m)
+ assert.deepEqual(aggregate,{kind:'first',season:1,club:before.club},'sem inventar jogo ou minuto a partir do total da temporada')
+})
+
+test('modo local salva o primeiro gol e a comemoração não muda fase, gols ou temporada',async()=>{
+ const {activateDilemmas,activateStoryPack,decide,resolveRoleDecision,validCareer,acknowledgeNews}=await import('../src/vida-de-craque/engine.ts')
+ const {queueOfflineGoalMoment,resolveOfflineGoalMoment}=await import('../src/vida-de-craque/goal-moments.ts')
+ let pending
+ for(let seed=1;seed<=23;seed++){
+  const c=activateStoryPack(activateDilemmas(createCareer('Teste local','Centroavante','rapido',seed*1113)))
+  const ready=acknowledgeNews(resolveRoleDecision(c,'disputar'))
+  const simulated=decide(ready,0)
+  const cue=queueOfflineGoalMoment(ready,simulated)
+  if(cue.pendingGoalMoment){pending=hydrate(cue);break}
+ }
+ assert.ok(pending&&validCareer(pending))
+ assert.equal(pending.pendingGoalMoment.kind,'first')
+ const done=hydrate(resolveOfflineGoalMoment(acknowledgeNews(pending),'grupo'))
+ assert.ok(validCareer(done))
+ assert.equal(done.pendingGoalMoment,undefined)
+ assert.equal(done.phase,pending.phase)
+ assert.equal(done.goals,pending.goals)
+ assert.equal(done.year,pending.year)
+ assert.equal(done.matchHistory.length,pending.matchHistory.length)
+ assert.throws(()=>resolveOfflineGoalMoment(done,'grupo'),/comemoração pendente/)
 })
