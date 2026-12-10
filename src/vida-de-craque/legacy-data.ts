@@ -87,5 +87,5 @@ export function legacyShareText(summary:LegacySummary){
   `Fama: ${summary.fame}/10 • Prestígio: ${summary.prestige}/10`,
   `${summary.goals} gols • ${summary.assists} assistências • ${summary.totalTitles} títulos`]
  const titles=summary.trophies.length?`Troféus: ${summary.trophies.map(x=>`${x.count}× ${x.name}`).join(' · ')}`:''
- return [...headlines,'',...numbers,titles,'',`Clubes: ${summary.clubs.join(' → ')}`,'',`Você consegue ${summary.knownOverall===99?'igualar':'superar'} meu geral? ${careerChallenge(summary.knownOverall)}`].join('\n')
+ return [...headlines,'',...numbers,titles,'',`Clubes: ${summary.clubs.join(' → ')}`,'',`Você consegue ${summary.knownOverall===99?'igualar':'superar'} meu geral? Jogue aqui:\n${careerChallenge(summary.knownOverall)}`].join('\n')
 }

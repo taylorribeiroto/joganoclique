@@ -64,3 +64,9 @@
 .vida-craque-shell .vc-legacy-trades{display:grid;gap:2px;font-size:11px}
 .vida-craque-shell .vc-legacy-trades span{color:#c6f69f}
 .vida-craque-shell .vc-legacy-trades span:has(b):last-child:not(:first-child),.vida-craque-shell .vc-legacy-trades span[data-cost]{color:#ffbbcd}
+.vida-craque-shell .vc-legacy-actions.vc-legacy-quick-actions{width:100%;margin:0 0 8px;gap:4px}
+.vida-craque-shell .vc-legacy-quick-actions .vc-legacy-share{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.vida-craque-shell .vc-legacy-quick-actions .vc-legacy-share :is(a,button){min-height:44px;padding:4px 6px;font-size:12px;line-height:1.2;text-align:center}
+.vida-craque-shell .vc-legacy-quick-actions .vc-legacy-share>a:first-child{background:#a2f0c2;color:#122d21;border-color:#a2f0c2}
+.vida-craque-shell .vc-legacy-quick-actions .vc-legacy-share>button:disabled{color:#d6d0e7;opacity:.75;cursor:wait}
+.vida-craque-shell .vc-legacy-action-hint{color:#e1d5ee;font-size:11px;line-height:1.35}
