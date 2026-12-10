@@ -1,3 +1,5 @@
+import { choicePhoto, type PhotoScene } from './career-visuals.ts'
+import { stampDecisionPresentation } from './press-pacing.ts'
 import { athleticStats } from './veteran-development.ts'
 import { bootSponsorshipEvent } from './boot-sponsorship.ts'
 import { drawCareerVariety, varietyHash } from './career-variety.ts'
@@ -31,24 +33,25 @@ const clamp=(value:number,min:number,max:number)=>Math.min(max,Math.max(min,Math
 const cash=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0})
 const money=(n:number)=>cash.format(n)
 
-export type ProfessionalChoice={id:string;label:string;description:string}
+export type ProfessionalChoice={id:string;label:string;description:string;photo:PhotoScene}
 export type ProfessionalDecision={
  id:string;category:ProfessionalCategory;title:string;context:string;choices:readonly ProfessionalChoice[];event?:Event;
 }
-export type ProfessionalOutcome={category:ProfessionalCategory;title:string;summary:string;atDecision:number}
+export type ProfessionalOutcome={category:ProfessionalCategory;title:string;summary:string;atDecision:number;
+ choice?:string;tone?:NewsOutcome['tone']}
 export type ProfessionalSave={
  version:1;career:Career;decisionCount:number;seasonProgress:number;routine:RoutineState;
  recentRoutine:string[];seasonRoutine:string[];sideGrowth?:SideGrowth;lastOutcome?:ProfessionalOutcome;
 }
 
 type ActionKind='side'|'routine'|'role'|'market'|'foreign'|'rival'|'national'|'central'|'veteran'|'retire'
-type Action={key:string;label:string;description:string;kind:ActionKind;target?:string|number;impact?:RoutineImpact;cost?:number}
+type Action={key:string;label:string;description:string;kind:ActionKind;target?:string|number;impact?:RoutineImpact;cost?:number;photo?:PhotoScene}
 type Internal={key:string;category:ProfessionalCategory;title:string;context:string;actions:Action[];event?:Event}
-type Prepared={career:Career;headlines:{title:string;summary:string}[]}
+type Prepared={career:Career;headlines:NewsOutcome[]}
 
 function unpackNews(c:Career):Prepared{
  // A leitura do jornal não gasta uma decisão. As edições já ficam no arquivo do mesmo save.
- const headlines=[c.pendingNews,...(c.newsQueue??[])].filter(x=>!!x).map(news=>({title:news.headline,summary:news.summary}))
+ const headlines=[c.pendingNews,...(c.newsQueue??[])].filter(n=>!!n)
  return {career:acknowledgeNews(c),headlines}
 }
 
@@ -103,7 +106,9 @@ export function validProfessionalSave(value:unknown):value is ProfessionalSave{
    !ids(s.recentRoutine,RECENT_LIMIT)||!ids(s.seasonRoutine,MAX_LOCAL_PROGRESS)||s.seasonRoutine.length>s.seasonProgress!)return false
  const last=s.lastOutcome
  return last===undefined||(!!last&&allCategories.includes(last.category)&&last.atDecision===s.decisionCount&&last.atDecision>0&&
-   typeof last.title==='string'&&last.title.length>=1&&last.title.length<=250&&typeof last.summary==='string'&&last.summary.length<=950)
+   typeof last.title==='string'&&last.title.length>=1&&last.title.length<=250&&typeof last.summary==='string'&&last.summary.length<=950&&
+   (last.choice===undefined||(typeof last.choice==='string'&&last.choice.length<=250))&&
+   (last.tone===undefined||['boa','ruim','mista'].includes(last.tone)))
 }
 
 function hash(s:string){
@@ -235,7 +240,7 @@ function sideScene(s:ProfessionalSave):Event|undefined {
 function fromEvent(chosen:Event,kind:'central'|'veteran'|'side',retirementActions:Action[]=[]):Internal{
  const showEvent=chosen.quick||chosen.id==='patrocinio'||chosen.id==='patrocinio-chuteira'
  return {key:chosen.id,category:eventCategory(chosen),title:chosen.title,context:chosen.story,
-  actions:[...chosen.choices.map((choice,i)=>option(kind,'o'+i,choice.label,choice.description,i)),...(!showEvent?retirementActions:[])],
+  actions:[...chosen.choices.map((choice,i)=>({...option(kind,'o'+i,choice.label,choice.description,i),photo:choicePhoto(chosen,choice,i)})),...(!showEvent?retirementActions:[])],
   ...(showEvent?{event:chosen}:{})}
 }
 
@@ -284,13 +289,27 @@ function internal(s:ProfessionalSave):Internal|null{
  return fromEvent(chosen,veteran?'veteran':'central',retirement(c))
 }
 
+const roleArt:Record<RoleChoice,PhotoScene>={reserva:'bench',disputar:'training-drill',titular:'coach-talk',
+ versatil:'training',mentoria:'career',individual:'health'}
+const categoryArt:Record<ProfessionalCategory,PhotoScene>={treino:'training-drill',elenco:'coach-talk',saude:'health',
+ 'vida-pessoal':'home',imprensa:'press-room',clube:'club-integrity',mercado:'career',carreira:'trophy'}
+const actionPhoto=(d:Internal,a:Action):PhotoScene=>{
+ if(a.photo)return a.photo
+ if(a.kind==='role')return roleArt[a.target as RoleChoice]
+ if(d.key==='rotina-sono-viagem'){
+  return a.key==='o0'?'profissional-descanso':a.key==='o1'?'training':'profissional-prancheta'
+ }
+ if(a.kind==='routine'&&/\b(dormir|horas de sono|descanso|priorizar o sono)\b/i.test(a.label))return 'profissional-descanso'
+ if(a.kind==='routine'&&/\b(prancheta|diagrama tático|rever lances|ações táticas)\b/i.test(a.label))return 'profissional-prancheta'
+ return categoryArt[d.category]
+}
 const decisionId=(s:ProfessionalSave,d:Internal)=>'p'+s.decisionCount+':'+d.key
 const choiceId=(s:ProfessionalSave,d:Internal,a:Action)=>decisionId(s,d)+':'+a.key
 export function professionalDecision(s:ProfessionalSave):ProfessionalDecision|null{
  const d=internal(s)
  if(!d)return null
  return {id:decisionId(s,d),category:d.category,title:d.title,context:d.context,event:d.event,
-  choices:d.actions.map(a=>({id:choiceId(s,d,a),label:a.label,description:a.description}))}
+  choices:d.actions.map(a=>({id:choiceId(s,d,a),label:a.label,description:a.description,photo:actionPhoto(d,a)}))}
 }
 
 export function applyProfessionalChoice(s:ProfessionalSave,id:string,enhanced=false):ProfessionalSave{
@@ -327,16 +346,19 @@ export function applyProfessionalChoice(s:ProfessionalSave,id:string,enhanced=fa
  }
  if(career===s.career)throw new Error('Não foi possível aplicar a decisão profissional')
  const newSeason=career.year!==s.career.year
- const settled=unpackNews(finishAutomaticMatch(career))
+ const settled=unpackNews(stampDecisionPresentation(s.career,finishAutomaticMatch(career),true))
  career=keepProfessionalArchive(s.career,enhanced?activateCareerVariety(settled.career):settled.career)
  const lastArticle=settled.headlines[0]??(career.completed&&career.newsArchive?.at(-1)?{
-  title:career.newsArchive.at(-1)!.headline,summary:career.newsArchive.at(-1)!.summary,
+  ...career.newsArchive.at(-1)!,
  }:undefined)
  const decisionCount=s.decisionCount+1
  const lastOutcome:ProfessionalOutcome={
   category:d.category,
-  title:(lastArticle?.title??action.label).slice(0,250),
-  summary:(lastArticle?.summary??routineResult??action.description).slice(0,950),
+  title:action.label.slice(0,250),
+  summary:(lastArticle?.summary??routineResult??(action.kind==='rival'&&action.target==='counter'&&career.rivalBargainSeason
+   ?'O rival melhorou a proposta. Seu contrato continua igual até você decidir.'
+   :action.description)).slice(0,950),
+  choice:action.label.slice(0,250),tone:lastArticle?.tone,
   atDecision:decisionCount,
  }
  return {...s,career,decisionCount,seasonProgress:newSeason?0:Math.min(MAX_LOCAL_PROGRESS,s.seasonProgress+1),
