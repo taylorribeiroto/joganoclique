@@ -1,7 +1,7 @@
 import { withoutContractAmounts } from './career-copy'
 import { useState } from 'react'
 import { ChevronDown, Search } from 'lucide-react'
-import { mediaReaction, QUICK_EVENTS, type Career, type NewsOutcome } from './engine'
+import { dilemmaTheme, mediaReaction, QUICK_EVENTS, type Career, type NewsOutcome } from './engine'
 import { CraqueCrest } from './CareerHub'
 import CareerPhoto from './CareerPhoto'
 import { newsPhoto, type PhotoScene } from './career-visuals'
@@ -12,6 +12,11 @@ type Category=typeof categories[number]
 const personalEvents=new Set(['noitada','familia','saudade','estudos','investimento','educacao-financeira','midia','instituto','vida-modelo','vida-casamento','auge-comunidade','veterano-despedida',...QUICK_EVENTS.map(event=>event.id)])
 
 function newsCategory(eventId:string):Category {
+ if(eventId.startsWith('dil-')){
+  const theme=dilemmaTheme(eventId)
+  if(theme==='familia'||theme==='amizades')return 'Vida pessoal'
+  if(theme==='contrato')return 'Mercado'
+ }
  if(eventId.startsWith('polemica-'))return 'Polêmicas'
  if(personalEvents.has(eventId))return 'Vida pessoal'
  if(eventId==='patrocinio'||eventId==='agente-publicidade')return 'Patrocínios'
