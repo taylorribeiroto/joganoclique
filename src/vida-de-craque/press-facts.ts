@@ -169,6 +169,7 @@ function classify(n:NewsOutcome):[PressKind,PressCategory]{
  if(n.edition==='premio')return ['award','Prêmios']
  if(id.startsWith('transferencia')||id.startsWith('var-mercado-')||n.edition==='mercado')return ['transfer','Mercado']
  if(n.edition==='polemica'||id.startsWith('polemica-'))return ['controversy','Polêmicas']
+ if(id.startsWith('rapido-vida-'))return ['choice','Vida pessoal']
  if(id.startsWith('vida-var-dinheiro-'))return ['choice','Mercado']
  if(id.startsWith('vida-var-relacao-'))return ['relationship','Vida pessoal']
  if(id.startsWith('vida-var-'))return ['choice','Vida pessoal']
