@@ -83,6 +83,11 @@ export function queueOfflineGoalMoment(before:Career,after:Career):Career {
  const noteworthy=recorded&&featuredMatchRivals({club:recorded.club}).some(r=>r.club.name===recorded.opponent)
  const first=before.goals===0&&after.goals>0
  const rapidFeatured=before.mode==='rapido'&&row?.featured===true
+ const distance=recorded?.line.find(l=>l.distanceChance)
+ // Não atrelar a comemoração a chute errado ou passe. Gols nas outras partidas
+ // continuam no total da temporada, sem inventar quem marcou nesta jogada.
+ if(rapidFeatured&&distance&&distance.scorer!=='athlete'&&
+   !recorded?.line.some(l=>l.kind==='goal'&&l.scorer==='athlete'))return after
  const moment=goalMomentFor(before,after,first||noteworthy||rapidFeatured?recorded:undefined)
  const pendingGoalMoment=moment&&rapidFeatured&&moment.minute&&moment.opponent?{...moment,rivalAudience:true as const}:moment
  return pendingGoalMoment?{...after,pendingGoalMoment}:after

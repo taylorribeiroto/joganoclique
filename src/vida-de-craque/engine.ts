@@ -1,3 +1,4 @@
+import { dueRapidDistance,rapidLuxuryQuote,RAPID_LUXURY,RAPID_VIP } from './rapid-signatures.ts'
 import { rapidMatchMoment,rapidPersonalDone,rapidSeasonPersonal,rapidSeasonReady } from './rapid-season.ts'
 import { rapidOpeningLife } from './rapid-life-opening.ts'
 import { validPressLanguage,type PressLanguage } from './press-language.ts'
@@ -43,7 +44,7 @@ import { createSeasonReport, newMilestones, type SeasonReport, type CareerAward,
 import { storyLifeEligible, storyLifeResolveChoice, storyLifeTheme } from './story-life.ts'
 import { candidateStories } from './story-events.ts'
 import { pickScheduledStory, recordScheduledStory, validScheduledStoryHistory, type ScheduledStoryHistory } from './offline-story-schedule.ts'
-import { createFixture, derbyFeedback, derbyPreparations, isDerbyPreparation, isLateChance, isSetPieceChoice, matchResult, matchPoints, playMoment, type DerbyPreparation, type Fixture, type Result, type MatchChoice,type MatchAction } from './matches.ts'
+import { createFixture, derbyFeedback, derbyPreparations, isDerbyPreparation, isDistanceChance, isLateChance, isSetPieceChoice, matchResult, matchPoints, playMoment, type DerbyPreparation, type Fixture, type Result, type MatchChoice,type MatchAction } from './matches.ts'
 import { CLUBS, STARTER_CLUB_IDS, clubById, clubByName, clubDifficulty, roleThresholds, starterLeagueForCountry, clubsForLeague } from './clubs.ts'
 export type Mode = 'rapido' | 'carreira' | 'lenda'
 export type Foot = 'Direita' | 'Esquerda' | 'Ambidestro'
@@ -127,6 +128,8 @@ export type Career = {
   healthStoryVersion?:1; lockerMedicine?:LockerMedicineStory;
   pressLanguage?:PressLanguage;
   rapidPersonalSeason?:number;
+  rapidSignatures?:{luxury?:true;vip?:true;distance?:true};
+  rapidLuxuryDebt?:number;
   pendingGoalMoment?:GoalMoment;
   nationalMoments?:NationalMoments;
   sportingState?:SportingState;
@@ -1307,8 +1310,8 @@ function fixtureSample(c:Career,f:Fixture){
  const rng=random(seedHash(c.seed+'|amostra|'+f.season+'|'+f.club))
  const newCalendar=latest?.season===f.season&&latest.clubMatches!==undefined
  const lineup=newCalendar?rng():undefined
- const available=newCalendar&&latest? // the modeled injury takes the first games out of the calendar
-  (latest.gamesMissed??0)<f.round&&lineup!<latest.matches/Math.max(1,latest.clubMatches??1):
+ const available=newCalendar&&latest? // em destaque, use uma partida da qual o atleta de fato participou
+  (latest.gamesMissed??0)<f.round&&(f.distanceScenario?latest.matches>0:lineup!<latest.matches/Math.max(1,latest.clubMatches??1)):
   c.squadRole!=='reserva'&&!(latest?.season===f.season&&latest.matches===0)
  return {latest,rng,newCalendar,available}
 }
@@ -1319,7 +1322,7 @@ export function canTakeFeaturedFreeKick(c:Career,f:Fixture):boolean {
 export function previewFixtureMoment(c:Career,f:Fixture,choice:MatchAction,manual=true):Fixture {
   const role=c.squadRole||'disputa'
   return playMoment(f,choice,c.stats.talento+(f.readiness??0)-(role==='reserva'?14:role==='disputa'?5:0),
-   c.stats.mental,c.stats.fisico,manual,c.sportingState?.freeKicks==='direta')
+   c.stats.mental,c.stats.fisico,manual,c.sportingState?.freeKicks==='direta',!isDistanceChance(choice)||fixtureSample(c,f).available)
 }
 export function resolveFixture(c:Career,choice:MatchAction,manual=true):Career {
   if(!c.pendingFixture || c.completed)throw Error('Não há partida em andamento')
@@ -1330,13 +1333,13 @@ export function resolveFixture(c:Career,choice:MatchAction,manual=true):Career {
   const raw=matchResult(f)
   const {latest,rng,newCalendar,available}=fixtureSample(c,f)
   const kick=f.line.find(l=>l.setPiece)
-  const authoredLance=f.line.find(l=>l.lateChance)
+  const authoredLance=f.line.find(l=>l.lateChance||l.distanceChance)
   let playerGoals=Number(kick?.scorer==='athlete')+Number(authoredLance?.scorer==='athlete')
   let playerAssists=Number(kick?.assisted===true)+Number(authoredLance?.assisted===true)
   const goalRate=newCalendar&&latest?Math.min(.78,latest.goals/Math.max(1,latest.matches)*.65):0
   const assistRate=newCalendar&&latest?Math.min(.42,latest.assists/Math.max(1,latest.matches)*.65):0
   const line=f.line.map(l=>{
-   if(l.kind!=='goal'||l.scorer==='opponent'||l.setPiece||l.lateChance)return l
+   if(l.kind!=='goal'||l.scorer==='opponent'||l.setPiece||l.lateChance||l.distanceChance)return l
    const roll=rng()
    const authored=available&&(newCalendar&&latest?roll<goalRate&&playerGoals<latest.goals:playerGoals<raw.playerGoals)
    const assisted=available&&!authored&&(newCalendar&&latest?roll>=goalRate&&roll<goalRate+assistRate&&playerAssists<latest.assists:playerAssists<raw.playerAssists)
@@ -1681,13 +1684,17 @@ function finishShortFormat(c:Career){
  c.completed=true
  c.legacy=outcome(c)
 }
-export type SeasonFixtureControl={capture?:boolean;tactics?:readonly (MatchAction|undefined)[];derbyPrep?:DerbyPreparation;eventOverride?:Event}
+export type SeasonFixtureControl={capture?:boolean;tactics?:readonly (MatchAction|undefined)[];derbyPrep?:DerbyPreparation;eventOverride?:Event;distanceScenario?:boolean}
 function seasonFixture(c:Career,season:number,readiness:number,featured?:SeasonFixtureControl):Fixture {
   // Alongside the simulated table, the featured slot chooses a real rival from the same league when possible.
   const rival=featured?featuredMatchRivals(c):[]
   const rivalId=rival.length?rival[seedHash(c.seed+'|classico|'+season+'|'+c.club)%rival.length].club.id:undefined
   const fixtureSeed=featured?seedHash(c.seed+'|partida-interativa|'+season+'|'+c.club):c.seed
-  return {...createFixture(fixtureSeed,season,c.club,c.level,c.clubId,rivalId),readiness,...(rivalId&&featured?.derbyPrep?{derbyPrep:featured.derbyPrep}:{})}
+  const fixture=createFixture(fixtureSeed,season,c.club,c.level,c.clubId,rivalId)
+  const summary=c.seasonHistory?.at(-1)
+  return {...fixture,readiness,...(rivalId&&featured?.derbyPrep?{derbyPrep:featured.derbyPrep}:{}),
+    ...(featured?.distanceScenario?{distanceScenario:true as const,round:Math.max(fixture.round,(summary?.gamesMissed??0)+1)}:{})}
+
 }
 
 export function decide(c: Career, index: number,featured?:SeasonFixtureControl): Career {
@@ -1912,7 +1919,10 @@ export function resolveRapidSeasonPersonal(c:Career,index:number):Career {
  if(!event)return c
  const next=c.year<=1&&rapidOpeningLife(c)?.id===event.id?resolveRapidOpeningLife(c,index):
   applyCareerSideDecision(c,event,index,-100-c.year)
- return {...next,rapidPersonalSeason:c.year+1}
+ const flag=event.id===RAPID_LUXURY?'luxury':event.id===RAPID_VIP?'vip':undefined
+ const loan=event.id===RAPID_LUXURY&&index===0?rapidLuxuryQuote(c).balance:undefined
+ return {...next,rapidPersonalSeason:c.year+1,...(flag?{rapidSignatures:{...c.rapidSignatures,[flag]:true}}:{}),
+  ...(loan?{rapidLuxuryDebt:loan}:{})}
 }
 
 export function rapidSeasonOffice(c:Career):Event|undefined {
@@ -1936,15 +1946,16 @@ function runRapidFixture(c:Career,event:Event,control:SeasonFixtureControl){
 export function rapidSeasonMatch(c:Career){
  if(!rapidSeasonReady(c)||!rapidPersonalDone(c)||rapidSeasonOffice(c))return
  // Everything before the chosen moment is deterministic and never written as a partial season.
- const projected=runRapidFixture(c,rapidFixtureBase,{capture:true})
+ const distanceScenario=dueRapidDistance(c)
+ const projected=runRapidFixture(c,rapidFixtureBase,{capture:true,distanceScenario})
  const opening=projected.pendingFixture
  if(!opening)return
- const slot=c.year%3===1?1:2
+ const slot=!distanceScenario&&c.year%3===1?1:2
  const auto=projected.squadRole==='titular'?['atacar','equilibrar']:
   projected.squadRole==='reserva'?['segurar','equilibrar']:['equilibrar','atacar']
  let fixture=opening
  while(fixture.moment<slot)fixture=previewFixtureMoment(projected,fixture,auto[fixture.moment] as MatchChoice,false)
- const moment=rapidMatchMoment(fixture,canTakeFeaturedFreeKick(projected,fixture))
+ const moment=rapidMatchMoment(fixture,distanceScenario?fixtureSample(projected,fixture).available:canTakeFeaturedFreeKick(projected,fixture))
  return {fixture,...moment}
 }
 export function resolveRapidSeasonMatch(c:Career,id:MatchAction):Career {
@@ -1954,19 +1965,27 @@ export function resolveRapidSeasonMatch(c:Career,id:MatchAction):Career {
  const tactics:Array<MatchAction|undefined>=[]
  tactics[match.fixture.moment]=id
  const event={...rapidFixtureBase,choices:[{...rapidFixtureBase.choices[0],label:option.label}]}
- const next=runRapidFixture(c,event,{tactics})
+ const distanceScenario=match.fixture.distanceScenario===true
+ const next=runRapidFixture(c,event,{tactics,distanceScenario})
  const last=next.matchHistory?.at(-1)
  if(!last||last.season!==next.year||next.year!==c.year+1)return next
  const moment=last.line.filter(line=>line.minute===match.minute).map(line=>line.text).join(' ')
  const score=match.fixture.club+' '+last.scoreUs+' × '+last.scoreThem+' '+last.opponent
- const summary=score+'. '+(moment||'O lance não terminou em gol.')
+ const debt=c.rapidLuxuryDebt??0
+ const paid=Math.min(debt,next.money,Math.floor((next.seasonHistory?.at(-1)?.salary??0)*.4))
+ const balance=debt-paid
+ const quote=paid?rapidLuxuryQuote(c):undefined
+ const receipt=quote?' Prestação descontada do salário: '+quote.money(paid)+'. '+(balance?'Ainda faltam '+quote.money(balance)+'.':'Compra quitada.'):''
+ const summary=score+'. '+(moment||'O lance não terminou em gol.')+receipt
  const freshId=next.pendingNews?.id
  const stamp=(n:NewsOutcome)=>n.id===freshId&&(n.eventId===event.id||next.completed)?{
   ...n,headline:next.completed?n.headline:score,
   summary:n.injury||next.completed?(summary+' '+n.summary).slice(0,649):summary,
   future:n.injury||next.completed?n.future:'O placar e a sua participação ficam registrados no histórico.',
  }:n
- return {...next,pendingNews:next.pendingNews?stamp(next.pendingNews):undefined,newsArchive:next.newsArchive?.map(stamp),
+ return {...next,...(distanceScenario?{rapidSignatures:{...c.rapidSignatures,distance:true}}:{}),
+  ...(paid?{money:next.money-paid,rapidLuxuryDebt:balance||undefined}:{}),
+  pendingNews:next.pendingNews?stamp(next.pendingNews):undefined,newsArchive:next.newsArchive?.map(stamp),
   pressMatches:next.pressMatches?.map(row=>row.season===last.season&&row.opponent===last.opponent?{...row,featured:true}:row)}
 }
 
@@ -2049,6 +2068,9 @@ export function validCareer(v: unknown): v is Career {
     (c.trainingHabits===undefined||validTrainingHabits(c.trainingHabits,c as Career))&&
     (c.lifestyle===undefined||validLifestyle(c.lifestyle))&&
     (c.pressLanguage===undefined||validPressLanguage(c.pressLanguage))&&
+    (c.rapidLuxuryDebt===undefined||(c.mode==='rapido'&&Number.isInteger(c.rapidLuxuryDebt)&&c.rapidLuxuryDebt>=0&&c.rapidLuxuryDebt<=100000000))&&
+    (c.rapidSignatures===undefined||(c.mode==='rapido'&&!!c.rapidSignatures&&typeof c.rapidSignatures==='object'&&!Array.isArray(c.rapidSignatures)&&
+      Object.entries(c.rapidSignatures).every(([k,v])=>['luxury','vip','distance'].includes(k)&&v===true)))&&
     (c.rapidPersonalSeason===undefined||(c.mode==='rapido'&&Number.isInteger(c.rapidPersonalSeason)&&c.rapidPersonalSeason>=1&&c.rapidPersonalSeason<=c.year!+1))&&
     (c.lifestyleChosenPhase===undefined||(!!c.lifestyle&&Number.isInteger(c.lifestyleChosenPhase)&&c.lifestyleChosenPhase>=0&&c.lifestyleChosenPhase<=c.phase))&&
     (c.lifestyleChosenYear===undefined||(!!c.lifestyle&&Number.isInteger(c.lifestyleChosenYear)&&c.lifestyleChosenYear>=0&&c.lifestyleChosenYear<=c.year!))&&
@@ -2162,7 +2184,8 @@ function validMarket(m:unknown):m is Market {
 function validFixture(f:unknown): f is Fixture {
   if(!f || typeof f !== 'object')return false
   const x=f as Partial<Fixture>
-  return (x.readiness===undefined||(Number.isInteger(x.readiness)&&Math.abs(x.readiness)<=20))&&
+  return (x.distanceScenario===undefined||x.distanceScenario===true)&&
+    (x.readiness===undefined||(Number.isInteger(x.readiness)&&Math.abs(x.readiness)<=20))&&
     (x.derbyPrep===undefined||isDerbyPreparation(x.derbyPrep))&&
     Number.isInteger(x.season)&&x.season!>=1&&x.season!<=MAX_SEASONS&&
     Number.isInteger(x.moment)&&x.moment!>=0&&x.moment!<=3&&

@@ -4,7 +4,14 @@ export type MatchChoice='atacar'|'equilibrar'|'segurar'
 export type SetPieceChoice='bater-falta'|'ceder-falta'|'ensaiar-falta'
 export type LateChance='desviar-cruzamento'|'amortecer-e-servir'|'proteger-e-rearmar'
 export type DerbyPreparation='foco-treino'|'declaracao-classico'|'estudo-rival'
-export type MatchAction=MatchChoice|SetPieceChoice|LateChance
+export type DistanceChance='chutar-de-longe'|'tocar-na-infiltracao'|'girar-a-posse'
+export const distanceOptions:{id:DistanceChance;label:string;detail:string}[]=[
+ {id:'chutar-de-longe',label:'Arriscar o chute de longe',detail:'Você tenta surpreender o goleiro. A distância dificulta o gol e um rebote ruim pode puxar contra-ataque.'},
+ {id:'tocar-na-infiltracao',label:'Tocar para quem entra na área',detail:'O passe cria uma finalização mais perto. Se o companheiro marcar, pode sair sua assistência.'},
+ {id:'girar-a-posse',label:'Girar a bola e manter a posse',detail:'Menos risco de perder a bola no meio, mas a defesa ganha tempo para se fechar.'},
+]
+export const isDistanceChance=(value:unknown):value is DistanceChance=>distanceOptions.some(o=>o.id===value)
+export type MatchAction=MatchChoice|SetPieceChoice|LateChance|DistanceChance
 export const derbyPreparations:{id:DerbyPreparation;label:string;detail:string;confirmed:string}[]=[
  {id:'foco-treino',label:'Evitar entrevistas e focar no treino',detail:'Você preserva energia e chega mais concentrado, sem ampliar a pressão diante da torcida.',
   confirmed:'Você fechou a semana de preparação sem dar entrevista. A concentração extra vale para este clássico.'},
@@ -29,7 +36,7 @@ export function derbyFeedback(preparation:DerbyPreparation|undefined,ours:number
  if(preparation==='estudo-rival')return {fame:0,fans:0,text:'A leitura do adversário obtida no vídeo foi aplicada aos lances do clássico.'}
 }
 export type MatchLine={ minute:number; text:string; kind:'goal'|'save'|'chance'|'event';
- scorer?:'athlete'|'teammate'|'opponent'; assisted?:true; setPiece?:SetPieceChoice; lateChance?:LateChance }
+ scorer?:'athlete'|'teammate'|'opponent'; assisted?:true; setPiece?:SetPieceChoice; lateChance?:LateChance; distanceChance?:DistanceChance }
 export const setPieceOptions:{id:SetPieceChoice;label:string;detail:string}[]=[
  {id:'bater-falta',label:'Assumir a cobrança',detail:'Você bate direto. Se marcar, ganha força para virar opção nas próximas faltas; se perder a chance, custa confiança.'},
  {id:'ceder-falta',label:'Deixar com o cobrador do time',detail:'O especialista fica com a batida direta. Respeitar a ordem melhora a confiança da comissão.'},
@@ -40,7 +47,7 @@ export type TableRow={ club:string; played:number; win:number; draw:number; loss
 export type Fixture={
   season:number; round:number; home:string; away:string; club:string; opponent:string; opponentTier:number;
   scoreUs:number; scoreThem:number; moment:number; finished:boolean;
-  line:MatchLine[]; standings:TableRow[]; seed:number; readiness?:number; derbyPrep?:DerbyPreparation
+  line:MatchLine[]; standings:TableRow[]; seed:number; readiness?:number; distanceScenario?:true; derbyPrep?:DerbyPreparation
 }
 export type Result={season:number;opponent:string;scoreUs:number;scoreThem:number;points:number; playerGoals:number;playerAssists:number;line:MatchLine[];standings:TableRow[]}
 
@@ -91,13 +98,14 @@ export function createFixture(seed:number,season:number,club:string,tier:number,
     standings:rows,seed}
 }
 export function playMoment(f:Fixture,choice:MatchAction,talent:number,mental:number,physical:number,manual=true,
- specialist=false):Fixture {
+ specialist=false,distanceAthlete=true):Fixture {
   if(f.finished)throw Error('Partida encerrada')
   const isSetPiece=isSetPieceChoice(choice)
   const late=isLateChance(choice)
-  if(!isSetPiece&&!late&&!matchChoices.some(x=>x.id===choice))throw Error('Tática inválida')
+  const distance=isDistanceChance(choice)
+  if(!isSetPiece&&!late&&!distance&&!matchChoices.some(x=>x.id===choice))throw Error('Tática inválida')
   const i=f.moment
-  if(i<0||i>=3||(isSetPiece&&(i!==1||!manual))||(late&&(i!==2||!manual||f.scoreUs!==0||f.scoreThem!==0)))throw Error('Momento inválido')
+  if(i<0||i>=3||(isSetPiece&&(i!==1||!manual))||(late&&(i!==2||!manual||f.scoreUs!==0||f.scoreThem!==0))||(distance&&(i!==2||!manual||!f.distanceScenario)))throw Error('Momento inválido')
   const r=rng(f.seed ^ Math.imul(i+1,2654435761))
   const prep=f.derbyPrep
   // Match-only effects: the preparation is not an increase in the player's permanent attributes.
@@ -111,9 +119,12 @@ export function playMoment(f:Fixture,choice:MatchAction,talent:number,mental:num
   const lateChance=choice==='desviar-cruzamento'?.09+talent/410+mental/1150-f.opponentTier*.015:
    choice==='amortecer-e-servir'?.10+talent/760+mental/655-f.opponentTier*.013:
    .10+mental/840-f.opponentTier*.012
+  const fromDistance=choice==='chutar-de-longe'?.09+talent/560+mental/1800-f.opponentTier*.017:
+   choice==='tocar-na-infiltracao'?.12+talent/770+mental/750-f.opponentTier*.012:
+   .05+mental/950-f.opponentTier*.009
   const chance=Math.max(late?.06:isSetPiece?.08:.12,Math.min(late?.48:isSetPiece?.44:.82,(late?lateChance:isSetPiece?special:openPlay)+attackShift))
   const attack=r()<chance
-  const danger=r()<((late
+  const danger=r()<((distance?(choice==='chutar-de-longe'?.31:choice==='tocar-na-infiltracao'?.22:.10)+f.opponentTier*.012:late
    ?(choice==='desviar-cruzamento'?.33:choice==='amortecer-e-servir'?.21:.105)+f.opponentTier*.013
    :isSetPiece
    ?(choice==='ensaiar-falta'?.32:choice==='ceder-falta'?.18:.22)+f.opponentTier*.016
@@ -128,6 +139,14 @@ export function playMoment(f:Fixture,choice:MatchAction,talent:number,mental:num
     attack?'GOL! Seu passe na falta ensaiada deixa o companheiro em condição de marcar.':'A defesa lê a jogada ensaiada e corta seu passe.'
    line.push({minute,text,kind:attack?'goal':'chance',setPiece:choice,
     ...(attack?{scorer:choice==='bater-falta'?'athlete':'teammate',...(choice==='ensaiar-falta'?{assisted:true}:{})}:{})})
+  }else if(distance){
+   const actor=distanceAthlete?'Você':'O time'
+   const shot=choice==='chutar-de-longe',pass=choice==='tocar-na-infiltracao'
+   const text=shot?(attack?'GOL! '+actor+' acertou o chute de fora da área.':actor+' chutou de longe, mas não marcou.'):
+    pass?(attack?'GOL! '+actor+' achou o passe para quem entrou na área.':actor+' procurou a infiltração, mas a jogada não terminou em gol.'):
+    attack?'GOL do time! A circulação abriu espaço para finalizar.':'O time manteve a posse, mas não marcou no lance.'
+   line.push({minute,text,kind:attack?'goal':'chance',distanceChance:choice,
+    ...(attack?{scorer:shot&&distanceAthlete?'athlete':'teammate',...(pass&&distanceAthlete?{assisted:true}:{})}:{})})
   }else if(late){
    const text=choice==='desviar-cruzamento'?(attack?'GOL! Você gira o corpo e desvia o cruzamento de primeira.':'Você consegue o toque de primeira, mas a bola sai sem direção.'):
     choice==='amortecer-e-servir'?(attack?'GOL! Você amortece e serve o companheiro, que finaliza para a rede.':'Você ajeita o cruzamento, mas a conclusão do companheiro é bloqueada.'):

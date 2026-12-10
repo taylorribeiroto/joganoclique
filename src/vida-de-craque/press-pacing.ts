@@ -29,7 +29,7 @@ export function editorialNewsScore(news:NewsOutcome,fact:PressFact):number{
  if(news.eventId==='patrocinio'&&amount(news.sponsorBonus)>0&&!/^recusar/i.test(news.choice))return 68
  if(news.eventId==='patrocinio-chuteira'&&amount(news.sponsorBonus)>0&&!/^recusar/i.test(news.choice))return 67
  if(news.eventId==='dil-contrato-salario-atrasado'&&/^Cobrar publicamente$/i.test(news.choice)&&publicImpact(fact))return 62
- if(news.eventId.startsWith('rapido-vida-')&&news.edition==='polemica'&&pressExposure(news)>=3)return 57
+ if(/^rapido-(?:vida|marco)-/.test(news.eventId)&&news.edition==='polemica'&&pressExposure(news)>=3)return 57
  if(publicInterview(news)&&publicImpact(fact))return 57
  const recovery=fact.impacts.find(i=>i.key==='recovery')
  if(fact.kind==='injury'&&recovery&&recovery.before>0&&recovery.after===0)return 65

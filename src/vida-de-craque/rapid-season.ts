@@ -2,7 +2,8 @@ import type { Career,Event } from './engine.ts'
 import { varietyHash } from './career-variety.ts'
 import { rapidAdultLife,rapidOpeningLife,RAPID_LIFE_OPENERS } from './rapid-life-opening.ts'
 import { lifeVarietyFor } from './variety-life.ts'
-import { lateChanceOptions,matchChoices,setPieceOptions,type Fixture } from './matches.ts'
+import { rapidSignaturePersonal } from './rapid-signatures.ts'
+import { distanceOptions,lateChanceOptions,matchChoices,setPieceOptions,type Fixture } from './matches.ts'
 
 export const rapidSeasonActive=(c:Career)=>c.mode==='rapido'&&c.decisionLimit===17&&!c.completed&&c.age<40
 export const rapidSeasonReady=(c:Career)=>rapidSeasonActive(c)&&!c.pendingNews&&!c.pendingRoleDecision&&
@@ -16,6 +17,8 @@ export function rapidPersonalDone(c:Career):boolean{
 
 export function rapidSeasonPersonal(c:Career):Event|undefined{
  if(!rapidSeasonReady(c)||rapidPersonalDone(c))return
+ const required=rapidSignaturePersonal(c)
+ if(required)return required
  const opening=rapidOpeningLife(c)
  if(opening)return opening
  const titles=new Set(c.history.map(log=>log.title))
@@ -32,6 +35,10 @@ export function rapidSeasonPersonal(c:Career):Event|undefined{
 }
 
 export function rapidMatchMoment(f:Fixture,available:boolean){
+ if(f.distanceScenario)return {minute:81,title:'Longe do gol: chutar ou tocar?',
+  story:available?'A bola sobra na intermediária. Ainda está longe: arriscar o chute ou achar um companheiro mais perto do gol?':
+   'Fora do lance, você orienta a jogada: chutar de longe ou procurar o passe para quem entra na área?',
+  options:distanceOptions}
  // A disputa de bola parada ou o cruzamento só é oferecida a quem está no lance.
  if(available&&f.moment===1)return {
   minute:57,title:'Falta perigosa',story:'O árbitro marcou falta perto da área. Quem vai bater?',options:setPieceOptions,
