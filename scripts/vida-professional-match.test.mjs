@@ -17,6 +17,7 @@ function toMatch(seed=11,club='brasil-b5',base=false,stage='legacy'){
  let s=createProfessionalCareer(draft,!base)
  for(let i=0;i<60;i++){
   if(s.pendingMatch&&stage==='legacy')return {...s,pendingMatch:{...s.pendingMatch,featuredChoices:undefined}}
+  if(s.pendingMatch&&stage==='week'&&decision(s)?.choices.length===1)return s
   if(decision(s)?.match?.status===stage)return s
   s=choose(s,decision(s).choices[0].id)
  }
@@ -24,8 +25,12 @@ function toMatch(seed=11,club='brasil-b5',base=false,stage='legacy'){
 }
 
 test('pré-jogo e lance ao vivo sobrevivem a recarga; placar e manchete usam a mesma rodada cadastrada',()=>{
- let s=toMatch()
- assert.ok(validProfessionalSave(hydrate(s)))
+ let s
+ for(let seed=11;seed<=35;seed++){
+  const ready=toMatch(seed)
+  if(tactic(ready,'atacar')){s=ready;break}
+ }
+ assert.ok(s&&validProfessionalSave(hydrate(s)))
  const open=decision(s).match
  assert.equal(open.derby,'Clássico goiano')
  assert.equal(open.opponent,'Atlético-GO')
@@ -71,6 +76,7 @@ test('escolher tática altera a simulação e golaços não aparecem onde o lanc
  let tacticsMatter=0,goal=0,noGoal=0,lateGoal=0
  for(let seed=0;seed<22;seed++){
   const pending=toMatch(seed)
+  if(!tactic(pending,'equilibrar'))continue
   const live=choose(pending,tactic(pending,'equilibrar'))
   if(!tactic(live,'segurar'))continue // this seeded fixture may offer a set piece instead
   const defend=choose(live,tactic(live,'segurar')).lastOutcome.match
@@ -105,7 +111,8 @@ test('partida importante ainda existe sem rival elegível; simulação automáti
 test('escolhas da rodada também aparecem no calendário veterano',()=>{
  const proto=toMatch(29)
  const c=proto.career
- let s={...proto,pendingMatch:undefined,career:{...c,phase:22,year:18,age:34,pendingRoleDecision:false,veteranPreparationYear:18}}
+ let s={...proto,pendingMatch:undefined,career:{...c,phase:22,year:18,age:34,pendingRoleDecision:false,veteranPreparationYear:18,
+  squadRole:'titular',coachTrust:92,stats:{...c.stats,talento:82,fisico:83,disciplina:83,mental:84}}}
  assert.ok(validProfessionalSave(s))
  const d=decision(s)
  s=choose(s,d.choices[0].id)
@@ -113,7 +120,8 @@ test('escolhas da rodada também aparecem no calendário veterano',()=>{
  assert.equal(decision(s).match?.season,19)
  s={...s,pendingMatch:{...s.pendingMatch,featuredChoices:undefined}}
  s=choose(s,tactic(s,'equilibrar'))
- s=hydrate(choose(s,tactic(s,'atacar')))
+ assert.ok(decision(s).choices.length>1)
+ s=hydrate(choose(s,tactic(s,'atacar')??decision(s).choices[0].id))
  assert.ok(validProfessionalSave(s))
  assert.equal(s.career.year,19)
  assert.equal(s.lastOutcome.match?.status,'full')
@@ -123,6 +131,7 @@ test('a disputa de falta cede, ensaia ou cobra no mesmo lance e registra só aut
  let kickChoices=0,goals=0,misses=0,rehearsed=0
  for(let seed=0;seed<90;seed++){
   const pre=toMatch(1873*seed+1117)
+  if(!tactic(pre,'equilibrar'))continue
   const live=hydrate(choose(pre,tactic(pre,'equilibrar')))
   if(!tactic(live,'bater-falta'))continue
   const d=decision(live)
@@ -171,7 +180,7 @@ test('primeiro gol real oferece comemoração persistente, efeitos distintos e n
  assert.ok(validProfessionalSave(pending))
  assert.equal(pending.pendingCelebration.kind,'first')
  assert.ok(pending.career.goals>0)
- assert.ok(collectEditorialFacts(pending.career).some(f=>f.season===pending.pendingCelebration.season&&f.kind==='first-goal'))
+ assert.ok(collectEditorialFacts({...pending.career,pendingPostMatchPress:undefined}).some(f=>f.season===pending.pendingCelebration.season&&f.kind==='first-goal'))
  assert.ok(collectEditorialFacts({...pending.career,pendingGoalMoment:pending.pendingCelebration}).every(f=>f.season!==pending.pendingCelebration.season))
  assert.ok(celebrationOptions(pending.pendingCelebration).some(o=>o.id==='adversaria'))
  const chooseGroup=tactic(pending,'grupo')
@@ -250,6 +259,7 @@ test('semana de clássico joga a preparação no adversário real e repercussão
  for(let seed=0;seed<30&&new Set(compared).size<3;seed++){
   const week=toMatch(seed*1343+3,'brasil-b5',false,'week')
   const d=decision(week)
+  if(d.match.status!=='week')continue
   assert.equal(d.match.opponent,'Atlético-GO')
   assert.equal(d.match.derby,'Clássico goiano')
   assert.equal(d.choices.length,3)
@@ -283,6 +293,7 @@ test('o cruzamento final aparece só no 0–0 e pode resultar em gol, assistênc
  let opportunities=0,goals=0,assists=0,misses=0
  for(let seed=0;seed<128;seed++){
   const pre=toMatch(seed*1873+1117,'brasil-b5',false,'pre')
+  if(!tactic(pre,'segurar'))continue
   const live=choose(pre,tactic(pre,'segurar'))
   const short=tactic(live,'segurar')??tactic(live,'ceder-falta')
   const late=hydrate(choose(live,short))
@@ -321,4 +332,35 @@ test('o cruzamento final aparece só no 0–0 e pode resultar em gol, assistênc
   if(opportunities>=10&&goals&&assists&&misses)break
  }
  assert.ok(opportunities>=5&&goals>0&&assists>0&&misses>0,{opportunities,goals,assists,misses})
+})
+
+
+test('sem entrar em campo, o Profissional só simula e um save antigo não reaplica tática',()=>{
+ let absent
+ for(let seed=1;seed<=64;seed++){
+  const pre=toMatch(seed)
+  const menu=decision(pre)
+  if(menu.choices.length===1&&menu.choices[0].id.endsWith(':automatico')){absent=pre;break}
+ }
+ assert.ok(absent)
+ const old={...absent,pendingMatch:{...absent.pendingMatch,opening:'atacar',during:'bater-falta',
+  derbyPrep:'declaracao-classico',featuredChoices:true}}
+ assert.ok(validProfessionalSave(hydrate(old)))
+ const menu=decision(hydrate(old))
+ assert.equal(menu.match.status,'pre')
+ assert.deepEqual(menu.match.line,[])
+ assert.match(menu.context,/não entrou|fora da partida/)
+ assert.deepEqual(menu.choices.map(c=>c.label),['Simular partida'])
+ assert.throws(()=>choose(old,menu.id+':atacar'),/não está disponível/)
+ const bare=choose(absent,tactic(absent,'automatico'))
+ const resumed=hydrate(choose(old,menu.choices[0].id))
+ assert.ok(validProfessionalSave(resumed))
+ const row=resumed.career.matchHistory.at(-1)
+ assert.equal(resumed.career.year,absent.career.year+1)
+ assert.equal(row.playerGoals+row.playerAssists,0)
+ assert.ok(row.line.every(l=>!l.setPiece&&!l.lateChance&&l.scorer!=='athlete'&&!l.assisted))
+ assert.equal(resumed.career.pressMatches.at(-1).featured,undefined)
+ assert.match(resumed.lastOutcome.summary,/não entrou|fora da partida/)
+ assert.deepEqual(resumed.lastOutcome.match,bare.lastOutcome.match)
+ assert.equal(resumed.career.fame,bare.career.fame)
 })

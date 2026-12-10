@@ -16,9 +16,10 @@ type Props={
  choices?:readonly ProfessionalChoice[]
  onSelect?:(id:string)=>void
  onConfirm?:()=>void
+ onSimulate?:()=>void
  onContinue?:()=>void
 }
-export default function ProfessionalMatchBoard({match,title,detail,selected,disabled,choices,onSelect,onConfirm,onContinue}:Props){
+export default function ProfessionalMatchBoard({match,title,detail,selected,disabled,choices,onSelect,onConfirm,onSimulate,onContinue}:Props){
  const outcome=match.scoreUs>match.scoreThem?'Vitória':match.scoreUs===match.scoreThem?'Empate':'Derrota'
  return <section className="vc-match-board" aria-labelledby="vc-match-title">
   <div className="vc-match-hero" data-stage={match.status}>
@@ -39,10 +40,12 @@ export default function ProfessionalMatchBoard({match,title,detail,selected,disa
     const Icon=lineIcon[line.kind]
     return <li key={line.minute+'-'+i} data-kind={line.kind}><b>{line.minute}′</b><Icon size={16} aria-hidden="true"/><span>{line.text}</span></li>
    })}</ol>}
-   {choices?.length?<div className="vc-match-choices" aria-label="Escolhas táticas">{choices.map(c=><button type="button" key={c.id}
+   {!onSimulate&&choices?.length?<div className="vc-match-choices" aria-label="Escolhas táticas">{choices.map(c=><button type="button" key={c.id}
     disabled={disabled} aria-pressed={selected===c.id} onClick={()=>onSelect?.(c.id)}><strong>{c.label}</strong><span>{c.description}</span></button>)}</div>:null}
-   {onConfirm&&<button type="button" className="vc-pro-primary" disabled={disabled||!selected} onClick={onConfirm}>
+   {!onSimulate&&onConfirm&&<button type="button" className="vc-pro-primary" disabled={disabled||!selected} onClick={onConfirm}>
     {match.status==='week'?'Confirmar preparação':match.status==='pre'?'Confirmar plano':'Confirmar escolha do lance'} <ArrowRight size={17} aria-hidden="true"/></button>}
+   {onSimulate&&<button type="button" className="vc-pro-primary" disabled={disabled} onClick={onSimulate}>Simular partida
+    <ArrowRight size={17} aria-hidden="true"/></button>}
    {onContinue&&<button type="button" className="vc-pro-primary" onClick={onContinue}>{match.status==='live'?'Continuar partida':'Continuar carreira'}
     <ArrowRight size={17} aria-hidden="true"/></button>}
   </div>

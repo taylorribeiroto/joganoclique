@@ -34,3 +34,13 @@
 .vc-pro-status > .vc-live-card{grid-column:1/-1;margin-bottom:.55rem}
 .vc-pro-result-anchor{outline:none;scroll-margin-block-start:1rem}
 .vc-pro-result-anchor:focus-visible{outline:2px solid #8ed2ef;outline-offset:4px}
+
+.vc-rapid-result-inline{display:grid;gap:.6rem;min-width:0;width:100%}
+.vc-rapid-result-summary{
+ display:grid;gap:.45rem;padding:.75rem .85rem;min-width:0;
+ border:1px solid #314a61;border-radius:10px;background:#122338;color:#eef6fd;
+}
+.vc-rapid-result-summary>strong{display:flex;align-items:center;gap:.4rem;font-size:.83rem}
+.vc-rapid-result-summary p{margin:0;font-size:.81rem;line-height:1.4;overflow-wrap:anywhere;color:#d2e0eb}
+.vc-rapid-result-inline .vc-result-actions{margin-top:0}
+.vc-rapid-result-inline .vc-result-actions .vc-world-read{min-height:44px}

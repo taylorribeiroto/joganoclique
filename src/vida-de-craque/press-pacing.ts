@@ -1,4 +1,6 @@
 import type { Career, NewsOutcome } from './engine.ts'
+import { NEWS_LIMIT } from './engine.ts'
+import { applyPostMatchPress, POST_MATCH_PRESS } from './post-match-press.ts'
 import { newTeamTitles } from './trophy-moment.ts'
 import { isCurrentClubArrival } from './club-arrival.ts'
 import { capturePressChanges, collectPressFacts, pressFactForNews, type PressFact } from './press-facts.ts'
@@ -16,6 +18,7 @@ const amount=(n?:number)=>Number.isFinite(n)?n!:0
 const uniqueNews=(c:Career)=>[...new Map([...(c.newsArchive??[]),...(c.pendingNews?[c.pendingNews]:[]),...(c.newsQueue??[])].map(n=>[n.id,n])).values()]
 
 export function editorialNewsScore(news:NewsOutcome,fact:PressFact):number{
+ if(news.eventId===POST_MATCH_PRESS)return news.press?.scope==='transition'&&news.press.round!==undefined?89:0
  if(news.eventId==='naturalizacao-esportiva')return /^Naturalizar-se em /i.test(news.choice)?88:0
  if(fact.kind==='retirement')return 100
  if(news.eventId==='veterano-temporada'&&/^Fim de carreira/.test(news.headline))return 100
@@ -80,6 +83,7 @@ const priority=(fact:PressFact)=>fact.news?editorialNewsScore(fact.news,fact):ge
 /** Reserve unsolicited editions for actual milestones and material results, not every archive story. */
 export function opensEditorialStoryAutomatically(fact:PressFact):boolean{
  if(!priority(fact))return false
+ if(fact.news?.eventId===POST_MATCH_PRESS)return true
  if(matchFact(fact))return !!fact.details?.score
  if(fact.kind==='sponsor')return amount(fact.details?.bonus)>=50_000
  if(fact.kind==='injury')return !!fact.news?.injury
@@ -96,7 +100,7 @@ export function collectEditorialFacts(c:Career):PressFact[]{
  const used=new Set<string>()
  return collectPressFacts(c).filter(fact=>{
   // Enquanto o atleta ainda escolhe a comemoração, o jornal não antecipa a rodada recém-jogada.
-  if(c.pendingGoalMoment&&fact.season===c.pendingGoalMoment.season)return false
+  if(fact.season===(c.pendingPostMatchPress?.season??c.pendingGoalMoment?.season))return false
   if(!priority(fact))return false
   const key=matchFact(fact)?fact.id:[fact.kind,fact.season,fact.club,fact.headline.normalize('NFC').trim().toLowerCase()].join('|')
   if(used.has(key))return false
@@ -171,4 +175,19 @@ export function currentEditorialStory(c:Career,result?:NewsOutcome):PressFact|un
  if(state||!result)return
  // Old saves stopped on a result before this release.
  return best([result,...(c.newsQueue??[])].map(n=>pressFactForNews(c,n)))
+}
+
+/** Present the player's real quote without replaying a match decision or losing prior major editions. */
+export function resolvePostMatchPress(c:Career,index:number,professional=false):{career:Career;news:NewsOutcome}{
+ const submitted=applyPostMatchPress(c,index)
+ const impacts=capturePressChanges(c,submitted.career)
+ const news={...submitted.news,press:{...submitted.news.press!,fame:submitted.career.fame,impacts}}
+ const presentation=c.decisionPresentation
+ const at=(presentation?.at??0)+(professional||!presentation?1:0)
+ const lead=pressFactForNews(submitted.career,news)
+ const queue=professional?undefined:[...(c.pendingNews&&queuedImportantHeadline(c,c.pendingNews)?[c.pendingNews]:[]),...(c.newsQueue??[])].slice(0,8)
+ return {news,career:{...submitted.career,newsArchive:[...(c.newsArchive??[]),news].slice(-NEWS_LIMIT),
+  pendingNews:professional?undefined:news,newsQueue:queue?.length?queue:undefined,
+  decisionPresentation:{at,lastAt:at,lastKind:lead.kind,resultId:professional?undefined:news.id,storyKey:lead.id,
+   teamTitles:presentation?.teamTitles,impacts}}}
 }

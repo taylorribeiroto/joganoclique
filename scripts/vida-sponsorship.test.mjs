@@ -67,9 +67,9 @@ test('todas as marcas mantêm imagem de capa, categoria e impacto real no contra
 })
 
 
-test('catálogo expandido tem 50 marcas e combina os quatro estilos sem trocar no reload',()=>{
- assert.equal(SPONSORSHIPS.length,50)
- assert.equal(new Set(SPONSORSHIPS.map(offer=>offer.label)).size,50)
+test('catálogo expandido tem 58 marcas e combina os quatro estilos sem trocar no reload',()=>{
+ assert.equal(SPONSORSHIPS.length,58)
+ assert.equal(new Set(SPONSORSHIPS.map(offer=>offer.label)).size,58)
  assert.equal(new Set(SPONSORSHIPS.map(offer=>offer.sector)).size,10)
  const combinations=new Set(), seen=new Set()
  for(let seed=0;seed<512;seed++){
@@ -89,7 +89,7 @@ test('catálogo expandido tem 50 marcas e combina os quatro estilos sem trocar n
   for(const offer of brands)seen.add(offer.label)
   combinations.add(brands.map(offer=>offer.label).join(':'))
  }
- assert.equal(seen.size,50)
+ assert.equal(seen.size,58)
  assert.ok(combinations.size>450)
  for(const offer of SPONSORSHIPS){
   assert.ok(editorialPhotos.includes(offer.photo))
@@ -112,7 +112,7 @@ test('cada marca geral ou de chuteiras tem slogan próprio sem criar texto para 
    else assert.equal(sponsorSlogan(choice.label),undefined)
   }
  }
- assert.equal(general.length,50)
+ assert.equal(general.length,58)
  assert.equal(boots.size,6)
  const values=[...general,...boots].map(name=>{
   const slogan=sponsorSlogan(name)
@@ -120,8 +120,30 @@ test('cada marca geral ou de chuteiras tem slogan próprio sem criar texto para 
   assert.ok(slogan.length<=44,'slogan longo demais: '+name)
   return slogan
  })
- assert.equal(new Set(values).size,56)
+ assert.equal(new Set(values).size,64)
  assert.equal(sponsorSlogan(undefined),undefined)
  assert.equal(sponsorSlogan('Recusar as propostas'),undefined)
  assert.equal(sponsorSlogan('constructor'),undefined)
+})
+
+test('nova coleção apresenta setores, referências, marcas originais e prós e contras próprios',async()=>{
+ const {SHOWCASE_SPONSORS,bootDesignReferences,sponsorIdentity}=await import('../src/vida-de-craque/sponsor-showcase.ts')
+ assert.equal(SHOWCASE_SPONSORS.length,8)
+ for(let seed=0;seed<512;seed++)assert.ok(sponsorshipChoices(seed,true).some(c=>sponsorIdentity(c.sponsor?.name)))
+ assert.equal(new Set(SHOWCASE_SPONSORS.map(x=>x[2])).size,8)
+ assert.equal(new Set(Object.values(bootDesignReferences)).size,6)
+ const names=new Set()
+ const shapes=new Set()
+ for(const [name,,category,profile,,,description] of SHOWCASE_SPONSORS){
+  const data=sponsorIdentity(name)
+  assert.ok(data?.reference&&data?.benefit&&data?.drawback&&data?.slogan)
+  assert.notEqual(name.toLowerCase(),data.reference.toLowerCase())
+  assert.ok(!description.includes(data.reference))
+  assert.ok(category)
+  assert.equal(sponsorshipByName(name)?.profile,profile)
+  names.add(data.reference);shapes.add(data.symbol)
+ }
+ assert.equal(names.size,8)
+ assert.equal(shapes.size,8)
+ assert.equal(sponsorIdentity('constructor'),undefined)
 })

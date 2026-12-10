@@ -1,8 +1,8 @@
-import { ArrowUpRight,BarChart3,ChevronDown,Swords } from 'lucide-react'
+import { ArrowUpRight,BarChart3,ChevronDown,Play,Swords } from 'lucide-react'
 import { CraqueCrest } from './CareerHub'
 import CareerPhoto from './CareerPhoto'
 import type { PhotoScene } from './career-visuals'
-import type { rapidSeasonMatch } from './engine'
+import type { rapidSeasonMatch,RapidSeasonMatchAction } from './engine'
 import type { MatchAction } from './matches'
 import { isRapidPlayAction,rapidPlayOption,type RapidPlayAction } from './rapid-play-actions'
 import './decision-cards.css'
@@ -15,9 +15,24 @@ const art:Record<Exclude<MatchAction,RapidPlayAction>,PhotoScene>={
  'chutar-de-longe':'training-drill','tocar-na-infiltracao':'training','girar-a-posse':'profissional-prancheta',
 }
 export default function RapidMatchMoment({match,onChoose}:{
- match:NonNullable<ReturnType<typeof rapidSeasonMatch>>;onChoose:(action:MatchAction)=>void
+ match:NonNullable<ReturnType<typeof rapidSeasonMatch>>;onChoose:(action:RapidSeasonMatchAction)=>void
 }){
  const {fixture}=match
+ if(match.kind==='automatic')return <section className="vc-rapid-match" aria-label="Partida simulada">
+  <div className="vc-pro-decision-heading vc-arena-decision-heading">
+   <span className="vc-pro-heading-art" aria-hidden="true"><CareerPhoto scene={match.participation==='bench'?'bench':'health'}/></span>
+   <span className="vc-pro-tag"><Swords size={14} aria-hidden="true"/> Rodada em destaque</span>
+   <h2 className="vc-story-heading">{match.title}</h2>
+   <p className="vc-story-narrative">{match.story}</p>
+   <div className="vc-rapid-score" role="group" aria-label="Clubes da partida">
+    <span><CraqueCrest name={fixture.club} size={25}/>{fixture.club}</span><strong>×</strong>
+    <span><CraqueCrest name={fixture.opponent} size={25}/>{fixture.opponent}</span>
+   </div>
+  </div>
+  <button type="button" className="vc-pro-primary vc-rapid-auto" onClick={()=>onChoose('automatico')}>
+   <Play size={17} aria-hidden="true"/> Simular partida
+  </button>
+ </section>
  const sceneArt=isRapidPlayAction(match.options[0]?.id)?rapidPlayOption(match.options[0].id).photo:'training'
  const prompt=isRapidPlayAction(match.options[0]?.id)?match.story:fixture.distanceScenario?(match.story.startsWith('Fora do lance')?'Do banco, qual jogada você recomenda?':'De fora da área, você chuta ou toca?'):
   match.minute===57&&match.options[0]?.id==='bater-falta'?'Quem vai cobrar?':

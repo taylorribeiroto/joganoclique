@@ -7,6 +7,7 @@ import { BOOT_SPONSORSHIP_EVENT_ID, bootDuration, bootOfferDetails, type BootCon
 import { SPONSOR_PROFILES, sponsorshipByName } from './sponsorship'
 import { sponsorSlogan } from './sponsor-slogans'
 import { SponsorBootArt, SponsorBrandMark } from './SponsorBrandMark'
+import { bootDesignReferences, sponsorIdentity } from './sponsor-showcase'
 import './sponsor-offers.css'
 
 const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })
@@ -34,6 +35,8 @@ export default function SponsorOffers({ event, onSelect }: { event: Event; onSel
  const sponsor = sponsorshipByName(choice?.sponsor?.name)
  const activeProfile = sponsor ? SPONSOR_PROFILES[sponsor.profile] : undefined
  const fanImpact = knownFanImpact(choice)
+ const identity = sponsorIdentity(sponsor?.label)
+ const reference = terms ? bootDesignReferences[terms.brand] : identity?.reference
  const detailSlogan = sponsorSlogan(terms?.brand ?? choice?.sponsor?.name)
 
  useLayoutEffect(() => {
@@ -66,13 +69,14 @@ export default function SponsorOffers({ event, onSelect }: { event: Event; onSel
      const meta = sponsorshipByName(offer.sponsor?.name)
      const profile = meta ? SPONSOR_PROFILES[meta.profile] : undefined
      const slogan = sponsorSlogan(brand)
+     const reference = boot ? bootDesignReferences[boot.brand] : sponsorIdentity(brand)?.reference
      const reputation = offer.effects.reputacao ?? 0
      const showReadiness = boot || (!reputation && !!offer.readiness)
      const impact = showReadiness ? offer.readiness ?? 0 : reputation
      const id = dialogId + '-offer-' + index
      return <li className="vc-sponsor-entry" key={offer.label}>
       <input id={id} name={dialogId + '-offers'} className="vc-sponsor-radio vc-sponsor-sr" type="radio"
-       checked={selected===index} aria-labelledby={id + '-name'} aria-describedby={(slogan ? id + '-slogan ' : '') + id + '-facts'}
+       checked={selected===index} aria-labelledby={id + '-name'} aria-describedby={(slogan ? id + '-slogan ' : '') + (reference ? id + '-reference ' : '') + id + '-facts'}
        onChange={() => setSelected(index)}/>
       <label className="vc-sponsor-offer" htmlFor={id}>
        <span className="vc-sponsor-thumb">{boot?<SponsorBootArt brand={boot.brand}/>:<CareerPhoto scene={choicePhoto(event, offer, index)}/>}</span>
@@ -81,6 +85,7 @@ export default function SponsorOffers({ event, onSelect }: { event: Event; onSel
         <strong id={id + '-name'}>{offer.label}</strong>
         {slogan&&<span id={id + '-slogan'} className="vc-sponsor-slogan">{slogan}</span>}
         {!boot&&<span className="vc-sponsor-category">{offer.sponsor?.category ?? 'Sem contrato'}</span>}
+        {reference&&<span id={id + '-reference'} className="vc-sponsor-reference">Referência: {reference} · Marca fictícia</span>}
        </span>
        <span className="vc-sponsor-preview" id={id + '-facts'}>
         <span className="vc-sponsor-price"><Banknote size={14} aria-hidden="true"/>{offer.money ? amount(offer) + ' de bônus' : 'Sem bônus'}</span>
@@ -113,7 +118,12 @@ export default function SponsorOffers({ event, onSelect }: { event: Event; onSel
     <p className="vc-sponsor-sheet-category">{terms?termLabel(terms):choice.sponsor?.category ?? 'Sem contrato'}</p>
     <h3 id={dialogId + '-title'}>{choice.label}</h3>
     {detailSlogan&&<p className="vc-sponsor-sheet-slogan">{detailSlogan}</p>}
+     {reference&&<p className="vc-sponsor-reference">Inspirada no segmento de {reference}. Sem vínculo com a marca real.</p>}
     <p className="vc-sponsor-description">{choice.description}</p>
+    {identity&&<dl className="vc-sponsor-breakdown vc-sponsor-tradeoffs" aria-label="Prós e contras">
+     <div><dt>Vantagem</dt><dd className="up">{identity.benefit}</dd></div>
+     <div><dt>Em troca</dt><dd className="down">{identity.drawback}</dd></div>
+    </dl>}
     {activeProfile&&<p className={'vc-sponsor-risk '+sponsor?.profile}><strong>{activeProfile.label}</strong> · {activeProfile.note}</p>}
     <dl className="vc-sponsor-breakdown" aria-label="Impactos previstos">
      <div><dt>Bônus na assinatura</dt><dd>{amount(choice)}</dd></div>

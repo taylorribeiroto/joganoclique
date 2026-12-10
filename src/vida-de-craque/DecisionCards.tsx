@@ -63,7 +63,7 @@ export default function DecisionCards({event,onSelect}:{event:Event;onSelect:(in
      <span className="vc-play-image"><CareerPhoto scene={scene}/><span className="vc-play-index" aria-hidden="true">{String(i+1).padStart(2,'0')}</span></span>
      <span className="vc-play-info">
       <strong>{choice.label}</strong>
-      {(choice.habitShift||choice.recoveryApproach||medicalLockerChoice(choice))&&<span className="vc-play-training-copy">{choice.description}</span>}
+      {(choice.habitShift||choice.recoveryApproach||medicalLockerChoice(choice)||event.id==='coletiva-pos-jogo')&&<span className="vc-play-training-copy">{choice.description}</span>}
       <span className="vc-play-trades">
        {preview.length?preview.map(e=><EffectChip key={e.key} effect={e}/>):<span className="vc-impact neutral">Sem mudança imediata</span>}
       </span>

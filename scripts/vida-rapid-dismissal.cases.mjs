@@ -20,7 +20,7 @@ const play=(c)=>{
  const moment=rapidSeasonMatch(ready)
  assert.ok(moment)
  assert.equal(c.pendingMarket,undefined,'prever o lance não muda contrato')
- return resolveRapidSeasonMatch(ready,moment.options[0].id)
+ return resolveRapidSeasonMatch(ready,moment.options[0]?.id??'automatico')
 }
 
 test('a dispensa acontece durante o fluxo real do Rápido e só assinar permite seguir',()=>{

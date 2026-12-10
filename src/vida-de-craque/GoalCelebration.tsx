@@ -1,4 +1,4 @@
-import { ArrowRight, Check, CircleDot, Flag, Heart, Radio, Shirt, Shield, Target, UsersRound, Volume2, Waves, type LucideIcon } from 'lucide-react'
+import { ArrowRight, Check, CircleDot, Flag, Heart, Radio, Shield, Target, UsersRound, Volume2, Waves, type LucideIcon } from 'lucide-react'
 import { useId, useState } from 'react'
 import { CraqueCrest } from './CareerHub'
 import type { GoalMoment } from './goal-moments'
@@ -14,7 +14,6 @@ const ART:Record<string,{image:string;icon:LucideIcon;tone:string}> = {
  arquibancada:{image:'imprensa-estreia.webp',icon:Volume2,tone:'home'},
  adversaria:{image:'opcoes/torcida-cobranca.webp',icon:Flag,tone:'rival'},
  grupo:{image:'imprensa-jogo.webp',icon:UsersRound,tone:'team'},
- lembranca:{image:'camisa-identidade.webp',icon:Shirt,tone:'memory'},
  reinicio:{image:'editorial-partida.webp',icon:Target,tone:'focus'},
  escudo:{image:'profissional-atleta-costas.webp',icon:Shield,tone:'badge'},
  danca:{image:'imprensa-jogo.webp',icon:Waves,tone:'dance'},
