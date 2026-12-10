@@ -40,41 +40,25 @@ try{
   assert.equal(await service.readProfessionalCareer(first,validate),null)
   const created=await service.commitProfessionalCareer(first,{decision:0},'setup',null,validate)
   assert.equal(created.revision,1)
-  assert.equal(created.dayCount,0)
   assert.ok(created.savedAtMs>0)
-  assert.equal(created.lastDailyAtMs,undefined)
   await assert.rejects(service.commitProfessionalCareer(first,{decision:0},'setup',null,validate),{code:'pro/conflict'})
   const race=await Promise.allSettled([
-    service.commitProfessionalCareer(first,{decision:1,pick:'A'},'daily',1,validate),
-    service.commitProfessionalCareer(first,{decision:1,pick:'B'},'daily',1,validate),
+    service.commitProfessionalCareer(first,{decision:1,pick:'A'},'progress',1,validate),
+    service.commitProfessionalCareer(first,{decision:1,pick:'B'},'progress',1,validate),
   ])
   assert.equal(race.filter(x=>x.status==='fulfilled').length,1)
   assert.equal(race.find(x=>x.status==='rejected').reason.code,'pro/conflict')
   const a=await service.readProfessionalCareer(first,validate)
-  assert.equal(a.dayCount,1)
   assert.equal(a.revision,2)
-  assert.ok(a.lastDailyAtMs>0)
-  const b=await service.commitProfessionalCareer(first,{decision:2},'daily',2,validate)
-  const c=await service.commitProfessionalCareer(first,{decision:3},'daily',3,validate)
-  assert.equal(b.dayCount,2)
-  assert.equal(c.dayCount,3)
-  assert.equal(c.revision,4)
-  await assert.rejects(service.commitProfessionalCareer(first,{decision:4},'daily',4,validate),{code:'pro/daily-denied'})
-  await assert.rejects(updateDoc(career(first.uid),{revision:5,payload:'{"decision":100}',updatedAt:serverTimestamp(),lastDailyAt:serverTimestamp(),dailyCount:1}),{code:'permission-denied'})
-  await assert.rejects(updateDoc(career(first.uid),{revision:5,payload:'{"decision":100}',updatedAt:serverTimestamp(),dailyCount:3}),{code:'permission-denied'})
+  let latest=a
+  for(let decision=2;decision<=16;decision++){
+    latest=await service.commitProfessionalCareer(first,{decision},'progress',latest.revision,validate)
+    assert.equal(latest.revision,decision+1)
+    assert.equal(latest.state.decision,decision)
+  }
+  await assert.rejects(updateDoc(career(first.uid),{revision:latest.revision,payload:'{}',updatedAt:serverTimestamp()}),{code:'permission-denied'})
+  await assert.rejects(updateDoc(career(first.uid),{revision:latest.revision+1,payload:'{}',updatedAt:new Date(0)}),{code:'permission-denied'})
   await assert.rejects(getDocs(collection(db,'professionalCareers')),{code:'permission-denied'})
-
-  // Seed a prior day's timestamp with the emulator's local owner API, never with a real user/project.
-  const yesterday=new Date(c.lastDailyAtMs-24*60*60*1000).toISOString()
-  const endpoint='http://127.0.0.1:8080/v1/projects/'+project+'/databases/(default)/documents/professionalCareers/'+encodeURIComponent(first.uid)
-  const seeded=await fetch(endpoint+'?updateMask.fieldPaths=lastDailyAt',{
-    method:'PATCH',headers:{authorization:'Bearer owner','content-type':'application/json'},
-    body:JSON.stringify({fields:{lastDailyAt:{timestampValue:yesterday}}}),
-  })
-  assert.equal(seeded.status,200,await seeded.text())
-  const newDay=await service.commitProfessionalCareer(first,{decision:4},'daily',4,validate)
-  assert.equal(newDay.dayCount,1)
-  assert.equal(newDay.revision,5)
 
   await service.logOut()
   const second=await verify(secondEmail)
@@ -84,18 +68,17 @@ try{
   await service.removeAccount(second,password)
   await service.logIn(firstEmail,password)
   const restored=auth.currentUser
-  assert.equal((await service.readProfessionalCareer(restored,validate)).revision,5)
+  assert.equal((await service.readProfessionalCareer(restored,validate)).revision,17)
   await assert.rejects(service.removeProfessionalCareer(restored,'wrongpassword'))
-  assert.equal((await service.readProfessionalCareer(restored,validate)).revision,5)
+  assert.equal((await service.readProfessionalCareer(restored,validate)).revision,17)
   await service.removeProfessionalCareer(restored,password)
   assert.equal(await service.readProfessionalCareer(restored,validate),null)
   assert.equal(restored.emailVerified,true)
   await assert.rejects(deleteDoc(career(restored.uid)),{code:'permission-denied'})
   const fresh=await service.commitProfessionalCareer(restored,{decision:0},'setup',null,validate)
-  assert.equal(fresh.revision,7)
-  assert.equal(fresh.dayCount,1)
+  assert.equal(fresh.revision,19)
   await service.removeAccount(restored,password)
-  console.log('OK: Auth verificado, save isolado por UID, CAS, três decisões UTC, virada, reentrada e exclusão local no emulador.')
+  console.log('OK: Auth verificado, save isolado por UID, CAS, 16 decisões consecutivas sem espera, reentrada e exclusão local no emulador.')
 } finally {
   await vite.close()
   delete globalThis.window

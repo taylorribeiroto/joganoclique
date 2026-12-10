@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { ArrowLeft, ArrowRight, CalendarDays, Check, Clock3, Cloud, Newspaper, ShieldCheck, Trophy, UserRound } from 'lucide-react'
+import { ArrowLeft, ArrowRight, CalendarDays, Check, Cloud, Newspaper, ShieldCheck, Trophy, UserRound } from 'lucide-react'
 import { activateStoryPack, createCareer, fameRating, playerOverall, POSITIONS, type Career } from './engine'
 import { COUNTRIES, clubById, starterClubs, starterLeagueForCountry } from './clubs'
 import { CraqueCrest } from './CareerHub'
@@ -8,9 +8,6 @@ import { applyProfessionalChoice, createProfessionalCareer, professionalDecision
 import { useProfessionalSave } from './use-professional-save'
 import './professional-career.css'
 
-import { PROFESSIONAL_DAILY_LIMIT as PRO_DAILY_LIMIT } from './professional-save'
-const DAY_MS=864e5
-const shortDate=new Intl.DateTimeFormat('pt-BR',{dateStyle:'short',timeStyle:'short'})
 const money=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0})
 const humanError=(err:unknown)=>{
  const code=typeof err==='object'&&err!==null&&'code' in err?String(err.code):''
@@ -21,7 +18,6 @@ const humanError=(err:unknown)=>{
   case 'auth/weak-password':return 'Use uma senha com pelo menos 8 caracteres.'
   case 'auth/too-many-requests':return 'Muitas tentativas. Aguarde um pouco e tente de novo.'
   case 'pro/conflict':return 'Outra aba ou aparelho salvou primeiro. Atualize pra ver a escolha que ficou registrada.'
-  case 'pro/daily-denied':return 'O servidor não liberou outra decisão agora. Atualize pra conferir o limite de hoje.'
   case 'pro/not-verified':return 'Confirme seu e-mail antes de salvar na sua conta.'
   case 'pro/invalid-state':return 'O save não passou na verificação. Não foi substituído.'
   case 'pro/too-large':return 'O histórico ficou grande demais. O save anterior foi preservado.'
@@ -29,24 +25,15 @@ const humanError=(err:unknown)=>{
   default:return 'Não consegui concluir. Confira sua conexão e tente de novo.'
  }
 }
-const dayNumber=(ms:number)=>Math.floor(ms/DAY_MS)
-const delayLabel=(duration:number)=>{
- const minutes=Math.max(1,Math.ceil(duration/60_000))
- const h=Math.floor(minutes/60),m=minutes%60
- return h>0?(m>0?h+'h '+m+'min':h+'h'):m+'min'
-}
-
 export default function ProfessionalCareer({draft,onBack}:{draft?:Career;onBack:()=>void}){
  const cloud=useProfessionalSave<ProfessionalSave>(validProfessionalSave)
  const [login,setLogin]=useState<'login'|'register'|'reset'>('login')
- const [tab,setTab]=useState<'hoje'|'jornal'|'diario'>('hoje')
+ const [tab,setTab]=useState<'carreira'|'jornal'|'diario'>('carreira')
  const [operation,setOperation]=useState(false)
  const block=useRef(false)
  const [feedback,setFeedback]=useState<{error:boolean;text:string}|null>(null)
  const [selected,setSelected]=useState<string>()
  const [confirmErase,setConfirmErase]=useState(false)
- const [now,setNow]=useState(Date.now)
- const seenReset=useRef<number|null>(null)
  const [name,setName]=useState(draft?.name??'')
  const [nationality,setNationality]=useState(draft?.nationality??'Brasil')
  const [position,setPosition]=useState(draft?.position??'Centroavante')
@@ -59,19 +46,9 @@ export default function ProfessionalCareer({draft,onBack}:{draft?:Career;onBack:
  const decision=state?professionalDecision(state):null
  const busy=operation||cloud.status==='saving'
  const sessionUser=cloud.user?.uid
- const savedToday=record?.lastDailyAtMs!==undefined&&dayNumber(record.lastDailyAtMs)>=dayNumber(now)
- const used=savedToday?record?.dayCount??0:0
- const release=(dayNumber(record?.lastDailyAtMs??now)+1)*DAY_MS
- const locked=used>=PRO_DAILY_LIMIT
 
- useEffect(()=>{const id=window.setInterval(()=>setNow(Date.now()),15_000);return ()=>window.clearInterval(id)},[])
- useEffect(()=>{setSelected(undefined);setFeedback(null);setTab('hoje');setConfirmErase(false);seenReset.current=null},[sessionUser])
+ useEffect(()=>{setSelected(undefined);setFeedback(null);setTab('carreira');setConfirmErase(false)},[sessionUser])
  useEffect(()=>{setSelected(undefined)},[decision?.id,record?.revision])
- useEffect(()=>{
-  if(record?.lastDailyAtMs===undefined||!record.dayCount||record.dayCount<PRO_DAILY_LIMIT||now<release||seenReset.current===release)return
-  seenReset.current=release
-  void cloud.refresh()
- },[now,release,record?.lastDailyAtMs,record?.dayCount,cloud.refresh])
  const clubs=useMemo(()=>{
   const defaults=starterClubs(nationality,starterLeagueForCountry(nationality)??'',0,seed)
   const chosen=draft?.clubId&&draft.nationality===nationality?clubById(draft.clubId):undefined
@@ -105,8 +82,8 @@ export default function ProfessionalCareer({draft,onBack}:{draft?:Career;onBack:
   void run(()=>cloud.commit(createProfessionalCareer(source),'setup'),'Carreira criada. Seu progresso fica separado do modo sem conta.')
  }
  const pick=(id:string)=>{
-  if(!decision||!state||locked||busy||cloud.status!=='ready')return
-  void run(()=>cloud.commit(applyProfessionalChoice(state,id),'daily'),'Decisão salva na sua conta.')
+  if(!decision||!state||busy||cloud.status!=='ready')return
+  void run(()=>cloud.commit(applyProfessionalChoice(state,id),'progress'),'Decisão salva na sua conta.')
  }
  const chooseAuth=(m:typeof login)=>{setLogin(m);setFeedback(null)}
  const onTab=(value:typeof tab)=>{setTab(value);setSelected(undefined)}
@@ -121,8 +98,8 @@ export default function ProfessionalCareer({draft,onBack}:{draft?:Career;onBack:
    {cloud.user?.emailVerified&&<button type="button" className="vc-pro-secondary" onClick={()=>void run(cloud.signOut)} disabled={busy}>Sair da conta</button>}
   </header>
   {!career&&<div className="vc-pro-intro">
-   <div><span className="vc-pro-tag">CARREIRA DE LONGA DURAÇÃO</span><h2>Um dia de cada vez.</h2>
-    <p>Treine, tome decisões e acompanhe o seu atleta da base à aposentadoria. São até {PRO_DAILY_LIMIT} decisões por dia, com progresso salvo na sua conta e separado da carreira sem cadastro.</p></div>
+   <div><span className="vc-pro-tag">CARREIRA DE LONGA DURAÇÃO</span><h2>Sua carreira, no seu ritmo.</h2>
+    <p>Treine, tome decisões e acompanhe o seu atleta da base à aposentadoria. Jogue quantas decisões quiser, sem esperar pelo dia seguinte. Seu progresso fica salvo na conta e separado dos modos sem cadastro.</p></div>
    <div className="vc-pro-intro-icon" aria-hidden="true"><CalendarDays size={50}/></div>
   </div>}
   {(cloud.status==='off'||!cloud.enabled)&&<div className="vc-pro-panel" role="status"><h2>Modo Profissional em preparação</h2><p>A carreira com conta ainda não está disponível neste ambiente. Você pode jogar os outros modos normalmente.</p></div>}
@@ -170,22 +147,18 @@ export default function ProfessionalCareer({draft,onBack}:{draft?:Career;onBack:
    </aside>
    <div className="vc-pro-main">
     <nav className="vc-pro-nav" aria-label="Seções do Profissional">
-     <button type="button" onClick={()=>onTab('hoje')} aria-pressed={tab==='hoje'}><CalendarDays size={16}/> Hoje</button>
+     <button type="button" onClick={()=>onTab('carreira')} aria-pressed={tab==='carreira'}><CalendarDays size={16}/> Carreira</button>
      <button type="button" onClick={()=>onTab('jornal')} aria-pressed={tab==='jornal'}><Newspaper size={16}/> Jornal</button>
      <button type="button" onClick={()=>onTab('diario')} aria-pressed={tab==='diario'}><UserRound size={16}/> Trajetória</button>
     </nav>
-    {tab==='hoje'&&<div className="vc-pro-panel vc-pro-decision">
-     <div className="vc-pro-meter" aria-label="Limite diário" aria-live="polite"><span><CalendarDays size={16}/> {used} de {PRO_DAILY_LIMIT} decisões de hoje</span><b>{state.decisionCount} na carreira</b></div>
+    {tab==='carreira'&&<div className="vc-pro-panel vc-pro-decision">
+     <div className="vc-pro-meter" aria-label="Progresso da carreira" aria-live="polite"><span><CalendarDays size={16}/> {state.decisionCount} decisões na carreira</span><b>Sem limite diário</b></div>
      {displayOutcome&&<section className="vc-pro-outcome" aria-label="Última consequência" aria-live="polite">
       <span><Check size={15}/> ÚLTIMA ESCOLHA</span><h3>{displayOutcome.title}</h3><p>{displayOutcome.summary}</p>
      </section>}
      {!decision?<><h2>Seu legado ficou registrado</h2><p>Confira as temporadas e as notícias que marcaram sua carreira.</p></>:
-      locked?<div className="vc-pro-lock"><Clock3 aria-hidden="true"/><div><h2>Agenda de hoje encerrada</h2>
-       <p>As próximas escolhas liberam em {delayLabel(release-now)} ({shortDate.format(release)} no seu horário).</p>
-       <small>A contagem vira à meia-noite UTC. Seu progresso continua de onde parou mesmo se você ficar um dia fora.</small>
-       <div className="vc-pro-rows"><button type="button" className="vc-pro-secondary" disabled={busy} onClick={()=>{setNow(Date.now());void run(cloud.refresh)}}>Atualizar agenda</button></div></div></div>:
       <section aria-labelledby="vc-pro-decision-title"><span className="vc-pro-tag">{categoryName}</span><h2 id="vc-pro-decision-title">{decisionTitle}</h2><p>{decision.context}</p>
-       <div className="vc-pro-choices" aria-label="Escolhas do dia">{decision.choices.map(c=><button key={c.id} type="button"
+       <div className="vc-pro-choices" aria-label="Escolhas da carreira">{decision.choices.map(c=><button key={c.id} type="button"
         aria-pressed={selected===c.id} disabled={busy||cloud.status!=='ready'} onClick={()=>setSelected(c.id)}><strong>{c.label}</strong><span>{c.description}</span></button>)}</div>
        <button type="button" className="vc-pro-primary" disabled={!selected||busy||cloud.status!=='ready'} onClick={()=>{if(selected)pick(selected)}}>Confirmar decisão <ArrowRight size={17}/></button>
       </section>}
@@ -200,7 +173,7 @@ export default function ProfessionalCareer({draft,onBack}:{draft?:Career;onBack:
    <summary>Gerenciar este save</summary>
    {!confirmErase?<button type="button" className="vc-pro-secondary" disabled={busy} onClick={()=>setConfirmErase(true)}>Apagar carreira Profissional</button>:
     <form onSubmit={e=>{e.preventDefault();const value=String(new FormData(e.currentTarget).get('confirm-password')??'');void run(async()=>{await cloud.deleteProfessional(value);setConfirmErase(false)},'Carreira Profissional apagada. Sua conta e seus outros saves continuam ativos.')}}>
-     <p>Isso apaga a trajetória do Profissional da sua conta. Não apaga sua conta nem a carreira sem cadastro. O limite de decisões do dia continua valendo.</p>
+     <p>Isso apaga a trajetória do Profissional da sua conta. Não apaga sua conta nem a carreira sem cadastro.</p>
      <label>Confirme com a senha da conta<input name="confirm-password" type="password" autoComplete="current-password" required maxLength={128}/></label>
      <div className="vc-pro-rows"><button type="submit" className="vc-pro-secondary" disabled={busy}>Apagar minha carreira</button><button type="button" className="vc-pro-secondary" onClick={()=>setConfirmErase(false)} disabled={busy}>Cancelar</button></div>
     </form>}

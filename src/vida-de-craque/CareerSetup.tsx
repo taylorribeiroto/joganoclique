@@ -274,7 +274,7 @@ export default function CareerSetup(props:Props){
          <span className="vc-mode-thumb"><CareerPhoto scene={m.id==='rapido'?'training-drill':m.id==='carreira'?'coach-talk':'trophy'}/></span>
          <span className="vc-signing-mode-select" aria-hidden="true">{selected&&<Check size={15}/>}</span>
          <span className="vc-signing-mode-copy"><Icon size={24} aria-hidden="true"/><span>
-          <strong>{m.name}</strong><span>{m.id==='rapido'?'Histórias mais curtas':m.id==='carreira'?'Mais histórias sorteadas':m.id==='profissional'?'Conta e decisões por dia':'O maior banco offline'}</span>
+          <strong>{m.name}</strong><span>{m.id==='rapido'?'Histórias mais curtas':m.id==='carreira'?'Mais histórias sorteadas':m.id==='profissional'?'Conta e carreira longa':'O maior banco offline'}</span>
          </span></span>
         </button>
        })}

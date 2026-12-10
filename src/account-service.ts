@@ -6,7 +6,7 @@ import {
 } from 'firebase/auth'
 import { connectFirestoreEmulator, deleteDoc, doc, getDoc, getFirestore, runTransaction, serverTimestamp, writeBatch } from 'firebase/firestore/lite'
 import { cleanProfile, mergeProfile } from './account-profile'
-import { candidateDayCounts, decodeProfessionalRecord, encodeProfessionalState, ProfessionalSaveError, professionalCloudEnabled, type ProfessionalCommit } from './vida-de-craque/professional-save'
+import { decodeProfessionalRecord, encodeProfessionalState, ProfessionalSaveError, professionalCloudEnabled, type ProfessionalCommit } from './vida-de-craque/professional-save'
 import { newProfile, normalizeProfile, type PlayerProfile } from './player'
 
 const localTest = import.meta.env.DEV && import.meta.env.VITE_FIREBASE_EMULATOR === 'true'
@@ -100,44 +100,25 @@ export const readProfessionalCareer = async <T>(u:User,validate:(value:unknown)=
 
 export const commitProfessionalCareer = async <T>(u:User,state:T,kind:ProfessionalCommit,expectedRevision:number|null,validate:(value:unknown)=>value is T) => {
   professionalUser(u)
-  if(kind!=='setup'&&kind!=='daily')throw new ProfessionalSaveError('pro/invalid-state')
+  if(kind!=='setup'&&kind!=='progress')throw new ProfessionalSaveError('pro/invalid-state')
   const payload=encodeProfessionalState(state,validate)
   const row=proRef(u)
-  const hintMs=Date.now()
-  const attempt=(variant:number)=>runTransaction(db,async tx=>{
+  const revision=await runTransaction(db,async tx=>{
     professionalUser(u)
     const snapshot=await tx.get(row)
     const raw=snapshot.data()
     const saved=snapshot.exists()&&raw?.payload!==null?decodeProfessionalRecord(raw,validate):null
     if(kind==='setup'){
       if(expectedRevision!==null||saved)throw new ProfessionalSaveError('pro/conflict')
-      if(raw){
-        const restored=raw.revision+1
-        tx.update(row,{revision:restored,payload,updatedAt:serverTimestamp()})
-        return restored
-      }
-      tx.set(row,{version:1,revision:1,payload,updatedAt:serverTimestamp(),lastDailyAt:null,dailyCount:0})
-      return 1
+      const nextRevision=raw?raw.revision+1:1
+      tx.set(row,{version:1,revision:nextRevision,payload,updatedAt:serverTimestamp()})
+      return nextRevision
     }
     if(!saved||saved.revision!==expectedRevision)throw new ProfessionalSaveError('pro/conflict')
-    const dailyCount=candidateDayCounts(saved,hintMs)[variant]
-    if(dailyCount===undefined)throw new ProfessionalSaveError('pro/daily-denied')
-    const revision=saved.revision+1
-    tx.update(row,{payload,revision,updatedAt:serverTimestamp(),lastDailyAt:serverTimestamp(),dailyCount})
-    return revision
+    const nextRevision=saved.revision+1
+    tx.set(row,{version:1,payload,revision:nextRevision,updatedAt:serverTimestamp()})
+    return nextRevision
   })
-  let revision:number
-  try{revision=await attempt(0)}
-  catch(error){
-    if(kind!=='daily'||!permissionDenied(error))throw error
-    // If the browser clock disagrees with Firestore's UTC date, only the other valid
-    // counter may work. It uses the same compare-and-set revision and server rules.
-    try{revision=await attempt(1)}
-    catch(second){
-      if(permissionDenied(second))throw new ProfessionalSaveError('pro/daily-denied',second)
-      throw second
-    }
-  }
   // Return only what the server actually committed; never invent server timestamps.
   const saved=await readProfessionalCareer(u,validate)
   if(!saved||saved.revision<revision)throw new ProfessionalSaveError('pro/unavailable')

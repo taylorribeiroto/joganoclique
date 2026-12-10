@@ -47,10 +47,6 @@
 .vc-pro-choices button{display:grid;text-align:left;align-content:start;gap:6px;min-width:0;padding:10px;border:1px solid var(--pro-line);border-radius:9px;background:#1b2b42;color:#fff}
 .vc-pro-choices button[aria-pressed=true]{border-color:var(--pro-accent);background:#23391f}
 .vc-pro-choices button span{color:#d0d9e5;font-size:13px;line-height:1.32;overflow-wrap:anywhere}
-.vc-pro-lock{display:flex;align-items:start;gap:10px}
-.vc-pro-lock svg{flex:none;color:var(--pro-accent)}
-.vc-pro-lock p{margin:6px 0}
-.vc-pro-lock small,.vc-pro-foot{color:var(--pro-muted);font-size:11px}
 .vc-pro-history{margin:12px 0 0;list-style:none;padding:0;display:grid;gap:7px;max-height:52vh;overflow-y:auto}
 .vc-pro-history li{padding:7px 10px;border-left:3px solid #b6d55257;background:#192a40}
 .vc-pro-history li span{display:block;font-size:10px;color:var(--pro-muted)}
