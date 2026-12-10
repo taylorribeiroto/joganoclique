@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Baby, Bike, Box, Brain, Brush, Bus, Calculator, CalendarDays, Car, Check, ChevronRight, Clock, Compass, Construction, EllipsisVertical,
   Crosshair, Crown, Download, Flag, Flame, Footprints, Gamepad2, Ghost, Globe, GraduationCap, Hammer, Heart, History,
@@ -6,11 +6,8 @@ import {
   Minimize, MonitorCog, MousePointerClick, PanelLeftClose, PanelLeftOpen, Play, Puzzle, Rocket, RotateCcw, Search, Share, Share2, Shapes, Shield, Shirt, Shuffle, Siren, Skull, Smartphone, Spade, SquarePlus, Trash2, Upload, UserRound,
   Sparkles, SquareParking, BookOpen, Star, Swords, Target, Tent, Tractor, Trophy, Truck, Users, Volleyball, X, Zap, Award, CalendarCheck, ChefHat, CircleDot, Feather, Keyboard, Layers3, Paintbrush, type LucideIcon,
 } from 'lucide-react'
-import { PRERENDERED } from './prerendered'
-// Vida de Craque (~280 KB de código) só baixa quando a pessoa abre /vida-de-craque.
-const VidaDeCraque = lazy(() => import('./vida-de-craque/VidaDeCraque'))
-import { gameMetaDescription, gamePageTitle } from './seo-meta.mjs'
-import { byEditorRank, categories, categoryAnchor, categoryLabel, categoryMeta, curatedFirst, FAMOUS_SLUGS, gamesIn, guideGames, guides, isAllowedEmbed, loadCatalogDetails, loadCatalogIndex, loadGameDetail, PRIORITY_CATEGORIES, relatedCategories, SEARCH_ALIASES, SITE_URL, type Game, type GameDetail, type GameLight } from './catalog'
+import { byEditorRank, categories, categoryAnchor, categoryLabel, categoryMeta, curatedFirst, FAMOUS_SLUGS, gamesIn, guideGames, guides, isAllowedEmbed, loadCatalogDetails, loadCatalogIndex, PRIORITY_CATEGORIES, relatedCategories, SEARCH_ALIASES, SITE_URL, type Game, type GameDetail, type GameLight } from './catalog'
+import VidaDeCraque from './vida-de-craque'
 import { achievements, bestStreak, currentStreak, dayKey, formatDuration, formatWhen, loadProfile, normalizeProfile, recordPlayDay, saveProfile, totalPlays, totalSeconds, weeklyChallenge, type PlayerProfile } from './player'
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, '')
@@ -23,17 +20,6 @@ const ls = {
 const normalizePath = (p: string) => p.replace(/\/+$/, '') || '/'
 function route() { return normalizePath(location.pathname.replace(BASE, '') || '/') }
 function go(path: string) { history.pushState({}, '', BASE + normalizePath(path)); dispatchEvent(new PopStateEvent('popstate')); scrollTo({ top: 0 }) }
-// Conteúdo pré-gerado (SSG) mostrado enquanto o catálogo carrega; ver prerendered.ts.
-function PrerenderedFallback({ cards = false, fallback }: { cards?: boolean; fallback: React.ReactNode }) {
-  const html = cards ? PRERENDERED.cards : PRERENDERED.html
-  if (!html || PRERENDERED.path !== route()) return <>{fallback}</>
-  const onClick = (e: React.MouseEvent) => {
-    const href = (e.target as HTMLElement).closest('a')?.getAttribute('href')
-    if (!href || !href.startsWith('/') || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return
-    e.preventDefault(); go(href)
-  }
-  return <div className={'jnc-prerendered' + (cards ? ' jnc-prerendered-cards' : '')} onClick={onClick} dangerouslySetInnerHTML={{ __html: html }} />
-}
 function goAnchor(id: string) {
   if (route() !== '/') { history.pushState({}, '', BASE + '/'); dispatchEvent(new PopStateEvent('popstate')) }
   setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60)
@@ -80,7 +66,6 @@ function setMeta(title: string, desc: string, path: string, noindex = false) {
   set('meta[name="robots"]', 'content', noindex ? 'noindex,nofollow' : 'index,follow')
   set('meta[property="og:title"]', 'content', title)
   set('meta[property="og:description"]', 'content', desc)
-  set('meta[name="twitter:description"]', 'content', desc)
   let c = document.head.querySelector('link[rel="canonical"]') as HTMLLinkElement | null
   if (!c) { c = document.createElement('link'); c.rel = 'canonical'; document.head.appendChild(c) }
   c.href = SITE_URL + path
@@ -428,11 +413,8 @@ export default function App() {
   const gameMatch = path.match(/^\/jogo\/([\w-]+)\/?$/)
   const catMatch = path.match(/^\/categoria\/([\w-]+)\/?$/)
   const guideMatch = path.match(/^\/guias\/([\w-]+)\/?$/)
-  if (path === '/vida-de-craque') page = (
-    <Suspense fallback={<PrerenderedFallback fallback={<p className="text-slate-400 font-semibold" aria-live="polite">Carregando…</p>} />}>
-      <VidaDeCraque goHome={() => go('/')} />
-    </Suspense>)
-  else if (path === '/admin') page = <Admin {...ctx} />
+  if (path === '/admin') page = <Admin {...ctx} />
+  else if (path === '/jogo/vida-de-craque') page = <VidaCraquePage {...ctx} />
   else if (gameMatch) page = <GamePage slug={gameMatch[1]} {...ctx} />
   else if (catMatch) page = <CategoryPage slug={catMatch[1]} {...ctx} />
   else if (path === '/guias') page = <GuidesIndexPage {...ctx} />
@@ -470,9 +452,6 @@ export default function App() {
       </Link>
       <Link to="/categoria/melhores-jogos" className={navLink(path === '/categoria/melhores-jogos')} ariaLabel="Melhores jogos — Seleção da casa">
         <Crown className="w-[18px] h-[18px] shrink-0 text-amber-300" /> {!mini && 'Melhores jogos'}
-      </Link>
-      <Link to="/vida-de-craque" className={navLink(path === '/vida-de-craque')} ariaLabel="Vida de Craque: simulador de carreira de futebol">
-        <Trophy className="w-[18px] h-[18px] shrink-0 text-[#22E6A0]" /> {!mini && 'Vida de Craque'}
       </Link>
       <Link to="/guias" className={navLink(path.startsWith('/guias'))} ariaLabel="Guias de jogos">
         <BookOpen className="w-[18px] h-[18px] shrink-0 text-sky-300" /> {!mini && 'Guias de jogos'}
@@ -612,7 +591,7 @@ export default function App() {
               <Heart className={`w-4.5 h-4.5 ${favs.length ? 'text-pink-400 fill-pink-400' : 'text-slate-300'}`} /> Favoritos
             </Link>
           </div>
-          <div className={path==='/vida-de-craque'?'hidden min-[691px]:block lg:!hidden pb-3':'lg:hidden pb-3'}>
+          <div className="lg:hidden pb-3">
           <div className="relative w-full lg:max-w-xl lg:mx-auto lg:flex-1">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-[18px] h-[18px] text-slate-400 pointer-events-none" />
             <input ref={searchRefMobile} value={query} aria-label="Buscar jogos"
@@ -776,7 +755,7 @@ export default function App() {
       )}
 
       {!consent && (
-        <div style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 76px)' }} className="app-consent-banner fixed lg:!bottom-3 inset-x-3 sm:left-auto sm:right-3 sm:max-w-md z-50 rounded-xl bg-[#141B2D]/97 border border-white/12 px-3.5 py-2.5 shadow-2xl shadow-black/60 rise">
+        <div style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 76px)' }} className="fixed lg:!bottom-3 inset-x-3 sm:left-auto sm:right-3 sm:max-w-md z-50 rounded-xl bg-[#141B2D]/97 border border-white/12 px-3.5 py-2.5 shadow-2xl shadow-black/60 rise">
           <div className="flex items-center gap-3">
             <p className="flex-1 text-[13px] leading-snug text-slate-200">Cookies para melhorar a experiência e, com seu consentimento, medir audiência.{' '}
               <Link to="/cookies" className="underline text-[#22E6A0] font-semibold">Política de Cookies</Link></p>
@@ -819,8 +798,8 @@ function Card({ g, favs, toggleFav, wide = false }: { g: GameLight; favs: string
           </span>
         </span>
         <span className="block px-2.5 py-2">
-          <span className="block font-bold leading-tight text-[13.5px] truncate">{g.title}</span>
-          <span className="block text-xs font-semibold text-violet-300/90 mt-0.5">{shortLabel(categoryLabel(g.categories[0]))}</span>
+          <span className="block font-bold leading-tight text-[13.5px] line-clamp-2 min-h-[34px]">{g.title}</span>
+          <span className="flex items-center gap-1.5 text-xs font-semibold text-violet-300/90 mt-0.5">{shortLabel(categoryLabel(g.categories[0]))}{g.mobile && <span className="rounded-full bg-white/[.07] px-1.5 py-0.5 text-[10px] text-slate-300">Celular</span>}{g.light && <span className="rounded-full bg-white/[.07] px-1.5 py-0.5 text-[10px] text-slate-300">Leve</span>}</span>
         </span>
       </Link>
       <button aria-label={fav ? 'Remover dos favoritos' : 'Favoritar ' + g.title} onClick={() => toggleFav(g.slug)}
@@ -875,10 +854,10 @@ function Hero({ games, ctx }: { games: GameLight[]; ctx: Ctx }) {
           <Zap className="w-3.5 h-3.5 text-[#22E6A0] fill-[#22E6A0]" /> Grátis • sem baixar • direto no navegador
         </span>
         <h1 className="text-[28px] leading-[1.05] sm:text-4xl font-extrabold tracking-tight mt-3">
-          Sua próxima diversão<br /><span className="text-[#22E6A0]">começa aqui.</span>
+          Jogos online grátis,<br /><span className="text-[#22E6A0]">sem baixar. É só clicar.</span>
         </h1>
         <p className="text-slate-300 mt-2 text-[15px] max-w-md">
-          Jogue online, sem baixar e sem complicação.
+          5.000 jogos testados, Seleção da casa feita à mão e o nosso jogo original Vida de Craque. Sem cadastro, no celular ou no computador.
         </p>
         <div className="flex flex-wrap items-center gap-2.5 mt-4">
           <Link to={'/jogo/' + main.slug}
@@ -947,9 +926,19 @@ function Home(ctx: Ctx) {
     .sort((a, b) => Number(norm(b.title).startsWith(norm(ctx.query))) - Number(norm(a.title).startsWith(norm(ctx.query))) || byEditorRank(a, b)) : null
   if (searched) return (
     <>
-      <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight mb-4">Resultados para “{ctx.query}”</h1>
+      <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight mb-2">Resultados para “{ctx.query}”</h1>
+      <p className="text-sm text-slate-400 mb-3">{searched.length} {searched.length === 1 ? 'jogo encontrado' : 'jogos encontrados'} — refine pelo seu aparelho:</p>
+      <div className="flex gap-1.5 mb-4" role="group" aria-label="Filtrar resultados">
+        {([['todos','Todos'],['celular','Celular'],['pc-fraco','PC fraco']] as const).map(([k,label]) => (
+          <button key={k} onClick={() => setDevice(k)} aria-pressed={device===k}
+            className={`rounded-full px-4 py-2 min-h-11 text-sm font-extrabold border ${device===k ? 'bg-[#22E6A0] text-black border-[#22E6A0]' : 'bg-white/[.06] border-white/10'}`}>{label}</button>
+        ))}
+      </div>
+      {['vida','craque'].some(w => norm(ctx.query).includes(w)) && (
+        <Link to="/jogo/vida-de-craque" onClick={() => ctx.setQuery('')} className="block mb-4 rounded-[22px] border border-[#22E6A0]/40 bg-[#0b3d24] p-4 font-extrabold">Vida de Craque — jogo original do Joga no Clique. Jogar grátis →</Link>
+      )}
       {searched.length
-        ? <div className={GRID}>{searched.slice(0, 120).map(g => <Card key={g.slug} g={g} favs={ctx.favs} toggleFav={ctx.toggleFav} />)}</div>
+        ? <div className={GRID}>{searched.filter(g => device==='todos' || (device==='celular' ? g.mobile : g.light)).slice(0, 120).map(g => <Card key={g.slug} g={g} favs={ctx.favs} toggleFav={ctx.toggleFav} />)}</div>
         : <>
             <p className="text-slate-200 font-semibold">Nenhum jogo encontrado para “{ctx.query}”.</p>
             <p className="text-slate-400 text-sm mt-1.5">Confira a ortografia ou explore uma categoria popular:</p>
@@ -965,13 +954,13 @@ function Home(ctx: Ctx) {
     </>
   )
   if (ctx.catalogState === 'loading') return (
-    <PrerenderedFallback fallback={<>
+    <>
       <div className="skeleton rounded-[22px] h-44 mb-5" aria-hidden="true" />
       <p className="text-slate-400 font-semibold" aria-live="polite">Carregando jogos…</p>
       <div className={GRID + ' mt-4'} aria-hidden="true">
         {Array.from({ length: 12 }).map((_, i) => <div key={i} className="skeleton rounded-2xl aspect-[4/3]" />)}
       </div>
-    </>} />
+    </>
   )
   if (ctx.catalogState === 'error') return (
     <div className="rounded-[22px] bg-[#141B2D] border border-white/[.08] p-8 text-center">
@@ -1026,14 +1015,12 @@ function Home(ctx: Ctx) {
   return (
     <>
       <Hero games={v} ctx={ctx} />
-      <Link to="/vida-de-craque" className="group relative isolate mb-7 block overflow-hidden rounded-[22px] border border-violet-400/45 bg-[#211541] p-5 sm:p-7 hover:border-lime-300/70 transition-colors" ariaLabel="Jogar Vida de Craque, simulador de carreira de futebol">
-        <img src={BASE+'/vida-de-craque-media/cover-career.webp'} alt="" loading="lazy" className="pointer-events-none absolute inset-y-0 right-0 -z-20 h-full w-[75%] object-cover object-[center_36%]"/>
-        <span aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-[#1c1338] via-[#1c1338]/90 to-transparent"/>
-        <span className="text-xs font-extrabold uppercase tracking-wider text-violet-200">Jogo original • Grátis</span>
-        <span className="mt-2 block text-2xl sm:text-3xl font-black uppercase">Vida de <span className="text-lime-300">Craque</span></span>
-        <span className="mt-2 block max-w-[245px] text-sm font-semibold text-slate-100">Da base ao estrelato. Você decide o rumo da carreira.</span>
-        <span className="mt-3 inline-flex items-center gap-1 text-sm font-black text-lime-300">Jogar agora <ChevronRight size={17}/></span>
-      </Link>
+      <section className="mb-7 relative overflow-hidden rounded-[22px] border border-[#22E6A0]/40 bg-gradient-to-r from-[#0b3d24] to-[#141B2D] p-5 sm:p-6" aria-label="Vida de Craque, jogo original">
+        <p className="text-xs font-extrabold uppercase tracking-wider text-[#22E6A0]">Jogo original do Joga no Clique</p>
+        <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight mt-1">Vida de Craque</h2>
+        <p className="text-slate-300 mt-1.5 max-w-xl">Da várzea à final do campeonato: mire no alvo, trave a força na zona verde e faça o gol. 5 fases, recorde salvo no seu aparelho.</p>
+        <Link to="/jogo/vida-de-craque" className="inline-flex items-center gap-2 mt-4 rounded-full bg-[#22E6A0] text-black font-extrabold px-5 py-2.5 hover:brightness-110 transition"><Play className="w-5 h-5 fill-black" /> Jogar Vida de Craque grátis</Link>
+      </section>
       <section className="mb-7" aria-label="Categorias populares">
         <h2 className="flex items-center gap-2.5 text-lg sm:text-[22px] font-extrabold tracking-tight mb-2.5">
           <span className="grid place-items-center w-9 h-9 rounded-xl bg-violet-500/15 border border-violet-400/25">
@@ -1242,7 +1229,7 @@ function CategoryPage({ slug, ...ctx }: Ctx) {
         </div>
       </header>
       {cat.collection && <p className="text-sm text-slate-400 -mt-2 mb-4">Coleção do <strong className="text-slate-200">Joga no Clique</strong> com {all.length} jogos reais do catálogo. Clicou, jogou, se divertiu.</p>}
-      {ctx.catalogState === 'loading' && <PrerenderedFallback cards fallback={<p className="text-slate-400 font-semibold" aria-live="polite">Carregando jogos…</p>} />}
+      {ctx.catalogState === 'loading' && <p className="text-slate-400 font-semibold" aria-live="polite">Carregando jogos…</p>}
       {all.length > 0 && (
         <div className="flex gap-1.5 mb-3" role="group" aria-label="Filtrar por dispositivo">
           <button className={chip(device === 'todos')} onClick={() => { setDevice('todos'); setShow(60) }}>Todos</button>
@@ -1311,16 +1298,8 @@ function ListPage({ title, games: gs, empty, icon, path = '/favoritos', ...ctx }
 function GamePage({ slug, ...ctx }: Ctx) {
   const light = (ctx.visible as GameLight[]).find(x => x.slug === slug)
   const customGame = (ctx.custom as Game[]).find(x => x.slug === slug)
-  const [gameResult, setGameResult] = useState<{ slug: string; detail?: GameDetail }>()
-  useEffect(() => {
-    if (customGame) return
-    let active = true
-    loadGameDetail(slug).then(
-      detail => { if (active) setGameResult({ slug, detail }) },
-      () => { if (active) setGameResult({ slug }) })
-    return () => { active = false }
-  }, [slug])
-  const detail: GameDetail | undefined = (gameResult && gameResult.slug === slug ? gameResult.detail : undefined) || (customGame ? {
+  useEffect(() => { ctx.ensureDetails() }, [])
+  const detail: GameDetail | undefined = ctx.details?.[slug] || (customGame ? {
     descriptionPt: customGame.descriptionPt, instructionsPt: customGame.instructionsPt,
     embedUrl: customGame.embedUrl, width: customGame.width, height: customGame.height,
     tags: customGame.tags, embedHttpStatus: 0, thumbHttpStatus: 0, validatedAt: '',
@@ -1404,21 +1383,21 @@ function GamePage({ slug, ...ctx }: Ctx) {
     return () => clearTimeout(t)
   }, [playing, frameLoaded, reloadKey])
   useEffect(() => {
-    if (g) setMeta(gamePageTitle(g.title),
-      gameMetaDescription(g.title, g.descriptionPt), '/jogo/' + g.slug)
+    if (g) setMeta(`${g.title} — Jogar Online Grátis | Joga no Clique`,
+      `Jogue ${g.title} online grátis sem baixar. ${g.descriptionPt}`.slice(0, 300), '/jogo/' + g.slug)
   }, [slug])
   if (!g) return ctx.catalogState === 'loading'
-    ? <PrerenderedFallback fallback={<p className="text-slate-400 font-semibold" aria-live="polite">Carregando jogo…</p>} />
+    ? <p className="text-slate-400 font-semibold" aria-live="polite">Carregando jogo…</p>
     : <NotFound />
   const similar = curatedFirst((ctx.visible as GameLight[]).filter(x => x.slug !== g.slug && x.categories.some(c => g.categories.includes(c) && !['melhores-jogos','jogos-leves'].includes(c)))).slice(0, 10)
   const shareUrl = SITE_URL + '/jogo/' + g.slug
   const start = async () => {
-    // Os dados do jogo (embedUrl) carregam async: tocar antes de chegar NÃO é
+    // details.json (embedUrl) carrega async: tocar antes de chegar NÃO é
     // jogo indisponível — aguardar e só então decidir.
     let embedUrl = g.embedUrl
     if (!embedUrl) {
       setStarting(true)
-      try { embedUrl = (await loadGameDetail(slug)).embedUrl || '' } catch { embedUrl = '' }
+      try { embedUrl = (await ctx.ensureDetails())?.[slug]?.embedUrl || '' } catch { embedUrl = '' }
       setStarting(false)
     }
     if (!embedUrl || !isAllowedEmbed(embedUrl)) { setError(true); return }
@@ -1618,6 +1597,50 @@ function GamePage({ slug, ...ctx }: Ctx) {
   )
 }
 
+
+function VidaCraquePage(ctx: Ctx) {
+  useEffect(() => setMeta('Vida de Craque — Jogar Online Grátis | Joga no Clique',
+    'Jogue Vida de Craque online grátis, o jogo original de futebol do Joga no Clique: da várzea à final, mire, trave a força e faça o gol. Sem baixar, no celular ou computador.', '/jogo/vida-de-craque'), [])
+  const related = curatedFirst(gamesIn('futebol', ctx.visible as GameLight[])).slice(0, 10)
+  const faq = [
+    ['Vida de Craque é grátis?', 'Sim. É o jogo original do Joga no Clique, gratuito, sem baixar e sem cadastro.'],
+    ['Como avanço de fase?', 'Faça pelo menos 3 gols em 5 chutes para subir da várzea até a final do campeonato.'],
+    ['Funciona no celular?', 'Sim, toque na tela para chutar. No computador, clique ou pressione Espaço.'],
+  ]
+  return (
+    <article>
+      <nav className="flex items-center gap-1.5 text-sm font-semibold text-slate-400 mb-3" aria-label="Trilha">
+        <Link to="/" className="hover:text-[#22E6A0]">Início</Link><ChevronRight className="w-4 h-4" />
+        <Link to="/categoria/futebol" className="hover:text-[#22E6A0]">Jogos de Futebol</Link><ChevronRight className="w-4 h-4" />
+        <span className="text-slate-200">Vida de Craque</span>
+      </nav>
+      <p className="text-xs font-extrabold uppercase tracking-wider text-[#22E6A0]">Jogo original do Joga no Clique • Futebol • Pênaltis</p>
+      <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight mt-1 mb-2">Vida de Craque</h1>
+      <p className="text-slate-300 max-w-2xl mb-5">Você começa no terrão da várzea e só para na final do campeonato. Em cada fase são 5 cobranças: mire no alvo verde, trave a força dentro da zona verde e fuja das mãos do goleiro.</p>
+      <VidaDeCraque />
+      <div className="grid md:grid-cols-2 gap-4 mt-7">
+        <section className="rounded-[24px] bg-[#141B2D] border border-white/[.08] p-5 sm:p-6">
+          <h2 className="text-lg font-extrabold mb-2.5">Como jogar</h2>
+          <ol className="list-decimal pl-5 space-y-1.5 text-slate-300 leading-relaxed">
+            <li>Observe o alvo verde no gol e o goleiro se mexendo.</li>
+            <li>Toque na tela (ou Espaço) quando a barra de força estiver na zona verde.</li>
+            <li>Força fraca ou forte demais erra; se o goleiro estiver no alvo, ele defende.</li>
+            <li>3 ou mais gols em 5 chutes sobem você de fase.</li>
+          </ol>
+          <div className="flex flex-wrap gap-2 mt-4">{['Futebol','Pênaltis','Jogo original','Para celular','PC fraco'].map(t => <span key={t} className="rounded-full bg-violet-500/12 border border-violet-400/25 px-3 py-1 text-xs font-bold text-violet-200">{t}</span>)}</div>
+        </section>
+        <section className="rounded-[24px] bg-[#141B2D] border border-white/[.08] p-5 sm:p-6">
+          <h2 className="text-lg font-extrabold mb-2.5">Perguntas frequentes</h2>
+          {faq.map(([q,a]) => <div key={q} className="mb-3.5"><h3 className="font-bold">{q}</h3><p className="text-slate-300 mt-0.5">{a}</p></div>)}
+          <button onClick={() => ctx.toggleFav('vida-de-craque')} className="inline-flex items-center gap-2 rounded-full bg-white/[.06] border border-white/10 px-4 py-2.5 font-bold text-sm">
+            <Heart className={`w-4 h-4 ${ctx.favs.includes('vida-de-craque') ? 'text-pink-400 fill-pink-400' : ''}`} /> Favoritar Vida de Craque
+          </button>
+        </section>
+      </div>
+      <div className="mt-10"><Section title="Mais jogos de futebol" icon={Trophy} games={related} ctx={ctx} link="/categoria/futebol" /></div>
+    </article>
+  )
+}
 
 function ProfilePage(ctx: Ctx) {
   const p: PlayerProfile = ctx.profile
