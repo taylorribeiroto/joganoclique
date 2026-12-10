@@ -5,6 +5,7 @@ import CareerPhoto from './CareerPhoto'
 import { choicePhoto } from './career-visuals'
 import { BOOT_SPONSORSHIP_EVENT_ID, bootDuration, bootOfferDetails, type BootContract } from './boot-sponsorship'
 import { SPONSOR_PROFILES, sponsorshipByName } from './sponsorship'
+import { sponsorSlogan } from './sponsor-slogans'
 import './sponsor-offers.css'
 
 const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })
@@ -66,12 +67,14 @@ export default function SponsorOffers({ event, onSelect }: { event: Event; onSel
     const boot = bootOfferDetails(offer)
     const meta = sponsorshipByName(offer.sponsor?.name)
     const profile = meta ? SPONSOR_PROFILES[meta.profile] : undefined
+    const slogan = sponsorSlogan(boot?.brand??offer.sponsor?.name)
     return <li key={offer.label}>
      <button type="button" className="vc-sponsor-offer" aria-haspopup="dialog" aria-controls={dialogId}
       onClick={e => { confirming.current = false; opener.current = e.currentTarget; setSelected(index) }}>
       <span className="vc-sponsor-thumb"><CareerPhoto scene={choicePhoto(event, offer, index)}/></span>
       <span className="vc-sponsor-info">
        <strong>{offer.label}</strong>
+       {slogan&&<span className="vc-sponsor-slogan">{slogan}</span>}
        <span className="vc-sponsor-category">{boot?termLabel(boot):offer.sponsor?.category ?? 'Sem contrato'}</span>
        <span className="vc-sponsor-preview">
         <span><Banknote size={11} aria-hidden="true"/>{offer.money ? amount(offer) : 'Sem bônus'}</span>

@@ -1,9 +1,11 @@
 import { pressBrandForCountry } from './press-brands'
-import { ArrowLeft, ArrowUpRight, CalendarDays, ChevronRight, Columns3, Gauge, Goal, Newspaper, Shield, Shirt, Trophy, UsersRound } from 'lucide-react'
-import type { KeyboardEvent, RefObject } from 'react'
-import { careerRoleThresholds, fameRating, playerOverall, prestigeRating, roleName, type Career } from './engine'
+import { ArrowLeft, ArrowUpRight, CalendarDays, ChevronRight, Columns3, Coins, Gauge, Newspaper, Shield, Shirt, Trophy, UsersRound } from 'lucide-react'
+import type { KeyboardEvent, ReactNode, RefObject } from 'react'
+import { careerRoleThresholds, fameRating, MODES, playerOverall, prestigeRating, roleName, type Career } from './engine'
 import { CraqueCrest } from './CareerHub'
 import { clubById, clubByName } from './clubs'
+import CountryFlag from './CountryFlag'
+import ProfessionalShirt from './ProfessionalShirt'
 
 const TABS=[
  {id:'central',label:'Central',icon:Columns3},
@@ -15,35 +17,37 @@ export type CareerTab=typeof TABS[number]['id']
 
 function clubData(c:Career){return clubById(c.clubId??'')??clubByName(c.club)}
 const info=(c:Career)=>[clubData(c)?.league,clubData(c)?.country].filter(Boolean).join(' · ')
-export function CareerMasthead({career,onExit,onProfessional}:{career?:Career;onExit:()=>void;onProfessional?:()=>void}){
+const money=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0})
+export const careerModeLabel=(career:Career)=>MODES.find(mode=>mode.id===career.mode)?.name??'Modo carreira'
+
+export function CareerMasthead({career,onExit,onProfessional,navigation}:{career?:Career;onExit:()=>void;onProfessional?:()=>void;navigation?:ReactNode}){
  return <header className="vc-console-mast">
   <div className="vc-console-brand">
-   <span className="vc-console-mark"><Goal size={24} aria-hidden="true"/></span>
-   <div><span className="vc-console-overline">MODO CARREIRA</span><p>VIDA DE <strong>CRAQUE</strong></p></div>
+   <strong className="vc-arena-logomark" aria-hidden="true">VC</strong>
+   <div><p><strong>VIDA DE CRAQUE</strong></p><span className="vc-console-overline">{career?'MODO '+careerModeLabel(career):'MODO CARREIRA'}</span></div>
   </div>
-  {career&&<div className="vc-console-mast-stat"><CalendarDays size={15} aria-hidden="true"/>
-   <span>{career.completed?'Carreira encerrada':'Temporada '+(career.pendingMarket?.season??(career.year+1))}</span>
-  </div>}
-  {onProfessional&&<button type="button" className="vc-console-pro" onClick={onProfessional}><Trophy size={16} aria-hidden="true"/> Profissional</button>}
-  <button type="button" id="vc-portal-back" className="vc-console-exit" onClick={onExit}><ArrowLeft size={16} aria-hidden="true"/><span>Voltar ao portal</span></button>
+  {navigation}
+  <div className="vc-arena-mast-actions">
+   {onProfessional&&<button type="button" className="vc-console-pro" onClick={onProfessional}><Trophy size={16} aria-hidden="true"/> Profissional</button>}
+   <button type="button" id="vc-portal-back" className="vc-console-exit" onClick={onExit}><ArrowLeft size={16} aria-hidden="true"/><span>Voltar ao portal</span></button>
+  </div>
  </header>
 }
 
-export function CareerBanner({career,onClub}:{career:Career;onClub:()=>void}){
- return <div className="vc-console-tunnel">
-  <div className="vc-console-tunnel-copy"><span>{career.completed?'TRAJETÓRIA DO ATLETA':'CENTRAL DA TEMPORADA'}</span>
-   <strong>{career.name}</strong><small>{career.position} · {career.age} anos</small>
-  </div>
-  <dl className="vc-pc-player-ledger" aria-label="Indicadores da carreira">
-   <div><dt>Geral</dt><dd>{playerOverall(career)}<small>/99</small></dd></div>
-   <div><dt>Fama</dt><dd>{fameRating(career)}<small>/10</small></dd></div>
-   <div><dt>Prestígio</dt><dd>{prestigeRating(career)}<small>/10</small></dd></div>
-  </dl>
-  <button type="button" className="vc-console-tunnel-club" onClick={onClub} aria-label={'Abrir ficha do clube: '+career.club}>
-   <CraqueCrest name={career.club} size={36}/>
-   <span><small>{career.completed?'ÚLTIMO CLUBE':'CLUBE ATUAL'}</small><strong>{career.club}</strong></span><ChevronRight size={15} aria-hidden="true"/>
-  </button>
+export function ArenaPlayerPortrait({career,onClub}:{career:Career;onClub?:()=>void}){
+ const club=<><CraqueCrest name={career.club} size={92}/><b>{career.club}</b></>
+ return <div className="vc-pro-player">
+   <ProfessionalShirt career={career}/>
+   {onClub?<button type="button" className="vc-pro-player-club" onClick={onClub} aria-label={'Abrir ficha do clube: '+career.club}>{club}</button>:<div className="vc-pro-player-club">{club}</div>}
+   <div className="vc-pro-player-identity"><h2>{career.name}</h2><p>{career.position} · {career.age} anos {career.nationality&&<CountryFlag country={career.nationality}/>}</p></div>
  </div>
+}
+
+export function CareerFeature({career}:{career:Career}){
+ return <header className="vc-pro-feature vc-arena-feature">
+  <div><span>{career.completed?'TRAJETÓRIA DO ATLETA':'VIDA DE CRAQUE'}</span><h1>{career.completed?'Legado da carreira':'Modo '+careerModeLabel(career)}</h1></div>
+  <div className="vc-arena-round"><CalendarDays size={19} aria-hidden="true"/>{career.completed?'Carreira encerrada':'Temporada '+(career.pendingMarket?.season??(career.year+1))}</div>
+ </header>
 }
 
 export function CareerTabs({tab,select,listRef}:{tab:CareerTab;select:(next:CareerTab)=>void;listRef:RefObject<HTMLDivElement|null>}){
@@ -103,8 +107,17 @@ export function ClubOverview({career}:{career:Career}){
 
 export function ConsoleSidebar({career,open}:{career:Career;open:(tab:CareerTab)=>void}){
  const latest=career.newsArchive?.at(-1)
- return <aside className="vc-console-side" aria-label="Acesso rápido ao modo carreira">
-  <ClubOverview career={career}/>
+ return <aside className="vc-console-side vc-arena-side" aria-label="Resumo da carreira">
+  <div className="vc-pro-status vc-arena-player">
+   <ArenaPlayerPortrait career={career} onClub={()=>open('clube')}/>
+   <dl className="vc-pro-stats" aria-label="Indicadores da carreira">
+    <div className="vc-pro-stat-ovr"><dt>Overall</dt><dd>{playerOverall(career)}</dd></div>
+    <div><dt>Fama</dt><dd>{fameRating(career)}/10</dd></div>
+    <div><dt>Prestígio</dt><dd>{prestigeRating(career)}/10</dd></div>
+    <div className="vc-pro-stat-cash"><Coins size={18} aria-hidden="true"/><dt>Caixa</dt><dd>{money.format(career.money)}</dd></div>
+   </dl>
+   {!career.completed&&<RoleGoal career={career}/>}
+  </div>
   {latest&&<button type="button" className="vc-console-lead" onClick={()=>open('jornal')}>
    <Newspaper size={19} aria-hidden="true"/>
    <span><small>{pressBrandForCountry(latest.press?.country??clubByName(latest.club??career.club)?.country).name}</small><strong>{latest.headline}</strong></span><ArrowUpRight size={18} aria-hidden="true"/>

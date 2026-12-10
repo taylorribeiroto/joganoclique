@@ -9,6 +9,7 @@
 .vida-craque-shell .vc-sponsor-thumb{display:block;height:100%;min-height:54px}
 .vida-craque-shell .vc-sponsor-info{display:grid;gap:2px;min-width:0}
 .vida-craque-shell .vc-sponsor-info>strong{font-size:clamp(14px,4vw,17px);font-weight:900;line-height:1.15;overflow-wrap:anywhere}
+.vida-craque-shell .vc-sponsor-slogan{display:block;color:#ffe0a4;font-size:clamp(11px,2.9vw,12px);font-style:italic;font-weight:700;line-height:1.25;overflow-wrap:anywhere}
 .vida-craque-shell .vc-sponsor-category{font-size:11px;line-height:1.2;color:#e0d1fa}
 .vida-craque-shell .vc-sponsor-preview{display:flex;flex-wrap:wrap;gap:3px 4px;margin-top:2px}
 .vida-craque-shell .vc-sponsor-preview>span{display:flex;align-items:center;gap:3px;padding:1px 4px;border-radius:4px;
