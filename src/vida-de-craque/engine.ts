@@ -1,3 +1,4 @@
+import { validPressLanguage,type PressLanguage } from './press-language.ts'
 import { renownedAgentById, renownedMarketPreference, type RenownedAgentId } from './renowned-agents.ts'
 import { applyLockerMedicine, lockerMedicineEvent, lockerMedicineId, medicalLockerChoice, validLockerMedicineStory, type LockerMedicineStory } from './locker-medicine.ts'
 import { rapidPersonalControversy } from './rapid-personal-controversies.ts'
@@ -122,6 +123,7 @@ export type MarketValuePoint={season:number;age:number;club:string;value:number;
 export type Market = { season: number; summary: SeasonSummary; offers: Offer[]; storyContract?:StoryMarketTag }
 export type Career = {
   healthStoryVersion?:1; lockerMedicine?:LockerMedicineStory;
+  pressLanguage?:PressLanguage;
   pendingGoalMoment?:GoalMoment;
   nationalMoments?:NationalMoments;
   sportingState?:SportingState;
@@ -1970,6 +1972,7 @@ export function validCareer(v: unknown): v is Career {
     (c.veteranForm===undefined||validVeteranForm(c.veteranForm,c.year!))&&
     (c.trainingHabits===undefined||validTrainingHabits(c.trainingHabits,c as Career))&&
     (c.lifestyle===undefined||validLifestyle(c.lifestyle))&&
+    (c.pressLanguage===undefined||validPressLanguage(c.pressLanguage))&&
     (c.lifestyleChosenPhase===undefined||(!!c.lifestyle&&Number.isInteger(c.lifestyleChosenPhase)&&c.lifestyleChosenPhase>=0&&c.lifestyleChosenPhase<=c.phase))&&
     (c.lifestyleChosenYear===undefined||(!!c.lifestyle&&Number.isInteger(c.lifestyleChosenYear)&&c.lifestyleChosenYear>=0&&c.lifestyleChosenYear<=c.year!))&&
     (c.dilemmaVersion===undefined||c.dilemmaVersion===1)&&

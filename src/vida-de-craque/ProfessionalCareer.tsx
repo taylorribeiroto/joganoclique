@@ -1,3 +1,5 @@
+import PressLanguagePreference from './PressLanguagePreference'
+import { DEFAULT_PRESS_LANGUAGE,type PressLanguage } from './press-language'
 import AgentPicker from './AgentPicker'
 import type { RenownedAgentId } from './renowned-agents'
 import type { SelectableAgent } from './engine'
@@ -89,6 +91,7 @@ export default function ProfessionalCareer({draft,onBack}:{draft?:Career;onBack:
  const [position,setPosition]=useState(draft?.position??'Centroavante')
  const [clubId,setClubId]=useState(draft?.clubId??'')
  const [startAge,setStartAge]=useState<16|17>(draft?.startAge??16)
+ const [pressLanguage,setPressLanguage]=useState<PressLanguage>(draft?.pressLanguage??DEFAULT_PRESS_LANGUAGE)
  const initialClub=clubById(draft?.clubId??'')
  const [clubCountry,setClubCountry]=useState(initialClub?.country??nationality)
  const [clubLeague,setClubLeague]=useState(initialClub?.league??starterLeagueForCountry(nationality)??'')
@@ -138,7 +141,7 @@ export default function ProfessionalCareer({draft,onBack}:{draft?:Career;onBack:
   if(!name.trim()||!startingClub||cloud.status!=='ready'||(setupAgent==='renomado'&&!setupAgentId))return
   const useDraft=draft&&name.trim()===draft.name&&position===draft.position&&nationality===draft.nationality&&startingClub.id===draft.clubId&&startAge===(draft.startAge??16)&&setupAgent===draft.agent&&(setupAgent!=='renomado'||setupAgentId===draft.renownedAgentId)
   const source=useDraft?draft:activateStoryPack(createCareer(name.trim(),position,'lenda',seed,draft?.shirtName??name.trim(),draft?.dominantFoot??'Direita',draft?.shirtNumber??10,startingClub.id,nationality,startAge,setupAgent,draft?.lifestyle,setupAgentId))
-  void run(()=>cloud.commit(createProfessionalCareer(source,true),'setup'),'Carreira criada. Seu progresso fica separado do modo sem conta.')
+  void run(()=>cloud.commit(createProfessionalCareer({...source,pressLanguage},true),'setup'),'Carreira criada. Seu progresso fica separado do modo sem conta.')
  }
  const pick=(id:string)=>{
   if(!decision||!state||busy||cloud.status!=='ready')return Promise.resolve(false)
@@ -248,6 +251,7 @@ export default function ProfessionalCareer({draft,onBack}:{draft?:Career;onBack:
     <section className="vc-pro-agent-picker" aria-label="Quem vai representar o atleta"><h3>Quem vai representar seu atleta?</h3>
      <AgentPicker agent={setupAgent} onAgent={setSetupAgent} profile={setupAgentId} onProfile={setSetupAgentId}/>
     </section>
+    <PressLanguagePreference value={pressLanguage} onChange={setPressLanguage}/>
     <button type="submit" className="vc-pro-primary" disabled={busy||!startingClub||!name.trim()||setupAgent==='renomado'&&!setupAgentId}>Começar carreira online <ArrowRight size={17}/></button>
    </form>
   </section>}

@@ -1,3 +1,4 @@
+import { DEFAULT_PRESS_LANGUAGE,type PressLanguage } from './press-language'
 import type { RenownedAgentId } from './renowned-agents'
 import ArenaRightRail from './ArenaRightRail'
 import { ArenaFinances, ArenaFooterGuide, ArenaOptions, ArenaRail, ArenaSeason, ArenaTopNav, type ArenaDestination } from './ArenaNavigation'
@@ -119,6 +120,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  const [shirtNumber,setShirtNumber]=useState(10)
  const [foot,setFoot]=useState<Foot>('Direita')
  const [mode,setMode]=useState<SetupMode>('rapido')
+ const [pressLanguage,setPressLanguage]=useState<PressLanguage>(DEFAULT_PRESS_LANGUAGE)
  const [agent,setAgent]=useState<SelectableAgent>('familia')
  const [renownedAgentId,setRenownedAgentId]=useState<RenownedAgentId>()
  const [appearance,setAppearance]=useState<AthleteAppearance>(DEFAULT_ATHLETE_APPEARANCE)
@@ -221,12 +223,12 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  const start=()=>{
    if(!selectedClub||agent==='renomado'&&!renownedAgentId)return
    if(mode==='profissional'){
-    if(professionalSaveEnabled)openProfessional(createCareer(name,position,'lenda',undefined,shirtName,foot,shirtNumber,selectedClub.id,nationality,startAge,agent,lifestyle,renownedAgentId))
+    if(professionalSaveEnabled)openProfessional({...createCareer(name,position,'lenda',undefined,shirtName,foot,shirtNumber,selectedClub.id,nationality,startAge,agent,lifestyle,renownedAgentId),pressLanguage})
     return
    }
    setShowCover(false);setTab('central');setOpenedTabs(new Set(['central']))
    const fresh=activateCareerVariety(activateStoryPack(createCareer(name,position,mode,undefined,shirtName,foot,shirtNumber,selectedClub.id,nationality,startAge,agent,lifestyle,renownedAgentId)))
-   setCareer(mode==='lenda'?{...fresh,appearance}:fresh);setConfirmReset(false)
+   setCareer({...fresh,pressLanguage,...(mode==='lenda'?{appearance}:{})});setConfirmReset(false)
  }
  const reset=()=>{
    setAppearance(DEFAULT_ATHLETE_APPEARANCE);setLifestyle(DEFAULT_LIFESTYLE);setAgent('familia');setRenownedAgentId(undefined);setCareer(null);setConfirmReset(false);setHistoryOpen(false);setShowCover(true);setTab('central');setOpenedTabs(new Set(['central']))
@@ -308,6 +310,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
      selectStarterClub={selectStarterClub}
      agent={agent} setAgent={setAgent} renownedAgentId={renownedAgentId} setRenownedAgentId={setRenownedAgentId}
      lifestyle={lifestyle} setLifestyle={setLifestyle} appearance={appearance} setAppearance={setAppearance}
+     pressLanguage={pressLanguage} setPressLanguage={setPressLanguage}
      mode={mode} setMode={setMode} professional={professionalSaveEnabled} onStart={start} onBackToCover={()=>setShowCover(true)} onExit={goHome}
    /></div> : <>
       <div className="vc-arena-desk">

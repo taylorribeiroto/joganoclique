@@ -1,3 +1,4 @@
+import { DEFAULT_PRESS_LANGUAGE,type PressLanguage as ReadingLanguage } from './press-language'
 import { useRef, useState, type ReactNode } from 'react'
 import { ChevronDown, Newspaper, Search } from 'lucide-react'
 import type { Career, NewsOutcome } from './engine'
@@ -17,7 +18,6 @@ const stylePhoto:Partial<Record<PressFact['kind'],string>>={
 }
 const ptBrand=pressBrandForCountry('Brasil')
 const t=(key:Parameters<typeof pressUI>[1])=>pressUI(ptBrand,key)
-type ReadingLanguage='original'|'pt-BR'
 const copyBrand=(brand:PressBrand,reading:ReadingLanguage)=>reading==='pt-BR'?ptBrand:brand
 export function ImpactAudit({fact}:{fact:PressFact}){
  return <div className="vc-world-impact-content" aria-label={t('changes')}>
@@ -99,7 +99,7 @@ function BreakingStory({career,fact,controls,onOpenJournal}:{career:Career;fact:
  const [edition,setEdition]=useState<string>()
  const [relatedId,setRelatedId]=useState<string>()
  const [category,setCategory]=useState('Todas')
- const [reading,setReading]=useState<ReadingLanguage>('original')
+ const [reading,setReading]=useState<ReadingLanguage>(career.pressLanguage??DEFAULT_PRESS_LANGUAGE)
  const pool=[fact,...collectEditorialFacts(career).filter(n=>n.id!==fact.id)]
  const categories=new Set<string>(pool.map(n=>n.category))
  const ordered=pool.filter(n=>category==='Todas'||n.category===category)
@@ -117,7 +117,7 @@ export default function WorldPressDesk({career}:{career:Career}){
  const [query,setQuery]=useState('')
  const [storyId,setStoryId]=useState<string>()
  const [edition,setEdition]=useState<string>()
- const [reading,setReading]=useState<ReadingLanguage>('original')
+ const [reading,setReading]=useState<ReadingLanguage>(career.pressLanguage??DEFAULT_PRESS_LANGUAGE)
  const [toolsOpen,setToolsOpen]=useState(false)
  const search=useRef<HTMLInputElement>(null)
  const facts=collectEditorialFacts(career)
@@ -125,7 +125,7 @@ export default function WorldPressDesk({career}:{career:Career}){
  const term=normal(query.trim())
  const searchMatch=(fact:PressFact)=>{
   if(!term)return true
-  const localized=localizedPressStory(fact,editionFor(fact,edition).brand,career.name)
+  const localized=localizedPressStory(fact,copyBrand(editionFor(fact,edition).brand,reading),career.name)
   return normal([fact.headline,fact.body,fact.club,localized.headline,localized.deck,localized.body].join(' ')).includes(term)
  }
  const filtered=facts.filter(n=>(season==='all'||n.season===Number(season))&&

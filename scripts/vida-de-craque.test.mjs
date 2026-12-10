@@ -1,3 +1,4 @@
+import './vida-press-language.cases.mjs'
 import './vida-transfer-currency.cases.mjs'
 import './vida-renowned-agents.test.mjs'
 import './vida-press-auto.test.mjs'

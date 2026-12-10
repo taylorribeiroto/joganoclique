@@ -1,3 +1,4 @@
+import type { PressLanguage as ReadingLanguage } from './press-language'
 import { useId, useRef, useState, type CSSProperties, type ReactNode, type TouchEvent } from 'react'
 import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight, ClipboardList, Languages, Radio, Search } from 'lucide-react'
 import { CoverageImage } from './EditorialFront'
@@ -35,7 +36,6 @@ export interface WorldPressStory {
 type FrontSection={label:string;key:string;selected:boolean;disabled?:boolean;select:()=>void}
 type Navigation={position:number;total:number;onPrevious:()=>void;onNext:()=>void}
 type ArticleLocale={code:string;dir:'ltr'|'rtl'}
-type ReadingLanguage='original'|'pt-BR'
 export interface WorldPressEditionProps extends Omit<WorldPressStory,'id'> {
  brand:PressBrand
  articleLocale?:ArticleLocale
