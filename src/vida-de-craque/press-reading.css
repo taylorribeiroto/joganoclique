@@ -1,37 +1,27 @@
-/* The page's navigation is pt-BR/LTR independently of the article language. */
+/* Compact translation control: the accessible label is not repeated visually. */
 .vc-world-press .vc-press-language{
- display:grid;grid-template-columns:minmax(0,1fr);align-items:center;gap:7px;
- padding:10px 12px;border-bottom:1px solid var(--press-border);min-width:0;
- background:var(--press-surface);color:var(--press-text);
- font:750 13px/1.25 "VC DM Sans",sans-serif;
+ display:inline-flex;align-items:center;align-self:center;flex:none;min-width:0;gap:4px;
+ padding-inline:6px;border:1px solid #ffffff3b;border-radius:4px;
+ background:#111722;color:#f5f8ff;font:750 12px/1 "VC DM Sans",sans-serif;
 }
-.vc-press-language>span{display:flex;gap:6px;align-items:center;min-width:0}
-.vc-press-language>span svg{flex:none}
+.vc-world-press .vc-press-language svg{flex:none;color:#dbe9fd}
 .vc-world-press .vc-press-language>select{
- box-sizing:border-box;width:100%;min-width:0;min-height:44px;padding:4px 6px;
- font:inherit;font-size:14px;background:var(--press-bg);color:var(--press-text);
- border:1px solid var(--press-border);border-radius:5px;cursor:pointer;
+ min-width:0;min-height:37px;padding:0;border:0;background:transparent;color:inherit;font:inherit;cursor:pointer
 }
-.vc-world-press .vc-press-language>select:focus-visible{
- outline:2px solid var(--press-accent);outline-offset:2px
-}
-.vc-world-press[data-press-format="tv"] .vc-press-language{
- background:#151d3b;color:#f4f7ff;border-color:#536384
-}
-.vc-world-press[data-press-format="tv"] .vc-press-language>select{
- color:#f4f7ff;background:#080f27;border-color:#8597bf
-}
-.vc-world-press[data-press-format="tv"] .vc-press-language>select:focus-visible{outline-color:#d4e2ff}
+.vc-world-press .vc-press-language>select option{background:#111722;color:#f5f8ff}
+.vc-world-press .vc-press-language:focus-within{outline:2px solid #d4e2ff;outline-offset:2px}
+.vc-world-press .vc-press-language>select:focus-visible{outline:0}
 .vc-world-press :is(.vc-press-copy,.vc-press-copy h2,.vc-press-copy h3,.vc-press-body,.vc-tv-headline-strip>strong)[dir="rtl"],
 .vc-world-press .vc-press-copy[dir="rtl"] :is(h2,h3,p){text-align:right}
 @media(max-width:760px){
- .vc-world-press .vc-press-edition-grid.has-reading .vc-press-rail{display:block;grid-row:1}
- .vc-world-press .vc-press-edition-grid.has-reading .vc-press-related-list{display:none}
- .vc-world-press .vc-press-language{
-  grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);padding:3px 8px;gap:5px;border-bottom:0
- }
- .vc-world-press .vc-press-language>select{font-size:13px;min-height:44px}
- .vc-world-press[data-press-format="tv"] .vc-press-edition-grid.has-reading{
-  grid-template-areas:"rail rail" "studio lead"
+ .vc-world-press .vc-press-desk-nav:has(.vc-press-language){column-gap:3px}
+ .vc-world-press .vc-press-language{padding-inline:3px;font-size:11px;gap:3px}
+ .vc-world-press .vc-press-language svg{width:13px}
+ .vc-world-press .vc-press-language>select{min-height:40px}
+}
+@media(min-width:761px){
+ .vc-world-press .vc-press-desk-nav:has(.vc-press-language){padding-inline:clamp(4px,1vw,13px);column-gap:4px}
+ .vc-world-press .vc-press-desk-nav:has(.vc-press-language) .vc-press-desk-nav-items>button{
+  padding-inline:clamp(6px,1.1vw,14px)
  }
 }

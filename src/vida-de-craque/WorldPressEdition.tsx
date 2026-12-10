@@ -119,7 +119,7 @@ export default function WorldPressEdition({
     {isTV&&<b className="vc-tv-desk-bug"><i/> {ui('careerTv')}</b>}
    </div>
   </header>
-  {(sections.length>0||onTools||onFormat)&&<nav className="vc-press-desk-nav" aria-label={ui('sections')}>
+  {(sections.length>0||onTools||onFormat||readingControl)&&<nav className="vc-press-desk-nav" aria-label={ui('sections')}>
    <div className="vc-press-desk-nav-items">
     {sections.map(item=><button type="button" key={item.key} aria-pressed={item.selected} disabled={item.disabled} onClick={item.select}>{item.label}</button>)}
    </div>
@@ -127,6 +127,14 @@ export default function WorldPressEdition({
     <button type="button" aria-pressed={!isTV} onClick={()=>onFormat('site')}>{ui('site')}</button>
     <button type="button" aria-pressed={isTV} onClick={()=>onFormat('tv')}>{ui('tv')}</button>
    </div>}
+   {readingControl&&<label className="vc-press-language">
+    <Languages size={15} aria-hidden="true"/>
+    <select aria-label="Idioma da matéria" value={readingControl.value}
+     onChange={event=>readingControl.onChange(event.target.value==='pt-BR'?'pt-BR':'original')}>
+     <option value="original">Original</option>
+     <option value="pt-BR">Português</option>
+    </select>
+   </label>}
    {onTools&&<button type="button" className="vc-press-tools-toggle" onClick={onTools} aria-label={ui(toolsOpen===undefined?'openArchive':'searchFilter')}
     aria-expanded={toolsOpen}><Search size={19} aria-hidden="true"/></button>}
   </nav>}
@@ -137,7 +145,7 @@ export default function WorldPressEdition({
    <span aria-live="polite" aria-atomic="true">{pressUI('br','progress',{i:pressNumber('br',index),n:pressNumber('br',total)})}<span className="vc-press-sr" {...contentLang}>: {current.headline}</span></span>
    <button type="button" aria-label={ui('next')} disabled={!canNext} onClick={next}><ChevronRight size={20} aria-hidden="true"/></button>
   </nav>}
-  <div className={'vc-press-edition-grid'+(rail.length||readingControl?' has-rail':'')+(readingControl?' has-reading':'')}>
+  <div className={'vc-press-edition-grid'+(rail.length?' has-rail':'')}>
    {isTV&&<aside className="vc-tv-studio" aria-label={ui('studio')}>
     <div className="vc-tv-studio-label"><i/> {ui('studio')}</div>
     {anchor&&<i className="vc-press-host-portrait" style={portraitPosition} aria-hidden="true"/>}
@@ -173,14 +181,7 @@ export default function WorldPressEdition({
     {current.original&&<details className="vc-press-body"><summary>{ui('original')}</summary><p lang="pt-BR" dir="ltr">{current.original}</p></details>}
     {selectedIndex===0&&children!=null&&<div className="vc-press-impacts">{children}</div>}
    </article>
-   {(rail.length>0||readingControl)&&<aside className="vc-press-rail" aria-label={readingControl?'Opções de leitura e notícias':ui('latest')}>
-    {readingControl&&<label className="vc-press-language">
-     <span><Languages size={16} aria-hidden="true"/> Idioma da matéria</span>
-     <select value={readingControl.value} onChange={event=>readingControl.onChange(event.target.value==='pt-BR'?'pt-BR':'original')}>
-      <option value="original">Original</option>
-      <option value="pt-BR">Português (Brasil)</option>
-     </select>
-    </label>}
+   {rail.length>0&&<aside className="vc-press-rail" aria-label={ui('latest')}>
     {!!rail.length&&<div className="vc-press-related-list"><h3>{ui('latest')}</h3>
     <ul>{rail.map(item=><li key={item.id}>
      <button type="button" className="vc-press-related" onClick={()=>select(item)}>

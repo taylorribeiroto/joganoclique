@@ -281,3 +281,21 @@
  .vc-world-press .vc-press-ticker>strong{font-size:10px;padding-inline:9px 16px}
  .vc-world-press[data-layout="primetime"] .vc-press-image,.vc-world-press[data-layout="primetime"] .vc-press-image.has-story-context{min-height:236px;height:auto}
 }
+
+/* Quiet editorial polish without replacing the existing national front pages. */
+.vc-world-press[data-press-format="site"][data-layout] .vc-press-copy :is(h2,h3){
+ line-height:1.04;text-wrap:pretty
+}
+.vc-world-press[data-press-format="site"][data-layout] .vc-press-copy>p{line-height:1.44}
+.vc-world-press[data-press-format="site"] .vc-press-copy .vc-press-section{
+ border-radius:2px;transform:none;letter-spacing:.06em;font-style:normal;
+}
+.vc-world-press[data-press-format="site"] .vc-press-mast{
+ box-shadow:inset 0 3px 0 var(--press-accent)
+}
+.vc-world-press[data-press-format="site"][data-layout="sideline"] .vc-press-copy{
+ border-inline-start:3px solid var(--press-accent);padding-inline-start:clamp(9px,1.25vw,16px)
+}
+.vc-world-press[data-press-format="site"][data-layout="sideline"] .vc-press-copy :is(h2,h3){
+ letter-spacing:-.038em
+}
