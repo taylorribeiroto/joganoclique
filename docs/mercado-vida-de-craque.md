@@ -1,0 +1,11 @@
+# Mercado internacional no Vida de Craque
+
+O elenco de clubes usa nomes reais; propostas, valores mensais em reais, luvas, posições no elenco e salários são **simulados**, não contratos reais nem conversões de salários publicados. Referência: dezembro de 2026.
+
+- Arábia Saudita: a [Saudi Pro League](https://www.spl.com.sa/en) publica seus clubes. A [renovação de Cristiano Ronaldo com o Al Nassr](https://www.spl.com.sa/en/news/ronaldo-renewal-cristiano-commits-to-al-nassr-until-2027) é um exemplo de clube que contrata ou mantém um veterano de grande destaque. O jogo diferencia orçamento e interesse entre clubes.
+- Catar: [temporada oficial da Qatar Stars League](https://qsl.qa/en/20262027) e [contratação de Marco Verratti pelo Al Duhail](https://qsl.qa/index.php/en/news/al-duhail-announces-signing-italian-star-marco-verratti) mostram outro mercado para atletas experientes. O jogo diferencia o Catar da Arábia Saudita.
+- Demais mercados da Ásia: a [relação de clubes da AFC para 2026/27](https://www.the-afc.com/en/more/afc_competitions.html/news/202627-line-ups-confirmed-for-afc-men%E2%80%99s-club-competitions) ajuda a conferir os clubes; os campeonatos nacionais permanecem separados.
+- Estados Unidos/Canadá: as [regras da MLS](https://www.mlssoccer.com/about/roster-rules-and-regulations) separam as vagas especiais de Jogador Designado (DP) do orçamento normal. A [renovação de Luis Suárez pelo Inter Miami para 2026](https://www.intermiamicf.com/news/inter-miami-cf-signs-luis-suarez-to-a-new-contract) ilustra o interesse por veteranos; o [guia da associação de jogadores](https://www.mlsplayers.org/salary-guide) mostra a grande diferença de remuneração dentro da MLS. Nem toda oferta no jogo é de DP.
+- Brasil: a [volta e renovação de Neymar no Santos](https://www.santosfc.com.br/santos-fc-e-neymar-jr-renovam-contrato-ate-o-fim-de-2026/) ilustra uma rota de retorno. Não se atribui o salário de nenhum atleta real à simulação.
+
+No jogo, o mercado compara idade, partidas disputadas, desempenho, Overall, prestígio, fama e seleção. Idade sozinha não garante proposta internacional ou salário alto; contrato curto e papel no elenco também entram na escolha. As janelas já salvas mantêm as propostas exibidas; janelas futuras usam o mercado novo.

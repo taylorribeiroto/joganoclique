@@ -14,13 +14,23 @@ type ModelInput={
 const clamp=(n:number,min:number,max:number)=>Math.max(min,Math.min(max,n))
 const split=(league:number,cup:number,continental:number):CompetitionLoad=>({league,cup,continental})
 
+// Temporada regular, antes de copas/continental. Referências do calendário 2026/27:
+// SPL: spl.com.sa/en/news/spl-announces-2026-27-rsl-fixture-schedule (18 clubes).
+// QSL: qsl.qa/en/20262027 (22 rodadas). UAE: uaeproleague.ae/en/standings (14 clubes).
+// J1: jleague.co/en/standings/j1/ (20 clubes). K1: kleague.com/about/competition.do (33+5).
+// MLS 2026: mlssoccer.com/about/competition-guidelines (34 jogos antes dos playoffs).
+const FIRST_TEAM_LEAGUE_MATCHES: Readonly<Record<string,number>>={
+ 'Brasileirão':38,'Série B':38,'Premier League':38,'La Liga':38,'Serie A':38,'Liga Argentina':30,
+ 'Saudi Pro League':34,'Qatar Stars League':22,'UAE Pro League':26,'J1 League':38,'K League 1':38,'MLS':34,
+}
+
+
 /** Simula calendário, escalação e minutos. Não copia resultados de jogadores reais. */
 export function simulateSeason(input:ModelInput,rng:()=>number):SeasonWorkload{
  const {age,role,clubLeague,clubTier}=input
  const youth=age<19
  const quality=clamp(input.quality,.12,.99)
- const league=youth?(age===16?24:28):['Brasileirão','Série B','Premier League','La Liga','Serie A'].includes(clubLeague??'')?38:
-    clubLeague==='Liga Argentina'?30:34
+ const league=youth?(age===16?24:28):(FIRST_TEAM_LEAGUE_MATCHES[clubLeague??'']??34)
  const cup=youth?2+Math.floor(rng()*4):1+Math.floor(rng()*(clubTier>=4?9:6))
  // A elite com calendário internacional joga mais; não simulamos competições continentais da base.
  const continental=!youth&&clubTier>=4?6+Math.floor(rng()*8):0

@@ -53,6 +53,91 @@ const BRAZIL_CLUBS:Club[] = [
 ]
 const LEGACY_CLUBS:Club[] = [brazil('amazonas','Amazonas','Série B',1,1700)]
 
+export const ASIAN_CLUB_COUNTRIES: readonly string[] = ['Arábia Saudita','Catar','Emirados Árabes Unidos','Japão','Coreia do Sul']
+export const NORTH_AMERICAN_CLUB_COUNTRIES: readonly string[] = ['Estados Unidos','Canadá']
+
+type InternationalClubRow = readonly [id:string,name:string,tier:number,salary:number]
+const international=(country:string,league:string,prefix:string,rows:readonly InternationalClubRow[]):Club[] =>
+  rows.map(([id,name,tier,salary])=>({id:prefix+id,name,country,league,tier,salary}))
+
+// Clubes verificados pelos organizadores (temporada 2026/27, ou 2026 para MLS e K League).
+// Níveis e salários em BRL são parâmetros fictícios do jogo, não dados reais dos clubes.
+const INTERNATIONAL_CLUBS: Club[] = [
+  // Calendário oficial da Roshn Saudi League 2026/27: https://www.spl.com.sa/en/news/rsl-schedule-2026-27
+  ...international('Arábia Saudita','Saudi Pro League','ksa-',[
+    ['al-hilal','Al Hilal',5,52000],['al-nassr','Al Nassr',5,51000],
+    ['al-ittihad','Al Ittihad',5,48000],['al-ahli','Al Ahli',5,47000],
+    ['al-qadsiah','Al Qadsiah',4,41000],['neom','NEOM SC',4,38500],
+    ['al-shabab','Al Shabab',4,32000],['al-ettifaq','Al Ettifaq',3,26300],
+    ['al-taawoun','Al Taawoun',3,23200],['al-fateh','Al Fateh',3,18200],
+    ['al-fayha','Al Fayha',3,16400],['al-khaleej','Al Khaleej',3,15500],
+    ['al-riyadh','Al Riyadh',2,13300],['al-kholood','Al Kholood',2,11900],
+    ['al-hazem','Al Hazem',2,11200],['abha','Abha',2,10800],
+    ['al-diriyah','Al Diriyah',2,11500],['al-faisaly','Al Faisaly',2,10300],
+  ]),
+  // 12 clubes e 22 rodadas: https://qsl.qa/en/20262027
+  ...international('Catar','Qatar Stars League','qat-',[
+    ['al-sadd','Al Sadd',4,34000],['al-duhail','Al Duhail',4,32800],
+    ['al-rayyan','Al Rayyan',4,29600],['al-gharafa','Al Gharafa',4,27800],
+    ['al-arabi','Al Arabi',3,21800],['al-wakrah','Al Wakrah',3,18200],
+    ['al-ahli','Al Ahli (Catar)',3,16200],['al-shamal','Al Shamal',3,15100],
+    ['qatar-sc','Qatar SC',3,13900],['al-sailiya','Al Sailiya',2,10100],
+    ['al-shahania','Al Shahania',2,9600],['lusail','Lusail FC',2,9000],
+  ]),
+  // 14 clubes em 2026/27: https://uaeproleague.ae/en/standings
+  ...international('Emirados Árabes Unidos','UAE Pro League','uae-',[
+    ['al-ain','Al Ain',4,31000],['shabab-al-ahli','Shabab Al Ahli',4,29400],
+    ['al-wasl','Al Wasl',4,27000],['al-jazira','Al Jazira',4,25200],
+    ['al-wahda','Al Wahda',3,22600],['sharjah','Sharjah FC',3,21700],
+    ['al-nasr','Al Nasr (EAU)',3,17900],['kalba','Kalba',2,11800],
+    ['ajman','Ajman',2,11100],['khorfakkan','Khorfakkan',2,10500],
+    ['bani-yas','Bani Yas',2,10200],['al-dhafra','Al Dhafra',2,8800],
+    ['hatta','Hatta',2,8400],['united','United FC (EAU)',2,8100],
+  ]),
+  // Tabela oficial da J1 League 2026/27: https://www.jleague.co/en/news/captain-tsubasa-x-jleague-collaboration-announced/
+  ...international('Japão','J1 League','jpn-',[
+    ['kashima','Kashima Antlers',4,22500],['vissel-kobe','Vissel Kobe',4,21900],
+    ['hiroshima','Sanfrecce Hiroshima',4,21100],['urawa','Urawa Reds',4,20100],
+    ['kawasaki','Kawasaki Frontale',4,19700],['machida','FC Machida Zelvia',3,16900],
+    ['yokohama-fm','Yokohama F. Marinos',3,16800],['kashiwa','Kashiwa Reysol',3,16000],
+    ['gamba-osaka','Gamba Osaka',3,15200],['cerezo-osaka','Cerezo Osaka',3,14700],
+    ['fc-tokyo','FC Tokyo',3,14400],['nagoya','Nagoya Grampus',3,13600],
+    ['kyoto','Kyoto Sanga',2,11000],['avispa-fukuoka','Avispa Fukuoka',2,10400],
+    ['shimizu','Shimizu S-Pulse',2,10100],['tokyo-verdy','Tokyo Verdy',2,9900],
+    ['fagiano-okayama','Fagiano Okayama',2,9500],['v-varen','V-Varen Nagasaki',2,9300],
+    ['mito','Mito HollyHock',2,8700],['jef-chiba','JEF United Chiba',2,8500],
+  ]),
+  // K League 1 2026: https://www.kleague.com/club/club.do?category=club&clubTab=video&teamId=K22
+  ...international('Coreia do Sul','K League 1','kor-',[
+    ['seoul','FC Seoul',4,18900],['ulsan','Ulsan HD',4,18600],
+    ['jeonbuk','Jeonbuk Hyundai Motors',4,18200],['pohang','Pohang Steelers',3,15700],
+    ['daejeon','Daejeon Hana Citizen',3,14400],['gangwon','Gangwon FC',3,13500],
+    ['incheon','Incheon United',3,12800],['jeju','Jeju SK',3,12300],
+    ['anyang','FC Anyang',2,10800],['gimcheon','Gimcheon Sangmu',2,10400],
+    ['bucheon','Bucheon FC 1995',2,8500],['gwangju','Gwangju FC',2,8300],
+  ]),
+  // Clubes e temporada regular de 34 jogos em 2026: https://www.mlssoccer.com/about/competition-guidelines
+  ...international('Estados Unidos','MLS','mls-',[
+    ['inter-miami','Inter Miami',4,26000],['los-angeles','Los Angeles FC',4,23100],
+    ['la-galaxy','LA Galaxy',4,21900],['seattle','Seattle Sounders',4,20500],
+    ['columbus','Columbus Crew',3,17000],['cincinnati','FC Cincinnati',3,16500],
+    ['san-diego','San Diego FC',3,16000],['philadelphia','Philadelphia Union',3,15800],
+    ['nycfc','New York City FC',3,15100],['atlanta','Atlanta United',3,14900],
+    ['nashville','Nashville SC',3,14400],['ny-red-bulls','Red Bull New York',3,13700],
+    ['portland','Portland Timbers',3,12900],['orlando','Orlando City',3,12400],
+    ['charlotte','Charlotte FC',3,12100],['minnesota','Minnesota United',3,11900],
+    ['houston','Houston Dynamo',3,11700],['austin','Austin FC',3,11500],
+    ['real-salt-lake','Real Salt Lake',2,10800],['st-louis','St. Louis City',2,10500],
+    ['dallas','FC Dallas',2,10400],['chicago','Chicago Fire',2,10200],
+    ['san-jose','San Jose Earthquakes',2,9900],['colorado','Colorado Rapids',2,9700],
+    ['kansas-city','Sporting Kansas City',2,9500],['new-england','New England Revolution',2,9200],
+    ['dc-united','D.C. United',2,9000],
+  ]),
+  ...international('Canadá','MLS','mls-',[
+    ['vancouver','Vancouver Whitecaps',4,19500],['toronto','Toronto FC',3,13200],['montreal','CF Montréal',2,9700],
+  ]),
+]
+
 export const CLUBS: Club[] = [
   ...BRAZIL_CLUBS,
   { id:'river',name:'River Plate',country:'Argentina',league:'Liga Argentina',tier:3,salary:7700 },
@@ -95,6 +180,7 @@ export const CLUBS: Club[] = [
   { id:'ger-leipzig',name:'RB Leipzig',country:'Alemanha',league:'Bundesliga',tier:4,salary:17000 },
   { id:'ger-leverkusen',name:'Bayer Leverkusen',country:'Alemanha',league:'Bundesliga',tier:5,salary:23000 },
   { id:'ger-frankfurt',name:'Eintracht Frankfurt',country:'Alemanha',league:'Bundesliga',tier:3,salary:12000 },
+  ...INTERNATIONAL_CLUBS,
 ]
 // Divisões brasileiras refletem a composição definida no fim de 2026; a carreira é fictícia.
 export const COUNTRIES=[...new Set(CLUBS.map(club=>club.country))].sort((a,b)=>a.localeCompare(b,'pt-BR'))

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ArrowRight, Check, ChevronDown, ChevronRight, Clock3, Medal, Trophy } from 'lucide-react'
-import { MAX_RETIREMENT_AGE, careerMarketValue, offerDuration, playerOverall, roleName, type Career, type Offer } from './engine'
+import { MAX_RETIREMENT_AGE, MIN_RETIREMENT_AGE, canRetireCareer, careerMarketValue, offerDuration, playerOverall, roleName, type Career, type Offer } from './engine'
 import './career-hub.css'
 import { clubByName } from './clubs'
 import { BRAZIL_CREST_COLUMNS, BRAZIL_CREST_IDS, BRAZIL_CREST_ROWS, CREST_COLUMNS, CREST_IDS, CREST_ROWS } from './crest-atlas'
@@ -40,6 +40,7 @@ export function MarketBoard({career,onAccept,onRetire}:{career:Career;onAccept:(
  const [chosen,setChosen]=useState<string|null>(null)
  useEffect(()=>setChosen(null),[market.season])
  const report=career.seasonReports?.at(-1)
+ const currentSalary=career.monthlySalary??0
  const ordered=[...market.offers.filter(x=>!x.isStay),...market.offers.filter(x=>x.isStay)]
  return <div className="vc-market" aria-label="Janela de transferências">
   <header className="vc-market-heading">
@@ -53,18 +54,22 @@ export function MarketBoard({career,onAccept,onRetire}:{career:Career;onAccept:(
     {career.contractUntilSeason!==undefined&&<span>{career.contractUntilSeason>market.season?'Contrato até a temporada '+career.contractUntilSeason:'Contrato encerrado'}</span>}
    </div>
   </div>
-  <p className="vc-market-value">Valor de mercado <strong>{money(careerMarketValue(career))}</strong></p>
+  <div className="vc-market-finances">
+   <p className="vc-market-value">Valor de mercado <strong>{money(careerMarketValue(career))}</strong></p>
+   {currentSalary>0&&<p className="vc-market-value">Salário atual <strong>{money(currentSalary)}/mês</strong></p>}
+  </div>
   <div className="vc-market-season" aria-label="Estatísticas da última temporada">
    <span><strong>{market.summary.matches}</strong> jogos</span><span><strong>{market.summary.goals}</strong> gols</span>
    <span><strong>{market.summary.assists}</strong> assistências</span><span><strong>{report?report.averageRating.toFixed(1):'—'}</strong> nota</span>
   </div>
   {report&&<p className="vc-market-news"><Trophy size={15}/>{report.headline}</p>}
   <div className="vc-market-offers-head"><h3>Propostas de clubes</h3><span>{ordered.length} opções</span></div>
+  <p className="vc-market-sim-note">Valores simulados em reais. Abra uma proposta para comparar salário, luvas e duração.</p>
   <div className="vc-market-offers" role="group" aria-label="Propostas de clubes">
    {ordered.map(offer=><div key={offer.id} className={'vc-market-offer-line '+(chosen===offer.id?'is-picked ':'')+(offer.isStay?'is-stay':'')}>
     <button type="button" aria-expanded={chosen===offer.id} onClick={()=>setChosen(chosen===offer.id?null:offer.id)} className="vc-market-offer">
      <CraqueCrest name={offer.club} size={39}/>
-     <span className="vc-market-offer-info"><strong>{offer.club}</strong><small>{offer.league} · {offer.country}</small></span>
+     <span className="vc-market-offer-info"><strong>{offer.club}</strong><small>{offer.league} · {offer.country}</small><span className="vc-market-offer-pay">{money(offer.salary)}/mês</span></span>
      <span className="vc-market-opportunity">{offerType(offer)}</span>
      <ChevronRight size={15} aria-hidden="true"/>
     </button>
@@ -74,6 +79,8 @@ export function MarketBoard({career,onAccept,onRetire}:{career:Career;onAccept:(
      </div>}
      <p>{offer.interest??(offer.isStay?'Você mantém o vínculo com o clube.':offer.kind==='loan'?'Você retorna ao clube de origem depois de uma temporada.':'Você passa a defender o novo clube.')}</p>
      <dl className="vc-market-terms">
+      <div><dt>Salário mensal</dt><dd>{money(offer.salary)}{currentSalary>0&&offer.salary!==currentSalary&&<small className={offer.salary>currentSalary?'is-higher':'is-lower'}> {offer.salary>currentSalary?'+':'−'}{money(Math.abs(offer.salary-currentSalary))} vs. atual</small>}</dd></div>
+      <div><dt>Luvas na assinatura</dt><dd>{offer.bonus>0?money(offer.bonus):'Sem luvas'}</dd></div>
       <div><dt>Duração</dt><dd>{offerDuration(offer)===1?'1 temporada':offerDuration(offer)+' temporadas'}</dd></div>
       <div><dt>Papel previsto</dt><dd>{offer.projectedRole??(offer.isStay?roleName(career.squadRole):'Disputa por vaga')}</dd></div>
       {offer.kind==='loan'&&<div><dt>Fim do empréstimo</dt><dd>Retorno ao {career.club}</dd></div>}
@@ -84,12 +91,12 @@ export function MarketBoard({career,onAccept,onRetire}:{career:Career;onAccept:(
     </section>}
    </div>)}
   </div>
-  {onRetire&&career.age>=30&&<button type="button" className="vc-retire-option" onClick={onRetire}>Encerrar a carreira agora · {career.age} anos</button>}
+  {onRetire&&canRetireCareer(career)&&<button type="button" className="vc-retire-option" onClick={onRetire}>Encerrar a carreira agora · {career.age} anos</button>}
  </div>
 }
 export function CareerTimeline({career}:{career:Career}){
  const base=career.startAge??15
- const end=career.veteranExtension?MAX_RETIREMENT_AGE:base+18
+ const end=career.veteranExtension!==false?MAX_RETIREMENT_AGE:Math.max(MIN_RETIREMENT_AGE,base+18)
  const [allYears,setAllYears]=useState(false)
  const [expanded,setExpanded]=useState<number|null>(null)
  useEffect(()=>setExpanded(null),[career.age])
