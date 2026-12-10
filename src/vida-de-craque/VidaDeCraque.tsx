@@ -33,7 +33,7 @@ import PlayerProfile from './PlayerProfile'
 import { careerStage } from './progression'
 import { POST_CAREERS, choosePostCareer } from './progression'
 import { MatchHistory } from './MatchPanel'
-import { clubByName, leaguesForCountry, starterClubs, MIXED_BRAZIL_LEAGUE } from './clubs'
+import { clubByName, leaguesForCountry, starterClubs, starterLeagueForCountry } from './clubs'
 import './premium.css'
 import './gameface.css'
 import './career-console.css'
@@ -44,6 +44,9 @@ const statNames: Record<Stat,string> = {talento:'Técnica',fisico:'Físico',ment
 const colors: Record<Stat,string>={talento:'#22e6a0',fisico:'#38bdf8',mental:'#c084fc',reputacao:'#fbbf24',familia:'#fb7185',disciplina:'#a3e635'}
 function readSave(): Career|null { try {const raw=localStorage.getItem(SAVE_KEY); if(!raw)return null; const data:unknown=JSON.parse(raw);return validCareer(data)?finishAutomaticMatch(activateDilemmas(data)):null}catch{return null} }
 function StatCard({title,value,color}:{title:string;value:number;color:string}){return <div className="vc-stat rounded-xl bg-white/[.035] border border-white/10 p-3"><div className="flex items-center justify-between text-xs font-bold text-slate-200"><span>{title}</span><span>{value}</span></div><div className="mt-2 h-2 bg-white/10 rounded-full overflow-hidden"><div className="h-full rounded-full transition-all duration-300" style={{width:value+'%',backgroundColor:color}}/></div></div>}
+const newClubDraw=(country:string,league:string)=>({
+ country,league,page:0,seed:Math.floor(Math.random()*4294967295),clubId:'',
+})
 export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  const [career,commitCareer]=useState<Career|null>(readSave)
  const setCareer=(update:SetStateAction<Career|null>)=>commitCareer(previous=>{
@@ -60,12 +63,8 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  }
  const [name,setName]=useState('')
  const [position,setPosition]=useState('Centroavante')
- const [country,setCountry]=useState('Brasil')
- const [league,setLeague]=useState(MIXED_BRAZIL_LEAGUE)
- const [clubPage,setClubPage]=useState(0)
- const [clubSeed,setClubSeed]=useState(()=>Math.floor(Math.random()*4294967295))
+ const [clubDraw,setClubDraw]=useState(()=>newClubDraw('Brasil',starterLeagueForCountry('Brasil')??''))
  const [startAge,setStartAge]=useState<16|17>(16)
- const [starterClubId,setStarterClubId]=useState<string>('')
  const [nationality,setNationality]=useState('Brasil')
  const [shirtName,setShirtName]=useState('')
  const [shirtNumber,setShirtNumber]=useState(10)
@@ -110,18 +109,25 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
    canonical.href=new URL('vida-de-craque/',import.meta.env.VITE_SITE_URL || 'https://joganoclique.top/').href
  },[])
  useEffect(()=>{try{if(career)localStorage.setItem(SAVE_KEY,JSON.stringify(career));else localStorage.removeItem(SAVE_KEY)}catch{/* private browsing or storage quota */}},[career])
- const clubOptions=starterClubs(country,league,clubPage,clubSeed)
- const selectedClub=clubOptions.find(c=>c.id===starterClubId)||clubOptions[0]
+ const {country,league}=clubDraw
+ const clubOptions=starterClubs(country,league,clubDraw.page,clubDraw.seed)
+ const selectedClub=clubOptions.find(c=>c.id===clubDraw.clubId)||clubOptions[0]
  const selectCountry=(value:string)=>{
-   const firstLeague=value==='Brasil'?MIXED_BRAZIL_LEAGUE:leaguesForCountry(value)[0]
-   setCountry(value);setLeague(firstLeague);setClubPage(0);setClubSeed(Math.floor(Math.random()*4294967295));setStarterClubId('')
+   const defaultLeague=starterLeagueForCountry(value)
+   if(defaultLeague)setClubDraw(newClubDraw(value,defaultLeague))
+ }
+ const selectNationality=(value:string)=>{
+   if(value===nationality)return
+   const defaultLeague=starterLeagueForCountry(value)
+   if(!defaultLeague)return
+   setNationality(value)
+   setClubDraw(newClubDraw(value,defaultLeague))
  }
  const selectLeague=(value:string)=>{
-   setLeague(value);setClubPage(0);setClubSeed(Math.floor(Math.random()*4294967295));setStarterClubId('')
+   if(leaguesForCountry(country).includes(value))setClubDraw(newClubDraw(country,value))
  }
- const rotateClubs=()=>{
-   setClubPage(page=>page+1);setStarterClubId('')
- }
+ const rotateClubs=()=>setClubDraw(draw=>({...draw,page:draw.page+1,clubId:''}))
+ const selectStarterClub=(clubId:string)=>setClubDraw(draw=>({...draw,clubId}))
  const start=()=>{
    if(!selectedClub)return
    setShowCover(false);setTab('central');setOpenedTabs(new Set(['central']))
@@ -129,7 +135,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  }
  const reset=()=>{
    setLifestyle(DEFAULT_LIFESTYLE);setCareer(null);setConfirmReset(false);setHistoryOpen(false);setShowCover(true);setTab('central');setOpenedTabs(new Set(['central']))
-   selectCountry('Brasil')
+   selectCountry(nationality)
  }
  const steps=career?totalSteps(career):0
  const earlyOffer=career?earlyForeignOfferFor(career):undefined
@@ -184,11 +190,11 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
      shirtNumber={shirtNumber} setShirtNumber={setShirtNumber}
      foot={foot} setFoot={setFoot}
      position={position} setPosition={setPosition}
-     nationality={nationality} setNationality={setNationality}
+     nationality={nationality} selectNationality={selectNationality}
      country={country} league={league} clubOptions={clubOptions} starterClubId={selectedClub?.id||''}
      startAge={startAge} setStartAge={setStartAge}
      selectCountry={selectCountry} selectLeague={selectLeague} rotateClubs={rotateClubs}
-     setStarterClubId={setStarterClubId}
+     selectStarterClub={selectStarterClub}
      agent={agent} setAgent={setAgent}
      lifestyle={lifestyle} setLifestyle={setLifestyle}
      mode={mode} setMode={setMode} onStart={start} onBackToCover={()=>setShowCover(true)} onExit={goHome}

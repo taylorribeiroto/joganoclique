@@ -1,3 +1,4 @@
+import './vida-club-crests.cases.mjs'
 import './vida-starter-balance.cases.mjs'
 import './vida-veteran-development.cases.mjs'
 import './vida-country-flags.cases.mjs'
@@ -18,7 +19,6 @@ import * as legacyFixtureModule from '../src/vida-de-craque/matches.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createCareer as engineCreateCareer, continueVeteran, retireCareer, updateMarketValue, playerOverall, activeRecovery, recoveryOverallLoss, currentEvent, QUICK_EVENTS, decide, acknowledgeNews, totalSteps, EVENTS, MODES, validCareer, outcome, FEET, POSITIONS, positionInfo, shirtLabel, finishAutomaticMatch, resolveFixture, resolveMarket, resolveRoleDecision, roleName, generateMarket, choiceHeadline, AGENT_OPTIONS, agentEvent } from '../src/vida-de-craque/engine.ts'
-import { CREST_IDS, BRAZIL_CREST_IDS } from '../src/vida-de-craque/crest-atlas.ts'
 import { simulateSeason } from "../src/vida-de-craque/season-simulation.ts"
 import { FOOTBALL_EVENTS, FOOTBALL_PLANS, eligibleFootballEvents, footballRole } from "../src/vida-de-craque/football-decisions.ts"
 import { random, DILEMMAS, activateDilemmas, mediaReaction as reactionText } from "../src/vida-de-craque/engine.ts"
@@ -26,7 +26,7 @@ import { buildLegacy, careerChallenge, legacyShareText } from "../src/vida-de-cr
 import { readCareerChallenge } from "../src/vida-de-craque/challenge.ts"
 import { fameRating, prestigeRating, careerRoleThresholds, mediaReaction } from "../src/vida-de-craque/engine.ts"
 import { VARIED_EVENTS, fitsTrajectory } from "../src/vida-de-craque/varied-events.ts"
-import { BASE_VARIETY_CLUBS, CLUBS, STARTER_CLUB_IDS, COUNTRIES, leaguesForCountry, clubsForLeague, starterClubs, clubDifficulty, clubById, MIXED_BRAZIL_LEAGUE } from '../src/vida-de-craque/clubs.ts'
+import { CLUBS, STARTER_CLUB_IDS, COUNTRIES, leaguesForCountry, clubsForLeague, starterClubs, clubDifficulty, clubById, MIXED_BRAZIL_LEAGUE, starterLeagueForCountry } from '../src/vida-de-craque/clubs.ts'
 const rawCareer=(...args)=>({...engineCreateCareer(...args),veteranExtension:false})
 const createCareer=(...args)=>resolveRoleDecision(rawCareer(...args),'disputar')
 const ready=(c)=>c.pendingRoleDecision?resolveRoleDecision(c,'disputar'):c
@@ -258,6 +258,27 @@ test('clube inicial inválido utiliza fallback seguro e nenhuma escolha anterior
   assert.ok(validCareer(legacy))
 })
 
+test('a liga automática e a base padrão correspondem à nacionalidade em todo o catálogo',()=>{
+  assert.equal(starterLeagueForCountry('Brasil'),MIXED_BRAZIL_LEAGUE)
+  assert.equal(starterLeagueForCountry('Itália'),'Serie A')
+  assert.equal(starterLeagueForCountry('Canadá'),'MLS')
+  assert.equal(starterLeagueForCountry('País sem liga'),undefined)
+  for(const country of COUNTRIES){
+    const league=starterLeagueForCountry(country)
+    const pool=clubsForLeague(country,league)
+    const options=starterClubs(country,league,0,73)
+    assert.ok(options.length>0,country+' deve ter opções de base')
+    assert.ok(options.every(x=>x.country===country&&pool.includes(x)),country)
+    for(const starter of [undefined,'clube-falso']){
+      const c=rawCareer('Jogador','Volante','rapido',73,'X','Direita',8,starter,country)
+      assert.equal(c.nationality,country)
+      assert.ok(pool.some(club=>club.id===c.clubId),country)
+    }
+  }
+  const abroad=rawCareer('Jogador','Volante','rapido',73,'X','Direita',8,'roma','Brasil')
+  assert.equal(abroad.nationality,'Brasil')
+  assert.equal(abroad.clubId,'roma')
+})
 test('jornada país, liga e até quatro clubes funciona para todas as ligas',()=>{
   assert.ok(COUNTRIES.length>=8)
   for(const country of COUNTRIES){
@@ -729,17 +750,6 @@ test('polêmicas publicam a reação escolhida e afetam apoio e imagem de formas
   assert.equal(avoid.newsArchive.at(-1).choice,'Não se envolver')
   history.push({age:scene.age,title:scene.title,choice:'Não se envolver',outcome:'Sem entrevista'})
  }
-})
-test('escudos do atlas são únicos; clubes novos sem atlas usam o escudo ilustrativo',()=>{
- const ids=[...CREST_IDS,...BRAZIL_CREST_IDS]
- assert.equal(new Set(ids).size,ids.length)
- assert.ok(ids.every(id=>clubById(id)))
- const additions=new Set(BASE_VARIETY_CLUBS.map(club=>club.id))
- const known=CLUBS.filter(club=>!additions.has(club.id)&&!/^(ksa|qat|uae|jpn|kor|mls)-/.test(club.id))
- assert.ok(BASE_VARIETY_CLUBS.every(club=>!ids.includes(club.id)))
- assert.deepEqual(ids.sort(),[...known.map(club=>club.id),'amazonas'].sort())
- assert.ok(clubById('mls-inter-miami'))
- assert.ok(!ids.includes('mls-inter-miami'))
 })
 test('os três tipos de lesão têm previsões distintas e forçar o retorno piora ambas',()=>{
  const initial=resolveRoleDecision(engineCreateCareer('Craque','Volante','rapido',781,'','Direita',10,'santos'),'disputar')

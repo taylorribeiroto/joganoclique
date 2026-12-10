@@ -23,7 +23,7 @@ import { CAREER_EVENTS } from './career-events.ts'
 import { applyNaturalization, bindNationalCall, seasonResidenceCountry, validNationalCountry, type NaturalizationAction, type NationalizationRecord } from './national-teams.ts'
 import { createSeasonReport, newMilestones, type SeasonReport, type CareerAward, type CareerMilestone } from './progression.ts'
 import { createFixture, matchResult, matchPoints, playMoment, type Fixture, type Result, type MatchChoice } from './matches.ts'
-import { CLUBS, STARTER_CLUB_IDS, clubById, clubByName, clubDifficulty, roleThresholds } from './clubs.ts'
+import { CLUBS, STARTER_CLUB_IDS, clubById, clubByName, clubDifficulty, roleThresholds, starterLeagueForCountry, clubsForLeague } from './clubs.ts'
 export type Mode = 'rapido' | 'carreira' | 'lenda'
 export type Foot = 'Direita' | 'Esquerda' | 'Ambidestro'
 export type SquadRole = 'reserva' | 'disputa' | 'titular'
@@ -406,9 +406,12 @@ export function createCareer(name: string, position: string, mode: Mode, seed = 
   const info = positionInfo(position)
   const agentId=AGENT_OPTIONS.some(x=>x.id===agent)?agent:'independente'
   const foot = FEET.includes(dominantFoot) ? dominantFoot : 'Direita'
-  // A escolha é feita só ao criar a carreira. IDs desconhecidos não permitem clubes externos à base.
+  // Preserva a escolha explícita, inclusive para quem decidir começar fora do seu país.
+  const defaultLeague=starterLeagueForCountry(nationality)
+  const domesticIds=defaultLeague?clubsForLeague(nationality,defaultLeague).map(club=>club.id):[]
+  const starterPool=domesticIds.length?domesticIds:STARTER_CLUB_IDS
   const starterId = starterClubId && STARTER_CLUB_IDS.includes(starterClubId)
-    ? starterClubId : STARTER_CLUB_IDS[(seed >>> 0) % STARTER_CLUB_IDS.length]
+    ? starterClubId : starterPool[(seed >>> 0) % starterPool.length]
   const starter = clubById(starterId)!
   const valuation=academyValuation(starter,startAge)
   return {

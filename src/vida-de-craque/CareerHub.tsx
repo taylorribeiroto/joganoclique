@@ -3,29 +3,24 @@ import { ChevronDown, Clock3, Medal, Trophy } from 'lucide-react'
 import { MAX_RETIREMENT_AGE, MIN_RETIREMENT_AGE, type Career } from './engine'
 import './career-hub.css'
 import { clubByName } from './clubs'
-import { BRAZIL_CREST_COLUMNS, BRAZIL_CREST_IDS, BRAZIL_CREST_ROWS, CREST_COLUMNS, CREST_IDS, CREST_ROWS } from './crest-atlas'
+import { crestTile } from './club-crests'
 
 const money=(n:number)=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0}).format(n)
 const initials=(name:string)=>name.split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase()
 const colors=['#47d9b1','#7ba8f7','#edbf77','#e9928d','#b8a1e8','#8fd7df'] as const
 function tone(name:string){let n=0;for(const c of name)n=(n*31+c.charCodeAt(0))>>>0;return colors[n%colors.length]}
 
-const crestById=new Map(CREST_IDS.map((id,index)=>[id,index]))
-const brazilCrestById=new Map(BRAZIL_CREST_IDS.map((id,index)=>[id,index]))
 export function CraqueCrest({name,size=42}:{name:string;size?:number}){
  const id=clubByName(name)?.id
- const brazilTile=id===undefined?undefined:brazilCrestById.get(id)
- const tile=brazilTile??(id===undefined?undefined:crestById.get(id))
- const columns=brazilTile===undefined?CREST_COLUMNS:BRAZIL_CREST_COLUMNS
- const rows=brazilTile===undefined?CREST_ROWS:BRAZIL_CREST_ROWS
- if(tile!==undefined)return <span role="img" aria-label={'Escudo de '+name}
-  className="vc-crest vc-club-crest" style={{
-   width:size,height:size,flexShrink:0,
-   backgroundImage:brazilTile===undefined?undefined:`url(${import.meta.env.BASE_URL}vida-de-craque-media/escudos-brasil-2027.webp)`,
-   backgroundSize:(columns*100)+'% '+(rows*100)+'%',
-   backgroundPosition:(tile%columns)*100/(columns-1)+'% '+Math.floor(tile/columns)*100/(rows-1)+'%',
-   filter:id==='maringa'?'drop-shadow(0 0 1px #d7e4e8)':undefined,
-  }}/>
+ const tile=crestTile(id)
+ const [failedAsset,setFailedAsset]=useState<string>()
+ if(tile&&failedAsset!==tile.asset)return <span role="img" aria-label={'Escudo de '+name}
+  className="vc-crest vc-club-crest" data-crest-id={id} style={{width:size,height:size,flexShrink:0}}>
+  <img src={`${import.meta.env.BASE_URL}vida-de-craque-media/${tile.asset}`} alt="" aria-hidden="true" decoding="async"
+   style={{width:(tile.columns*100)+'%',height:(tile.rows*100)+'%',
+    left:-(tile.index%tile.columns)*100+'%',top:-Math.floor(tile.index/tile.columns)*100+'%'}}
+   onError={()=>setFailedAsset(tile.asset)}/>
+ </span>
  const accent=tone(name)
  return <svg width={size} height={size} viewBox="0 0 52 58" role="img" aria-label={'Escudo ilustrativo de '+name} className="vc-crest" style={{flexShrink:0}}>
   <path d="M26 2 48 9v20c0 13-10 21-22 27C14 50 4 42 4 29V9Z" fill="#142c37" stroke={accent} strokeWidth="2.7"/>

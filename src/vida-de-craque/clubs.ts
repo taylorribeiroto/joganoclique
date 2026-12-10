@@ -226,6 +226,8 @@ export const CLUBS: Club[] = [
 export const COUNTRIES=[...new Set(CLUBS.map(club=>club.country))].sort((a,b)=>a.localeCompare(b,'pt-BR'))
 export const MIXED_BRAZIL_LEAGUE='Séries A + B (sorteio)'
 export const leaguesForCountry=(country:string)=>[...(country==='Brasil'?[MIXED_BRAZIL_LEAGUE]:[]),...[...new Set(CLUBS.filter(club=>club.country===country).map(club=>club.league))].sort((a,b)=>a.localeCompare(b,'pt-BR'))]
+// O Brasil mantém o sorteio misto; nos outros países, usamos a primeira liga do catálogo.
+export const starterLeagueForCountry=(country:string):string|undefined=>leaguesForCountry(country)[0]
 export const clubsForLeague=(country:string,league:string)=>CLUBS.filter(c=>c.country===country&&(league===MIXED_BRAZIL_LEAGUE&&(country==='Brasil')?(c.league==='Série B'||c.league==='Brasileirão'):c.league===league))
 export const STARTER_OPTION_COUNT=4
 

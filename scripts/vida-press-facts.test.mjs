@@ -138,3 +138,13 @@ test('bônus milionário é creditado e noticiado só se o veterano realmente as
  assert.equal(refused.pendingNews.pressPremiumSponsor,true)
  assert.doesNotMatch(refused.pendingNews.headline,/assina patrocínio milionário/)
 })
+
+test('cada jornal tem um âncora fictício e uma posição distinta no atlas',async()=>{
+ const {PRESS_BRANDS}=await import('../src/vida-de-craque/press-brands.ts')
+ const {PRESS_ANCHORS,pressAnchorForBrand}=await import('../src/vida-de-craque/press-anchors.ts')
+ assert.deepEqual(PRESS_ANCHORS.map(a=>a.brandId),PRESS_BRANDS.map(a=>a.id))
+ assert.equal(new Set(PRESS_ANCHORS.map(a=>a.name)).size,16)
+ assert.deepEqual(PRESS_ANCHORS.map(a=>a.index),[...Array(16).keys()])
+ assert.equal(pressAnchorForBrand('it').name,'Giulio Ventresca')
+ assert.equal(pressAnchorForBrand('local'),undefined)
+})

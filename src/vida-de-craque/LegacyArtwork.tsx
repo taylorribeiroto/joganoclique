@@ -1,21 +1,19 @@
 import { useId, type ForwardedRef, type ReactNode } from 'react'
 import { clubByName } from './clubs'
-import { BRAZIL_CREST_COLUMNS, BRAZIL_CREST_IDS, BRAZIL_CREST_ROWS, CREST_COLUMNS, CREST_IDS, CREST_ROWS } from './crest-atlas'
+import { crestTile, crestViewBox } from './club-crests'
 import type { LegacySummary } from './legacy-data'
 
-export type CardAssets={portrait?:string;crests?:string;brazil?:string}
+export type CardAssets={portrait?:string;crestAtlases?:Record<string,string|undefined>}
 export const cardMedia=(asset:string)=>`${import.meta.env.BASE_URL}vida-de-craque-media/${asset}`
 const shield='M85 336C252 281 338 152 439 162Q489 161 540 108 591 161 641 162C742 152 828 281 995 336V1546Q995 1630 864 1680L650 1764Q581 1793 540 1832 499 1793 430 1764L216 1680Q85 1630 85 1546Z'
 const face='M112 355C256 306 348 179 441 189Q487 189 540 144 593 189 639 189C732 179 824 306 968 355V1546Q968 1610 854 1655L641 1740Q582 1764 540 1796 498 1764 439 1740L226 1655Q112 1610 112 1546Z'
 const jersey='M140 48 197 25Q244 66 291 25L349 48 448 104 484 206 376 240 348 185 357 397Q245 419 131 397L140 185 112 240 4 206 40 104Z'
 
 function Crest({club,assets,x,y,size}:{club:string;assets:CardAssets;x:number;y:number;size:number}){
- const id=clubByName(club)?.id
- const b=BRAZIL_CREST_IDS.indexOf(id??'')
- const a=CREST_IDS.indexOf(id??'')
- const [index,columns,rows,src]=b>=0?[b,BRAZIL_CREST_COLUMNS,BRAZIL_CREST_ROWS,assets.brazil]:[a,CREST_COLUMNS,CREST_ROWS,assets.crests]
- if(index>=0&&src)return <svg x={x} y={y} width={size} height={size} viewBox={`${(index%columns)*100} ${Math.floor(index/columns)*100} 100 100`} overflow="hidden">
-  <image href={src} x={0} y={0} width={columns*100} height={rows*100}/>
+ const tile=crestTile(clubByName(club)?.id)
+ const src=tile&&assets.crestAtlases?.[tile.asset]
+ if(tile&&src)return <svg x={x} y={y} width={size} height={size} viewBox={crestViewBox(tile)} overflow="hidden">
+  <image href={src} x={0} y={0} width={tile.columns*100} height={tile.rows*100} preserveAspectRatio="none"/>
  </svg>
  return <g transform={`translate(${x} ${y}) scale(${size/100})`}>
   <path d="M50 6 89 19V55Q86 78 50 94 14 78 11 55V19Z" fill="#16245a" stroke="#e9c477" strokeWidth="4"/>

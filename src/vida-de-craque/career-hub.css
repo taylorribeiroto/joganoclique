@@ -110,7 +110,8 @@
 .vida-craque-shell .vc-market-overall small{font-size:10px}
 .vida-craque-shell .vc-market-overall strong{font-size:22px;line-height:1.1}
 .vida-craque-shell .vc-market-value{display:flex;justify-content:space-between;gap:8px;padding:8px 11px;border:1px solid #e8c67375;border-radius:8px;color:#ffe3a3;font-size:13px}
-.vida-craque-shell .vc-club-crest{display:block;background-image:url('/vida-de-craque-media/escudos.webp');background-repeat:no-repeat}
+.vida-craque-shell .vc-club-crest{display:block;position:relative;overflow:hidden;filter:drop-shadow(0 0 1px #e6f3f599) drop-shadow(0 2px 4px #0008)}
+.vida-craque-shell .vc-club-crest>img{display:block;position:absolute;max-width:none;max-height:none;object-fit:fill;pointer-events:none}
 
 .vida-craque-shell .vc-market-finances{display:flex;flex-wrap:wrap;gap:3px 12px}
 .vida-craque-shell .vc-market-sim-note{margin:2px 0 5px;font-size:11px;line-height:1.4;color:#b9cbc9}
