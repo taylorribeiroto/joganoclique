@@ -1,0 +1,71 @@
+.vida-craque-shell .vc-rival{
+ display:grid;gap:9px;min-width:0;padding:10px;border:1px solid #ed9a6e7a;border-radius:14px;color:#fff8f3;
+ background:radial-gradient(ellipse at 100% 0%,#74334a78,transparent 55%),linear-gradient(142deg,#33234b,#18142b 76%);
+}
+.vida-craque-shell .vc-rival-header{display:grid;gap:5px;justify-items:start;min-width:0}
+.vida-craque-shell .vc-rival-kicker{
+ display:flex;align-items:center;gap:5px;flex-wrap:wrap;width:100%;margin:0;color:#ffd5af;font-size:10px;line-height:1.18;font-weight:900;letter-spacing:.055em;text-transform:uppercase
+}
+.vida-craque-shell .vc-rival-kicker svg{flex:none}
+.vida-craque-shell .vc-rival-kicker span{margin-left:auto;padding:4px 5px;border:1px solid #f7ad8480;border-radius:5px;color:#ffe3ca;white-space:nowrap}
+.vida-craque-shell .vc-rival-header h2{margin:0;color:#fff8f4;font-size:clamp(23px,5.6vw,33px);line-height:1.06;font-weight:950;letter-spacing:-.05em;text-wrap:balance}
+.vida-craque-shell .vc-rival-story,.vida-craque-shell .vc-rival-interest{margin:0;color:#eedcee;font-size:12px;line-height:1.38}
+.vida-craque-shell .vc-rival-tag{
+ display:inline-block;padding:3px 7px;border-radius:5px;background:#613449;color:#ffd7c4;font-size:10px;line-height:1.25;font-weight:850;overflow-wrap:anywhere
+}
+.vida-craque-shell .vc-rival-half{display:grid;gap:4px;padding:5px 7px;border-radius:7px;border:1px solid #b49cdd38;background:#241c3d}
+.vida-craque-shell .vc-rival-half>span{color:#e8daf7;font-size:10px;font-weight:850;line-height:1.2;overflow-wrap:anywhere}
+.vida-craque-shell .vc-rival-half dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0;gap:4px}
+.vida-craque-shell .vc-rival-half dl>div{display:flex;flex-wrap:wrap;align-items:baseline;gap:1px 4px;min-width:0}
+.vida-craque-shell .vc-rival-half dt{font-size:9px;line-height:1.15;color:#d9cce9}
+.vida-craque-shell .vc-rival-half dd{order:-1;margin:0;color:#f8e9fd;font-size:12px;line-height:1.15;font-weight:900}
+.vida-craque-shell .vc-rival-matchup{
+ display:grid;grid-template-columns:minmax(0,1fr) 22px minmax(0,1fr);align-items:stretch;gap:5px;min-width:0
+}
+.vida-craque-shell .vc-rival-club{
+ display:grid;grid-template-rows:auto auto 1fr auto;justify-items:center;align-items:start;gap:4px;min-width:0;padding:7px 3px;border:1px solid #a998e04b;
+ border-radius:9px;background:linear-gradient(145deg,#382954,#27203c);text-align:center
+}
+.vida-craque-shell .vc-rival-club.is-offer{border-color:#f6b68a69;background:linear-gradient(145deg,#623949,#392238)}
+.vida-craque-shell .vc-rival-club-label{color:#f0d5e9;font-size:9px;line-height:1.15;font-weight:900;letter-spacing:.04em;text-transform:uppercase}
+.vida-craque-shell .vc-rival-club strong{align-self:center;color:#fff9f5;font-size:13px;font-weight:950;line-height:1.13;overflow-wrap:anywhere}
+.vida-craque-shell .vc-rival-money{color:#decffd;font-size:12px;font-weight:950;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.vida-craque-shell .vc-rival-money small{font-size:9px;font-weight:700;white-space:nowrap;margin-left:1px}
+.vida-craque-shell .vc-rival-club.is-offer .vc-rival-money{color:#ffe0ac}
+.vida-craque-shell .vc-rival-versus{align-self:center;display:grid;place-items:center;aspect-ratio:1;border-radius:50%;background:#69404c;color:#ffd1ae}
+.vida-craque-shell .vc-rival-delta{
+ grid-column:1/-1;justify-self:center;margin:1px 0 0;padding:3px 7px;border-radius:5px;background:#382b55;color:#eadbff;font-size:11px;line-height:1.15;font-weight:850;text-align:center
+}
+.vida-craque-shell .vc-rival-delta.is-up{background:#2f4629;color:#e4ffb8}
+.vida-craque-shell .vc-rival-delta.is-down{background:#53303e;color:#ffd1d8}
+.vida-craque-shell .vc-rival-terms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:0}
+.vida-craque-shell .vc-rival-terms>div{display:grid;gap:1px;min-width:0;padding:5px 6px;border-radius:6px;border:1px solid #b49cdd38;background:#2b2343}
+.vida-craque-shell .vc-rival-terms dt{font-size:11px;line-height:1.24;color:#e2d3f2}
+.vida-craque-shell .vc-rival-terms dd{margin:0;color:#fff6ec;font-size:12px;line-height:1.24;font-weight:900;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.vida-craque-shell .vc-rival-terms small{font-size:10px;line-height:1.2;color:#c7b7da}
+.vida-craque-shell .vc-rival-stakes{display:flex;align-items:flex-start;gap:6px;padding:6px 7px;border:1px solid #fead7e57;border-radius:7px;background:#482d3f;color:#ffe0c4}
+.vida-craque-shell .vc-rival-stakes svg{flex:none;margin-top:1px}
+.vida-craque-shell .vc-rival-stakes strong{display:block;margin-bottom:2px;font-size:11px;line-height:1.2;font-weight:900}
+.vida-craque-shell .vc-rival-stakes p,.vida-craque-shell .vc-rival-review p{margin:0;font-size:11px;line-height:1.35;color:#f7dceb}
+.vida-craque-shell .vc-rival-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.vida-craque-shell .vc-rival-actions button{
+ display:flex;justify-content:center;align-items:center;gap:4px;min-width:0;min-height:44px;padding:4px 5px;
+ border:1px solid transparent;border-radius:8px;font-size:11px;font-weight:900;line-height:1.2;text-align:center;cursor:pointer
+}
+.vida-craque-shell .vc-rival-actions button svg{flex:none}
+.vida-craque-shell .vc-rival-actions .is-primary{background:#e3f998;color:#211c10;border-color:#e9f9ac}
+.vida-craque-shell .vc-rival-actions .is-primary:hover{background:#f2ffc5}
+.vida-craque-shell .vc-rival-actions .is-secondary{background:#33264c;color:#f2e6ff;border-color:#bb9cde66}
+.vida-craque-shell .vc-rival-actions .is-secondary:hover{background:#493660}
+.vida-craque-shell .vc-rival-actions .is-counter{grid-column:1/-1}
+.vida-craque-shell .vc-rival-review{
+ display:grid;gap:6px;min-width:0;padding:7px;border:1px solid #e7a7808c;border-radius:8px;background:#462d49
+}
+.vida-craque-shell .vc-rival-review h3{margin:0;font-size:15px;font-weight:950;line-height:1.25;color:#fff6e5}
+.vida-craque-shell .vc-rival-review h3:focus{outline:2px solid #e6fb99;outline-offset:2px;border-radius:2px}
+.vida-craque-shell .vc-rival-note{margin:0;color:#d9c9eb;font-size:10px;line-height:1.28}
+@media(min-width:390px){
+ .vida-craque-shell .vc-rival{padding:12px}
+ .vida-craque-shell .vc-rival-club strong{font-size:15px}
+ .vida-craque-shell .vc-rival-actions button{padding-inline:7px;font-size:12px}
+}

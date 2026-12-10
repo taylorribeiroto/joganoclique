@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { acknowledgeNews, canRetireCareer, createCareer, decideVeteran, playerOverall, resolveMarket, resolveRoleDecision,
- retireCareer, totalSteps, validCareer, veteranEvent } from '../src/vida-de-craque/engine.ts'
+ retireCareer, totalSteps, validCareer, veteranEvent, veteranStage } from '../src/vida-de-craque/engine.ts'
 import { clubById } from '../src/vida-de-craque/clubs.ts'
 
 function gulfVeteran(seed=45){
@@ -22,24 +22,39 @@ test('veterano no Al Ain: save recarregado tem o mesmo dilema e decisão muda o 
  assert.equal(veteranEvent(JSON.parse(JSON.stringify(career))).id,event.id)
  assert.ok(event.choices.length>=2)
  const [a,b]=[0,1].map(index=>decideVeteran(career,index))
- assert.equal(a.age,35)
- assert.equal(a.year,19)
+ assert.equal(a.age,34)
+ assert.equal(a.year,18)
  assert.equal(a.phase,career.phase)
- assert.equal(a.seasonHistory.length,1)
- assert.equal(a.seasonHistory[0].age,34)
- assert.equal(a.seasonHistory[0].club,'Al Ain')
+ assert.equal(a.seasonHistory.length,0,'escolha 1 não simula ou acelera o calendário')
  assert.equal(a.pendingNews.choice,event.choices[0].label)
  assert.equal(a.pendingNews.eventId,event.id)
  assert.notDeepEqual(a.stats,b.stats)
- assert.notDeepEqual([a.seasonHistory[0].readiness,a.seasonHistory[0].footballPlan,a.seasonHistory[0].minutes,a.coachTrust],
-  [b.seasonHistory[0].readiness,b.seasonHistory[0].footballPlan,b.seasonHistory[0].minutes,b.coachTrust])
  assert.ok(a.history.some(item=>item.title===event.title&&item.choice===event.choices[0].label))
- assert.ok(validCareer(JSON.parse(JSON.stringify(a))))
+ const saved=JSON.parse(JSON.stringify(acknowledgeNews(a)))
+ assert.ok(validCareer(saved))
+ assert.equal(veteranStage(saved),2)
  assert.equal(veteranEvent(a),undefined,'manchete deve ser concluída antes de outra decisão')
  assert.throws(()=>decideVeteran(a,0),/pendência/)
+ const preparation=veteranEvent(saved)
+ assert.ok(preparation)
+ assert.notEqual(preparation.id,event.id)
+ const pairs=[0,1].map(index=>decideVeteran(saved,index))
+ const [next,alternative]=pairs
+ assert.equal(next.age,35)
+ assert.equal(next.year,19)
+ assert.equal(next.seasonHistory.length,1)
+ assert.equal(next.seasonHistory[0].age,34)
+ assert.equal(next.seasonHistory[0].club,'Al Ain')
+ assert.equal(next.pendingNews.eventId,preparation.id)
+ assert.equal(veteranStage(next),1)
+ if(saved.footballPlan)assert.equal(next.seasonHistory[0].footballPlan,saved.footballPlan)
+ assert.notDeepEqual([next.seasonHistory[0].readiness,next.seasonHistory[0].minutes,next.coachTrust],
+  [alternative.seasonHistory[0].readiness,alternative.seasonHistory[0].minutes,alternative.coachTrust])
+ assert.ok(next.newsArchive.some(news=>news.eventId===event.id))
+ assert.ok(validCareer(JSON.parse(JSON.stringify(next))))
 })
 
-test('veterano toma uma decisão por temporada até 40, sem repetir perguntas na trajetória',()=>{
+test('veterano toma duas decisões por temporada até 40, sem repetir perguntas na trajetória',()=>{
  const base=gulfVeteran(72)
  let career={...base,age:32,year:17,startAge:undefined,decisionLimit:undefined,veteranExtension:undefined}
  career.phase=totalSteps(career)
@@ -54,16 +69,20 @@ test('veterano toma uma decisão por temporada até 40, sem repetir perguntas na
   career=acknowledgeNews(career)
   assert.equal(canRetireCareer(career),career.age>=34)
   if(career.age<34)assert.throws(()=>retireCareer(career),/34 anos/)
-  const scene=veteranEvent(career)
-  assert.ok(scene,'cada temporada tem uma escolha')
-  assert.ok(!seen.has(scene.id),'cena não deve se repetir neste save')
-  seen.add(scene.id)
-  career=decideVeteran(career,0)
-  assert.ok(validCareer(JSON.parse(JSON.stringify(career))))
-  count++
-  assert.ok(count<=8)
+  for(const stage of [1,2]){
+   const scene=veteranEvent(career)
+   assert.equal(veteranStage(career),stage)
+   assert.ok(scene,'cada temporada tem duas escolhas')
+   assert.ok(!seen.has(scene.id),'cena não deve se repetir neste save')
+   seen.add(scene.id)
+   career=decideVeteran(career,0)
+   assert.ok(validCareer(JSON.parse(JSON.stringify(career))))
+   if(stage===1)career=acknowledgeNews(career)
+   count++
+   assert.ok(count<=16)
+  }
  }
- assert.equal(count,8)
+ assert.equal(count,16)
  assert.equal(career.age,40)
  assert.equal(career.retirementReason,'Limite de idade')
  assert.equal(career.pendingMarket,undefined)

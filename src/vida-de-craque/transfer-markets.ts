@@ -15,15 +15,15 @@ export function transferMarket(club:Pick<Club,'country'|'league'>):TransferMarke
   default:return 'outros'
  }
 }
-type Profile={age:number;overall:number;form:number;matches:number;prestige:number;fame:number;caps:number}
-export function recruitingProfile(p:Profile){
+export type MarketPlayerProfile={age:number;overall:number;form:number;matches:number;prestige:number;fame:number;caps:number}
+export function recruitingProfile(p:MarketPlayerProfile){
  const established=p.matches>=12&&(p.overall>=71||p.form>=14||p.prestige>=5)
  const recognized=p.overall>=76||p.prestige>=6||p.fame>=7||p.caps>=3
  return {established,recognized,featured:established&&recognized&&p.age>=30}
 }
 type Recruiting=ReturnType<typeof recruitingProfile>
 const gulf=(market:TransferMarket)=>market==='saudita'||market==='catar'||market==='emirados'
-export function marketBudget(club:Club,p:Profile,recruiting:Recruiting,dp:boolean){
+export function marketBudget(club:Club,p:MarketPlayerProfile,recruiting:Recruiting,dp:boolean){
  const market=transferMarket(club)
  if(gulf(market)){
   const strength=club.tier>=4?1.12:1
@@ -33,7 +33,7 @@ export function marketBudget(club:Club,p:Profile,recruiting:Recruiting,dp:boolea
  if(market==='brasil')return recruiting.established&&p.age>=30?1.12:1
  return 1
 }
-export function veteranInterest(club:Club,p:Profile,dp:boolean,returning:boolean):string|undefined{
+export function veteranInterest(club:Club,p:MarketPlayerProfile,dp:boolean,returning:boolean):string|undefined{
  const market=transferMarket(club)
  if(dp)return 'A diretoria separou uma vaga especial de Jogador Designado (DP): quer um nome de destaque e pode oferecer um salário acima do orçamento normal do elenco.'
  if(p.age<31)return
@@ -45,4 +45,70 @@ export function veteranInterest(club:Club,p:Profile,dp:boolean,returning:boolean
   case 'asia':return 'O clube busca experiência e cobra adaptação à intensidade da liga. A vaga no time depende do rendimento.'
   case 'brasil':return returning?'Clube brasileiro oferece a volta ao país. A proposta valoriza adaptação, proximidade da família e experiência.':'A diretoria quer manter um veterano em atividade no futebol brasileiro, com salário dentro do orçamento local.'
  }
+}
+
+interface WageBand { juniorScale:number; regularScale:number; monthlyFloor:number; monthlyCeiling:number; feeCeiling:number }
+function wageBand(club:Club,dp:boolean):WageBand{
+ switch(transferMarket(club)){
+  case 'brasil':return club.league==='Série B'
+   ? {juniorScale:1.4,regularScale:5.5,monthlyFloor:5500,monthlyCeiling:135000,feeCeiling:27000000}
+   : {juniorScale:1.7,regularScale:9.2,monthlyFloor:13000,monthlyCeiling:480000,feeCeiling:205000000}
+  case 'saudita':return {juniorScale:1.2,regularScale:7.1,monthlyFloor:40000,monthlyCeiling:1350000,feeCeiling:470000000}
+  case 'catar':return {juniorScale:1.2,regularScale:5.8,monthlyFloor:33000,monthlyCeiling:720000,feeCeiling:210000000}
+  case 'emirados':return {juniorScale:1.2,regularScale:5.4,monthlyFloor:28000,monthlyCeiling:650000,feeCeiling:185000000}
+  case 'mls':return dp
+   ? {juniorScale:1.2,regularScale:10.6,monthlyFloor:305000,monthlyCeiling:1750000,feeCeiling:175000000}
+   : {juniorScale:1.2,regularScale:4.6,monthlyFloor:38000,monthlyCeiling:288000,feeCeiling:93000000}
+  case 'asia':return {juniorScale:1.2,regularScale:4.1,monthlyFloor:23500,monthlyCeiling:355000,feeCeiling:116000000}
+  default:return club.country==='Argentina'
+   ? {juniorScale:1.5,regularScale:5,monthlyFloor:11000,monthlyCeiling:185000,feeCeiling:89000000}
+   : {juniorScale:1.25,regularScale:club.tier>=5?10.2:7.6,monthlyFloor:26000,monthlyCeiling:1700000,feeCeiling:900000000}
+ }
+}
+const bound=(n:number,min:number,max:number)=>Math.max(min,Math.min(max,n))
+const toMoney=(n:number,unit:number)=>Math.round(n/unit)*unit
+const roleFactor=(role:TransferQuoteInput['role'])=>role==='Para o time titular'?1.10:role==='Opção de elenco'?.88:1
+
+export interface TransferQuoteInput {
+ club:Club
+ profile:MarketPlayerProfile
+ strength:number
+ remaining:number
+ valuation:number
+ agencyMultiplier?:number
+ dp?:boolean
+ role?:'Para o time titular'|'Disputa por vaga'|'Opção de elenco'
+}
+export interface TransferTerms { salary:number; bonus:number; fee:number }
+
+/** Salário mensal, luvas brutas do atleta e taxa entre clubes são valores separados, em BRL. */
+export function quoteTransferTerms(input:TransferQuoteInput,rng:()=>number):TransferTerms {
+ const {club,profile,strength,remaining,valuation}=input
+ const market=transferMarket(club)
+ const recruiting=recruitingProfile(profile)
+ const dp=input.dp===true&&market==='mls'&&recruiting.featured
+ const band=wageBand(club,dp)
+ const budget=marketBudget(club,profile,recruiting,dp)
+ const junior=profile.age<19
+ const initial=band.monthlyFloor*.55+club.salary*(junior?band.juniorScale:band.regularScale)
+ const performance=bound(.60+strength/195+profile.form*.013+Math.min(30,profile.matches)*.004,.74,1.78)
+ const lateCareer=profile.age>=34&&!recruiting.featured?Math.max(.67,1-(profile.age-33)*.062):1
+ const salary=toMoney(bound(initial*performance*(.93+.14*rng())*(input.agencyMultiplier??1)*budget*lateCareer*roleFactor(input.role),
+  junior?club.salary:band.monthlyFloor,band.monthlyCeiling),100)
+ // Luvas podem compensar um passe livre, mas não são nem repassam o pagamento ao clube.
+ const playerLeverage=.75+profile.prestige*.034+profile.fame*.024
+ const bonusMonths=(remaining<=0?1.55:0.65)+rng()*(remaining<=0?3.4:2.4)
+ const bonus=toMoney(Math.min(6000000,salary*bonusMonths*playerLeverage),100)
+ const feePressure=.65+bound(remaining,0,5)*.17+rng()*.29
+ const destinationBudget=bound(.32+club.tier*.16+band.monthlyCeiling/800000,.55,1.8)
+ const fee=remaining<=0?0:toMoney(Math.min(1000000000,band.feeCeiling*(.45+club.tier*.11),Math.max(0,valuation)*feePressure*destinationBudget),1000)
+ return {salary,bonus,fee}
+}
+
+// Renovar é uma proposta nova. Um grande contrato salvo nunca vira um corte silencioso.
+export function quoteRenewalSalary(currentSalary:number,club:Club|undefined,profile:MarketPlayerProfile,strength:number,rng:()=>number) {
+ const raised=Math.max(currentSalary+1,Math.round(currentSalary*(1.03+rng()*.12)))
+ if(!club||profile.age<19)return raised
+ const comparable=quoteTransferTerms({club,profile,strength,remaining:1,valuation:0},rng).salary
+ return Math.min(10000000,Math.max(raised,Math.round(comparable*.82)))
 }
