@@ -1,10 +1,10 @@
 export const WEALTH_BUYS={
  'carro-usado':{slot:'car',title:'Carro usado',cost:36_000,annualRate:.075,fee:.07,detail:'Transporte próprio sem comprometer tanto o orçamento.'},
  'carro-sedan':{slot:'car',title:'Sedã executivo',cost:165_000,annualRate:.085,fee:.075,detail:'Mais conforto. Seguro, documentação e revisão custam mais.'},
- 'carro-esportivo':{slot:'car',title:'Carro esportivo',cost:890_000,annualRate:.10,fee:.10,detail:'A garagem dos sonhos também tem seguro e manutenção de luxo.'},
+ 'carro-esportivo':{slot:'car',title:'Carro esportivo',cost:890_000,annualRate:.10,minimumUpkeep:.65,fee:.10,detail:'Seguro e revisão continuam caros mesmo quando o carro desvaloriza.'},
  apartamento:{slot:'home',title:'Apartamento',cost:245_000,annualRate:.021,fee:.06,detail:'Um imóvel próprio com taxas e manutenção previstas no balanço.'},
  casa:{slot:'home',title:'Casa com espaço para a família',cost:890_000,annualRate:.025,fee:.07,detail:'Mais espaço e privacidade, com manutenção maior.'},
- mansao:{slot:'home',title:'Mansão',cost:4_800_000,annualRate:.032,fee:.09,detail:'Privacidade e conforto de alto padrão. A manutenção não cai quando o salário diminui.'},
+ mansao:{slot:'home',title:'Mansão',cost:4_800_000,annualRate:.042,fee:.09,detail:'Privacidade e conforto de alto padrão. A manutenção não cai quando o salário diminui.'},
 } as const
 export const WEALTH_STYLES={
  economico:{title:'Econômico',detail:'Limita gastos de rotina e reduz o efeito da fama no orçamento. Não traz exposição adicional.'},
@@ -45,18 +45,28 @@ export function validWealthStatement(s:unknown){
  return obj(s)&&exact(s.car)&&exact(s.home)&&exact(s.lifestyle)&&exact(s.unpaid)&&Number.isSafeInteger(s.valuation)&&
   (s.style===undefined||wealthStyle(s.style))
 }
-export const annualWealthAssetCost=(a?:WealthAsset)=>a?checked(a.value*WEALTH_BUYS[a.id].annualRate):0
-export const sellWealthAsset=(a:WealthAsset)=>checked(a.value*(1-WEALTH_BUYS[a.id].fee))
-export function quoteWealthStyle(style:WealthStyle|undefined,taxable:number,fame:number,location=1){
- const status=Math.max(0,Math.min(10,fame))
- if(style==='confortavel')return checked(Math.min(maxStyleFee,(7_800+taxable*.037+status*1_200)*location))
- if(style==='vida-publica')return checked(Math.min(maxStyleFee,(21_600+taxable*.10+status*5_500)*location))
- return 0
+export const annualWealthAssetCost=(a?:WealthAsset)=>{
+ if(!a)return 0
+ const asset=WEALTH_BUYS[a.id]
+ const minimum='minimumUpkeep' in asset?asset.cost*asset.minimumUpkeep:0
+ return checked(Math.max(a.value,minimum)*asset.annualRate)
 }
-export function allocateWealthCosts(w:WealthLife|undefined,cash:number,taxable:number,fame:number,location:number){
+export const sellWealthAsset=(a:WealthAsset)=>checked(a.value*(1-WEALTH_BUYS[a.id].fee))
+export type LifestyleBudget={wages:number;commercial?:number;fame:number;location:number;quick?:boolean}
+export function quoteWealthStyle(style:WealthStyle|undefined,{wages,commercial=0,fame,location,quick}:LifestyleBudget){
+ const status=Math.max(0,Math.min(10,fame))
+ // One-off bonuses, asset sales and savings don't commit the athlete to a more expensive routine.
+ const recurring=Math.max(0,wages)+Math.max(0,commercial)
+ const normal=style==='confortavel'?(7_800+wages*.037+status*1_200):
+  style==='vida-publica'?(21_600+wages*.10+status*5_500):0
+ const rate=style==='economico'?0:style==='vida-publica'?.21:style==='confortavel'?.09:.085*Math.max(0,(status-3)/7)
+ const extra=Math.max(0,Math.min(recurring,2_000_000)-360_000)*rate*.5+Math.max(0,recurring-2_000_000)*rate
+ return checked(Math.min(maxStyleFee,normal*location)+extra*location*(quick?.5:1))
+}
+export function allocateWealthCosts(w:WealthLife|undefined,cash:number,budget:LifestyleBudget){
  const desiredHome=annualWealthAssetCost(w?.home),desiredCar=annualWealthAssetCost(w?.car)
  const home=Math.min(cash,desiredHome),car=Math.min(cash-home,desiredCar)
- const desiredLifestyle=quoteWealthStyle(w?.style,taxable,fame,location)
+ const desiredLifestyle=quoteWealthStyle(w?.style,budget)
  // Lazer é cancelado se não há caixa. Manutenção necessária vira dívida pessoal quando não paga.
  const lifestyle=desiredLifestyle<=cash-home-car?desiredLifestyle:0
  const unpaid=desiredHome-home+desiredCar-car

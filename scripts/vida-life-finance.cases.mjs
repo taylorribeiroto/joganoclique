@@ -107,7 +107,8 @@ test('estilo de vida famoso e gastador custa mais; a folha detalhada contabiliza
  assert.equal(Object.values(e.recurring).reduce((a,n)=>a+n,0),e.costs)
  assert.ok(e.recurring.housing>0&&e.recurring.transport>0&&e.recurring.staff>0&&e.recurring.travel>0&&e.recurring.commission>0)
  assert.ok(e.familyCosts>0)
- assert.equal(e.closingCash,e.openingCash+e.grossSalary+e.sponsors-e.tax-e.costs-e.familyCosts)
+ assert.ok(e.wealthReceipt.lifestyle>0)
+ assert.equal(e.closingCash,e.openingCash+e.grossSalary+e.sponsors-e.tax-e.costs-e.familyCosts-e.wealthReceipt.lifestyle)
  assert.equal(validLifeFinance({...b.finance,history:[{...e,costs:e.costs+1}]}),false)
 })
 

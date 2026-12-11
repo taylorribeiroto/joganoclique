@@ -196,7 +196,7 @@ function FinanceStatement({entry,movements}:{entry?:FinanceEntry;movements:Finan
    [{label:'Custo de vida',value:money(-entry.costs)}]),
   ...(w?.car?[{label:'Manutenção do carro próprio',value:money(-w.car)}]:[]),
   ...(w?.home?[{label:'Manutenção do imóvel próprio',value:money(-w.home)}]:[]),
-  ...(w?.lifestyle?[{label:'Gastos extras do estilo de vida',value:money(-w.lifestyle)}]:[]),
+  ...(w?.lifestyle?[{label:w.style?'Gastos extras do estilo de vida':'Custo extra da rotina de estrela',value:money(-w.lifestyle)}]:[]),
   ...(w?.unpaid?[{label:'Manutenção não paga · acrescentada à dívida',value:money(w.unpaid)}]:[]),
   ...(w?.valuation?[{label:'Variação de valor dos bens · não é caixa',value:money(w.valuation)}]:[]),
   ...(entry.familyCosts?[{label:'Despesas fixas com a família',value:money(-entry.familyCosts)}]:[]),
