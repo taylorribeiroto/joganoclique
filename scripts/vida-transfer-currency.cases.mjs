@@ -37,8 +37,8 @@ test('compara ofertas estrangeiras na moeda do clube atual com o mesmo câmbio d
  const saudiBrl=665900
  assert.equal(transferMoney(saudiBrl,'Arábia Saudita'),new Intl.NumberFormat('pt-BR',{style:'currency',currency:'SAR',minimumFractionDigits:0,maximumFractionDigits:0}).format(475642.85714285716))
  assert.equal(transferSalaryEquivalent(saudiBrl,'Arábia Saudita','Espanha'),'≈ '+transferMoney(saudiBrl,'Espanha')+'/mês')
- assert.match(transferSalaryEquivalent(saudiBrl,'Arábia Saudita','Espanha'),/110\.983,33/u)
- assert.match(transferSalaryEquivalent(280000,'Estados Unidos','Canadá'),/73\.684,21/u)
+ assert.match(transferSalaryEquivalent(saudiBrl,'Arábia Saudita','Espanha'),/110\.983\/mês/u)
+ assert.match(transferSalaryEquivalent(280000,'Estados Unidos','Canadá'),/73\.684\/mês/u)
  assert.match(transferSalaryEquivalent(380000,'Canadá','Japão'),/10\.857\.143/u)
  assert.match(transferSalaryEquivalent(24500,'Inglaterra','Brasil'),/24\.500/u)
  assert.equal(transferSalaryEquivalent(saudiBrl,'Itália','Espanha'),undefined)
