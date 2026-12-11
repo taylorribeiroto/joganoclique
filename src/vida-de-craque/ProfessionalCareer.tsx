@@ -1,3 +1,9 @@
+import CareerResumeCard from './CareerResumeCard'
+import {resumeCareerKey,shouldShowCareerResume} from './career-resume'
+import {formerTeammateMatch} from './former-teammate'
+import {discussClubProject} from './club-project'
+import {resolvePublicCase} from './public-reputation'
+import {chooseFamilyRelocation} from './family-relocation'
 import {professionalSeasonLabel,professionalStatus} from './professional-status'
 import SocialNetworkPanel from './SocialNetworkPanel'
 import {publishSocialPost} from './social-network'
@@ -68,7 +74,7 @@ import ClubLeagueStatus from './ClubLeagueStatus'
 import SponsorOffers from './SponsorOffers'
 import SponsorshipDesk from './SponsorshipDesk'
 import ContractDesk from './ContractDesk'
-import {applyProfessionalContractRaise,applyProfessionalVoluntaryRelease,professionalContractProgress} from './professional-career'
+import {applyAndRememberProfessionalRoutine,applyProfessionalContractRaise,applyProfessionalVoluntaryRelease,clearProfessionalRoutinePreferences,professionalContractProgress} from './professional-career'
 import { advanceAbsentProfessionalMatch, applyProfessionalChoice, createProfessionalCareer, professionalDecision, updateProfessionalCareerLife, PROFESSIONAL_SEASON_TARGET, validProfessionalSave, type ProfessionalSave } from './professional-career'
 import { useProfessionalSave } from './use-professional-save'
 import type { ProfessionalChoice } from './professional-career'
@@ -141,6 +147,8 @@ export default function ProfessionalCareer({draft,onBack,onBackToCover,onChooseM
  const panelAnchor=useRef<HTMLDivElement>(null)
  const mobileMenu=useRef<HTMLDetailsElement>(null)
  const [selected,setSelected]=useState<string>()
+ const [rememberRoutine,setRememberRoutine]=useState(false)
+ const [routineReview,setRoutineReview]=useState<string>()
  const [confirmErase,setConfirmErase]=useState(false)
  const [optionsOpen,setOptionsOpen]=useState(false)
  const optionsOpener=useRef<HTMLElement|null>(null)
@@ -166,13 +174,23 @@ export default function ProfessionalCareer({draft,onBack,onBackToCover,onChooseM
  const previousCareer=state?.career
  const career=newJourney?undefined:previousCareer
  const decision=career&&state?professionalDecision(state):null
+ const routineDefault=decision?.choices.find(choice=>choice.id===decision.routinePreference?.savedChoice)
+ const oldTeammate=career&&decision?.match?formerTeammateMatch(career,decision.match):undefined
  const simulateMatch=decision?.automaticMatch===true
  const busy=operation||cloud.status==='saving'
  const sessionUser=cloud.user?.uid
+ const consideredResume=useRef<string|undefined>(undefined)
+ const [resumeCard,setResumeCard]=useState<string>()
+ const activeResumeKey=career&&sessionUser?sessionUser+':'+resumeCareerKey(career):undefined
+ useEffect(()=>{
+  if(!career||!state||!record||!activeResumeKey||cloud.status!=='ready'||consideredResume.current===activeResumeKey)return
+  consideredResume.current=activeResumeKey
+  setResumeCard(shouldShowCareerResume(career,record.savedAtMs,state.decisionCount)?activeResumeKey:undefined)
+ },[activeResumeKey,career,cloud.status,record,state])
  const triedAutoMatch=useRef<string|undefined>(undefined)
 
  useEffect(()=>{setSelected(undefined);setFeedback(null);setTab('inicio');setConfirmErase(false);setOptionsOpen(false)},[sessionUser])
- useEffect(()=>{setSelected(undefined)},[decision?.id,record?.revision])
+ useEffect(()=>{setSelected(undefined);setRememberRoutine(false);setRoutineReview(undefined)},[decision?.id,record?.revision])
  useEffect(()=>{
   if(!newJourney||cloud.status!=='ready')return
   const frame=requestAnimationFrame(()=>{
@@ -229,6 +247,11 @@ export default function ProfessionalCareer({draft,onBack,onBackToCover,onChooseM
  const pick=(id:string,request?:NegotiationRequest)=>{
   if(!decision||!state||busy||cloud.status!=='ready')return Promise.resolve(false)
   return run(()=>cloud.commit(attachProfessionalCommercial(applyProfessionalChoice(state,id,true,request)),'progress'))
+ }
+ const confirmProfessionalRoutine=(id:string)=>{
+  if(!state||!rememberRoutine||!decision?.routinePreference?.eligible.includes(id)){void pick(id);return}
+  if(busy||cloud.status!=='ready')return
+  void run(()=>cloud.commit(attachProfessionalCommercial(applyAndRememberProfessionalRoutine(state,id)),'progress'))
  }
  const chooseAuth=(m:typeof login)=>{setLogin(m);setFeedback(null)}
  const onCareer=tab==='inicio'||tab==='carreira'
@@ -395,6 +418,9 @@ export default function ProfessionalCareer({draft,onBack,onBackToCover,onChooseM
      <div><span>VIDA DE CRAQUE</span><h1>Modo Profissional</h1></div>
      <small>{seasonLabel}</small>
     </header>
+    {tab==='inicio'&&!career.completed&&!!resumeCard&&resumeCard===activeResumeKey&&<CareerResumeCard career={career}
+     match={decision?.match} decision={decision?.title} showRival={decision?.id.includes(':rival-')}
+     onDismiss={()=>setResumeCard(undefined)} onContinue={()=>{setResumeCard(undefined);onTab('carreira',true)}}/>}
     <CareerTraitNotice career={career}/>
     {feedback&&<p className="vc-pro-feedback" role={feedback.error?'alert':'status'}>{feedback.text}</p>}
     {onCareer&&!career.completed&&<CommercialWindowCard career={career} campaign={campaign}
@@ -429,7 +455,7 @@ export default function ProfessionalCareer({draft,onBack,onBackToCover,onChooseM
        disabled={busy||cloud.status!=='ready'} onConfirm={id=>void pick(id)}/>:
       simulateMatch?<p role="status">{decision.context} Rodada sendo simulada automaticamente.</p>:
       decision.match?<ProfessionalMatchBoard key={decision.id} match={decision.match} title={decision.title}
-       detail={decision.context} choices={decision.choices} selected={selected} onSelect={setSelected}
+       detail={decision.context+(oldTeammate?' '+oldTeammate.text:'')} choices={decision.choices} selected={selected} onSelect={setSelected}
        disabled={busy||cloud.status!=='ready'} onConfirm={()=>{if(selected)void pick(selected)}}/>:
       career.pendingMarket&&decision.id.includes(':mercado-')?<MarketBoard career={career} disabled={busy||cloud.status!=='ready'}
        onAccept={(id,request)=>void pick(decision.id+':'+id,request)} onAthlete={()=>onTab('desempenho')} onJournal={()=>onTab('midia')}
@@ -449,19 +475,34 @@ export default function ProfessionalCareer({draft,onBack,onBackToCover,onChooseM
         <p className="vc-pro-decision-meta"><MapPin size={16} aria-hidden="true"/> Temporada {season} · Bloco {blockOfSeason}/10 · {career.club}</p>
         <p>{decision.context.replace(/^Temporada \d+ · bloco \d+\/10 · [^.]+\.\s*/i,'')}</p>
        </div>}
+       {routineDefault&&routineReview!==decision.id?<div className="vc-pro-routine-default" aria-label="Orientação guardada">
+        <p><strong>Orientação guardada:</strong> {routineDefault.label}. A situação e os efeitos são os mesmos.</p>
+        <p>{routineDefault.description}</p>
+        <div className="vc-pro-rows"><button type="button" className="vc-pro-primary" disabled={busy||cloud.status!=='ready'}
+         onClick={()=>void pick(routineDefault.id)}>Seguir orientação guardada</button>
+         <button type="button" className="vc-pro-secondary" disabled={busy} onClick={()=>{setRoutineReview(decision.id);setSelected(routineDefault.id)}}>
+          Escolher outra opção</button></div>
+       </div>:<>
        <div className="vc-pro-choices" aria-label="Escolhas da carreira">{decision.choices.map((c,i)=><button key={c.id} type="button"
-        aria-pressed={selected===c.id} disabled={busy||cloud.status!=='ready'} onClick={()=>setSelected(c.id)}>
+        aria-pressed={selected===c.id} disabled={busy||cloud.status!=='ready'} onClick={()=>{setSelected(c.id);setRememberRoutine(false)}}>
         <ProChoiceCopy choice={c} index={i}/>
        </button>)}</div>
-       <div className="vc-pro-confirm" data-selected={selected!==undefined||undefined}><button type="button" className="vc-pro-primary" disabled={!selected||busy||cloud.status!=='ready'} onClick={()=>{if(selected)pick(selected)}}>
+       {selected&&decision.routinePreference?.eligible.includes(selected)&&<label className="vc-pro-routine-opt-in">
+        <input type="checkbox" checked={rememberRoutine} disabled={busy} onChange={e=>setRememberRoutine(e.target.checked)}/>
+        Guardar esta orientação para quando a situação for igual
+       </label>}
+       <div className="vc-pro-confirm" data-selected={selected!==undefined||undefined}><button type="button" className="vc-pro-primary" disabled={!selected||busy||cloud.status!=='ready'} onClick={()=>{if(selected)confirmProfessionalRoutine(selected)}}>
         <Check size={21} aria-hidden="true"/> Confirmar decisão <ArrowRight size={20} aria-hidden="true"/>
-       </button></div>
+       </button></div></>}
        {state.decisionCount===0&&<p className="vc-pro-press-note"><Newspaper size={16} aria-hidden="true"/> As manchetes aparecem aqui depois de acontecimentos importantes.</p>}
       </section>)}
     </div>}
     {tab==='fama'&&<FameHub career={career} headingId="vc-pro-active-life-screen" onBack={()=>onTab('carreira')} onMedia={()=>onTab('midia')}>
      <SocialNetworkPanel career={career} busy={busy||cloud.status!=='ready'||!!(state.pendingMatch||state.pendingCelebration)} professional
-      onPost={kind=>{
+      onManageCase={strategy=>{
+       const updated=updateProfessionalCareerLife(state,c=>resolvePublicCase(c,strategy))
+       return updated===state?false:run(()=>cloud.commit(attachProfessionalCommercial(updated),'progress'))
+      }} onPost={kind=>{
        const updated=updateProfessionalCareerLife(state,c=>publishSocialPost(c,kind,{depth:'profissional'}))
        return updated===state?false:run(()=>cloud.commit(attachProfessionalCommercial(updated),'progress'))
       }}/>
@@ -486,7 +527,7 @@ export default function ProfessionalCareer({draft,onBack,onBackToCover,onChooseM
        <p>Seu primeiro placar aparecerá depois da partida simulada.</p>}
       {reports.length>0&&<><h3>Participação por temporada</h3><SeasonParticipation reports={reports}/></>}
      </section>
-     <ClubLeagueStatus career={career}/>
+     <ClubLeagueStatus career={career} confirmed={decision?.match&&{...decision.match,finished:decision.match.status==='full'}}/>
      <ClubOverview career={career}/>
      <CareerDashboard career={career}/>
     </div>}
@@ -534,6 +575,10 @@ export default function ProfessionalCareer({draft,onBack,onBackToCover,onChooseM
      <button type="button" className="vc-pro-secondary" onClick={()=>onTab('patrocinios')}>Abrir Patrocínios pessoais</button>
      <ArenaFinances career={career}/>
      <ContractDesk career={career} progress={professionalContractProgress(state)} busy={busy||cloud.status!=='ready'||!!(state.pendingMatch||state.pendingCelebration)}
+      onProjectReview={async()=>{
+       const next=updateProfessionalCareerLife(state,discussClubProject)
+       if(next!==state)await run(()=>cloud.commit(next,'progress'))
+      }}
       onRelease={async()=>{
        const next=applyProfessionalVoluntaryRelease(state)
        if(next===state)return false
@@ -559,7 +604,9 @@ export default function ProfessionalCareer({draft,onBack,onBackToCover,onChooseM
     </div>}
     {(tab==='vida'||tab==='relacionamentos')&&<RelationshipsScreen career={career} season={season} headingId="vc-pro-active-life-screen"
      name={tab==='vida'?'Vida pessoal':'Relacionamentos'} onBack={()=>onTab('inicio')}
-     onPendingChoice={decision?.category==='vida-pessoal'?()=>onTab('carreira'):undefined}/>}
+     onPendingChoice={decision?.category==='vida-pessoal'?()=>onTab('carreira'):undefined}
+     relocationBusy={busy||cloud.status!=='ready'||!!(state.pendingMatch||state.pendingCelebration)}
+     onRelocate={choice=>{const next=updateProfessionalCareerLife(state,c=>chooseFamilyRelocation(c,choice));if(next!==state)void run(()=>cloud.commit(attachProfessionalCommercial(next),'progress'))}}/>}
     {tab==='estatisticas'&&<StatisticsScreen career={career} season={season} headingId="vc-pro-active-life-screen" onBack={()=>onTab('inicio')}/>}
     {tab==='historico'&&<div className="vc-pro-broadcast-stack"><CareerTimeline career={career}/><NationalCampaignArchive career={career}/>
      <section className="vc-pro-panel"><h2>Histórico da carreira</h2>
@@ -579,6 +626,9 @@ export default function ProfessionalCareer({draft,onBack,onBackToCover,onChooseM
      {cloud.user?.emailVerified&&<button type="button" className="vc-broadcast-option" onClick={()=>void run(cloud.signOut)} disabled={busy}>Sair da conta</button>}
      {cloud.status==='ready'&&<details className="vc-pro-data">
    <summary>Gerenciar este save</summary>
+   {!confirmErase&&!!state.routinePreferences?.length&&<button type="button" className="vc-pro-secondary" disabled={busy}
+    onClick={()=>void run(()=>cloud.commit(clearProfessionalRoutinePreferences(state),'progress'),'As orientações foram limpas. Nenhuma escolha ou progresso mudou.')}>
+    Limpar orientações guardadas</button>}
    {!confirmErase?<button type="button" className="vc-pro-secondary" disabled={busy} onClick={()=>setConfirmErase(true)}>Apagar carreira Profissional</button>:
     <form onSubmit={e=>{e.preventDefault();const value=String(new FormData(e.currentTarget).get('confirm-password')??'');void run(async()=>{await cloud.deleteProfessional(value);closeOptions()},'Carreira Profissional apagada. Sua conta e seus outros saves continuam ativos.')}}>
      <p>Isso apaga a trajetória do Profissional da sua conta. Não apaga sua conta nem a carreira sem cadastro.</p>

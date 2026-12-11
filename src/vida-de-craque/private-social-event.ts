@@ -1,3 +1,4 @@
+import {recordAudience} from './follower-audience.ts'
 import type {Career,Choice,Event,NewsOutcome} from './engine.ts'
 import {publicOf} from './celebrity-world.ts'
 import {CELEBRITY_BALANCE} from './celebrity-balance.ts'
@@ -118,7 +119,7 @@ export function commitPrivateSocial(before:Career,event:Event,choice:Choice,seri
   if(release){
    const p=prior
    next.fame=fameFor(before.fame+(paid?2:5))
-   next.publicLife={...p,followers:clamp(p.followers+(paid?350:950),CELEBRITY_BALANCE.followerCap),
+   next.publicLife={...p,...recordAudience(p,clamp(p.followers+(paid?350:950),CELEBRITY_BALANCE.followerCap),'entretenimento'),
     engagement:clamp(p.engagement+(paid?2:4)),heat:clamp(p.heat+(paid?3:8))}
    if(isCommitted(before))partnerImpact=paid?-1:-3
   }

@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
 import { ArrowUpRight, Download, Route, Star, TrendingDown, Trophy, ListChecks, ChevronDown } from 'lucide-react'
 import type { Career } from './engine'
+import { careerDefiningMoments } from './career-defining-moments'
 import LegacyOverview from './LegacyOverview'
 import { clubByName } from './clubs'
 import { crestTile } from './club-crests'
@@ -76,6 +77,7 @@ function Moments({entries,empty}:{entries:LegacyMoment[];empty:string}){
 
 export default function LegacyCard({career}:{career:Career}){
  const summary=useMemo(()=>buildLegacy(career),[career])
+ const defining=useMemo(()=>careerDefiningMoments(career),[career])
  const rapid='rapidSprint' in career&&career.rapidSprint===1
  const shareText=useMemo(()=>legacyShareText(summary,rapid),[summary,rapid])
  const [active,setActive]=useState(0)
@@ -144,6 +146,13 @@ export default function LegacyCard({career}:{career:Career}){
 
   <div role="tabpanel" id={id+'panel0'} aria-labelledby={id+'tab0'} hidden={active!==0} className="vc-legacy-story">
    <LegacyOverview summary={summary}/>
+   {!!defining.length&&<section className="vc-legacy-story-section" aria-label="Momentos que definiram a carreira">
+    <h3><Star size={16} aria-hidden="true"/> O que definiu a carreira</h3>
+    <ol className="vc-legacy-defining">{defining.map(m=><li key={m.id}>
+     <small>Temporada {m.season} · {m.age} anos · {m.club}</small>
+     <strong>{m.title}</strong><span>{m.fact}</span><p><b>Por que marcou:</b> {m.why}</p>
+    </li>)}</ol>
+   </section>}
    {summary.olderSeasons>0&&<p className="vc-legacy-note">Temporadas já concluídas no cálculo antigo mantêm os números originais. O novo cálculo vale daqui pra frente.</p>}
    <details className="vc-legacy-diary"><summary>Ver o diário completo da carreira</summary>
    <section className="vc-legacy-story-section" aria-label="Histórico de toda a carreira">

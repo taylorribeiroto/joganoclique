@@ -1,4 +1,5 @@
 import type {Career} from './engine'
+import {savedRetirementProject} from './retirement-projects'
 import {careerTraits} from './career-traits'
 import {uniqueLifeHistory} from './life-history'
 import {peopleInLegacy} from './legacy-people'
@@ -14,6 +15,7 @@ export default function CareerLifeLegacy({career,onChoose,busy=false}:{career:Ca
  const people=peopleInLegacy(career),choices=uniqueLifeHistory(l.history),traits=careerTraits(career)
  const children=familyChildren(career)
  const investments=careerInvestmentLegacy(career), financial=financeCareerStatus(career)
+ const project=savedRetirementProject(career)
  return <section className="vc-life-box vc-life-legacy" aria-label="Legado além do campo">
   <h3>A vida depois das chuteiras</h3>
   <p>{traits.length?traits.join(' · '):'Uma carreira sem rótulos'} · {career.trophies} {career.trophies===1?'título':'títulos'}</p>
@@ -41,15 +43,21 @@ export default function CareerLifeLegacy({career,onChoose,busy=false}:{career:Ca
   {!!choices.length&&<details><summary>Escolhas que marcaram a trajetória</summary>
    <ol className="vc-life-list">{choices.map(({key,entry:h})=><li key={key}>Temporada {h.season} · <b>{h.title}</b>: {h.choice}</li>)}</ol>
   </details>}
-  {career.postCareer?<p><b>Novo capítulo:</b> {career.postCareer}</p>:<div className="vc-life-training-grid vc-life-paths">
-   {legacyLifePaths(career).map(p=><article key={p.id} className="vc-life-path">
-    <h4>{p.title}</h4><p>{p.text}</p>
-    {p.requirements?.length&&<ul aria-label="Requisitos de formação">{p.requirements.map(r=><li key={r.label}>
-     {r.met?'Cumprido':'Pendente'} · {r.label}: {r.detail??r.current.toLocaleString('pt-BR')+' / '+r.target.toLocaleString('pt-BR')}
-    </li>)}</ul>}
-    <button type="button" className="vc-life-action" aria-label={p.eligible?'Escolher '+p.title:p.title+' indisponível'}
-     disabled={!onChoose||!p.eligible||busy} onClick={()=>onChoose?.(p.id)}>{p.eligible?'Escolher':'Indisponível'}</button>
-   </article>)}
-  </div>}
+  <section aria-label="Último projeto da carreira">
+   <h4>O próximo projeto</h4>
+   {career.postCareer?<><p><b>Novo capítulo:</b> {career.postCareer}</p>{project&&<p>{project}</p>}</>:
+    <><p>É uma escolha só: as opções dependem da trajetória. Os resultados da carreira ficam como estão.</p>
+     <div className="vc-life-training-grid vc-life-paths">
+      {legacyLifePaths(career).map(p=><article key={p.id} className="vc-life-path">
+       <h4>{p.title}</h4><p>{p.text}</p>
+       {p.requirements?.length&&<ul aria-label="Requisitos de formação">{p.requirements.map(r=><li key={r.label}>
+        {r.met?'Cumprido':'Pendente'} · {r.label}: {r.detail??r.current.toLocaleString('pt-BR')+' / '+r.target.toLocaleString('pt-BR')}
+       </li>)}</ul>}
+       <button type="button" className="vc-life-action" aria-label={p.eligible?'Escolher '+p.title:p.title+' indisponível'}
+        disabled={!onChoose||!p.eligible||busy} onClick={()=>onChoose?.(p.id)}>{p.eligible?'Escolher':'Indisponível'}</button>
+      </article>)}
+     </div>
+    </>}
+  </section>
  </section>
 }

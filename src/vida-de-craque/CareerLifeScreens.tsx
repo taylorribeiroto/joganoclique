@@ -1,3 +1,4 @@
+import {familyRelocationView,type FamilyRelocationChoice} from './family-relocation'
 import {careerTraits} from './career-traits'
 import GoalkeeperPerformance from './GoalkeeperPerformance'
 import {goalkeeperRecord} from './goalkeeper-record'
@@ -8,7 +9,7 @@ import {financeDebt,financeDecisionFor,financeInvestments,takeLifeFinance,VENTUR
 import FinanceInvestmentDesk from './FinanceInvestmentDesk'
 import {investmentProduct,investmentResultCopy,type InvestmentOrder} from './investment-portfolio'
 import { useId, useState, type ReactNode } from 'react'
-import { Activity, ArrowLeft, ArrowRight, BarChart3, Coins, Dumbbell, Heart, HeartPulse, Shield, UsersRound, type LucideIcon } from 'lucide-react'
+import { Activity, ArrowLeft, ArrowRight, BarChart3, Coins, Dumbbell, Heart, HeartPulse, Home, Shield, UsersRound, type LucideIcon } from 'lucide-react'
 import { activeRecovery, injuryLabel, playerOverall, type Career } from './engine'
 import { weeksForGames } from './career-evolution'
 import { compactTransferMoney, transferMoney } from './transfer-currency'
@@ -104,6 +105,7 @@ export function TrainingScreen({career,onPendingChoice,onTraining,trainingBusy=f
    {quote&&<div className="vc-life-preview" aria-live="polite">
     <strong>{selectedName} · {quote.cost===0?'Gratuito':transferMoney(quote.cost)}</strong>
     {quote.reason&&<p>{quote.reason}</p>}
+    {quote.available&&quote.support&&<p>{quote.support}</p>}
     {!!Object.keys(quote.effects).length&&<ul>{Object.entries(quote.effects).flatMap(([key,value])=>typeof value==='number'?[<li key={key}>{metricLabels[key]??key}: {value>0?'+':''}{value}</li>]:[])}</ul>}
     <button type="button" className="vc-life-action is-primary" disabled={!quote.available||trainingBusy} onClick={()=>void confirm()}>Confirmar preparação</button>
    </div>}
@@ -186,7 +188,8 @@ function FinanceStatement({entry,movements}:{entry?:FinanceEntry;movements:Finan
  const r=entry?.recurring,w=entry?.wealthReceipt
  const items:MetricItem[]=entry?[
   ...(entry.openingCash===undefined?[]:[{label:'Caixa antes do fechamento',value:money(entry.openingCash)}]),
-  {label:'Salários brutos',value:money(entry.grossSalary)},{label:'Chuteiras e patrocínios anteriores',value:money(entry.sponsors)},
+  {label:'Salários brutos',value:money(entry.grossSalary-(entry.appearanceBonus??0))},
+  ...(entry.appearanceBonus?[{label:'Bônus bruto por jogos disputados',value:money(entry.appearanceBonus)}]:[]),{label:'Chuteiras e patrocínios anteriores',value:money(entry.sponsors)},
   ...(entry.commercialGross?[{label:'Receita bruta de patrocínios pessoais · detalhada abaixo',value:money(entry.commercialGross)},
    {label:'Imposto sobre patrocínios pessoais',value:money(-Number(entry.commercialTax??0))}]:[]),
   ...(entry.commercialTaxDebt?[{label:'Imposto comercial a pagar · somado à dívida',value:money(entry.commercialTaxDebt)}]:[]),
@@ -232,21 +235,32 @@ function FinanceStatement({entry,movements}:{entry?:FinanceEntry;movements:Finan
 }
 
 const personLabels:Record<LifePerson,string>={father:'Pai',mother:'Mãe',sibling:'Irmão ou irmã',partner:'Parceiro ou parceira',friend:'Amizade',agent:'Representante',coach:'Treinador',rival:'Rival',journalist:'Jornalista'}
-export function RelationshipsScreen({career,name='Relacionamentos',onChooseLifestyle,onPendingChoice,...screen}:ScreenProps&{name?:string;onChooseLifestyle?:(value:Lifestyle)=>void;onPendingChoice?:()=>void}){
+export function RelationshipsScreen({career,name='Relacionamentos',onChooseLifestyle,onPendingChoice,onRelocate,relocationBusy,...screen}:ScreenProps&{name?:string;onChooseLifestyle?:(value:Lifestyle)=>void;onPendingChoice?:()=>void;onRelocate?:(choice:FamilyRelocationChoice)=>void;relocationBusy?:boolean}){
  const life=lifeOf(career)
  const children=familyChildren(career)
  const traits=careerTraits(career)
+ const relocation=familyRelocationView(career)
  return <Screen {...screen} name={name} kind="relationships" Icon={UsersRound} subtitle="Veja como suas decisões afetam a família, os amigos e quem divide o campo com você.">
   <Box title="Rede do atleta" Icon={UsersRound}>
    <Meters items={[{label:'Família',value:life.metrics.family},{label:'Amizades',value:life.metrics.friendships},{label:'Entrosamento com o elenco',value:career.lifeState?.lockerRoom},{label:'Torcida',value:life.metrics.fans},{label:'Representante',value:life.people.agent.level}]}/>
   </Box>
   <Box title="Fora de campo" Icon={Heart}>
    <Metrics items={[{label:'Família',value:familyStatus(career)},{label:'Filhos',value:life.family.children},{label:'Moradia',value:familyHome(career)},...(career.lifeState?.car?[{label:'Carro',value:career.lifeState.car==='esportivo'?'Esportivo':'Usado'}]:[])]}/>
+   {life.family.residenceCountry&&<p><strong>Onde a família está:</strong> {life.family.residenceCountry}.</p>}
    {life.family.childExpectedSince!==undefined&&<p><strong>Na família:</strong> Vocês estão esperando um bebê.</p>}
    {life.family.lastFamilyReason&&<p><strong>Última mudança no vínculo familiar: </strong>{life.family.lastFamilyReason}</p>}
    {!onChooseLifestyle&&career.lifestyle&&<LifestyleSummary value={career.lifestyle}/>}
    <PendingChoice title="Abrir decisão de vida pessoal" onClick={onPendingChoice}/>
   </Box>
+  {relocation&&<Box title="Planejar a mudança da família" Icon={Home}>
+   <p>A assinatura foi em {relocation.to}; a família está em {relocation.from}. Faça um plano nesta temporada, sem reabrir o contrato.</p>
+   <div className="vc-life-training-grid">{relocation.choices.map(item=><div className="vc-life-preview" key={item.id}>
+    <button type="button" className="vc-life-action" disabled={relocationBusy||!onRelocate||!!item.reason}
+     onClick={()=>onRelocate?.(item.id)}>{item.label}</button>
+    <p>{item.cost?transferMoney(item.cost)+' agora.':'Sem custo imediato.'} {item.details}</p>
+    {item.reason&&<small>{item.reason}</small>}
+   </div>)}</div>
+  </Box>}
   <Box title="Pessoas da carreira" Icon={UsersRound}>
    <div className="vc-life-people">{(Object.entries(life.people) as [LifePerson,{name:string;level:number;last?:string}][]).map(([key,person])=><article key={key}>
     <span>{key==='partner'&&life.family.marital==='separado'?'Ex-parceiro ou ex-parceira':personLabels[key]}</span><h4><span aria-hidden="true">{LIFE_CAST[key].icon} </span>{person.name}</h4>

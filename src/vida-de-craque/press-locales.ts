@@ -1,3 +1,4 @@
+import {localizedPressMemory,validPressMemory} from './press-memory.ts'
 import {isOffPitchMedia} from './off-pitch-media.ts'
 import {localizedOffPitchCopy} from './press-off-pitch.ts'
 import {localizedEncounterCopy,publishedEncounter} from './press-encounters.ts'
@@ -221,6 +222,8 @@ export function localizedPressStory(fact:PressFact,brand:PressBrand,athleteName?
   club:fact.club||pressUI(brand,'clubDefault'),opponent:fact.opponent??'',
   sponsor:detail?.sponsor??'',n:Number.isFinite(fact.age)?pressNumber(brand,fact.age):'',
  }
+ const memory=validPressMemory(detail?.memory,fact.season)?localizedPressMemory(detail.memory,locale.group,data.club,
+  n=>pressNumber(brand,n),n=>fill(inflect(locale.details.matches,n),{n:pressNumber(brand,n)})):''
  const commercial=detail?.sponsorStory
  if(validSponsorStory(commercial)){
   const story=localizedSponsorPress(commercial,locale.group,data.athlete,
@@ -234,7 +237,7 @@ export function localizedPressStory(fact:PressFact,brand:PressBrand,athleteName?
  }
  if(locale.group==='pt-BR'){
   const source=cleanup(fact.body===fact.summary?'':fact.body.startsWith(fact.summary)?fact.body.slice(fact.summary.length):fact.body)
-  return {headline:fact.headline,deck:fact.summary,body:source,source:''}
+  return {headline:fact.headline,deck:fact.summary,body:[source,memory].filter(Boolean).join('\n\n'),source:''}
  }
  if(fact.news&&fact.editorial&&isOffPitchMedia(fact.news.eventId)){
   const offPitch=localizedOffPitchCopy(locale.group,fact.editorial)
@@ -313,5 +316,5 @@ export function localizedPressStory(fact:PressFact,brand:PressBrand,athleteName?
  if(isNumber(detail?.minutes))paragraphs.push(sentence('minutes',{n:n(detail.minutes)}))
  if(isNumber(detail?.averageRating))paragraphs.push(sentence('rating',{n:n(detail.averageRating)}))
  if(!paragraphs.length&&context!=='retirementAge'&&context!=='debutAge'&&isNumber(fact.age))paragraphs.push(sentence('age',{n:n(fact.age)}))
- return {headline,deck:paragraphs[0]??'',body:paragraphs.slice(1).join('\n\n'),source:fact.body.trim()||fact.summary.trim()}
+ return {headline,deck:paragraphs[0]??'',body:[...paragraphs.slice(1),memory].filter(Boolean).join('\n\n'),source:fact.body.trim()||fact.summary.trim()}
 }

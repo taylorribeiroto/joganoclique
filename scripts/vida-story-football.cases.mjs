@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
- acknowledgeNews,activeRecovery,captaincyForChoice,continueVeteran,createCareer,currentEvent,decide,
+ acknowledgeNews,activeRecovery,applyCareerSideDecision,captaincyForChoice,continueVeteran,createCareer,currentEvent,decide,
  decideVeteran,playerOverall,resolveRoleDecision,totalSteps,validCareer,veteranEvent,
 } from '../src/vida-de-craque/engine.ts'
 import {
@@ -132,4 +132,59 @@ test('a volta antecipada na simulação pode acelerar ou agravar a mesma lesão;
  assert.equal(after.previousOverall,playerOverall(c))
  assert.match(after.pendingNews.future,/integral/)
  assert.ok(validCareer(JSON.parse(JSON.stringify(after))))
+})
+
+test('o ponta veterano pode se tornar armador, recebe custo temporário e depois muda seu jogo',async()=>{
+ const {veteranRoleEvent,effectivePosition,veteranRoleLabel}=await import('../src/vida-de-craque/veteran-role.ts')
+ const {applySportingDecision,sportingModifiers,validSportingState}=await import('../src/vida-de-craque/story-football.ts')
+ const {activateCareerEvolution}=await import('../src/vida-de-craque/career-evolution.ts')
+ const base=activateCareerEvolution(createCareer('Ponta experiente','Ponta direita','rapido',17,'','Direita',19,'flamengo','Brasil',16))
+ const c={...base,age:32,year:16,phase:16,pendingRoleDecision:false,varietyVersion:1,professionalContractSeason:3,monthlySalary:68000}
+ const event=veteranRoleEvent(c)
+ assert.ok(event?.choices[0].label.includes('armar por dentro'))
+ const elected=applyCareerSideDecision(c,event,0,779)
+ assert.equal(elected.position,'Ponta direita')
+ assert.equal(effectivePosition(elected),'Meia central')
+ assert.equal(veteranRoleLabel(elected),'Meia armador')
+ assert.equal(veteranRoleEvent(elected),undefined)
+ assert.ok(validSportingState(JSON.parse(JSON.stringify(elected.sportingState)),c.year,c.position))
+ assert.equal(validSportingState(elected.sportingState,c.year,'Goleiro'),false)
+ const adapt=sportingModifiers(elected,17,70,70,elected.sportingState)
+ const mature=sportingModifiers(elected,18,70,70,elected.sportingState)
+ assert.ok(adapt.minutes<mature.minutes&&adapt.selection<mature.selection)
+ assert.ok(mature.wear<1&&mature.goals<1&&mature.assists>1)
+ const stay={...c,sportingState:applySportingDecision(c,event.choices[1].sporting)}
+ assert.equal(effectivePosition(stay),c.position)
+ assert.equal(veteranRoleEvent(stay),undefined)
+ assert.equal(veteranRoleEvent({...c,age:25}),undefined)
+ assert.equal(veteranRoleEvent({...c,recovery:{gamesRemaining:4,overallPenalty:2}}),undefined)
+})
+
+test('calibração da temporada preserva uma cauda rara sem mudar escalação, minutos ou assistências',async()=>{
+ const {simulateSeason}=await import('../src/vida-de-craque/season-simulation.ts')
+ function rng(seed){let x=seed>>>0;return ()=>{x^=x<<13;x^=x>>>17;x^=x<<5;return (x>>>0)/2**32}}
+ let oldHistory=0,newHistory=0,legacyPeak=0,modernPeak=0
+ for(let i=1;i<=900;i++){
+  const key=Math.imul(i,137739)
+  const p={age:26,developmentOverall:99,role:'titular',quality:.98,fitness:87,discipline:88,trust:91,
+   clubLeague:'Premier League',clubTier:5,goalsPer90:1,assistsPer90:.22,selectionBoost:.014,minutesAdjustment:4,cupMatches:7,fixtureSeed:key}
+  const old=simulateSeason(p,rng(key)),modern=simulateSeason({...p,performanceVersion:1},rng(key))
+  assert.equal(old.matches,modern.matches);assert.equal(old.minutes,modern.minutes);assert.equal(old.assists,modern.assists)
+  oldHistory+=Number(old.goals>=59);newHistory+=Number(modern.goals>=59)
+  legacyPeak=Math.max(legacyPeak,old.goals);modernPeak=Math.max(modernPeak,modern.goals)
+ }
+ assert.ok(oldHistory>400&&newHistory>0&&newHistory<40&&modernPeak>=59&&modernPeak<legacyPeak,
+  JSON.stringify({oldHistory,newHistory,legacyPeak,modernPeak}))
+})
+
+test('um craque não garante título a clube inferior e prêmios exigem minutos e rendimento',async()=>{
+ const {eliteSeasonAward,seniorTitleChance}=await import('../src/vida-de-craque/elite-season-balance.ts')
+ const peers=[2,2,3,3,4]
+ const weak=seniorTitleChance(1,peers,.95,38,44)
+ const favorite=seniorTitleChance(5,peers,.86,38,44)
+ assert.ok(weak>0&&weak<.09&&favorite>weak*2&&favorite<.25)
+ assert.ok(seniorTitleChance(2,peers,.90,30,42)>seniorTitleChance(2,peers,.90,1,42))
+ assert.ok(!eliteSeasonAward(83,8,'La Liga',8.9,13,48,700,false))
+ assert.ok(!eliteSeasonAward(83,8,'La Liga',7.4,40,48,3200,false))
+ assert.ok(eliteSeasonAward(83,8,'La Liga',8.4,40,48,3200,false))
 })

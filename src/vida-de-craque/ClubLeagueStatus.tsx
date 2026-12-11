@@ -1,9 +1,9 @@
-import type {ClubLeagueInputs} from './club-league-status'
+import type {ClubLeagueInputs,ConfirmedSpotlight} from './club-league-status'
 import {clubLeagueStatus} from './club-league-status'
 import './club-league-status.css'
 
-export default function ClubLeagueStatus({career,compact=false}:{career:ClubLeagueInputs;compact?:boolean}){
- const view=clubLeagueStatus(career)
+export default function ClubLeagueStatus({career,compact=false,confirmed}:{career:ClubLeagueInputs;compact?:boolean;confirmed?:ConfirmedSpotlight}){
+ const view=clubLeagueStatus(career,confirmed)
  return <section className="vc-club-league-status" data-compact={compact||undefined} aria-label="Situação do clube na liga">
   <header><span>Situação do clube</span><h3>{view.club}</h3></header>
   <dl>
@@ -15,6 +15,17 @@ export default function ClubLeagueStatus({career,compact=false}:{career:ClubLeag
   </dl>
   {view.banner&&<p className="vc-club-league-verdict" data-tone={view.banner.tone}>
    <strong>{view.banner.label}</strong>{!compact&&<> <span>{view.banner.detail}</span></>}
+  </p>}
+  {view.margin&&(view.banner?.tone==='bad'||view.banner?.tone==='warning')&&<p className="vc-club-league-run-in">
+   <strong>{view.margin.points===0?'Empate em pontos no corte':
+    view.margin.type==='above'?'Folga de '+view.margin.points+' '+(view.margin.points===1?'ponto':'pontos'):
+    'Faltaram '+(view.margin.points+1)+' '+(view.margin.points===0?'ponto':'pontos')+' para superar o corte em pontos'}</strong>
+   {!compact&&<span> · T{view.season}. A última vaga segura fechou com {view.margin.cutPoints} pts após {view.margin.games} jogos. É referência histórica, não a meta desta temporada.</span>}
+  </p>}
+  {view.nextFixture&&<p className="vc-club-league-run-in">
+   <strong>Jogo em destaque: {view.nextFixture.opponent}</strong>{!compact&&<span> · T{view.nextFixture.season}. {view.nextFixture.kind==='cup'?
+    'É pela copa; o placar não acrescenta pontos na liga.':
+    'Pela liga: vencer vale 3 pontos; empatar vale 1. Os demais resultados do calendário ainda precisam ser fechados.'}</span>}
   </p>}
   {view.continental&&<p className="vc-club-league-continental">
    <strong>{view.continental.champion?'Título continental':'Participação continental'}</strong>{!compact&&<> · {view.continental.name} (T{view.season})</>}

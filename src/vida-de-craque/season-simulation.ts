@@ -1,3 +1,5 @@
+import {calibratedGoalsPer90} from './elite-season-balance.ts'
+import {RETURN_CAMEO_MINUTES,type ReturnLoadPlan,type ReturnLoadRecord} from './return-load.ts'
 import { CAREER_BALANCE } from './career-balance.ts'
 import { simulateScoringMatch, type CalendarScore } from './scoring-match.ts'
 import type { SquadRole } from './engine.ts'
@@ -7,7 +9,7 @@ export type LeagueProduction={goals:number;assists:number}
 export type ScoringAppearance={competition:keyof CompetitionLoad;round:number;goals:number;minutes:number;club?:string;match?:CalendarScore}
 export type SeasonWorkload={
  squadTrack?:'academy'|'senior';scoringAppearances?:ScoringAppearance[];
- clubMatches:number;matches:number;starts:number;minutes:number;gamesMissed:number;suspensionGames?:number;goals:number;assists:number;
+ clubMatches:number;matches:number;starts:number;minutes:number;gamesMissed:number;suspensionGames?:number;goals:number;assists:number;returnLoad?:ReturnLoadRecord;performanceVersion?:1;
  calendar:CompetitionLoad;appearances:CompetitionLoad;
  leagueProduction?:LeagueProduction;
  clubSpells?:{club:string;matches:number;minutes:number;goals:number;assists:number;leagueProduction?:LeagueProduction}[];
@@ -16,9 +18,9 @@ type ModelInput={
  squadTrack?:'academy'|'senior';clubName?:string;developmentOverall?:number;opponents?:readonly string[];fixtureSeed?:number;
  age:number;role:SquadRole;quality:number;fitness:number;discipline:number;
  clubLeague?:string;clubTier:number;cupMatches?:number;trust:number;goalsPer90:number;assistsPer90:number;
- injuryGames?:number;suspensionGames?:number;dominantFoot?:string;
+ injuryGames?:number;suspensionGames?:number;dominantFoot?:string;returnLoad?:ReturnLoadPlan;
  selectionBoost?:number;startBoost?:number;minutesAdjustment?:number;
- segment?:'first'|'second';
+ segment?:'first'|'second';performanceVersion?:1;
 }
 const clamp=(n:number,min:number,max:number)=>Math.max(min,Math.min(max,n))
 const split=(league:number,cup:number,continental:number):CompetitionLoad=>({league,cup,continental})
@@ -66,6 +68,8 @@ export function simulateSeason(input:ModelInput,rng:()=>number):SeasonWorkload{
  const assistsFactor=input.developmentOverall===undefined?1:Math.min(model.maximumAssistFactor,model.baseAssistFactor+model.assistSlope*difference)
  const positionAttack=clamp(.37+quality*.95,.45,1.32)*(age<=18?.84:age>=35?.85:1)
  const footBonus=input.dominantFoot==='Ambidestro'?1.035:1
+ const fullGoalRate=input.performanceVersion===1&&input.developmentOverall!==undefined?
+  calibratedGoalsPer90(input.goalsPer90*positionAttack*footBonus*goalsFactor,input.developmentOverall,quality,input.fixtureSeed??0):undefined
  const competitions:(keyof CompetitionLoad)[]=[]
  // Copas intercaladas para que lesão e calendário não penalizem só uma competição.
  let breakIndex=0
@@ -79,7 +83,9 @@ export function simulateSeason(input:ModelInput,rng:()=>number):SeasonWorkload{
  const endOfSegment=input.segment==='first'?breakIndex:competitions.length
  const clubMatches=endOfSegment-startOfSegment
  const suspensionGames=clamp(Math.trunc(input.suspensionGames??0),0,clubMatches)
- const gamesMissed=clamp(Math.trunc(input.injuryGames??0),0,clubMatches-suspensionGames)
+ const initialMissed=clamp(Math.trunc(input.injuryGames??0),0,clubMatches-suspensionGames)
+ const returnLoad:ReturnLoadRecord|undefined=input.returnLoad?{initialMissed,choice:input.returnLoad.choice}:undefined
+ let relapseMissed=0
  const calendar=split(0,0,0)
  for(let i=startOfSegment;i<endOfSegment;i++)calendar[competitions[i]]++
  let matches=0,starts=0,minutes=0,goals=0,assists=0
@@ -92,12 +98,20 @@ export function simulateSeason(input:ModelInput,rng:()=>number):SeasonWorkload{
   // Cada jogo consome as mesmas cinco rolagens, inclusive se o atleta não entra.
   // Trocar um plano não reembaralha os minutos e resultados dos outros jogos.
   const lineup=rng(),firstTeam=rng(),playingTime=rng(),finishing=rng(),creation=rng()
-  if(i<startOfSegment||i>=endOfSegment||i-startOfSegment<gamesMissed+suspensionGames||lineup>=chance)continue
-  const start=firstTeam<clamp((role==='titular'?.90:role==='disputa'?.55:.24)+(trust-.5)*.18+(competition==='cup'?.1:0)+(input.startBoost??0),(input.startBoost??0)<0?.04:.10,.98)
+  if(i<startOfSegment||i>=endOfSegment||i-startOfSegment<initialMissed+suspensionGames)continue
+  if(returnLoad?.setback&&relapseMissed<returnLoad.setback.games){relapseMissed++;continue}
+  if(lineup>=chance)continue
+  const limited=returnLoad?.choice==='vinte'&&!returnLoad.cameo
+  const start=!limited&&firstTeam<clamp((role==='titular'?.90:role==='disputa'?.55:.24)+(trust-.5)*.18+(competition==='cup'?.1:0)+(input.startBoost??0),(input.startBoost??0)<0?.04:.10,.98)
   const baseMinutes=start?70+playingTime*20-(age>=35?3:0):11+playingTime*24
-  const played=Math.round(clamp(baseMinutes+(input.minutesAdjustment??0)*(start?1:.65),1,90))
+  const planned=Math.round(clamp(baseMinutes+(input.minutesAdjustment??0)*(start?1:.65),1,90))
+  const played=limited?Math.min(RETURN_CAMEO_MINUTES,planned):planned
+  if(limited&&returnLoad){
+   returnLoad.cameo={round:i-startOfSegment+1,minutes:played}
+   if(input.returnLoad?.setback)returnLoad.setback={games:input.returnLoad.setback,served:0}
+  }
   const share=played/90*positionAttack*footBonus
-  const matchGoals=sampleCount(input.goalsPer90*share*goalsFactor,finishing)
+  const matchGoals=sampleCount(fullGoalRate===undefined?input.goalsPer90*share*goalsFactor:fullGoalRate*played/90,finishing)
   const matchAssists=sampleCount(input.assistsPer90*share*assistsFactor,creation)
   matches++;appearances[competition]++;minutes+=played
   if(start)starts++
@@ -109,7 +123,9 @@ export function simulateSeason(input:ModelInput,rng:()=>number):SeasonWorkload{
   assists+=matchAssists
   if(competition==='league'){leagueProduction.goals+=matchGoals;leagueProduction.assists+=matchAssists}
  }
- return {clubMatches,matches,starts,minutes,gamesMissed,...(suspensionGames?{suspensionGames}:{}),goals,assists,calendar,appearances,leagueProduction,
+ if(returnLoad?.setback)returnLoad.setback.served=relapseMissed
+ return {clubMatches,matches,starts,minutes,gamesMissed:initialMissed+relapseMissed,...(suspensionGames?{suspensionGames}:{}),goals,assists,calendar,appearances,leagueProduction,
+  ...(returnLoad?{returnLoad}:{}),...(input.performanceVersion?{performanceVersion:input.performanceVersion}:{}),
   ...(input.squadTrack?{squadTrack:input.squadTrack,scoringAppearances}:{})}
 }
 

@@ -1,3 +1,6 @@
+import {staffMediaAdjustment} from './personal-team.ts'
+import {validPublicCaseState,type PublicCaseState} from './public-reputation-state.ts'
+import {audienceOf,recordAudience,validFollowerAudience,type FollowerAudience} from './follower-audience.ts'
 import {validSocialNetwork,type SocialNetworkState} from './social-network-state.ts'
 import {offPitchMediaOutcome,isOffPitchMedia} from './off-pitch-media.ts'
 import {adjustCommercialRelationship,commercialActiveContracts} from './commercial-sponsorship.ts'
@@ -22,7 +25,7 @@ type PartyRecord={attended:number;drank:number;scandals:number}
 type PartyWeek={attended:number;drank:number;season:number}
 type PublicDeal={name:'Quintal de Lua'|'Fagulha Onda';kind:'familia'|'alcance';season:number;amount:number}
 export type CelebrityWorld={
- version:1;followers:number;engagement:number;image:number;directors:number;heat:number;socialNetwork?:SocialNetworkState;
+ version:1;followers:number;engagement:number;image:number;directors:number;heat:number;socialNetwork?:SocialNetworkState;audience?:FollowerAudience;publicCase?:PublicCaseState;
  tags:Partial<Record<PublicTag,number>>;contacts:Partial<Record<CelebrityId,Contact>>;stories:PublicStory[];
  seen:string[];deal?:PublicDeal;season?:number;affair?:CelebrityId;affairSince?:number;crisis?:CelebrityId;
  counts?:{scandals:number;romanceInvites:number};publicPartners?:CelebrityId[];publicReplies?:number;offPitchControversies?:number;offPitchSeen?:string[];offPitchWindow?:{season:number;early?:true;late?:true};
@@ -76,7 +79,7 @@ export const activateCelebrityWorld=(c:Career):Career=>c.life&&!c.publicLife&&!c
 export function validCelebrityWorld(x:unknown):x is CelebrityWorld{
  if(!x||typeof x!=='object')return false
  const p=x as CelebrityWorld
- return p.version===1&&(p.socialNetwork===undefined||validSocialNetwork(p.socialNetwork))&&int(p.followers,B.followerCap)&&[p.engagement,p.image,p.directors,p.heat].every(x=>int(x,100))&&
+ return p.version===1&&(p.socialNetwork===undefined||validSocialNetwork(p.socialNetwork))&&int(p.followers,B.followerCap)&&(p.audience===undefined||validFollowerAudience(p.audience,p.followers))&&(p.publicCase===undefined||validPublicCaseState(p.publicCase))&&[p.engagement,p.image,p.directors,p.heat].every(x=>int(x,100))&&
   !!p.tags&&typeof p.tags==='object'&&Object.entries(p.tags).length<=traits.length&&
    Object.entries(p.tags).every(([k,v])=>traits.some(([t])=>k===t)&&int(v,100))&&
   !!p.contacts&&typeof p.contacts==='object'&&Object.entries(p.contacts).length<=FICTIONAL_CELEBRITIES.length&&
@@ -327,7 +330,8 @@ function commitOffPitchMedia(before:Career,after:Career,event:Event,choice:Choic
  const result=offPitchMediaOutcome(event,choice)
  if(!result||!before.life||!after.life||before.mode==='rapido'||
   before.publicLife?.offPitchSeen?.includes(event.id))return after
- const p=publicOf(after),d=result.terms
+ const p=publicOf(after),support=staffMediaAdjustment(before,result)
+ const d={...result.terms,image:result.terms.image+(support?.savedImage??0),heat:result.terms.heat-(support?.savedHeat??0)}
  let commercial=after.commercial
  const activated=commercialActiveContracts(after,before.year+1)
  const sponsors:string[]=[]
@@ -347,7 +351,7 @@ function commitOffPitchMedia(before:Career,after:Career,event:Event,choice:Choic
  const season=before.year+1
  const window=p.offPitchWindow?.season===season?p.offPitchWindow:{season}
  const pub:CelebrityWorld={...p,tags,offPitchSeen:[...(p.offPitchSeen??[]),event.id],
-  offPitchWindow:{...window,[result.slot]:true},followers:cap(p.followers+d.followers,B.followerCap),image:cap(p.image+d.image),
+  offPitchWindow:{...window,[result.slot]:true},...recordAudience(p,cap(p.followers+d.followers,B.followerCap),'entretenimento'),image:cap(p.image+d.image),
   heat:cap(p.heat+d.heat),engagement:cap(p.engagement+d.engagement),directors:cap(p.directors+d.directors),
   ...(result.viral?{offPitchControversies:cap((p.offPitchControversies??0)+1)}:{})}
  const newest=after.life.history.at(-1)
@@ -358,7 +362,7 @@ function commitOffPitchMedia(before:Career,after:Career,event:Event,choice:Choic
  const actual=publicImpacts(p,pub).filter(x=>x.label==='Imagem pública'||x.label==='Seguidores')
   .map(x=>x.label+': '+x.before.toLocaleString('pt-BR')+' → '+x.after.toLocaleString('pt-BR'))
  const recap=[...actual,...(sponsors.length?['Relação com patrocinador(es): '+sponsors.join(' / ')]:[])].join(' · ')
- const summary=(pending.summary+(recap?' '+recap+'.':'')).slice(0,649)
+ const summary=(pending.summary+(support?' '+support.detail:'')+(recap?' '+recap+'.':'')).slice(0,649)
  const news:NewsOutcomeForMedia={...pending,summary, tone:pending.injury?pending.tone:result.viral?'ruim':result.action==='decline'?'mista':pending.tone}
  const history=after.history.map((h,i)=>i===after.history.length-1&&h.title===event.title?{...h,outcome:summary}:h)
  return {...after,history,life,publicLife:pub,commercial,pendingNews:news,newsArchive:after.newsArchive?.map(n=>n.id===pending.id?news:n)}
@@ -414,7 +418,7 @@ export function commitCelebrityChoice(before:Career,after:Career,event:Event,cho
  const counts=publicArcCounts(before)
  const joined:CelebrityWorld={...p,image:cap(p.image+(d.image??0)),directors:cap(p.directors+(d.directors??0)),
   engagement:cap(p.engagement+(d.engagement??0)),heat:cap(p.heat+(d.heat??0)),
-  followers:cap(p.followers+(d.followers??0)*(1+c.fame*B.fameAmplifier),B.followerCap),
+  ...recordAudience(p,cap(p.followers+(d.followers??0)*(1+c.fame*B.fameAmplifier),B.followerCap),'entretenimento'),
   seen:[...p.seen,e.id],contacts:{...p.contacts,[selection.star]:newContact},tags:newTags,
   counts:{scandals:counts.scandals+Number(e.kind==='polemica'),romanceInvites:counts.romanceInvites+Number(e.arc==='romance-invite')},
   publicReplies:cap(priorPublicReplies(p)+Number(e.kind==='polemica'&&x.tags?.includes('controversy')===true)),
@@ -571,7 +575,20 @@ export function settlePublicSeason(before:Career,after:Career,s:SeasonSummary):C
  }
  const next={...p,contacts,crisis:committed(after)?p.crisis:undefined,season:s.season,
   pendingParty:p.pendingParty&&s.season<=p.pendingParty.season?p.pendingParty:undefined,
-  partyWeek:p.partyWeek&&p.partyWeek.season>s.season?p.partyWeek:undefined,followers:cap(p.followers+gain,B.followerCap),
+  partyWeek:p.partyWeek&&p.partyWeek.season>s.season?p.partyWeek:undefined,...recordAudience(p,cap(p.followers+gain,B.followerCap),'clube'),
   heat:cap(p.heat-(p.heat>65?B.heatPeakCooling:B.seasonCooling)),image:cap(p.image-slide),engagement:cap(p.engagement+(s.champion?3:-1)),directors:cap(p.directors+(s.champion?4:0))}
  return {...after,publicLife:next}
+}
+
+/** A convocação confirmada atrai uma audiência própria, sem creditar mero interesse do clube. */
+export function creditNationalAudience(before:Career,after:Career):Career{
+ const p=after.publicLife,report=after.seasonReports?.at(-1),season=after.year
+ if(!p||!report?.calledUp||!report.nationalTeam||report.season!==season||season<=before.year||
+   (after.nationalCaps??0)<=(before.nationalCaps??0)||(p.audience?.lastCallSeason??0)>=season)return after
+ const appearances=report.nationalCampaign?.matches.filter(m=>m.played)??[]
+ const goals=appearances.filter(m=>m.scored).length
+ const champion=report.nationalCampaign?.champion&&appearances.length>0
+ const amount=Math.round((500+appearances.length*100+goals*195+(champion?700:0))*(1+Math.min(1.5,after.fame*.008)))
+ const credited=recordAudience(p,cap(p.followers+amount,B.followerCap),'selecao')
+ return {...after,publicLife:{...p,...credited,audience:{...audienceOf(credited),lastCallSeason:season}}}
 }

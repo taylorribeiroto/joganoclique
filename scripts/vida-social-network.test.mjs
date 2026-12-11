@@ -118,3 +118,58 @@ test('histórico do post resiste ao fechamento e rejeita recibos adulterados',()
  fake.posts.push(fake.posts[0])
  assert.equal(validSocialNetwork(fake),false)
 })
+
+test('origens em saves antigos não são inferidas; jogo, convocação e publicação registram públicos separados',async()=>{
+ const {creditNationalAudience}=await import('../src/vida-de-craque/celebrity-world.ts')
+ const start=base('carreira',31),count=start.publicLife.followers
+ assert.deepEqual(socialNetworkView(start).audience,{clube:0,selecao:0,entretenimento:0,historico:count})
+ assert.equal(publishSocialPost(start,'selecao'),start)
+ const summary={season:1,age:16,club:start.club,matches:3,goals:2,assists:1,champion:false,salary:1200,minutes:180}
+ const closed=settlePublicSeason(start,{...start,year:1,age:17},summary)
+ const club=closed.publicLife.followers-count
+ assert.ok(club>0)
+ assert.equal(closed.publicLife.audience.clube,club)
+ assert.equal(closed.publicLife.audience.selecao,0)
+ const passage={...closed,nationalCaps:1,seasonReports:[{season:1,club:start.club,calledUp:true,nationalTeam:'Brasil',competitions:[]}]}
+ const called=creditNationalAudience(start,passage)
+ assert.ok(called.publicLife.audience.selecao>0)
+ assert.equal(called.publicLife.audience.clube,club)
+ assert.equal(creditNationalAudience(start,called),called)
+ assert.equal(creditNationalAudience(start,{...passage,nationalCaps:0}).publicLife,closed.publicLife)
+ const published=publishSocialPost(called,'selecao')
+ assert.ok(published.publicLife.audience.selecao>called.publicLife.audience.selecao)
+ assert.equal(published.fanAffinity,called.fanAffinity)
+ const viral=publishSocialPost({...published,publicLife:{...published.publicLife,heat:40}},'comunidade')
+ assert.ok(viral.publicLife.audience.entretenimento>0)
+ assert.equal(viral.publicLife.audience.clube,club)
+ const view=socialNetworkView(copy(viral))
+ assert.match(view.feed.find(row=>row.id.includes('-rede-selecao-')).text,/Seleção do Brasil/)
+ assert.match(view.feed.find(row=>row.source==='selecao').text,/confirmou a convocação/)
+ assert.ok(view.feed.find(row=>row.id.includes('-rede-selecao-')).responses.some(u=>u.author==='Canal da Seleção'))
+ assert.equal(view.audience.historico,count)
+ assert.equal(view.audience.historico+view.audience.clube+view.audience.selecao+view.audience.entretenimento,view.followers)
+ assert.ok(validCelebrityWorld(copy(viral.publicLife)))
+ assert.equal(validCelebrityWorld({...viral.publicLife,audience:{...viral.publicLife.audience,selecao:0}}),false)
+})
+
+test('públicos influenciam alcance, sem romper limites se o conteúdo perde seguidores',async()=>{
+ const {recordAudience}=await import('../src/vida-de-craque/follower-audience.ts')
+ const start=base(),large=600_000
+ const club={...start,publicLife:{...start.publicLife,followers:large,audience:{clube:large,selecao:0,entretenimento:0,historico:0}}}
+ const show={...start,publicLife:{...start.publicLife,followers:large,audience:{clube:0,selecao:0,entretenimento:large,historico:0}}}
+ const same=newRoot=>publishSocialPost(newRoot,'torcida').publicLife.socialNetwork.posts[0].reactions.reach
+ assert.ok(same(club)>same(show)*2)
+ const gone=recordAudience({...show.publicLife,audience:{clube:2,selecao:8,entretenimento:large-12,historico:2}},large-10,'clube')
+ assert.equal(gone.audience.clube,0)
+ assert.equal(gone.audience.historico,0)
+ assert.equal(gone.audience.selecao,2)
+ assert.ok(validCelebrityWorld({...show.publicLife,...gone}))
+})
+
+test('atualizar um público sem ganho não sobrescreve os outros fatos salvos',async()=>{
+ const {recordAudience}=await import('../src/vida-de-craque/follower-audience.ts')
+ const old={followers:120,offPitchWindow:{season:3,early:true}}
+ const updated={...old,offPitchWindow:{season:3,early:true,late:true},...recordAudience(old,120,'entretenimento')}
+ assert.deepEqual(updated.offPitchWindow,{season:3,early:true,late:true})
+ assert.equal(updated.followers,120)
+})

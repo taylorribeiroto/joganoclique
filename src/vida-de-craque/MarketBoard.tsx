@@ -1,3 +1,4 @@
+import ClubProjectFields from './ClubProjectFields'
 import {careerUiAge} from './career-chronology'
 import { compactTransferMoney, localMoneyReference, transferCurrency, transferMoney } from './transfer-currency'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
@@ -56,6 +57,7 @@ function Terms({offer,currentSalary,career}:{offer:Offer;currentSalary:number|un
    {currentSalary!==undefined&&offer.salary!==currentSalary&&<small className={offer.salary>currentSalary?'is-higher':'is-lower'}>
     {offer.salary>currentSalary?'+':'−'}{transferMoney(Math.abs(offer.salary-currentSalary))}/mês vs. atual
    </small>}</dd></div>
+  {offer.appearanceBonus&&<div><dt>Bônus por jogo disputado</dt><dd>{transferMoney(offer.appearanceBonus)}<small>Só entra no extrato após jogar; não conta ficar no banco sem entrar.</small></dd></div>}
   <div><dt>Luvas na assinatura</dt><dd>{offer.bonus>0?transferMoney(offer.bonus):'Sem luvas'}</dd></div>
   {commission!==undefined&&<><div><dt>Comissão · {representativeLabel(career.agent,career.renownedAgentId)} ({Math.round(rate*100)}%)</dt><dd>{transferMoney(commission)}</dd></div>
    <div><dt>Luvas líquidas</dt><dd>{transferMoney(offer.bonus-commission)}</dd></div></>}
@@ -65,6 +67,7 @@ function Terms({offer,currentSalary,career}:{offer:Offer;currentSalary:number|un
   {(career.pendingMarket?.dismissal||career.pendingMarket?.conductDismissal||career.pendingMarket?.voluntaryRelease)&&<div><dt>Valor entre clubes</dt><dd>Sem taxa · atleta livre</dd></div>}
   {familyMove&&<div><dt>Mudança com a família</dt><dd>Trocar de país muda a escola e a rotina {family.children===1?'do seu filho':'dos seus filhos'}. Isso pesa na saúde mental e na adaptação no começo.</dd></div>}
   <div><dt>Papel previsto</dt><dd>{offer.projectedRole??(offer.isStay&&career.squadRole?roleName(career.squadRole):'Não informado')}</dd></div>
+  <ClubProjectFields career={career} offer={offer}/>
   {!isLoan(offer)&&<div><dt>Multa de saída</dt><dd>{unchanged?(career.releaseClause?transferMoney(career.releaseClause):'Não registrada'):transferMoney(contractReleaseClause(offer))}</dd></div>}
   {isLoan(offer)&&<>
    <div><dt>Motivo do empréstimo</dt><dd>{loanMotive(career,offer)}</dd></div>
@@ -263,6 +266,7 @@ export default function MarketBoard({career,onAccept,onRetire,onAthlete,onJourna
       {suggested&&!counter&&<button type="button" onClick={()=>setCounter(suggested)} disabled={disabled}>Usar prioridade de Seu representante: {CONTRACT_PRIORITIES[suggested as ContractPriority].label}</button>}
       {counterOffer&&counter&&<p role="status">{counter==='opcao-compra'?'A proposta de empréstimo agora inclui os termos de compra abaixo.':CONTRACT_PRIORITIES[counter].detail} Você pode assinar ou voltar à proposta original.</p>}
      </details>}
+     {counterOffer?.appearanceBonus&&counter==='jogos'&&<p>Comparado ao fixo da proposta original, o bônus compensa a diferença a partir de {Math.ceil((selected.salary-counterOffer.salary)*12/counterOffer.appearanceBonus)} jogos disputados na temporada.</p>}
      <Terms offer={displayed} currentSalary={currentSalary} career={career}/>
      <button type="button" className="vc-transfer-sign" onClick={()=>accept(selected)} disabled={disabled}>
       <Check size={17} aria-hidden="true"/>{counterOffer?'Assinar contraproposta':selected.isStay?(keepsMarketContract(career,selected)?'Recusar propostas e ficar':'Confirmar renovação'):isLoan(selected)?'Confirmar empréstimo':'Assinar com '+selected.club}

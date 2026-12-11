@@ -1,3 +1,4 @@
+import {veteranRoleLabel} from './veteran-role'
 import GoalkeeperPerformance from './GoalkeeperPerformance'
 import {goalkeeperRecord,recordedCareerParticipation} from './goalkeeper-record'
 import TraitProgress from './TraitProgress'
@@ -48,7 +49,7 @@ export default function PlayerProfile({career}:{career:Career}){
     <div className="vc-profile-stage">{career.completed?'Carreira encerrada':careerStage(career.age)} · {career.age} anos</div>
     <h1>{career.name}</h1>
     <div className="vc-profile-club"><CraqueCrest name={career.club} size={43}/>
-     <div><strong>{career.club}</strong><span>{career.position} · {roleName(career.squadRole)}</span></div>
+     <div><strong>{career.club}</strong><span>{veteranRoleLabel(career)??career.position} · {roleName(career.squadRole)}</span></div>
     </div>
    </div>
    {appearance?<figure className="vc-profile-portrait">

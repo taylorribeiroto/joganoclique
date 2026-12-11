@@ -6,10 +6,10 @@ import type { SeasonWorkload } from './season-simulation.ts'
 export type RivalAction='accept'|'decline'|'counter'
 export type RivalWindow={
  season:number;fromClub:string;offer:Offer;currentSalary:number;rivalry:string;
- phaseLabel?:string;revised?:boolean;firstHalf?:SeasonWorkload
+ phaseLabel?:string;revised?:boolean;firstHalf?:SeasonWorkload;oldTeammate?:{name:string;trust:number}
 }
 export type RivalSeason={
- season:number;club:string;salary:number;firstHalf:SeasonWorkload
+ season:number;club:string;salary:number;firstHalf:SeasonWorkload;appearanceEarned?:number
 }
 
 const derbies:[string,string,string][]=[
@@ -88,6 +88,7 @@ export function validRivalSeason(v:unknown):v is RivalSeason {
  const parts=(shape:unknown)=>!!shape&&typeof shape==='object'&&
   ['league','cup','continental'].every(k=>integer((shape as Record<string,unknown>)[k],0,65))
  return integer(c.season,1,25)&&typeof c.club==='string'&&c.club.length<=80&&integer(c.salary,0,1e7)&&
+  (c.appearanceEarned===undefined||integer(c.appearanceEarned,1,65*250000))&&
   !!f&&parts(f.calendar)&&parts(f.appearances)&&integer(f.clubMatches,1,65)&&integer(f.matches,0,f.clubMatches)&&
   integer(f.starts,0,f.matches)&&integer(f.minutes,0,90*f.matches)&&integer(f.gamesMissed,0,f.clubMatches)&&
   integer(f.goals,0,4*f.matches)&&integer(f.assists,0,4*f.matches)&&sum(f)

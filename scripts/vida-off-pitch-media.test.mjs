@@ -8,6 +8,7 @@ import {collectEditorialFacts} from '../src/vida-de-craque/press-pacing.ts'
 import {localizedPressStory} from '../src/vida-de-craque/press-locales.ts'
 import {pressBrandForCountry} from '../src/vida-de-craque/press-brands.ts'
 import {archiveHeadline,restoreHeadline,validHeadlineArchive} from '../src/vida-de-craque/headline-archive.ts'
+import {takePersonalTeamAction} from '../src/vida-de-craque/personal-team.ts'
 import {resolveSponsorAction,prepareCommercialState} from '../src/vida-de-craque/commercial-sponsorship.ts'
 
 const any=(seed=88,options={})=>activateCelebrityWorld(activateCareerLife(activateCareerVariety({
@@ -223,4 +224,17 @@ test('aparições pagas não inventam carro, imóvel, compra ou contrato de patr
   home:{id:'mansao',value:4_800_000},lastHomeOrder:12}}
  const house={...veteran,finance,publicLife:{...veteran.publicLife,offPitchSeen:[...allOld,creative.id]}}
  assert.match(nextLuxury(house).id,/luxo-moradia$/)
+})
+
+test('assessor ativo limita parte do prejuízo em mídia sem esconder fato, seguidores ou pagamentos',()=>{
+ const x=pick('midiaPolemica'),assisted=takePersonalTeamAction(x.c,{kind:'hire',role:'press'})
+ const control=commit(x), advised=commit({...x,c:assisted})
+ assert.equal(advised.publicLife.image,control.publicLife.image+2)
+ assert.equal(advised.publicLife.heat,control.publicLife.heat-2)
+ assert.equal(advised.publicLife.offPitchControversies,control.publicLife.offPitchControversies)
+ assert.equal(advised.publicLife.followers,control.publicLife.followers)
+ assert.equal(advised.money-assisted.money,control.money-x.c.money)
+ assert.equal(advised.pendingNews.headline,control.pendingNews.headline)
+ assert.match(advised.pendingNews.summary,/O assessor limitou/)
+ assert.ok(validCareer(load(advised)))
 })

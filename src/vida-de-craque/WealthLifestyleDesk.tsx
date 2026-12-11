@@ -1,6 +1,6 @@
 import {useId,useState} from 'react'
 import type {Career} from './engine'
-import {quoteWealthOrder,wealthSummary,type WealthOrder} from './life-wealth'
+import {forecastWealthPurchase,quoteWealthOrder,wealthSummary,type WealthOrder} from './life-wealth'
 import {WEALTH_BUYS,WEALTH_STYLES,type WealthAssetId,type WealthStyle,type WealthSlot} from './wealth-life-model'
 import {transferMoney} from './transfer-currency'
 import './wealth-lifestyle.css'
@@ -21,6 +21,7 @@ export default function WealthLifestyleDesk({career,busy,onOrder}:{career:Career
  const order:WealthOrder=tab==='style'?{action:'estilo',id:styles[indexNow]}:
   asset?{action:'vender',slot:tab as WealthSlot}:{action:'comprar',id:available[indexNow] as WealthAssetId}
  const quote=quoteWealthOrder(career,order)
+ const forecast=order.action==='comprar'?forecastWealthPurchase(career,order.id):undefined
  const title=quote.name
  const detail=order.action==='comprar'?WEALTH_BUYS[order.id].detail:order.action==='estilo'?WEALTH_STYLES[order.id].detail:
   'O valor líquido já desconta a taxa de venda. O bem sai do patrimônio e deixa de gerar manutenção.'
@@ -28,7 +29,7 @@ export default function WealthLifestyleDesk({career,busy,onOrder}:{career:Career
  const season=career.year+1
  const confirmed=receipt&&receipt.season===season&&receipt.cash===career.money&&
   (receipt.match.action==='estilo'?w?.style===receipt.match.id:
-   receipt.match.action==='comprar'?w?.[WEALTH_BUYS[receipt.match.id].slot]?.id===receipt.match.id:
+   receipt.match.action==='comprar'||receipt.match.action==='trocar-moradia'?w?.[WEALTH_BUYS[receipt.match.id].slot]?.id===receipt.match.id:
     !w?.[receipt.match.slot])
  const send=()=>{
   if(!onOrder||busy||quote.reason)return
@@ -62,6 +63,17 @@ export default function WealthLifestyleDesk({career,busy,onOrder}:{career:Career
     <p>{quote.cost?'Gasto extra previsto no fim da temporada: '+transferMoney(quote.cost)+'. Se o caixa não cobrir o lazer, ele é cancelado.':
      'Sem custo extra no fim da temporada. Os gastos básicos continuam.'}
     {styleCost>0&&' Gasto extra previsto com o estilo atual: '+transferMoney(styleCost)+'.'}</p>}
+   {forecast&&<details className="vc-wealth-forecast" open>
+    <summary>Se eu comprar: orçamento da próxima temporada</summary>
+    <p>Caixa logo após a compra: <b>{transferMoney(Math.max(0,forecast.cashAfter))}</b>{forecast.cashAfter<0?' · não cobre o preço do bem.':'.'}
+     {forecast.expiring.length>0&&' Patrocínios sem renovação confirmada: '+forecast.expiring.join(', ')+'.'}</p>
+    <dl>
+     <div><dt>Com o salário atual{!forecast.salaryKnown?' como referência':''}</dt><dd>{transferMoney(forecast.baseline.endCash)}</dd></div>
+     <div><dt>Se o salário cair 30%</dt><dd>{transferMoney(forecast.pressure.endCash)}</dd></div>
+    </dl>
+    {forecast.cashAfter>=0&&forecast.pressure.lowReserve&&<p><strong>{forecast.pressure.endCash<0?'A renda e o caixa não cobririam as despesas previstas.':'A previsão fica abaixo da sua reserva de emergência.'}</strong></p>}
+    <small>Projeção de 12 meses a partir do caixa pós-compra, sem contar os meses que faltam nesta temporada. Mantém despesas de rotina, equipe, impostos e manutenção; não conta bônus, investimentos ou renovação não assinada.</small>
+   </details>}
    {quote.reason&&<small>{quote.reason}</small>}
    <button type="button" className="vc-life-action is-primary" disabled={!onOrder||busy||!!quote.reason} onClick={send}>{label}</button>
   </section>
