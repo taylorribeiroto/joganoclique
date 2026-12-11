@@ -25,7 +25,7 @@ import { CareerCondition } from './OverallProgress'
 import { careerUiSeason } from './career-chronology'
 import MarketBoard from './MarketBoard'
 import type { ContractPriority, NegotiationRequest } from './contract-negotiation'
-import { bootBrandLabel } from './boot-sponsorship'
+import { bootBrandLabel, setBootAutoRenew } from './boot-sponsorship'
 import { useCareerTabVisible } from './use-career-tab-visible'
 import PressLanguagePreference from './PressLanguagePreference'
 import { DEFAULT_PRESS_LANGUAGE,type PressLanguage } from './press-language'
@@ -548,7 +548,12 @@ export default function ProfessionalCareer({draft,onBack,onBackToCover,onChooseM
        if(saved)onTab('carreira')
        return saved
       }}/>
-     <SponsorshipDesk career={career} event={decision?.event??null}/>
+     <SponsorshipDesk career={career} event={decision?.event??null}
+      bootBusy={busy||cloud.status!=='ready'||!!(state.pendingMatch||state.pendingCelebration||career.pendingPostMatchPress)}
+      onBootAutoRenew={enabled=>{
+       const next=updateProfessionalCareerLife(state,c=>setBootAutoRenew(c,enabled))
+       if(next!==state)void run(()=>cloud.commit(next,'progress'))
+      }}/>
      {(career.pendingMarket||decision?.event?.id==='patrocinio'||decision?.event?.id==='patrocinio-chuteira')&&
       <button type="button" className="vc-pro-secondary" onClick={()=>onTab('carreira')}>Ver propostas pendentes <ArrowRight size={17} aria-hidden="true"/></button>}
     </div>}

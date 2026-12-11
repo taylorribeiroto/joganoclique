@@ -69,7 +69,7 @@ test('chuteira paga o valor da ficha, dura o prazo indicado e não toma o lugar 
   assert.equal(bootSeasonBonus(next,term.signedYear+1),term.seasonBonus)
   assert.equal(bootSeasonBonus(next,term.untilYear+1),0)
   assert.equal(bootSponsorshipEvent({...next,pendingNews:undefined,year:term.signedYear}),undefined)
-  assert.ok(bootSponsorshipEvent({...next,pendingNews:undefined,year:term.untilYear,age:next.age+term.untilYear-term.signedYear}))
+  assert.equal(bootSponsorshipEvent({...next,pendingNews:undefined,year:term.untilYear,age:next.age+term.untilYear-term.signedYear}),undefined)
  }
  assert.deepEqual(durations,new Set(['short','long']))
 })

@@ -46,14 +46,16 @@ function playCareer(seed,compact){
   if(d.id.includes(':vida-balanco-privado'))financeSeasons.add(s.career.year+1)
   if(d.id.includes(':vida-extracampo-'))mediaSeasons.add(s.career.year+1)
   if(d.match)matchSeasons.add(s.career.year+1)
-  if(d.id.includes(':rotina-')){
+  const next=d.automaticMatch?advanceAbsentProfessionalMatch(s):applyProfessionalChoice(s,pick(d,seed,s.decisionCount).id,true)
+  // Os hábitos de treino também usam IDs `rotina-*`, mas pertencem às
+  // histórias centrais. Só as rotinas do calendário alteram seasonRoutine.
+  if(next.career.year===s.career.year&&next.seasonRoutine.length>s.seasonRoutine.length){
    const scene=d.id.split(':')[1]
    assert.ok(!s.seasonRoutine.includes(scene))
    assert.ok(substantive(d)>=2,d.title)
    decisionsByTitle.set(d.title,(decisionsByTitle.get(d.title)??0)+1)
    routine++
   }
-  const next=d.automaticMatch?advanceAbsentProfessionalMatch(s):applyProfessionalChoice(s,pick(d,seed,s.decisionCount).id,true)
   assert.equal(next.decisionCount,s.decisionCount+Number(!d.automaticMatch))
   if(next.career.year===s.career.year&&next.seasonProgress>s.seasonProgress+1)jumps++
   if(next.career.year!==s.career.year){
@@ -80,7 +82,7 @@ test('ritmo compacto reduz decisões comuns e repetições sem cortar as tempora
   assert.ok(after.decisions<=before.decisions*.80,{before,after})
   assert.ok(after.routine<=before.routine*.55,{before,after})
   assert.ok(after.repeated<before.repeated,{before,after})
-  assert.ok(after.maxPerSeason<=8,{before,after})
+  assert.ok(after.maxPerSeason<=8,JSON.stringify({seed,before,after}))
   assert.ok(after.jumps>100,{before,after})
   assert.ok(after.matchSeasons>=15,{before,after})
   results.push({seed,before,after})

@@ -39,7 +39,7 @@ export function choicePhoto(event:Pick<Event,'id'|'title'|'visual'>,choice:Pick<
  if(id.startsWith('story-campo-'))return choice.visual??'training-drill'
 
  const context=(id+' '+title).toLowerCase()
- if(id===BOOT_SPONSORSHIP_EVENT_ID)return bootSponsorByName(label)?.photo??'contract-declined'
+ if(id===BOOT_SPONSORSHIP_EVENT_ID)return bootSponsorByName(label.split(' · ')[0])?.photo??'contract-declined'
  if(id==='patrocinio') return sponsorPhoto(choice.sponsor?.name??(label.startsWith('Recusar')?undefined:label))
  const incident=incidentPhoto(id,label)
  if(incident)return incident

@@ -26,7 +26,7 @@ import { choicePhoto, type PhotoScene } from './career-visuals.ts'
 import { preserveCareerHeadlines, resolvePostMatchPress, stampDecisionPresentation } from './press-pacing.ts'
 import { postMatchPressEvent, queuePostMatchPress } from './post-match-press.ts'
 import { athleticStats } from './veteran-development.ts'
-import { bootSponsorshipEvent } from './boot-sponsorship.ts'
+import { BOOT_SPONSORSHIP_EVENT_ID, bootSponsorshipEvent } from './boot-sponsorship.ts'
 import { nationalMomentEvent } from './national-moments.ts'
 import { debutMemoryEvent } from './debut-memory.ts'
 import { drawCareerVariety, varietyHash } from './career-variety.ts'
@@ -573,7 +573,7 @@ function applyChoice(s:ProfessionalSave,id:string,enhanced:boolean,automatic:boo
    title:response.news.headline,choice:response.news.choice,summary:response.news.summary,tone:response.news.tone,atDecision:decisionCount}}
  }
  if(matchChoicesVersion&&(action.kind==='central'||action.kind==='veteran')){
-  const plan:PendingProfessionalMatch={stage:action.kind,event:d.key,index:Number(action.target),season:career.year+1,cupFormat:1,...(enhanced?{goalMoments:true,featuredChoices:true}:{})}
+  const plan:PendingProfessionalMatch={stage:action.kind,event:d.key,index:Number(action.target),season:career.year+1,cupFormat:1,...(d.key===BOOT_SPONSORSHIP_EVENT_ID?{bootOfferVersion:1 as const}:{}),...(enhanced?{goalMoments:true,featuredChoices:true}:{})}
   const prepared=previewSeasonChoice(career,plan)
   const fixture=prepared.pendingFixture
   if(fixture){

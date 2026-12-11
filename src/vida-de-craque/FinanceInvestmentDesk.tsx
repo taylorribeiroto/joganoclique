@@ -1,7 +1,7 @@
 import {useId,useState} from 'react'
 import type {Career} from './engine'
-import {financeCareerStatus,quoteCareerExpansion,quoteCareerInvestment,takeCareerInvestment} from './life-finance'
-import {INVESTMENT_CATEGORIES,investmentProduct,type InvestmentOrder} from './investment-portfolio'
+import {financeCareerStatus,quoteCareerCompany,quoteCareerExpansion,quoteCareerInvestment,takeCareerInvestment} from './life-finance'
+import {COMPANY_ACTIONS,companyAction,INVESTMENT_CATEGORIES,investmentProduct,type InvestmentOrder} from './investment-portfolio'
 import {transferMoney} from './transfer-currency'
 
 export default function FinanceInvestmentDesk({career,onOrder,busy}:{career:Career;onOrder?:(order:InvestmentOrder)=>void;busy:boolean}){
@@ -12,12 +12,13 @@ export default function FinanceInvestmentDesk({career,onOrder,busy}:{career:Care
  const quote=quoteCareerInvestment(career,category)
  const growth=quoteCareerExpansion(career)
  const ownGrowth=quoteCareerExpansion(career,'proprio')
+ const company=quoteCareerCompany(career)
  const finances=financeCareerStatus(career)
  const product=investmentProduct(category)
  const limit=Number(amount)
  const canBuy=!!onOrder&&!busy&&Number.isSafeInteger(limit)&&limit>=quote.minimum&&limit<=quote.max
  const send=(action:InvestmentOrder['action'])=>{
-  const order:InvestmentOrder={category:action==='expandir'||action==='expandir-proprio'||action==='renegociar'?'empresa-propria':category,action,amount:action==='investir'?limit:0}
+  const order:InvestmentOrder={category:action==='expandir'||action==='expandir-proprio'||action==='renegociar'||companyAction(action)?'empresa-propria':category,action,amount:action==='investir'?limit:0}
   const next=takeCareerInvestment(career,order)
   if(next===career)return
   setReceipt({before:career.money,after:next.money,holding:next.finance?.investments?.[order.category]?.value??0,order,season:career.year+1})
@@ -29,7 +30,7 @@ export default function FinanceInvestmentDesk({career,onOrder,busy}:{career:Care
    career.finance?.investments?.[receipt.order.category]?.lastOrder===receipt.season&&
    career.finance.investments[receipt.order.category]?.value===receipt.holding)
  return <>
-  <p>Carteira da simulação, em reais. Os resultados são apurados no fechamento de cada temporada; ganhos e perdas só viram caixa se você resgatar.</p>
+  <p>Carteira da simulação, em reais. Os resultados são apurados no fechamento de cada temporada; a valorização do patrimônio não é dinheiro em caixa.</p>
   {finances.insolvent&&!career.completed&&<section className="vc-life-preview" aria-label="Reorganizar as dívidas">
    <strong>Plano de recuperação</strong>
    <p>Novos aportes ficam suspensos. Você ainda pode jogar, receber salário e resgatar posições desbloqueadas.</p>
@@ -78,8 +79,25 @@ export default function FinanceInvestmentDesk({career,onOrder,busy}:{career:Care
      <button type="button" className="vc-life-action" disabled={!onOrder||busy} onClick={()=>send('expandir-proprio')}>Expandir com capital próprio</button></>}
     </>}
   </section>}
+  {category==='empresa-propria'&&quote.value>0&&!career.completed&&<section className="vc-life-preview" aria-label="Gerir empresa própria">
+   <strong>Gestão da empresa própria</strong>
+   <p>Uma operação da empresa por temporada, contando aportes, expansão e resgates.</p>
+   {company.policy&&<p>{company.policy==='reinvestir-empresa'?'Crescimento acelerado nesta temporada. O lucro fica na empresa.':
+    company.policy==='dividendos-empresa'?'Dividendos programados. Se houver lucro, a parcela entra no extrato ao fechar a temporada.':
+    'Venda parcial realizada. A participação restante continua sujeita aos resultados da operação.'}</p>}
+   {company.reason&&!company.policy?<p>{company.reason}</p>:!company.reason&&<>
+    <p>Sem nova operação, a expansão segue em ritmo moderado. Reinvestir acelera os bons anos, mas aumenta as perdas e o risco de fechar.</p>
+    <button type="button" className="vc-life-action" disabled={!onOrder||busy||!company.canReinvest} onClick={()=>send(COMPANY_ACTIONS[0])}>Reinvestir para acelerar</button>
+    <p>Com dividendos, {company.dividendPercent}% de eventual lucro da sua posição vai para o caixa no balanço. Se a empresa não lucrar, você não recebe.</p>
+    <button type="button" className="vc-life-action" disabled={!onOrder||busy||!company.canDistribute} onClick={()=>send(COMPANY_ACTIONS[1])}>Programar dividendos</button>
+    {company.canSell&&<><p>Venda parcial: <b>{transferMoney(company.saleNet)}</b> no caixa agora, já descontados {transferMoney(company.saleCosts)} de custos.
+     Posição restante: {transferMoney(quote.value-company.sold)}.</p>
+     <button type="button" className="vc-life-action" disabled={!onOrder||busy} onClick={()=>send(COMPANY_ACTIONS[2])}>Vender {company.salePercent}% da sua posição</button></>}
+   </>}
+  </section>}
   {committed&&<p role="status">{receipt.order.action==='renegociar'?'Dívida pessoal renegociada. O valor devido não foi apagado.':
-   <>{receipt.order.action==='investir'?'Aporte registrado':receipt.order.action.startsWith('expandir')?'Expansão registrada':'Resgate registrado'} em {investmentProduct(receipt.order.category).title}.
+   <>{receipt.order.action==='investir'?'Aporte registrado':receipt.order.action.startsWith('expandir')?'Expansão registrada':receipt.order.action==='dividendos-empresa'?'Dividendos programados':
+     receipt.order.action==='reinvestir-empresa'?'Reinvestimento programado':receipt.order.action==='vender-parte-empresa'?'Venda parcial registrada':'Resgate registrado'} em {investmentProduct(receipt.order.category).title}.
     Caixa: {transferMoney(receipt.before)} → {transferMoney(receipt.after)}. Posição: {transferMoney(receipt.holding)}.</>}</p>}
  </>
 }

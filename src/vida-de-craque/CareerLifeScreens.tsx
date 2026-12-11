@@ -206,6 +206,7 @@ function FinanceStatement({entry,movements}:{entry?:FinanceEntry;movements:Finan
   ...(entry.debtPaid?[{label:'Parcelas pagas',value:money(-entry.debtPaid)}]:[]),
   ...(entry.personalDebtPaid?[{label:'Dívidas pessoais pagas',value:money(-entry.personalDebtPaid)}]:[]),
   ...(entry.interest?[{label:'Juros acrescentados à dívida',value:money(entry.interest)}]:[]),
+  ...(entry.companyDividend?[{label:'Dividendos da empresa própria · recebidos em caixa',value:money(entry.companyDividend)}]:[]),
   ...(entry.investmentGain?[{label:entry.investmentGain<0?'Perda nos investimentos':'Rendimento de investimentos',value:money(entry.investmentGain)}]:[]),
   ...(entry.riskChange!==undefined?[{label:'Parcela volátil · já incluída acima',value:money(entry.riskChange)}]:[]),
   ...(entry.ventureChange!==undefined?[{label:(entry.ventureKind?VENTURE_LABELS[entry.ventureKind]:'Negócio particular')+' · já incluído acima',value:money(entry.ventureChange)}]:[]),

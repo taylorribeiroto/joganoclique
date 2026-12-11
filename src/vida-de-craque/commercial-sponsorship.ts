@@ -12,18 +12,20 @@ export type CommercialTerms={
 export type CommercialContract={id:string;brandId:string;slot:CommercialSlot;startSeason:number;startMonth:number;endSeason:number;terms:CommercialTerms;relationship:number}
 export type CommercialOffer={id:string;brandId:string;slot:CommercialSlot;season:number;kind:'proposta'|'renovacao';terms:CommercialTerms;relationship:number;negotiation?:'accepted'|'rejected';negotiated?:true;blocked?:string}
 export type CommercialLog={
- season:number;action:'signed'|'renewed'|'earned'|'bonus'|'ended'|'declined'|'negotiated'|'breach'|'campaign'|'crisis'|'gift';
+ season:number;action:'signed'|'renewed'|'earned'|'bonus'|'ended'|'declined'|'negotiated'|'breach'|'campaign'|'crisis'|'gift'|'warning'|'recovered';
  brandId?:string;slot?:CommercialSlot;amount?:number;text:string
 }
+type BrandReview={season:number;strikes:number;ceiling:number;outcome:'warning'|'blocked'|'recovered'}
+type CommercialReview={season:number;incidents:number;brands:Record<string,BrandReview>}
 export type CommercialState={
  version:1;principal?:CommercialContract;secundario?:CommercialContract;
  relationships:Record<string,number>;history:CommercialLog[];totalEarned:number;everSigned?:true;
- lastOfferSeason?:number;window?:{season:number;offers:CommercialOffer[];closed:string[];timing?:'academy'|'senior';welcome?:'pending'|'seen'};paidThrough?:{season:number;month:number}
+ lastOfferSeason?:number;review?:CommercialReview;window?:{season:number;offers:CommercialOffer[];closed:string[];timing?:'academy'|'senior';welcome?:'pending'|'seen'};paidThrough?:{season:number;month:number}
 }
 export type CommercialAction={kind:'sign'|'renew'|'decline'|'decline-all'|'negotiate-money'|'negotiate-time'|'terminate';slot:CommercialSlot;offerId?:string}
 export type CommercialNews={action:'signed'|'renewed'|'ended'|'declined'|'breach'|'campaign'|'crisis';headline:string;summary:string;tone:'boa'|'ruim'|'mista';brandId:string;eventId:string}
 export type CommercialEffects={followers:number;reputation:number;fame:number;physical:number;mental:number}
-export type CommercialTransition={state:CommercialState;cashDelta:number;movements:{label:string;amount:number}[];effects?:CommercialEffects;message:string;news?:CommercialNews}
+export type CommercialTransition={state:CommercialState;cashDelta:number;movements:{label:string;amount:number}[];effects?:CommercialEffects;message:string;news?:CommercialNews;otherNews?:CommercialNews[]}
 type CareerFields='year'|'age'|'seed'|'level'|'club'|'clubId'|'name'|'stats'|'mode'|'fame'|'marketValue'|'evolution'|'publicLife'|'seasonReports'|'seasonHistory'|'trophies'|'injuries'|'nationalCaps'|'completed'|'chronologyVersion'|'professionalContractSeason'|'pendingFixture'|'pendingGoalMoment'|'pendingPostMatchPress'|'money'|'sponsor'|'nightlife'
 export type CommercialCareer=Pick<Career,CareerFields>&{commercial?:CommercialState}
 const slots:CommercialSlot[]=['principal','secundario']
@@ -47,6 +49,34 @@ const stageNames:CommercialStage[]=['Iniciante','Promessa','Consolidado','Estrel
 const weight:Record<CommercialGrade,number>={'Muito baixo':0,'Baixo':1,'Médio':2,'Alto':3,'Muito alto':4,'Elite':5}
 const exposure=(c:CommercialCareer)=>c.publicLife?.followers??Math.round(180+c.fame*63)
 const scandals=(c:CommercialCareer)=>(c.publicLife?.counts?.scandals??0)+Math.min(4,c.publicLife?.offPitchControversies??0)
+// Count only publicly recorded behavior, not rumor, refused invites or private encounters.
+const incidentCount=(c:CommercialCareer)=>{
+ const p=c.publicLife
+ // Older saves can infer provocative replies from stories; use the same fallback as the social engine.
+ const replies=p?.publicReplies??p?.stories?.filter(x=>x.kind==='polemica'&&/^(Rebater|Responder|Usar a repercussão|Dar entrevista)/.test(x.choice)).length??0
+ return replies+(p?.partyStats?.scandals??0)+(p?.offPitchControversies??0)
+}
+const newIncidents=(c:CommercialCareer,s:CommercialState,season:number)=>s.review?.season===season?
+ Math.max(0,incidentCount(c)-s.review.incidents):0
+export function commercialReputationPolicy(brand:CommercialBrand){
+ return brand.strict||brand.sector==='humanitario'?'rigorosa':
+  brand.sector==='energetico'||brand.sector==='apostas'?'tolera exposição':'equilibrada'
+}
+function reputationPressure(c:CommercialCareer,brand:CommercialBrand,incidents:number):0|1|2{
+ const profile=commercialReputationPolicy(brand),strict=profile==='rigorosa',tolerant=profile==='tolera exposição'
+ const image=c.publicLife?.image??c.stats.reputacao,heat=c.publicLife?.heat??0
+ const severeImage=strict?42:tolerant?14:26,reviewImage=strict?59:tolerant?30:45
+ const reviewHeat=strict?51:tolerant?74:60,severeHeat=strict?74:tolerant?90:82
+ if(heat>=severeHeat||image<severeImage&&(heat>=(tolerant?63:50)||incidents>=2)||
+  incidents>=3&&heat>=reviewHeat)return 2
+ if(heat>=reviewHeat||image<reviewImage&&(heat>=20||image<severeImage)||incidents>=(strict?2:3))return 1
+ return 0
+}
+function refusedByReputation(c:CommercialCareer,s:CommercialState,brand:CommercialBrand,season:number){
+ const review=s.review?.brands[brand.id],pressure=reputationPressure(c,brand,newIncidents(c,s,season))
+ return review?.outcome==='blocked'&&(review.season>=season-1||pressure>0)||
+  pressure===2&&commercialReputationPolicy(brand)!=='tolera exposição'
+}
 const price=(c:CommercialCareer)=>c.marketValue??0
 const latestReport=(c:CommercialCareer)=>c.seasonReports?.at(-1)
 const latestSeason=(c:CommercialCareer)=>c.seasonHistory?.at(-1)
@@ -109,19 +139,24 @@ function addLog(s:CommercialState,x:CommercialLog):CommercialState{
 export function adjustCommercialRelationship(state:CommercialState|undefined,brandId:string,delta:number,_season:number):CommercialState{
  const s=state??{version:1 as const,relationships:{},history:[],totalEarned:0}
  if(!commercialBrand(brandId)||!Number.isFinite(delta))return s
- const relationship=bounded(currentRelation(s,brandId)+delta)
+ const ceiling=s.review?.brands[brandId]?.ceiling??100
+ const relationship=Math.min(ceiling,bounded(currentRelation(s,brandId)+delta))
  return {...s,relationships:{...s.relationships,[brandId]:relationship},
   ...(s.principal?.brandId===brandId?{principal:{...s.principal,relationship}}:{}),
   ...(s.secundario?.brandId===brandId?{secundario:{...s.secundario,relationship}}:{})}
 }
-function quote(c:CommercialCareer,brand:CommercialBrand,slot:CommercialSlot,season:number,stage:number,relationship:number):CommercialTerms{
+function quote(c:CommercialCareer,s:CommercialState,brand:CommercialBrand,slot:CommercialSlot,season:number,stage:number,relationship:number):CommercialTerms{
  const base=[.055,.16,.47,1.0,1.34][stage]
  const form=latestReport(c)?.averageRating??6.7
  const track=sustainedSpotlight(c)
  const audienceLift=stage>=2&&track?clamp(Math.log10(Math.max(1,exposure(c)/14_000))*.046+.04,0,.12):0
  const market=clamp((form-6.6)*.06+(relationship-50)*.0022+audienceLift,-.23,.26)
  const rand=rate([c.seed,season,brand.id,'condicoes'].join('|'))
- const annual=brand.annual===0?0:Math.max(2_400,fixed(brand.annual*base*(.81+rand*.38+market)*(slot==='principal'?1:.49),1200))
+ const profile=commercialReputationPolicy(brand)
+ const pressure=reputationPressure(c,brand,newIncidents(c,s,season))
+ const probation=s.review?.brands[brand.id]?.outcome==='warning'
+ const discount=pressure===2?.72:pressure===1||probation?profile==='tolera exposição'?.90:.83:1
+ const annual=brand.annual===0?0:Math.max(2_400,fixed(brand.annual*base*(.81+rand*.38+market)*(slot==='principal'?1:.49)*discount,1200))
  const workload=weight[brand.workload],risk=weight[brand.risk]
  const international=stage>=3&&weight[brand.prestige]>=3
  const duration=annual>0&&c.age<=37?(stage===4&&rand>.86&&c.year<=22?3:
@@ -156,10 +191,10 @@ function openWindow(c:CommercialCareer,s:CommercialState,season:number,cadence?:
  const free=slots.filter(slot=>!active(s[slot],season)&&(slot!=='principal'||!legacyPrimary(c,season)))
  const extended=slots.flatMap((slot)=>{
   const old=s[slot],brand=commercialBrand(old?.brandId)
-  if(!free.includes(slot)||!old||old.endSeason!==season-1||!brand||!commercialBrandEligible(brand,c))return []
+  if(!free.includes(slot)||!old||old.endSeason!==season-1||!brand||!commercialBrandEligible(brand,c)||refusedByReputation(c,s,brand,season))return []
   const relation=currentRelation(s,brand.id)
   if(relation<25||brand.strict&&(c.publicLife?.heat??0)>=75||rate([c.seed,season,brand.id,'renovar'].join('|'))<clamp(.48-relation*.005+(score<6.3?.15:0),.04,.65))return []
-  const terms=quote(c,brand,slot,season,idx,relation)
+  const terms=quote(c,s,brand,slot,season,idx,relation)
   const adjusted=score<6.5?fixed(terms.annual*.83,1200):terms.annual
   return [{id:[season,slot,brand.id,'r'].join('-'),brandId:brand.id,slot,season,kind:'renovacao' as const,relationship:relation,
    terms:{...terms,annual:adjusted,monthly:adjusted/12}}]
@@ -167,7 +202,7 @@ function openWindow(c:CommercialCareer,s:CommercialState,season:number,cadence?:
  const selected=new Set([...extended.map(x=>x.brandId),...commercialActiveContracts({...c,commercial:s},season).map(x=>x.brandId)])
  const pool=COMMERCIAL_BRANDS.filter(brand=>!selected.has(brand.id)&&idx>=minimumStage(brand)&&commercialBrandEligible(brand,c)&&
   (!starter||basic.has(brand.id)&&!brand.adult&&brand.annual>0&&weight[brand.prestige]<=2)&&
-  (c.age>=17||basic.has(brand.id))&&(!brand.strict||(c.publicLife?.heat??0)<65))
+  (c.age>=17||basic.has(brand.id))&&(!brand.strict||(c.publicLife?.heat??0)<65)&&!refusedByReputation(c,s,brand,season))
   .filter(brand=>free.some(slot=>!commercialConflict(brand.id,s[otherSlot(slot)]&&active(s[otherSlot(slot)],season)?s[otherSlot(slot)]!.brandId:undefined)))
   .map(brand=>({brand,order:rate([c.seed,season,c.club,brand.id,'mercado'].join('|'))+
    (minimumStage(brand)===idx?.14:0)+(spotlight&&weight[brand.prestige]>=4?.17:0)+(s.history.some(e=>e.season===season-1&&e.brandId===brand.id)?-.27:0)+(currentRelation(s,brand.id)-50)*.002}))
@@ -182,7 +217,7 @@ function openWindow(c:CommercialCareer,s:CommercialState,season:number,cadence?:
   const slot=fits(preferred)?preferred:free.find(fits)
   if(!slot)continue
   const relation=currentRelation(s,brand.id)
-  offers.push({id:[season,slot,brand.id].join('-'),brandId:brand.id,slot,season,kind:'proposta',relationship:relation,terms:quote(c,brand,slot,season,starter?0:idx,relation)})
+  offers.push({id:[season,slot,brand.id].join('-'),brandId:brand.id,slot,season,kind:'proposta',relationship:relation,terms:quote(c,s,brand,slot,season,starter?0:idx,relation)})
   if(offers.length>=quota)break
  }
  return {season,offers,closed:[]}
@@ -190,8 +225,10 @@ function openWindow(c:CommercialCareer,s:CommercialState,season:number,cadence?:
 function otherSlot(slot:CommercialSlot):CommercialSlot{return slot==='principal'?'secundario':'principal'}
 /** Persistir o resultado uma vez ao abrir a temporada. Nenhum sorteio usa o RNG esportivo. */
 export function prepareCommercialState(c:CommercialCareer):CommercialState{
- const s=stateOf(c),season=clock(c)
- if(c.completed)return s
+ const base=stateOf(c),season=clock(c)
+ if(c.completed)return base
+ // A pre-review save is valid. Start counting from its first observation instead of charging it for old stories.
+ const s=base.review?base:{...base,review:{season,incidents:incidentCount(c),brands:{}}}
  const current=s.window?.season===season?s.window:undefined
  if(c.chronologyVersion!==1)return current?s:{...s,window:openWindow(c,s,season)}
  const isSenior=c.professionalContractSeason!==undefined&&c.professionalContractSeason<=season
@@ -218,6 +255,7 @@ export function dismissCommercialWelcome(c:CommercialCareer):CommercialState{
 function offerBlock(c:CommercialCareer,s:CommercialState,offer:CommercialOffer):string|undefined{
  const brand=commercialBrand(offer.brandId),season=clock(c),other=s[otherSlot(offer.slot)]
  if(!brand||!commercialBrandEligible(brand,c))return 'A marca não está disponível para sua idade ou mercado na simulação.'
+ if(refusedByReputation(c,s,brand,season))return 'A marca suspendeu a proposta por risco de imagem. Uma fase sem novas polêmicas pode reabrir a negociação.'
  if(offer.slot==='principal'&&legacyPrimary(c,season))return 'O patrocínio anterior ocupa o espaço principal até encerrar a temporada.'
  if(active(s[offer.slot],season))return 'Este espaço já tem um contrato vigente. Aguarde ou rescinda pelo painel.'
  if(other&&active(other,season)&&commercialConflict(other.brandId,offer.brandId))return 'Cláusula de exclusividade com '+commercialBrand(other.brandId)?.name+'.'
@@ -228,7 +266,18 @@ export function sponsorshipPanelView(c:CommercialCareer){
   ...x,relationship:currentRelation(s,x.brandId),blocked:offerBlock(c,s,x)
  })):[]
  const last=c.completed?'Carreira encerrada.':!open(c)?'Termine o lance ou a entrevista em andamento.':undefined
- return {season,blocked:last,welcomePending:s.window?.welcome==='pending'&&offers.some(x=>!x.blocked),stage:commercialStage(c),contracts:contracts.map(x=>({...x,terminationQuote:commercialTerminationFee(x,season)})),offers,history:s.history,totalEarned:s.totalEarned,
+ const reviewNotices=Object.entries(s.review?.brands??{}).flatMap(([brandId,r])=>{
+  const brand=commercialBrand(brandId)
+  if(!brand||r.season<season-1)return []
+  const inForce=contracts.some(x=>x.brandId===brandId)
+  const message=r.outcome==='warning'?
+   'Alerta de imagem. '+(inForce?'O vínculo segue, mas a próxima oferta pode ser menor.':'Se houver nova oferta, ela pode ser menor.')+
+    ' Escolhas que melhorem a imagem e uma temporada sem novas polêmicas ajudam a retomar a confiança.':
+   r.outcome==='blocked'?'A marca suspendeu novas negociações. A confiança pode voltar após uma temporada de recuperação.':
+   'A marca retirou o alerta após a recuperação da imagem.'
+  return [{brandId,name:brand.name,outcome:r.outcome,message}]
+ })
+ return {season,blocked:last,welcomePending:s.window?.welcome==='pending'&&offers.some(x=>!x.blocked),stage:commercialStage(c),contracts:contracts.map(x=>({...x,terminationQuote:commercialTerminationFee(x,season)})),offers,history:s.history,reviewNotices,totalEarned:s.totalEarned,
   annual:contracts.reduce((a,k)=>a+k.terms.annual,0),monthly:contracts.reduce((a,k)=>a+k.terms.monthly,0),legacy:legacyPrimary(c,season)??c.sponsor,legacyPrimary:legacyPrimary(c,season)}
 }
 function emptyTransition(state:CommercialState,message:string):CommercialTransition{
@@ -279,7 +328,7 @@ export function resolveSponsorAction(c:CommercialCareer,a:CommercialAction,elaps
  if(offerBlock(c,s,o))return
  if(a.kind==='negotiate-money'||a.kind==='negotiate-time'){
   if(o.negotiated||a.kind==='negotiate-money'&&o.terms.annual===0)return
-  const chance=clamp(.45+(currentRelation(s,brand.id)-50)*.006+((latestReport(c)?.averageRating??6.7)-6.7)*.14,.14,.89)
+  const chance=clamp(.45-reputationPressure(c,brand,newIncidents(c,s,season))*.12+(currentRelation(s,brand.id)-50)*.006+((latestReport(c)?.averageRating??6.7)-6.7)*.14,.14,.89)
   const accepted=rate([c.seed,o.id,a.kind,'contraproposta'].join('|'))<chance
   const annual=accepted&&a.kind==='negotiate-money'?fixed(o.terms.annual*1.13,1200):o.terms.annual
   const terms={...o.terms,annual,monthly:annual/12,...(accepted&&a.kind==='negotiate-time'?{
@@ -316,7 +365,20 @@ export function settleCommercialSeason(c:CommercialCareer,season:number,performa
   s.paidThrough&&(s.paidThrough.season>season||s.paidThrough.season===season&&s.paidThrough.month>=throughMonth))return
  const previous=s.paidThrough?.season===season?s.paidThrough.month:0
  let state:CommercialState={...s,paidThrough:{season,month:throughMonth}},news:CommercialNews|undefined
- const movements:CommercialTransition['movements']=[]
+ const movements:CommercialTransition['movements']=[],otherNews:CommercialNews[]=[]
+ const pushNews=(value:CommercialNews)=>{if(news)otherNews.push(value);else news=value}
+ const incidents=newIncidents(c,s,season)
+ const reviewed={...(s.review?.brands??{})}
+ const activeBrands=new Set<string>()
+ const recover=(brand:CommercialBrand,slot?:CommercialSlot)=>{
+  const previous=reviewed[brand.id]
+  if(!previous||previous.outcome==='recovered'||incidents||reputationPressure(c,brand,incidents)>0||
+   (c.publicLife?.image??c.stats.reputacao)<(commercialReputationPolicy(brand)==='rigorosa'?60:48))return
+  reviewed[brand.id]={season,strikes:0,ceiling:100,outcome:'recovered'}
+  state={...state,review:{season,incidents:incidentCount(c),brands:reviewed}}
+  state=adjustCommercialRelationship(state,brand.id,previous.outcome==='blocked'?25:15,season)
+  state=addLog(state,{season,action:'recovered',slot,brandId:brand.id,text:brand.name+' retirou o alerta: imagem recuperada e nenhuma polêmica nova na avaliação.'})
+ }
  let earned=0, physical=0, mental=0
  for(const a of commercialActiveContracts(c,season)){
   const brand=commercialBrand(a.brandId)!
@@ -326,7 +388,7 @@ export function settleCommercialSeason(c:CommercialCareer,season:number,performa
   if(!commercialBrandEligible(brand,c)){
    if(throughMonth===12){
     state=endCommercialAgreement(state,a.slot,season,'Parceria encerrada porque a marca não está disponível no mercado atual da simulação.')
-    news??={action:'ended',headline:'Atleta encerra parceria com '+brand.name,summary:'A mudança de mercado tornou o acordo indisponível nas regras do simulador.',tone:'mista',brandId:brand.id,eventId:'comercial-encerrou'}
+    pushNews({action:'ended',headline:'Atleta encerra parceria com '+brand.name,summary:'A mudança de mercado tornou o acordo indisponível nas regras do simulador.',tone:'mista',brandId:brand.id,eventId:'comercial-encerrou'})
    }
    continue
   }
@@ -347,23 +409,49 @@ export function settleCommercialSeason(c:CommercialCareer,season:number,performa
    movements.push({label:'Bônus comercial por desempenho · '+brand.name,amount:bonus})
    state=addLog(state,{season,action:'bonus',slot:a.slot,brandId:brand.id,amount:bonus,text:'O desempenho atingiu a meta; o bônus foi proporcional ao período do contrato.'})
   }
-  const relation=currentRelation(state,brand.id)
-  const heat=c.publicLife?.heat??0
-  const delta=(committed?7:matches>=8?1:-5)+(c.stats.disciplina>=70?2:-1)-(a.terms.strict&&heat>=62?13:heat>=75?5:0)
-  state=adjustCommercialRelationship(state,brand.id,delta,season)
+  activeBrands.add(brand.id)
+  const profile=commercialReputationPolicy(brand)
+  const pressure=reputationPressure(c,brand,incidents),prior=reviewed[brand.id]
+  const relation=currentRelation(state,brand.id),heat=c.publicLife?.heat??0
+  const delta=(committed?7:matches>=8?1:-5)+(c.stats.disciplina>=70?2:-1)
+  const strikes=pressure===2?Math.min(3,1+(prior?.strikes??0)):prior?.strikes??0
+  // Performance still counts, but cannot erase a serious conduct warning.
+  const safetySuspension=a.terms.strict&&heat>=77||
+   pressure===2&&(strikes>=(profile==='tolera exposição'?3:2)||a.endSeason===season&&profile!=='tolera exposição')
+  if(pressure){
+   const ceiling=safetySuspension?24:pressure===2?
+    profile==='rigorosa'?43:profile==='tolera exposição'?64:51:
+    profile==='rigorosa'?64:profile==='tolera exposição'?82:73
+   reviewed[brand.id]={season,strikes,ceiling,outcome:safetySuspension?'blocked':'warning'}
+   state={...state,review:{season,incidents:incidentCount(c),brands:reviewed}}
+   state=adjustCommercialRelationship(state,brand.id,Math.min(-2,delta-(pressure===2?22:12)),season)
+   if(!safetySuspension)state=addLog(state,{season,action:'warning',slot:a.slot,brandId:brand.id,
+    text:brand.name+' registrou um alerta de imagem'+(incidents?' após '+incidents+(incidents===1?' nova polêmica pública':' novas polêmicas públicas'):' pela pressão pública')+
+     '. O valor do contrato vigente não muda; a próxima negociação será reavaliada.'})
+  }else{
+   recover(brand,a.slot)
+   state=adjustCommercialRelationship(state,brand.id,delta,season)
+  }
   if(a.terms.hours>=8){physical-=Math.min(3,a.terms.physical);mental-=Math.min(3,a.terms.mental)}
-  const safetySuspension=a.terms.strict&&heat>=77||relation+delta<20
-  if(safetySuspension){
-   const message='A '+brand.name+' encerrou a parceria pela cláusula de conduta e cumprimento das obrigações.'
+  if(safetySuspension||relation+delta<20){
+   const message=safetySuspension?'A '+brand.name+' '+(a.endSeason===season?'não renovou a parceria':'encerrou a parceria sem multa para o atleta')+
+    ' por desgaste de imagem e cláusula de conduta.':'A '+brand.name+' encerrou a parceria por desgaste no relacionamento e cumprimento das obrigações.'
    state=endCommercialAgreement(state,a.slot,season,message,'breach')
-   news??={action:'breach',headline:brand.name+' encerra parceria após desgaste',summary:message,tone:'ruim',brandId:brand.id,eventId:'comercial-quebra'}
+   pushNews({action:'breach',headline:brand.name+' encerra parceria após desgaste',summary:message,tone:'ruim',brandId:brand.id,eventId:'comercial-quebra'})
   }else if(a.endSeason===season){
    state=addLog(state,{season,action:'ended',slot:a.slot,brandId:brand.id,text:'Prazo vigente encerrado; nova temporada depende de outra assinatura.'})
   }
  }
+ if(throughMonth===12){
+  for(const id of Object.keys(reviewed)){
+   const brand=commercialBrand(id)
+   if(brand&&!activeBrands.has(id))recover(brand)
+  }
+  state={...state,review:{season:season+1,incidents:incidentCount(c),brands:reviewed}}
+ }
  state={...state,totalEarned:money(state.totalEarned+earned)}
  return {state,cashDelta:earned,movements,message:earned?'Pagamentos de patrocínio registrados.':'Janela comercial atualizada.',
-  effects:physical||mental?{followers:0,reputation:0,fame:0,physical,mental}:undefined,news}
+  effects:physical||mental?{followers:0,reputation:0,fame:0,physical,mental}:undefined,news,...(otherNews.length?{otherNews}:{})}
 }
 
 export function validCommercialState(v:unknown):v is CommercialState{
@@ -379,14 +467,17 @@ export function validCommercialState(v:unknown):v is CommercialState{
   str(v.exclusivity,150)&&m(v.terminationFee)&&str(v.obligations,240)&&typeof v.strict==='boolean'&&typeof v.international==='boolean'
  const contract=(x:CommercialContract|undefined,slot:CommercialSlot)=>x===undefined||!!x&&str(x.id,100)&&x.slot===slot&&!!commercialBrand(x.brandId)&&yr(x.startSeason)&&
   mo(x.startMonth)&&yr(x.endSeason)&&x.endSeason>=x.startSeason&&terms(x.terms)&&x.endSeason-x.startSeason+1===x.terms.duration&&integer(x.relationship,0,100)
- const window=s.window
+ const window=s.window,review=s.review
+ if(review!==undefined&&(!review||!yr(review.season)||!integer(review.incidents,0,1000)||!review.brands||typeof review.brands!=='object'||Array.isArray(review.brands)||
+  Object.entries(review.brands).some(([id,x])=>!commercialBrand(id)||!x||!yr(x.season)||!integer(x.strikes,0,3)||!integer(x.ceiling,0,100)||
+   !['warning','blocked','recovered'].includes(x.outcome))))return false
  if(s.version!==1||s.lastOfferSeason!==undefined&&!yr(s.lastOfferSeason)||s.everSigned!==undefined&&s.everSigned!==true||!contract(s.principal,'principal')||!contract(s.secundario,'secundario')||!integer(s.totalEarned,0,Number.MAX_SAFE_INTEGER)||
   !s.relationships||typeof s.relationships!=='object'||Object.entries(s.relationships).some(([id,n])=>!commercialBrand(id)||!integer(n,0,100))||
   s.paidThrough!==undefined&&(!s.paidThrough||!yr(s.paidThrough.season)||!mo(s.paidThrough.month)))return false
  if(s.principal&&s.secundario&&commercialConflict(s.principal.brandId,s.secundario.brandId)&&
   Math.max(s.principal.startSeason,s.secundario.startSeason)<=Math.min(s.principal.endSeason,s.secundario.endSeason))return false
  if(!Array.isArray(s.history)||s.history.length>recordLimit||s.history.some(h=>!h||!yr(h.season)||!str(h.text,240)||
-  !['signed','renewed','earned','bonus','ended','declined','negotiated','breach','campaign','crisis','gift'].includes(h.action)||
+  !['signed','renewed','earned','bonus','ended','declined','negotiated','breach','campaign','crisis','gift','warning','recovered'].includes(h.action)||
   h.slot!==undefined&&!slots.includes(h.slot)||h.brandId!==undefined&&!commercialBrand(h.brandId)||h.amount!==undefined&&!integer(h.amount,-100_000_000,100_000_000)))return false
  if(window!==undefined){
   if(!window||!yr(window.season)||!Array.isArray(window.offers)||window.offers.length>4||!Array.isArray(window.closed)||window.closed.length>4||

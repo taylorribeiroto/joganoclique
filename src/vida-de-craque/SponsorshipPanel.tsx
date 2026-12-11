@@ -3,7 +3,7 @@ import {ArrowLeft,ArrowRight,BadgeCheck,BriefcaseBusiness,CalendarDays,ChevronLe
 import type {Career} from './engine'
 import type {CommercialScene} from './commercial-event-stories'
 import {commercialBrand} from './commercial-brands'
-import {sponsorshipPanelView,type CommercialAction} from './commercial-sponsorship'
+import {commercialReputationPolicy,sponsorshipPanelView,type CommercialAction} from './commercial-sponsorship'
 import {officialSponsorLogo} from './official-sponsor-logos'
 import './sponsorship-panel.css'
 
@@ -82,17 +82,19 @@ function Potential({terms}:{terms:Terms}){
   <p className="vcs-note">Estimativas da campanha, não ganhos garantidos. Treino e rendimento mudam conforme descanso, agenda e decisões.</p>
  </>
 }
-function Clauses({terms,exitQuote}:{terms:Terms;exitQuote?:number}){
+function Clauses({terms,exitQuote,brandId}:{terms:Terms;exitQuote?:number;brandId?:string}){
+ const brand=commercialBrand(brandId)
+ const policy=brand?commercialReputationPolicy(brand):terms.strict?'rigorosa':'equilibrada'
  const duties=Array.isArray(terms.obligations)?terms.obligations:[terms.obligations]
  return <div className="vcs-clause-content">
   <dl className="vcs-measure-grid">
    <Measurement label="Exclusividade" value={typeof terms.exclusivity==='boolean'?(terms.exclusivity?'Sim, no segmento da marca':'Sem exclusividade de segmento'):terms.exclusivity}/>
    <Measurement label={exitQuote===undefined?'Multa-base por temporada restante':'Multa total para sair agora'} value={cash(exitQuote??terms.terminationFee)}/>
-   <Measurement label="Cláusula de conduta" value={terms.strict?'Rigorosa':'Padrão'}/>
+   <Measurement label="Cláusula de conduta" value={policy[0].toUpperCase()+policy.slice(1)}/>
   </dl>
   <h4>Obrigações contratuais</h4>
   <ul>{duties.filter(Boolean).map(label=><li key={label}>{label}</li>)}</ul>
-  <p className="vcs-note">O prazo, as obrigações e o valor da multa acompanham a proposta negociada. Contratos concorrentes podem ser incompatíveis.</p>
+  <p className="vcs-note">O prazo, as obrigações e o valor da multa acompanham a proposta negociada. Contratos concorrentes podem ser incompatíveis. Polêmicas públicas e imagem muito baixa pesam na renovação; o alcance por si só não substitui a confiança.</p>
  </div>
 }
 function OfferProfile({offer}:{offer:Offer}){
@@ -258,6 +260,9 @@ export default function SponsorshipPanel({career,onAction,busy=false,onBack,onRe
     <Icon size={16} aria-hidden="true"/>{label}{id==='offers'&&view.offers.length>0?<span>{view.offers.length}</span>:null}
    </button>)}
   </nav>
+  {view.reviewNotices.length>0&&tab==='overview'&&<section className="vcs-note" aria-label="Recados das marcas">
+   {view.reviewNotices.map(row=><p key={row.brandId}><strong>{row.name}:</strong> {row.message}</p>)}
+  </section>}
   {blockedText&&<div className="vcs-note vcs-window"><ShieldCheck size={17} aria-hidden="true"/><span>{blockedText}</span>
    {busy&&onResumeDecision&&<button type="button" className="vcs-back" onClick={onResumeDecision}>Voltar à decisão</button>}
   </div>}
@@ -345,12 +350,12 @@ export default function SponsorshipPanel({career,onAction,busy=false,onBack,onRe
       <button className="vcs-button" type="button" onClick={()=>open({kind:'clauses',id:offer.id})}>Ver cláusulas</button>
      </div>
     </>}
-    {modal.kind==='clauses'&&offer&&<><Brand brandId={offer.brandId}/><Clauses terms={offer.terms}/>
+    {modal.kind==='clauses'&&offer&&<><Brand brandId={offer.brandId}/><Clauses terms={offer.terms} brandId={offer.brandId}/>
      <button className="vcs-button" type="button" onClick={()=>open({kind:'offer',id:offer.id})}>Voltar à proposta</button>
     </>}
     {modal.kind==='contract'&&contract&&<>
      <Brand brandId={contract.brandId} large/><Relationship value={contract.relationship}/><TermsFields terms={contract.terms}/>
-     <Clauses terms={contract.terms} exitQuote={exitFee(contract,view.season)}/>
+     <Clauses terms={contract.terms} brandId={contract.brandId} exitQuote={exitFee(contract,view.season)}/>
      {career.money<exitFee(contract,view.season)&&<p className="vcs-note">O saldo atual não cobre a multa de saída.</p>}
      <button className="vcs-button vcs-danger" type="button" disabled={disabled||career.money<exitFee(contract,view.season)} onClick={()=>open({kind:'confirm',id:contract.id,action:{kind:'terminate',slot:contract.slot}})}>
       Rescindir contrato</button>

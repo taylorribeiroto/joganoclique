@@ -84,6 +84,7 @@ import CurrentPlayerCard from './CurrentPlayerCard'
 import { resolvePostMatchPress, stampDecisionPresentation } from './press-pacing'
 import LegacyCard from './LegacyCard'
 import SponsorshipDesk from './SponsorshipDesk'
+import { setBootAutoRenew } from './boot-sponsorship'
 import ContractDesk from './ContractDesk'
 import {resolveContractRaise,resolveVoluntaryRelease} from './engine'
 import CareerMediaDesk,{PublicLifeLegacy} from './CelebrityPortal'
@@ -680,7 +681,9 @@ export default function VidaDeCraque({goHome,playFromEntry=false}:{goHome:()=>vo
             goArena('carreira')
             return true
            }} onResult={()=>goArena('carreira')}/>
-          <SponsorshipDesk career={career} event={event}/>
+          <SponsorshipDesk career={career} event={event}
+           bootBusy={!!(career.pendingFixture||career.pendingGoalMoment||career.pendingPostMatchPress)}
+           onBootAutoRenew={enabled=>setCareer(prev=>prev===career?setBootAutoRenew(prev,enabled):prev)}/>
          </div>}
         {arenaNav==='desempenho'&&<>
          <div className="vc-console-section-title"><span>PERFIL PROFISSIONAL</span><h2>Meu atleta</h2></div>

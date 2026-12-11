@@ -9,8 +9,8 @@ import { INVESTMENT_BALANCE } from './investment-balance.ts'
 import { FAMILY_BALANCE } from './family-balance.ts'
 import {allocateWealthCosts,revalueWealthLife,validWealthLife,validWealthStatement,type WealthLife,type WealthStatement} from './wealth-life-model.ts'
 import type {LifeHome} from './life-events.ts'
-import {commitInvestment,investmentBook,investmentCategory,investmentLegacy,investmentQuote,settleInvestments,
- validInvestmentPortfolio,validInvestmentReceipts,type InvestmentCategory,type InvestmentOrder,type InvestmentPortfolio,type InvestmentReceipt} from './investment-portfolio.ts'
+import {commitInvestment,companyAction,investmentBook,investmentCategory,investmentLegacy,investmentQuote,settleInvestments,
+ validInvestmentPortfolio,validInvestmentReceipts,type CompanyAction,type InvestmentCategory,type InvestmentOrder,type InvestmentPortfolio,type InvestmentReceipt} from './investment-portfolio.ts'
 
 export type FinanceCostBreakdown={housing:number;transport:number;staff:number;travel:number;commission:number}
 export type FinanceEntry={
@@ -18,14 +18,14 @@ export type FinanceEntry={
  openingCash?:number; tax:number; costs:number; familyCosts?:number; debtPaid:number; investmentGain:number; choiceChange:number; closingCash:number;
  commercialGross?:number;commercialTax?:number;commercialTaxDebt?:number; wealthReceipt?:WealthStatement;
  recurring?:FinanceCostBreakdown; personalDebtPaid?:number; interest?:number; ventureChange?:number;ventureKind?:VentureKind;riskChange?:number;
- investments?:InvestmentReceipt[]; netWorth?:number;
+ investments?:InvestmentReceipt[]; companyDividend?:number; netWorth?:number;
 }
 export type FinanceMovement={season:number;label:string;amount:number;country?:string;atClosing?:true}
 export type LifeFinance={
  movements?:FinanceMovement[]; riskPortfolio?:number; propertyAssets?:number; wealth?:WealthLife;
  personalDebt?:number; venture?:{amount:number;agentTrust:number;season:number;kind?:VentureKind;reviewed?:true}; lastStorySeason?:number; seenStories?:string[];
  investments?:InvestmentPortfolio;
- companyExpansion?:{season:number;credit:number;ended?:true; funding?:'proprio'}; refinancedSeason?:number;
+ companyExpansion?:{season:number;credit:number;ended?:true; funding?:'proprio'}; companyManagement?:{season:number;action:CompanyAction}; refinancedSeason?:number;
  version:1; portfolio:number; assets:number; familySupport:number; lastDecisionSeason:number; history:FinanceEntry[];
 }
 export type FinanceSeasonInput={
@@ -161,7 +161,10 @@ export function settleSeasonFinances(previous:LifeFinance|undefined,input:Financ
  const portfolio=safe(newRisk+(f.portfolio-variable)*(1+annualReturn(seed,input.season,B.investment.conservative))+
   (matured&&venture?venture.amount+ventureChange:0))
  const expansion=f.companyExpansion
- const investments=settleInvestments(f.investments,input.season,seed,expansion&&!expansion.ended&&input.season>=expansion.season?(expansion.funding??true):false)
+ const cashBeforeDividend=safe(usable-costs-familyCosts-wealthPaid-debtPaid-personalDebtPaid)
+ const companyPolicy=f.companyManagement?.season===input.season?f.companyManagement.action:undefined
+ const investments=settleInvestments(f.investments,input.season,seed,expansion&&!expansion.ended&&input.season>=expansion.season?(expansion.funding??true):false,
+  companyPolicy,Math.max(0,B.maxValue-cashBeforeDividend))
  const closed=investments.receipts.some(r=>r.category==='empresa-propria'&&r.failure)
  const companyExpansion=expansion&&!expansion.ended&&closed?{...expansion,ended:true as const}:expansion
  const investmentGain=signed(portfolio-f.portfolio-(matured&&venture?venture.amount:0)+investments.change)
@@ -170,7 +173,7 @@ export function settleSeasonFinances(previous:LifeFinance|undefined,input:Financ
  const trackedCar=f.wealth?.car?.value??0
  const property=safe((openingProperty-trackedHome)*(1-B.annualPropertyMaintenanceWeight)+(appraised.wealth?.home?.value??0))
  const assets=safe(property+(f.assets-openingProperty-trackedCar)*(1-B.annualAssetDepreciation)+(appraised.wealth?.car?.value??0))
- const closingCash=safe(usable-costs-familyCosts-wealthPaid-debtPaid-personalDebtPaid)
+ const closingCash=safe(cashBeforeDividend+investments.dividend)
  const finance:LifeFinance={...f,portfolio,riskPortfolio:newRisk||undefined,propertyAssets:property||undefined,assets,
   ...(appraised.wealth?{wealth:appraised.wealth}:{}),
   personalDebt:personalDebt||undefined,venture:matured?undefined:venture,investments:investments.portfolio,companyExpansion,
@@ -180,6 +183,7 @@ export function settleSeasonFinances(previous:LifeFinance|undefined,input:Financ
   ...(f.wealth||wealthPaid?{wealthReceipt:{...wealthCosts,valuation:appraised.deltaHome+appraised.deltaCar}}:{}),
   interest:interest||undefined,ventureChange:matured?ventureChange:undefined,ventureKind:matured?venture?.kind:undefined,
   riskChange:variable?newRisk-variable:undefined,investments:investments.receipts.length?investments.receipts:undefined,
+  companyDividend:investments.dividend||undefined,
   netWorth:financeNetWorth(finance,closingCash,Math.max(0,(input.debt??0)-debtPaid))}
  return {finance:{...finance,history:[...f.history,statement].slice(-B.historyLimit)},cash:closingCash,debtPaid}
 }
@@ -213,6 +217,9 @@ export function validLifeFinance(v:unknown):v is LifeFinance{
  const expansion=f.companyExpansion
  if(expansion!==undefined&&(!expansion||!amount(expansion.season,1)||expansion.season>100||
   (expansion.funding==='proprio'?expansion.credit!==0:expansion.funding!==undefined||!amount(expansion.credit,1)||expansion.credit>G.maximumLoan)||(expansion.ended!==undefined&&expansion.ended!==true)))return false
+ const management=f.companyManagement
+ if(management!==undefined&&(!management||!amount(management.season,1)||management.season>100||
+  !companyAction(management.action)||(f.investments?.['empresa-propria']?.lastOrder??0)<management.season))return false
  if(f.refinancedSeason!==undefined&&(!amount(f.refinancedSeason,1)||f.refinancedSeason>100||!f.personalDebt))return false
  if(f.lastStorySeason!==undefined&&(!amount(f.lastStorySeason)||f.lastStorySeason>100))return false
  if(f.seenStories!==undefined&&(!Array.isArray(f.seenStories)||f.seenStories.length>FINANCE_STORIES.length||
@@ -238,7 +245,8 @@ export function validLifeFinance(v:unknown):v is LifeFinance{
    (entry.ventureChange===undefined||amount(entry.ventureChange,-B.maxValue))&&
    (entry.ventureKind===undefined||entry.ventureChange!==undefined&&Object.hasOwn(VENTURE_LABELS,entry.ventureKind))&&
    (entry.riskChange===undefined||amount(entry.riskChange,-B.maxValue))&&
-   (entry.investments===undefined||validInvestmentReceipts(entry.investments))&&(entry.netWorth===undefined||amount(entry.netWorth,-B.maxValue))&&
+   (entry.investments===undefined||validInvestmentReceipts(entry.investments))&&
+   (entry.companyDividend===undefined||amount(entry.companyDividend,1)&&entry.investments?.some(row=>row.category==='empresa-propria'&&row.change>0))&&(entry.netWorth===undefined||amount(entry.netWorth,-B.maxValue))&&
    (entry.openingCash===undefined||amount(entry.openingCash))&&(entry.familyCosts===undefined||amount(entry.familyCosts))&&
    amount(entry.investmentGain,-B.maxValue)&&unsigned.every(k=>amount(entry[k]))&&amount(entry.choiceChange,-B.maxValue)&&entry.withheldSalary<=entry.grossSalary
  })
@@ -256,6 +264,21 @@ const investmentInput=(c:Career,category:InvestmentCategory)=>({portfolio:c.fina
  cash:c.money,wage:monthlyWage(c),season:c.year+1,age:c.age,completed:!investmentsEnabled(c),
  allowDeposit:!financeCareerStatus(c).insolvent})
 export const quoteCareerInvestment=(c:Career,category:InvestmentCategory)=>investmentQuote(investmentInput(c,category))
+export function quoteCareerCompany(c:Career){
+ const M=INVESTMENT_BALANCE.company,quote=quoteCareerInvestment(c,'empresa-propria')
+ const season=c.year+1,holding=c.finance?.investments?.['empresa-propria']
+ const management=c.finance?.companyManagement
+ const sold=safe(Math.floor(quote.value*M.saleShare)),saleNet=safe(sold*(1-M.saleExpense))
+ const reason=!investmentsEnabled(c)?'Feche a decisão em andamento para operar a empresa.':
+  c.age<INVESTMENT_BALANCE.minimumAge?'Disponível a partir dos 18 anos.':
+  !holding?.value?'Abra uma empresa com um aporte para começar.':
+  holding.lastOrder===season?'A empresa já recebeu uma operação nesta temporada.':
+  quote.locked?'Espere o primeiro balanço após o último aporte.':undefined
+ const canSell=!reason&&sold>=M.minimumSale&&c.money+saleNet<=B.maxValue
+ return {reason,canReinvest:!reason&&!financeCareerStatus(c).insolvent,canDistribute:!reason,canSell,sold,saleNet,
+  saleCosts:sold-saleNet,salePercent:Math.round(M.saleShare*100),dividendPercent:Math.round(M.dividendShare*100),
+  policy:management?.season===season?management.action:undefined}
+}
 export function quoteCareerExpansion(c:Career,funding:'credito'|'proprio'='credito'){
  const f=profile(c.finance),holding=f.investments?.['empresa-propria'],capital=holding?.value??0,season=c.year+1
  const {insolvent}=financeCareerStatus(c)
@@ -282,6 +305,21 @@ export function quoteCareerExpansion(c:Career,funding:'credito'|'proprio'='credi
 export function takeCareerInvestment(c:Career,order:InvestmentOrder):Career{
  if(!investmentsEnabled(c)||!order||!investmentCategory(order.category))return c
  const f=profile(c.finance),season=c.year+1
+ if(companyAction(order.action)){
+  if(order.category!=='empresa-propria'||order.amount!==0)return c
+  const q=quoteCareerCompany(c),holding=f.investments?.['empresa-propria']
+  if(!holding||q.reason)return c
+  const sale=order.action==='vender-parte-empresa',dividend=order.action==='dividendos-empresa'
+  if((sale&&!q.canSell)||(dividend&&!q.canDistribute)||(!sale&&!dividend&&!q.canReinvest))return c
+  const amended:LifeFinance={...f,companyManagement:{season,action:order.action},
+   investments:{...f.investments,'empresa-propria':{...holding,lastOrder:season,value:holding.value-(sale?q.sold:0)}}}
+  const title=sale?'Vender parte da participação':dividend?'Programar dividendos':'Reinvestir para acelerar'
+  const outcome=sale?'Venda parcial de '+transferMoney(q.sold)+'; '+transferMoney(q.saleNet)+' líquidos no caixa.':
+   dividend?'No balanço, '+q.dividendPercent+'% do lucro da sua participação vai para o caixa. Sem lucro, não há pagamento.':
+   'O lucro fica na operação. Mais potencial de crescimento, com risco maior de perda e fechamento nesta temporada.'
+  return {...c,money:c.money+(sale?q.saleNet:0),finance:sale?financeMovement({...c,finance:amended},'Venda parcial líquida · Empresa própria',q.saleNet):amended,
+   history:[...c.history,{age:c.age,title:'Gestão da empresa própria',choice:title,outcome}].slice(-120)}
+ }
  if(order.action==='expandir'||order.action==='expandir-proprio'||order.action==='renegociar'){
   if(order.category!=='empresa-propria'||order.amount!==0)return c
   const own=order.action==='expandir-proprio'

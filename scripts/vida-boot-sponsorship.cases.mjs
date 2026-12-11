@@ -1,11 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { activateCareerVariety, applyCareerSideDecision, createCareer, currentEvent, decide, resolveRoleDecision, validCareer } from '../src/vida-de-craque/engine.ts'
+import { acknowledgeNews, activateCareerVariety, applyCareerSideDecision, createCareer, currentEvent, decide, resolveMarket, resolveRoleDecision, totalSteps, validCareer } from '../src/vida-de-craque/engine.ts'
 import {
  BOOT_SPONSORSHIP_EVENT_ID, bootChoiceUpdate, bootDuration, bootOfferDetails, bootSeasonBonus,
- bootSponsorByName, bootSponsorshipEvent, validBootSponsorship,
+ bootSponsorByName, bootSponsorshipEvent, legacyBootSponsorshipEvent, setBootAutoRenew, settleBootRenewal, validBootSponsorship,
 } from '../src/vida-de-craque/boot-sponsorship.ts'
 import { choicePhoto, newsPhoto } from '../src/vida-de-craque/career-visuals.ts'
+import { replaySeasonChoice } from '../src/vida-de-craque/professional-matches.ts'
+import { activateCareerLife } from '../src/vida-de-craque/life-career.ts'
+import { advanceAbsentProfessionalMatch, applyProfessionalChoice, createProfessionalCareer, professionalDecision, updateProfessionalCareerLife, validProfessionalSave } from '../src/vida-de-craque/professional-career.ts'
 
 test('chuteiras: contrato curto, longo ou recusa, separados do patrocinador geral',()=>{
  const newCareer={...createCareer('Jogadora','Meia central','rapido',141),sponsor:'Campo Norte'}
@@ -47,11 +50,12 @@ test('chuteiras: janela estável e renovável só após prazo; recusa não alter
  for(let season=1;season<=3;season++)assert.equal(bootSeasonBonus(signed,season),longer.seasonBonus)
  assert.equal(bootSeasonBonus(signed,4),0)
  assert.equal(bootSponsorshipEvent({...signed,age:18,year:2}),undefined)
- const expired={...signed,age:19,year:3}
+ const expired={...signed,age:19,year:3,fame:90}
  const renewal=bootSponsorshipEvent(expired)
- assert.match(renewal.title,/Renovação/)
+ assert.equal(renewal.title,'Novas condições de chuteiras')
+ assert.ok(bootOfferDetails(renewal.choices[0]).seasonBonus>longer.seasonBonus)
  assert.equal(bootOfferDetails(renewal.choices[0]).brand,longer.brand)
- const keep={...expired,...bootChoiceUpdate(expired,renewal,renewal.choices[2])}
+ const keep={...expired,...bootChoiceUpdate(expired,renewal,renewal.choices.at(-1))}
  assert.equal(keep.money,expired.money)
  assert.equal(keep.sponsor,expired.sponsor)
  assert.equal(keep.bootContract,expired.bootContract)
@@ -62,6 +66,7 @@ test('chuteiras: janela estável e renovável só após prazo; recusa não alter
  assert.equal(returnOffer.title,'Nova proposta de chuteiras')
  assert.equal(bootOfferDetails(returnOffer.choices[0]).brand,longer.brand)
  assert.equal(bootSeasonBonus(keep,4),0)
+ assert.deepEqual(settleBootRenewal(keep).patch,{})
  const closing={...first,age:38,year:22}
  assert.equal(bootDuration(bootOfferDetails(bootSponsorshipEvent(closing).choices[1])),2)
  assert.equal(bootSponsorshipEvent({...closing,age:39,year:23}),undefined)
@@ -131,4 +136,125 @@ test('chuteiras: recusa persistida em versão antiga não se torna primeira ofer
  assert.ok(validBootSponsorship(old))
  assert.equal(bootSponsorshipEvent(old).title,'Nova proposta de chuteiras')
  assert.equal(bootSponsorshipEvent({...old,bootNextOfferYear:2}),undefined)
+})
+
+
+test('chuteiras: save antigo sem preferência mantém termos, sem novo bônus, e não duplica no recarregamento',()=>{
+ const c=acknowledgeNews(resolveRoleDecision(activateCareerVariety(createCareer('Caio','Centroavante','carreira',44)),'disputar'))
+ const offer=bootSponsorshipEvent(c)
+ const term=bootOfferDetails(offer.choices[0])
+ // Não depende da nova chave para existir em uma carreira antiga.
+ const expired={...c,age:17,year:1,bootContract:term,bootNextOfferYear:term.untilYear}
+ for(const reload of [expired,JSON.parse(JSON.stringify(expired))]){
+  assert.ok(validCareer(reload))
+  assert.equal(bootSponsorshipEvent(reload),undefined)
+  const renewal=settleBootRenewal(reload)
+  assert.equal(renewal.history.title,'Chuteiras · renovação automática')
+  assert.equal(renewal.patch.bootContract.brand,term.brand)
+  assert.equal(renewal.patch.bootContract.term,term.term)
+  assert.equal(renewal.patch.bootContract.seasonBonus,term.seasonBonus)
+  assert.equal(renewal.patch.bootContract.signingBonus,0)
+  assert.equal(renewal.patch.bootContract.untilYear,2)
+  assert.deepEqual(settleBootRenewal({...reload,...renewal.patch}).patch,{})
+  assert.deepEqual(settleBootRenewal({...reload,...renewal.patch,completed:true}).patch,{})
+ }
+ const optedOut=JSON.parse(JSON.stringify(setBootAutoRenew(expired,false)))
+ assert.ok(validCareer(optedOut))
+ assert.equal(optedOut.bootAutoRenew,false)
+ assert.equal(optedOut.bootContract.untilYear,1)
+ assert.equal(settleBootRenewal(optedOut).patch.bootContract,undefined)
+ assert.equal(settleBootRenewal(setBootAutoRenew(optedOut,true)).patch.bootContract.untilYear,2)
+ const late=settleBootRenewal({...expired,age:18,year:2})
+ assert.equal(late.patch.bootContract,undefined,'não reativa contrato que já deixou vencer uma temporada inteira')
+ assert.ok(!validBootSponsorship({...optedOut,bootAutoRenew:1}))
+})
+
+test('chuteiras: proposta rival e aumento sobrevivem ao reload; ignorar não aceita novas condições',()=>{
+ const c=acknowledgeNews(resolveRoleDecision(activateCareerVariety(createCareer('Caio','Centroavante','carreira',44)),'disputar'))
+ const offer=bootSponsorshipEvent(c)
+ const {bootContract,bootNextOfferYear,bootReviewYear}=bootChoiceUpdate(c,offer,offer.choices[0])
+ const expiry={...c,year:4,age:20,fame:95,bootReviewYear,bootContract:{...bootContract,signedYear:3,untilYear:4},bootNextOfferYear:4}
+ const event=bootSponsorshipEvent(expiry)
+ assert.deepEqual(bootSponsorshipEvent(JSON.parse(JSON.stringify(expiry))),event)
+ assert.match(event.story,/aumento/)
+ assert.equal(event.choices.length,3)
+ assert.ok(bootOfferDetails(event.choices[0]).seasonBonus>bootContract.seasonBonus)
+ const clause=bootOfferDetails(event.choices[1])
+ assert.equal(clause.brand,bootContract.brand)
+ assert.equal(clause.term,'long')
+ assert.match(event.choices[1].label,/exclusividade/)
+ const competitor=Array.from({length:30},(_,i)=>bootSponsorshipEvent({...expiry,seed:i}))
+  .find(e=>e?.choices.some(x=>bootOfferDetails(x)&&bootOfferDetails(x).brand!==bootContract.brand))
+ assert.ok(competitor,'há janelas com empresa diferente além da mudança de cláusula')
+ assert.match(competitor.story,/marca rival/)
+ const ignored=settleBootRenewal(expiry)
+ assert.equal(ignored.patch.bootContract.brand,bootContract.brand)
+ assert.equal(ignored.patch.bootContract.seasonBonus,bootContract.seasonBonus)
+ assert.equal(ignored.patch.bootReviewYear,4)
+ assert.equal(bootSponsorshipEvent({...expiry,...ignored.patch,year:5,age:21}),undefined)
+})
+
+test('chuteiras: Rápido, Intermediário e Lenda pagam uma vez no fim da temporada e respeitam opt-out',()=>{
+ for(const mode of ['rapido','carreira','lenda']){
+  const c=acknowledgeNews(resolveRoleDecision(activateCareerLife(activateCareerVariety(createCareer('Caio','Centroavante',mode,44,'CAIO','Direita',19,'criciuma','Brasil',16))),'disputar'))
+  const e=bootSponsorshipEvent(c),signed=acknowledgeNews(applyCareerSideDecision(c,e,0,10))
+  const play=(seed)=>{
+   let p=seed
+   for(let i=0;i<100&&p.year<2;i++){
+    if(p.pendingNews||p.newsQueue?.length){p=acknowledgeNews(p);continue}
+    if(p.pendingMarket){p=resolveMarket(p,p.pendingMarket.offers.find(o=>o.isStay)?.id??p.pendingMarket.offers[0].id);continue}
+    if(p.pendingRoleDecision)p=resolveRoleDecision(p,'disputar')
+    p=decide(p,0)
+   }
+   assert.equal(p.year,2)
+   return p
+  }
+  const off=play(setBootAutoRenew(signed,false)),on=play(signed)
+  assert.equal(on.bootContract.signingBonus,0)
+  assert.equal(on.history.filter(x=>x.title==='Chuteiras · renovação automática').length,1)
+  assert.equal(off.history.filter(x=>x.title==='Chuteiras · renovação automática').length,0)
+  assert.equal(on.finance.history.at(-1).sponsors-off.finance.history.at(-1).sponsors,signed.bootContract.seasonBonus)
+  assert.ok(validCareer(JSON.parse(JSON.stringify(on))))
+ }
+})
+
+test('chuteiras: modo Profissional retoma save com uma única renovação e sem abrir tela para acordo igual',()=>{
+ const s=createProfessionalCareer(createCareer('Caio','Centroavante','lenda',44,'CAIO','Direita',19,'criciuma','Brasil',16),true,true)
+ const play=(disable)=>{
+  let p=s,menus=0
+  for(let i=0;i<135&&p.career.year<2;i++){
+   const d=professionalDecision(p)
+   assert.ok(d)
+   if(d.event?.id===BOOT_SPONSORSHIP_EVENT_ID){
+    menus++
+    p=applyProfessionalChoice(p,d.choices[0].id,true)
+    if(disable)p=updateProfessionalCareerLife(p,c=>setBootAutoRenew(c,false))
+    p=JSON.parse(JSON.stringify(p))
+    assert.ok(validProfessionalSave(p))
+   }else p=d.automaticMatch?advanceAbsentProfessionalMatch(p):applyProfessionalChoice(p,d.choices[0].id,true)
+  }
+  assert.equal(p.career.year,2)
+  assert.equal(menus,1)
+  assert.ok(validProfessionalSave(JSON.parse(JSON.stringify(p))))
+  return p.career
+ }
+ const on=play(false),off=play(true)
+ assert.equal(on.finance.history.at(-1).sponsors-off.finance.history.at(-1).sponsors,on.bootContract.seasonBonus)
+ assert.equal(on.bootContract.signingBonus,0)
+ assert.equal(off.bootAutoRenew,false)
+})
+
+
+test('chuteiras: uma decisão já escolhida em partida profissional antiga conserva marca, prazo e pagamento',()=>{
+ const c=acknowledgeNews(resolveRoleDecision(activateCareerVariety(createCareer('Caio','Centroavante','lenda',44)),'disputar'))
+ const initial=bootSponsorshipEvent(c)
+ const term=bootOfferDetails(initial.choices[0])
+ const old={...c,year:17,age:33,phase:totalSteps(c),veteranPreparationYear:17,bootContract:{...term,signedYear:16,untilYear:17},bootNextOfferYear:17}
+ assert.equal(bootSponsorshipEvent(old),undefined)
+ const expected=bootOfferDetails(legacyBootSponsorshipEvent(old).choices[1])
+ const plan={stage:'veteran',event:BOOT_SPONSORSHIP_EVENT_ID,index:1,season:18,cupFormat:1}
+ const prepared=replaySeasonChoice(JSON.parse(JSON.stringify(old)),plan,{capture:true})
+ assert.ok(prepared.pendingFixture)
+ assert.deepEqual(prepared.bootContract,expected)
+ assert.equal(prepared.history.at(-1).title,'Renovação do contrato de chuteiras')
 })

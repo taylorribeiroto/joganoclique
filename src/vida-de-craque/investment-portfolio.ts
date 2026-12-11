@@ -5,7 +5,10 @@ export type InvestmentCategory=keyof typeof B.options
 export type InvestmentPosition={value:number;opened:number;lastOrder:number;inception?:number}
 export type InvestmentPortfolio=Partial<Record<InvestmentCategory,InvestmentPosition>>
 export type InvestmentReceipt={category:InvestmentCategory;before:number;after:number;change:number;failure?:true}
-export type InvestmentOrder={category:InvestmentCategory;action:'investir'|'resgatar'|'expandir'|'expandir-proprio'|'renegociar';amount:number}
+export const COMPANY_ACTIONS=['reinvestir-empresa','dividendos-empresa','vender-parte-empresa'] as const
+export type CompanyAction=typeof COMPANY_ACTIONS[number]
+export const companyAction=(v:unknown):v is CompanyAction=>COMPANY_ACTIONS.some(x=>x===v)
+export type InvestmentOrder={category:InvestmentCategory;action:'investir'|'resgatar'|'expandir'|'expandir-proprio'|'renegociar'|CompanyAction;amount:number}
 export const INVESTMENT_CATEGORIES=Object.keys(B.options) as InvestmentCategory[]
 export const investmentProduct=(category:InvestmentCategory)=>B.options[category]
 export const investmentCategory=(v:unknown):v is InvestmentCategory=>typeof v==='string'&&Object.hasOwn(B.options,v)
@@ -22,9 +25,11 @@ function sample(seed:number,season:number,category:InvestmentCategory,salt:strin
  h=Math.imul(h^(h>>>16),0x45d9f3b)
  return ((h^(h>>>16))>>>0)/4294967296
 }
-export function settleInvestments(current:InvestmentPortfolio|undefined,season:number,seed:number,expandedCompany:boolean|'proprio'=false){
- if(!current)return {portfolio:undefined,receipts:[] as InvestmentReceipt[],change:0}
+export function settleInvestments(current:InvestmentPortfolio|undefined,season:number,seed:number,expandedCompany:boolean|'proprio'=false,
+ companyPolicy?:CompanyAction,dividendHeadroom=Number.MAX_SAFE_INTEGER){
+ if(!current)return {portfolio:undefined,receipts:[] as InvestmentReceipt[],change:0,dividend:0}
  const portfolio={...current},receipts:InvestmentReceipt[]=[]
+ let dividend=0
  for(const category of INVESTMENT_CATEGORIES){
   const holding=current[category]
   if(!holding||holding.value<=0)continue
@@ -32,15 +37,26 @@ export function settleInvestments(current:InvestmentPortfolio|undefined,season:n
   const expanded=expandedCompany&&category==='empresa-propria'
   const results=expanded?B.expansion:product
   const ownFunds=expanded&&expandedCompany==='proprio'
-  const failure=sample(seed,season,category,expanded?'encerrar-expansao':'encerrar')<(ownFunds?B.expansion.ownBankruptcy:results.bankruptcy)
+  const company=category==='empresa-propria',rapid=company&&companyPolicy==='reinvestir-empresa'
+  const M=B.company
+  const failureRate=(ownFunds?B.expansion.ownBankruptcy:results.bankruptcy)+
+   (rapid?(expanded?M.rapidBankruptcyExtra:M.localRapidBankruptcyExtra):0)
+  const failure=sample(seed,season,category,expanded?'encerrar-expansao':'encerrar')<failureRate
   const rate=results.returns[Math.floor(sample(seed,season,category,expanded?'mercados-novos':'balanco')*results.returns.length)]
-  // An already huge company has less room to multiply than a young operation.
-  const growth=expanded&&rate>0?rate/(1+holding.value/B.expansion.billionaire)*(ownFunds?B.expansion.ownGrowthScale:1):rate
-  const after=failure?0:cap(Math.round(holding.value*(1+growth)))
+  // Expansão passiva é lenta; para acelerar naquela temporada é preciso reinvestir e assumir a perda potencial.
+  // Empresas grandes têm menos espaço para multiplicar e a expansão própria mantém menor alcance que a financiada.
+  const growth=expanded?
+   rate>0?rate*(rapid?M.rapidGrowth:M.steadyGrowth)/(1+holding.value/B.expansion.billionaire)*(ownFunds?B.expansion.ownGrowthScale:1):
+    rate*(rapid?M.rapidLoss:M.steadyLoss):
+   rapid?rate*(rate>0?M.localRapidGrowth:M.localRapidLoss):rate
+  const gross=failure?0:cap(Math.round(holding.value*(1+growth)))
+  const payout=company&&companyPolicy==='dividendos-empresa'?Math.min(cap(dividendHeadroom),cap((gross-holding.value)*M.dividendShare)):0
+  const after=gross-payout
+  dividend+=payout
   portfolio[category]={...holding,value:after}
   receipts.push({category,before:holding.value,after,change:after-holding.value,...(failure?{failure:true as const}:{})})
  }
- return {portfolio,receipts,change:Math.min(Number.MAX_SAFE_INTEGER,Math.max(-Number.MAX_SAFE_INTEGER,receipts.reduce((total,row)=>total+row.change,0)))}
+ return {portfolio,receipts,dividend,change:Math.min(Number.MAX_SAFE_INTEGER,Math.max(-Number.MAX_SAFE_INTEGER,receipts.reduce((total,row)=>total+row.change,0)))}
 }
 export const investmentBook=(p?:InvestmentPortfolio)=>INVESTMENT_CATEGORIES.reduce((total,category)=>cap(total+(p?.[category]?.value??0)),0)
 
