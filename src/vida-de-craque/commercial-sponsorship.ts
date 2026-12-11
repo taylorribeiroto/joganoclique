@@ -18,13 +18,13 @@ export type CommercialLog={
 export type CommercialState={
  version:1;principal?:CommercialContract;secundario?:CommercialContract;
  relationships:Record<string,number>;history:CommercialLog[];totalEarned:number;everSigned?:true;
- window?:{season:number;offers:CommercialOffer[];closed:string[]};paidThrough?:{season:number;month:number}
+ lastOfferSeason?:number;window?:{season:number;offers:CommercialOffer[];closed:string[];timing?:'academy'|'senior';welcome?:'pending'|'seen'};paidThrough?:{season:number;month:number}
 }
 export type CommercialAction={kind:'sign'|'renew'|'decline'|'decline-all'|'negotiate-money'|'negotiate-time'|'terminate';slot:CommercialSlot;offerId?:string}
 export type CommercialNews={action:'signed'|'renewed'|'ended'|'declined'|'breach'|'campaign'|'crisis';headline:string;summary:string;tone:'boa'|'ruim'|'mista';brandId:string;eventId:string}
 export type CommercialEffects={followers:number;reputation:number;fame:number;physical:number;mental:number}
 export type CommercialTransition={state:CommercialState;cashDelta:number;movements:{label:string;amount:number}[];effects?:CommercialEffects;message:string;news?:CommercialNews}
-type CareerFields='year'|'age'|'seed'|'level'|'club'|'clubId'|'name'|'stats'|'mode'|'fame'|'marketValue'|'evolution'|'publicLife'|'seasonReports'|'seasonHistory'|'trophies'|'injuries'|'nationalCaps'|'completed'|'pendingFixture'|'pendingGoalMoment'|'pendingPostMatchPress'|'money'|'sponsor'|'nightlife'
+type CareerFields='year'|'age'|'seed'|'level'|'club'|'clubId'|'name'|'stats'|'mode'|'fame'|'marketValue'|'evolution'|'publicLife'|'seasonReports'|'seasonHistory'|'trophies'|'injuries'|'nationalCaps'|'completed'|'chronologyVersion'|'professionalContractSeason'|'pendingFixture'|'pendingGoalMoment'|'pendingPostMatchPress'|'money'|'sponsor'|'nightlife'
 export type CommercialCareer=Pick<Career,CareerFields>&{commercial?:CommercialState}
 const slots:CommercialSlot[]=['principal','secundario']
 const clamp=(x:number,min=0,max=100)=>Math.max(min,Math.min(max,x))
@@ -133,10 +133,15 @@ function minimumStage(brand:CommercialBrand){
  if(brand.prestige==='Elite')return 3
  return 2
 }
-function openWindow(c:CommercialCareer,s:CommercialState,season:number):NonNullable<CommercialState['window']>{
+function openWindow(c:CommercialCareer,s:CommercialState,season:number,cadence?:'welcome'|'return'|'regular'):NonNullable<CommercialState['window']>{
+ const starter=cadence==='welcome'&&c.age<=20&&c.professionalContractSeason!==undefined&&season-c.professionalContractSeason<=1
  const idx=stageNames.indexOf(commercialStage(c)),draw=rate(c.seed+'|'+season+'|janela-comercial')
  const score=latestReport(c)?.averageRating??6.7
- const quota=draw<clamp([.31,.57,.75,.88,.94][idx]+(score-6.6)*.08-(scandals(c)>2?.12:0),.10,.98)?(draw<.26?4:3):0
+ const quota=cadence==='welcome'||cadence==='return'?2:
+  cadence==='regular'?
+   // Not a standing seasonal obligation: sporting form helps and quiet years are intentional.
+   draw<clamp([.19,.25,.31,.40,.47][idx]+(score-6.6)*.12-(scandals(c)>2?.1:0),.09,.68)?(draw<.12?3:2):0:
+   draw<clamp([.31,.57,.75,.88,.94][idx]+(score-6.6)*.08-(scandals(c)>2?.12:0),.10,.98)?(draw<.26?4:3):0
  const free=slots.filter(slot=>!active(s[slot],season)&&(slot!=='principal'||!legacyPrimary(c,season)))
  const extended=slots.flatMap((slot)=>{
   const old=s[slot],brand=commercialBrand(old?.brandId)
@@ -150,6 +155,7 @@ function openWindow(c:CommercialCareer,s:CommercialState,season:number):NonNulla
  })
  const selected=new Set([...extended.map(x=>x.brandId),...commercialActiveContracts({...c,commercial:s},season).map(x=>x.brandId)])
  const pool=COMMERCIAL_BRANDS.filter(brand=>!selected.has(brand.id)&&idx>=minimumStage(brand)&&commercialBrandEligible(brand,c)&&
+  (!starter||basic.has(brand.id)&&!brand.adult&&brand.annual>0&&weight[brand.prestige]<=2)&&
   (c.age>=17||basic.has(brand.id))&&(!brand.strict||(c.publicLife?.heat??0)<65))
   .filter(brand=>free.some(slot=>!commercialConflict(brand.id,s[otherSlot(slot)]&&active(s[otherSlot(slot)],season)?s[otherSlot(slot)]!.brandId:undefined)))
   .map(brand=>({brand,order:rate([c.seed,season,c.club,brand.id,'mercado'].join('|'))+
@@ -157,10 +163,15 @@ function openWindow(c:CommercialCareer,s:CommercialState,season:number):NonNulla
   .sort((a,b)=>b.order-a.order)
  const offers:CommercialOffer[]=[...extended]
  if(free.length&&quota>offers.length)for(const {brand} of pool){
-  const slot=free[offers.length%free.length],other=s[otherSlot(slot)]
-  if(other&&active(other,season)&&commercialConflict(brand.id,other.brandId))continue
+  const fits=(slot:CommercialSlot)=>{
+   const other=s[otherSlot(slot)]
+   return !active(other,season)||!commercialConflict(brand.id,other?.brandId)
+  }
+  const preferred=free[offers.length%free.length]
+  const slot=fits(preferred)?preferred:free.find(fits)
+  if(!slot)continue
   const relation=currentRelation(s,brand.id)
-  offers.push({id:[season,slot,brand.id].join('-'),brandId:brand.id,slot,season,kind:'proposta',relationship:relation,terms:quote(c,brand,slot,season,idx,relation)})
+  offers.push({id:[season,slot,brand.id].join('-'),brandId:brand.id,slot,season,kind:'proposta',relationship:relation,terms:quote(c,brand,slot,season,starter?0:idx,relation)})
   if(offers.length>=quota)break
  }
  return {season,offers,closed:[]}
@@ -169,8 +180,29 @@ function otherSlot(slot:CommercialSlot):CommercialSlot{return slot==='principal'
 /** Persistir o resultado uma vez ao abrir a temporada. Nenhum sorteio usa o RNG esportivo. */
 export function prepareCommercialState(c:CommercialCareer):CommercialState{
  const s=stateOf(c),season=clock(c)
- if(c.completed||s.window?.season===season)return s
- return {...s,window:openWindow(c,s,season)}
+ if(c.completed)return s
+ const current=s.window?.season===season?s.window:undefined
+ if(c.chronologyVersion!==1)return current?s:{...s,window:openWindow(c,s,season)}
+ const isSenior=c.professionalContractSeason!==undefined&&c.professionalContractSeason<=season
+ // Preserve any offers or refusals already saved, including those from earlier versions.
+ if(current?.offers.length){
+  if(!isSenior||current.timing==='senior')return s
+  const canPresent=!current.closed.length&&!s.everSigned&&!s.history.length&&
+   current.offers.some(offer=>!offerBlock(c,s,offer))
+  return {...s,lastOfferSeason:season,window:{...current,timing:'senior',...(canPresent?{welcome:'pending' as const}:{})}}
+ }
+ if(!isSenior)return current?.timing==='academy'?s:{...s,window:{season,offers:[],closed:[],timing:'academy'}}
+ if(current?.timing==='senior')return s
+ const lastOffer=s.lastOfferSeason??(s.window?.offers.length?s.window.season:undefined)??
+  s.history.slice().reverse().find(x=>x.action==='signed'||x.action==='renewed'||x.action==='declined'||x.action==='negotiated')?.season
+ const cadence=lastOffer===undefined?'welcome':season-lastOffer>=4?'return':'regular'
+ const window=openWindow(c,s,season,cadence)
+ return {...s,...(window.offers.length?{lastOfferSeason:season}:lastOffer!==undefined?{lastOfferSeason:lastOffer}:{}),
+  window:{...window,timing:'senior',...(cadence==='welcome'&&window.offers.length?{welcome:'pending' as const}:{})}}
+}
+export function dismissCommercialWelcome(c:CommercialCareer):CommercialState{
+ const s=prepareCommercialState(c)
+ return s.window?.welcome==='pending'?{...s,window:{...s.window,welcome:'seen'}}:s
 }
 function offerBlock(c:CommercialCareer,s:CommercialState,offer:CommercialOffer):string|undefined{
  const brand=commercialBrand(offer.brandId),season=clock(c),other=s[otherSlot(offer.slot)]
@@ -185,7 +217,7 @@ export function sponsorshipPanelView(c:CommercialCareer){
   ...x,relationship:currentRelation(s,x.brandId),blocked:offerBlock(c,s,x)
  })):[]
  const last=c.completed?'Carreira encerrada.':!open(c)?'Termine o lance ou a entrevista em andamento.':undefined
- return {season,blocked:last,stage:commercialStage(c),contracts:contracts.map(x=>({...x,terminationQuote:commercialTerminationFee(x,season)})),offers,history:s.history,totalEarned:s.totalEarned,
+ return {season,blocked:last,welcomePending:s.window?.welcome==='pending'&&offers.some(x=>!x.blocked),stage:commercialStage(c),contracts:contracts.map(x=>({...x,terminationQuote:commercialTerminationFee(x,season)})),offers,history:s.history,totalEarned:s.totalEarned,
   annual:contracts.reduce((a,k)=>a+k.terms.annual,0),monthly:contracts.reduce((a,k)=>a+k.terms.monthly,0),legacy:legacyPrimary(c,season)??c.sponsor,legacyPrimary:legacyPrimary(c,season)}
 }
 function emptyTransition(state:CommercialState,message:string):CommercialTransition{
@@ -337,7 +369,7 @@ export function validCommercialState(v:unknown):v is CommercialState{
  const contract=(x:CommercialContract|undefined,slot:CommercialSlot)=>x===undefined||!!x&&str(x.id,100)&&x.slot===slot&&!!commercialBrand(x.brandId)&&yr(x.startSeason)&&
   mo(x.startMonth)&&yr(x.endSeason)&&x.endSeason>=x.startSeason&&terms(x.terms)&&x.endSeason-x.startSeason+1===x.terms.duration&&integer(x.relationship,0,100)
  const window=s.window
- if(s.version!==1||s.everSigned!==undefined&&s.everSigned!==true||!contract(s.principal,'principal')||!contract(s.secundario,'secundario')||!integer(s.totalEarned,0,Number.MAX_SAFE_INTEGER)||
+ if(s.version!==1||s.lastOfferSeason!==undefined&&!yr(s.lastOfferSeason)||s.everSigned!==undefined&&s.everSigned!==true||!contract(s.principal,'principal')||!contract(s.secundario,'secundario')||!integer(s.totalEarned,0,Number.MAX_SAFE_INTEGER)||
   !s.relationships||typeof s.relationships!=='object'||Object.entries(s.relationships).some(([id,n])=>!commercialBrand(id)||!integer(n,0,100))||
   s.paidThrough!==undefined&&(!s.paidThrough||!yr(s.paidThrough.season)||!mo(s.paidThrough.month)))return false
  if(s.principal&&s.secundario&&commercialConflict(s.principal.brandId,s.secundario.brandId)&&
@@ -346,7 +378,9 @@ export function validCommercialState(v:unknown):v is CommercialState{
   !['signed','renewed','earned','bonus','ended','declined','negotiated','breach','campaign','crisis','gift'].includes(h.action)||
   h.slot!==undefined&&!slots.includes(h.slot)||h.brandId!==undefined&&!commercialBrand(h.brandId)||h.amount!==undefined&&!integer(h.amount,-100_000_000,100_000_000)))return false
  if(window!==undefined){
-  if(!window||!yr(window.season)||!Array.isArray(window.offers)||window.offers.length>4||!Array.isArray(window.closed)||window.closed.length>4)return false
+  if(!window||!yr(window.season)||!Array.isArray(window.offers)||window.offers.length>4||!Array.isArray(window.closed)||window.closed.length>4||
+   window.timing!==undefined&&window.timing!=='academy'&&window.timing!=='senior'||
+   window.welcome!==undefined&&(window.welcome!=='pending'&&window.welcome!=='seen'||window.timing!=='senior'||!window.offers.length))return false
   const ids=new Set<string>(),brands=new Set<string>()
   for(const x of window.offers){
    if(!x||!str(x.id,100)||ids.has(x.id)||brands.has(x.brandId)||!commercialBrand(x.brandId)||x.season!==window.season||

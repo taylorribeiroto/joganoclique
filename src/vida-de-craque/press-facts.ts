@@ -1,4 +1,5 @@
-import {isPrivateSocialDecision,isPrivateSocialDiary} from './private-social-event.ts'
+import {isPrivateSocialDecision,isPrivateSocialDiary,SOCIAL_PUBLIC_RUMOR} from './private-social-event.ts'
+import type {PublicEncounter} from './press-encounters.ts'
 import { validCalendarScore } from './scoring-match.ts'
 import { calendarScoringEvidence } from './goal-moments.ts'
 import { activeRecovery, careerMarketValue, fameRating, playerOverall, prestigeRating, QUICK_EVENTS, type Career, type NewsOutcome } from './engine.ts'
@@ -28,6 +29,7 @@ export type PressDetails={
  rivalry?:string;featured?:boolean
  playerGoals?:number;playerAssists?:number;minutes?:number;matches?:number;gamesMissed?:number;averageRating?:number
  prizes?:readonly string[];competitions?:readonly string[];nationalTeam?:string
+ publicEncounter?:PublicEncounter
  sponsor?:string;sponsorStory?:SponsorStory;bonus?:number;transferType?:'transfer'|'loan';contractSeasons?:number
 }
 export type PressFact={
@@ -307,7 +309,11 @@ export function pressFactForNews(c:Career,n:NewsOutcome,seq=0):PressFact{
  const contractSeasons=valuableTransfer?Number(n.summary.match(/\b(\d+)\s*temporada/i)?.[1])||undefined:undefined
  const markedMatch=typeof st?.round==='number'&&(/^campo-marco-/.test(n.eventId)||editorial==='golDecisivo'||editorial==='erroDecisivo')?
   c.pressMatches?.find(m=>m.season===st.season&&m.round===st.round&&m.club===club):undefined
- const details:PressDetails|undefined=markedMatch?{score:{home:markedMatch.scoreUs,away:markedMatch.scoreThem},
+ // Neither a pending invitation nor a private consequence is a published meeting.
+ const publicEncounter:PublicEncounter|undefined=!n.injury&&n.eventId===SOCIAL_PUBLIC_RUMOR&&n.choice==='Registro de repercussão pública'?'reported':
+  !n.injury&&n.eventId==='celebridade-flagra-confirmado'&&publicStory?.published===true?'confirmed':
+  !n.injury&&n.eventId==='story-vida-publica-trair-relacao'&&n.choice==='Aceitar o encontro escondido'&&n.headline.includes('termina o relacionamento')?'confirmed':undefined
+ const details:PressDetails|undefined=publicEncounter?{publicEncounter}:markedMatch?{score:{home:markedMatch.scoreUs,away:markedMatch.scoreThem},
   goalMinute:markedMatch.goalMinute,featured:true,playerGoals:markedMatch.playerGoals}:valuableTransfer?{
   transferType:/^Ir por empréstimo/i.test(n.choice)?'loan':'transfer',contractSeasons,
  }:sponsorStory?{sponsor:sponsorStory.name,sponsorStory,...(paidCommercial&&typeof bonus==='number'&&Number.isFinite(bonus)&&bonus>0?{bonus}:{})}:kind==='sponsor'&&bonus&&Number.isFinite(bonus)&&bonus>0?{sponsor:sponsor?.sponsor.name??n.choice,bonus}:

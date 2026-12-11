@@ -1,3 +1,4 @@
+import {clubLeagueStatus} from './club-league-status'
 import { useId, useMemo, useRef, useState } from 'react'
 import { Activity, ArrowUpRight, CalendarDays, ChevronRight, ClipboardList, HeartPulse, Radio, Target, Trophy, UsersRound, X } from 'lucide-react'
 import { CoverageImage } from './EditorialFront'
@@ -5,7 +6,8 @@ import { activeRecovery, careerRoleThresholds, injuryLabel, roleName, type Caree
 import { pressDateLabel } from './press-facts'
 import { collectCareerHeadlines } from './press-pacing'
 import { careerHeadlineCopy } from './career-news-ui'
-import { pressCategoryLabel } from './press-locales'
+import { publishedEncounter } from './press-encounters'
+import { pressCategoryLabel,pressIllustrationLabel } from './press-locales'
 import './arena-right-rail.css'
 
 type Props={career:Career;onJournal:()=>void;onClub:()=>void;stage?:string}
@@ -24,6 +26,7 @@ export default function ArenaRightRail({career,onJournal,onClub,stage}:Props){
  const close=()=>archive.current?.close()
  const [selected,setSelected]=useState<string>()
  const active=headlines.find(f=>f.id===selected)??headlines[0]
+ const encounter=!!(active&&publishedEncounter(active))
  const copy=active?careerHeadlineCopy(career,active):undefined
  const fixture=career.pendingFixture
  const market=career.pendingMarket
@@ -33,15 +36,17 @@ export default function ArenaRightRail({career,onJournal,onClub,stage}:Props){
  const trust=career.coachTrust
  const target=careerRoleThresholds(career).starter
  const role=career.squadRole?roleName(career.squadRole):undefined
+ const league=clubLeagueStatus(career)
  const objective=career.completed?'Legado registrado':career.squadRole==='titular'?'Manter a titularidade':'Conquistar a titularidade'
  return <aside className="vc-arena-right" aria-label="Informações da carreira">
   <section className="vc-arena-rail-panel vc-arena-rail-news" aria-label="Notícias">
    <h3><Radio size={17} aria-hidden="true"/> Notícias</h3>
    {active&&copy?<article key={active.id} aria-live="polite" className="vc-arena-rail-article">
     <div className="vc-arena-rail-photo" aria-hidden="true">
-     <CoverageImage art={active.art} kind={active.kind} visual={active.visual}/>
+     <CoverageImage art={active.art} kind={active.kind} visual={active.visual} encounter={encounter}/>
      <span data-urgent={active.urgent}>{active.urgent?'Destaque':active.category}</span>
     </div>
+    {encounter&&<small className="vc-arena-photo-caption" lang={copy.locale.code} dir={copy.locale.dir}>{pressIllustrationLabel(career.pressLanguage==='pt-BR'?'br':copy.brand)}</small>}
     <h4 lang={copy.locale.code} dir={copy.locale.dir}>{copy.headline}</h4><p>{pressDateLabel(active)}</p>
    </article>:<p className="vc-arena-rail-empty">Nada publicado nesta carreira ainda.</p>}
    {headlines.length>1&&<div className="vc-arena-rail-pager" role="group" aria-label="Selecionar manchete">
@@ -97,6 +102,11 @@ export default function ArenaRightRail({career,onJournal,onClub,stage}:Props){
     <progress aria-label="Confiança do técnico" value={trust} max={100}/>
     <small>Meta do clube: {target}/100</small>
    </div>}
+   {!career.completed&&league.position!==undefined&&<p className="vc-arena-rail-empty">
+    <strong>{league.position}º · {league.reportLeague??league.league??'Liga'}</strong>
+    {league.banner&&<span> · {league.banner.label}</span>}
+    <small> Último fechamento{league.season?' · T'+league.season:''}</small>
+   </p>}
    {career.completed?<p className="vc-arena-rail-empty"><Trophy size={14} aria-hidden="true"/> {career.trophies} {career.trophies===1?'título conquistado':'títulos conquistados'}</p>:
     <button className="vc-arena-rail-link" type="button" onClick={onClub}>Ver seu clube <ChevronRight size={15} aria-hidden="true"/></button>}
   </section>

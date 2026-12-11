@@ -1,0 +1,16 @@
+.vida-craque-shell .vc-club-league-status{min-width:0;margin:.5rem 0;padding:.8rem;display:grid;gap:.55rem;border:1px solid #496575;border-radius:.65rem;color:#e8f4f9;background:linear-gradient(135deg,#142938,#112033);overflow-wrap:anywhere}
+.vc-club-league-status header span,.vc-club-league-status dt,.vc-club-league-status small{font-size:.77rem;color:#b2cddc}
+.vc-club-league-status header span{letter-spacing:.06em;text-transform:uppercase;font-weight:800}
+.vida-craque-shell .vc-club-league-status :is(h3,p,dl,dd){margin:0}
+.vc-club-league-status h3{font-size:1.06rem;line-height:1.18}
+.vc-club-league-status dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.25rem),1fr));gap:.4rem}
+.vc-club-league-status dl>div{min-width:0;padding:.42rem .5rem;border-radius:.38rem;background:#183246}
+.vc-club-league-status dd{font-size:.94rem;font-weight:800}
+.vc-club-league-status p{font-size:.82rem;line-height:1.35}
+.vc-club-league-verdict{padding:.38rem .52rem;border-inline-start:2px solid #98b5c8;background:#203547}
+.vc-club-league-verdict[data-tone=good]{border-color:#85f1bb;color:#baf9d3}
+.vc-club-league-verdict[data-tone=warning]{border-color:#ffcf83;color:#ffe1ad}
+.vc-club-league-verdict[data-tone=bad]{border-color:#ff968f;color:#ffccc6}
+.vc-club-league-status .vc-club-league-note{font-size:.76rem;color:#b2cddc}
+.vida-craque-shell .vc-club-league-status[data-compact]{gap:.35rem;padding:.58rem}
+.vc-club-league-status[data-compact] dl{grid-template-columns:repeat(auto-fit,minmax(min(100%,6.1rem),1fr))}

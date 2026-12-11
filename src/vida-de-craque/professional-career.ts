@@ -535,7 +535,7 @@ function applyChoice(s:ProfessionalSave,id:string,enhanced:boolean,automatic:boo
    title:response.news.headline,choice:response.news.choice,summary:response.news.summary,tone:response.news.tone,atDecision:decisionCount}}
  }
  if(matchChoicesVersion&&(action.kind==='central'||action.kind==='veteran')){
-  const plan:PendingProfessionalMatch={stage:action.kind,event:d.key,index:Number(action.target),season:career.year+1,...(enhanced?{goalMoments:true,featuredChoices:true}:{})}
+  const plan:PendingProfessionalMatch={stage:action.kind,event:d.key,index:Number(action.target),season:career.year+1,cupFormat:1,...(enhanced?{goalMoments:true,featuredChoices:true}:{})}
   const prepared=previewSeasonChoice(career,plan)
   const fixture=prepared.pendingFixture
   if(fixture){

@@ -14,3 +14,7 @@
 @media (min-width:850px){
  .vida-craque-shell .vc-rapid-match .vc-story-choices{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+
+/* Keep the actor and ball in frame on the square action chips. */
+.vida-craque-shell .vc-rapid-match .vc-play-image img[data-scene="jogo-passe"]{object-position:left center}
+.vida-craque-shell .vc-rapid-match .vc-play-image img[data-scene="jogo-cruzamento"]{object-position:right center}

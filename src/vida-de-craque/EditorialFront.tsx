@@ -18,8 +18,8 @@ export function editorialArt(news:Pick<NewsOutcome,'edition'|'eventId'>):string|
 export const editorialSection=(news:NewsOutcome)=>news.eventId==='patrocinio'?'Patrocínios':
  (news.edition?EDITION_LABELS[news.edition]:news.injury?'Saúde':'Manchete do craque')
 
-export function CoverageImage({visual,art,kind,celebration=false,loading='lazy'}:{visual:PhotoScene;art?:string;kind?:PressKind;celebration?:boolean;loading?:'lazy'|'eager'}){
- const still=celebration?'celebracao':pressStillFor(visual,art,kind)
+export function CoverageImage({visual,art,kind,celebration=false,encounter=false,loading='lazy'}:{visual:PhotoScene;art?:string;kind?:PressKind;celebration?:boolean;encounter?:boolean;loading?:'lazy'|'eager'}){
+ const still=encounter?'encontro':celebration?'celebracao':pressStillFor(visual,art,kind)
  const url=import.meta.env.BASE_URL+'vida-de-craque-media/editorial-'+still+'.webp'
  const [failed,setFailed]=useState<string>()
  return <span className="vc-editorial-photo has-full-art vc-editorial-still" data-press-still={still}

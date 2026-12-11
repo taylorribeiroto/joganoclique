@@ -102,3 +102,7 @@
 .vc-arena-news-archive-list p{font-size:14px;line-height:1.45;color:#e1eafb;padding:5px 0;overflow-wrap:break-word}
 .vc-arena-news-archive-list details details{padding:3px 7px;border-left:2px solid #9ebbe1}
 .vc-arena-news-archive-main>footer{padding:7px 14px 12px;border-top:1px solid #465773}
+
+.vc-arena-rail-article>.vc-arena-photo-caption{display:block;font-size:10px;line-height:1.2;color:#bec7d4;margin-block:3px 1px}
+
+.vc-arena-rail-objective~p small{display:block;color:#a9bed5}

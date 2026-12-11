@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {COMMERCIAL_BRANDS,commercialBrand} from '../src/vida-de-craque/commercial-brands.ts'
-import {adjustCommercialRelationship,commercialBrandEligible,commercialConflict,commercialStage,prepareCommercialState,sponsorshipPanelView,
+import {adjustCommercialRelationship,commercialBrandEligible,commercialConflict,commercialStage,dismissCommercialWelcome,prepareCommercialState,sponsorshipPanelView,
  resolveSponsorAction,settleCommercialSeason,validCommercialState} from '../src/vida-de-craque/commercial-sponsorship.ts'
 
 const c=(seed=1,custom={})=>({seed,name:'Joca Lima',club:'Flamengo',clubId:'flamengo',mode:'rapido',completed:false,
@@ -162,4 +162,41 @@ test('patrocínio legado ocupa só a temporada pactuada; contratos longos não r
  const next=opened({...year2,year:9,commercial:final.state})
  assert.equal(sponsorshipPanelView(next).contracts.length,0)
  assert.equal(sponsorshipPanelView(next).legacyPrimary,undefined)
+})
+
+test('save profissional antigo com janela vazia recebe convite; propostas já recusadas nunca reabrem',()=>{
+ const setup={chronologyVersion:1,professionalContractSeason:3}
+ const initial=c(31,{...setup,commercial:{version:1,relationships:{},history:[],totalEarned:0,window:{season:8,offers:[],closed:[]}}})
+ const repaired=opened(initial)
+ const view=sponsorshipPanelView(repaired)
+ assert.equal(view.welcomePending,true)
+ assert.equal(view.offers.length,2)
+ const seen={...repaired,commercial:dismissCommercialWelcome(repaired)}
+ assert.equal(sponsorshipPanelView(seen).welcomePending,false)
+ assert.deepEqual(sponsorshipPanelView(seen).offers,view.offers)
+ const preserved={...initial,commercial:{...initial.commercial,window:{...repaired.commercial.window,offers:view.offers,
+  timing:undefined,welcome:undefined,closed:view.offers.map(x=>x.id)}}}
+ const restored=opened(preserved)
+ assert.equal(sponsorshipPanelView(restored).welcomePending,false)
+ assert.equal(sponsorshipPanelView(restored).offers.length,0)
+ assert.deepEqual(restored.commercial.window.closed,preserved.commercial.window.closed)
+ assert.equal(sponsorshipPanelView({...preserved,commercial:{...preserved.commercial,window:{...preserved.commercial.window,closed:[]}}}).welcomePending,true)
+})
+
+test('janelas profissionais posteriores têm temporadas tranquilas, mas não deixam o jogador sem proposta por toda a carreira',()=>{
+ for(let seed=1;seed<=30;seed++){
+  let last
+  const windows=[]
+  for(let season=3;season<=15;season++){
+   const player=opened(c(seed,{year:season-1,age:season+15,chronologyVersion:1,professionalContractSeason:3,
+    commercial:last}))
+   last=player.commercial
+   const view=sponsorshipPanelView(player)
+   if(view.offers.length)windows.push(season)
+   assert.equal(view.welcomePending,season===3)
+  }
+  assert.equal(windows[0],3)
+  assert.ok(windows.length>=4&&windows.length<13)
+  assert.ok(windows.every((season,i)=>i===0||season-windows[i-1]<=4))
+ }
 })

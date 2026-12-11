@@ -107,7 +107,7 @@ test('um save que já jogou a escolha publicada no #88 continua direto para o fu
  assert.ok(rapidSeasonMatch(office?clean(resolveRapidSeasonOffice(legacy,office.choices.length-1)):legacy))
 })
 
-test('seis novos contextos preservam um lance por temporada e mudam a jogada sem inventar a autoria',async()=>{
+test('nove contextos distintos preservam um lance por temporada e mudam a jogada sem inventar a autoria',async()=>{
  const {createFixture,playMoment}=await import('../src/vida-de-craque/matches.ts')
  const {rapidMatchMoment}=await import('../src/vida-de-craque/rapid-season.ts')
  const {rapidPlays,isRapidPlayAction}=await import('../src/vida-de-craque/rapid-play-actions.ts')
@@ -143,7 +143,7 @@ test('seis novos contextos preservam um lance por temporada e mudam a jogada sem
    }
   }
  }
- assert.equal(titles.size,6)
+ assert.equal(titles.size,rapidPlays.length)
  assert.equal(observed.size,rapidPlays.length*3)
  assert.ok(scored.size>=14&&maskedScorer.size>=14)
  assert.ok(accounts>1100&&passes>0&&goals>0)

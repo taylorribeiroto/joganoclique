@@ -9,8 +9,9 @@ import {activateCareerLife} from '../src/vida-de-craque/life-career.ts'
 import {activateCareerChronology} from '../src/vida-de-craque/career-chronology.ts'
 import {activateCareerEvolution} from '../src/vida-de-craque/career-evolution.ts'
 import {activateCelebrityWorld} from '../src/vida-de-craque/celebrity-world.ts'
-import {enableCareerCommercial,progressCareerCommercial,takeCareerCommercialAction} from '../src/vida-de-craque/career-commercial.ts'
+import {enableCareerCommercial,hideCareerCommercialWelcome,progressCareerCommercial,takeCareerCommercialAction} from '../src/vida-de-craque/career-commercial.ts'
 import {applyProfessionalSponsorship,createProfessionalCareer,validProfessionalSave} from '../src/vida-de-craque/professional-career.ts'
+import {commercialBrand} from '../src/vida-de-craque/commercial-brands.ts'
 import {sponsorshipPanelView} from '../src/vida-de-craque/commercial-sponsorship.ts'
 import {rapidSeasonPersonal} from '../src/vida-de-craque/rapid-season.ts'
 import {collectPressFacts} from '../src/vida-de-craque/press-facts.ts'
@@ -26,7 +27,10 @@ function starter(seed,mode){
 }
 function findStart(mode){
  for(let seed=1;seed<140;seed++){
-  const c=starter(seed,mode)
+  const base=starter(seed,mode)
+  // Financial replay also has to honor a valid offer saved before the academy gate existed.
+  const prior=enableCareerCommercial({...base,commercial:undefined,chronologyVersion:undefined})
+  const c={...base,commercial:prior.commercial}
   const offer=sponsorshipPanelView(c).offers.find(o=>!o.blocked&&o.terms.annual>0)
   if(offer)return {c,offer}
  }
@@ -38,8 +42,9 @@ test('carreiras existentes entram no novo painel sem dinheiro retroativo; só um
  assert.ok(validCareer(restore(original)))
  assert.equal(enableCareerCommercial(restore(original)).money,original.money)
  assert.equal(sponsorshipPanelView(original).legacy,'Marca histórica')
- const selected=sponsorshipPanelView(enableCareerCommercial(original)).offers.find(o=>o.id===offer.id)
- const updated=takeCareerCommercialAction(original,sign(selected))
+ const repaired=enableCareerCommercial({...original,professionalContractSeason:1})
+ const selected=sponsorshipPanelView(repaired).offers.find(o=>!o.blocked&&o.terms.annual>0)
+ const updated=takeCareerCommercialAction(repaired,sign(selected))
  assert.ok(validCareer(restore(updated)))
  assert.equal(updated.money-original.money,selected.terms.signingBonus)
  assert.equal(updated.phase,original.phase)
@@ -87,6 +92,7 @@ test('salvamento profissional assina no meio da temporada e paga somente meses p
  let save,offer
  for(let seed=1;seed<140;seed++){
   save=createProfessionalCareer(source(seed,'lenda'),true,true)
+  save={...save,career:enableCareerCommercial({...save.career,professionalContractSeason:1})}
   offer=sponsorshipPanelView(save.career).offers.find(o=>!o.blocked&&o.terms.annual>0)
   if(offer)break
  }
@@ -104,4 +110,34 @@ test('salvamento profissional assina no meio da temporada e paga somente meses p
  const paid=progressCareerCommercial(c,1,undefined,10)
  assert.equal(paid.money-c.money,2*offer.terms.monthly)
  assert.equal(progressCareerCommercial(paid,1,undefined,10),paid)
+})
+
+test('Rápido oferece dois contratos modestos no momento da primeira assinatura profissional',()=>{
+ let c=activateCareerChronology(createCareer('Iara','Centroavante','rapido',4,'','Direita',10,'flamengo','Brasil',16))
+ c=enableCareerCommercial(clear(resolveRoleDecision(c,'disputar')))
+ for(let season=1;season<=2;season++){
+  assert.equal(sponsorshipPanelView(c).offers.length,0)
+  if(rapidSeasonPersonal(c))c=clear(resolveRapidSeasonPersonal(c,0))
+  if(rapidSeasonOffice(c))c=clear(resolveRapidSeasonOffice(c,0))
+  const fixture=rapidSeasonMatch(c)
+  c=clear(resolveRapidSeasonMatch(c,fixture.kind==='play'?fixture.options[0].id:'automatico'))
+ }
+ assert.equal(c.year,2)
+ if(rapidSeasonPersonal(c))c=clear(resolveRapidSeasonPersonal(c,0))
+ assert.equal(rapidSeasonOffice(c)?.id,'primeiro-contrato')
+ const signed=clear(resolveRapidSeasonOffice(c,0))
+ assert.equal(signed.professionalContractSeason,3)
+ assert.equal(signed.year,2)
+ const v=sponsorshipPanelView(signed)
+ assert.equal(v.welcomePending,true)
+ assert.equal(v.offers.length,2)
+ assert.ok(v.offers.every(o=>!o.blocked&&!commercialBrand(o.brandId).adult&&o.terms.annual>0&&o.terms.annual<90_000))
+ assert.deepEqual(signed.commercial.window.offers.map(x=>x.id),v.offers.map(x=>x.id))
+ const quiet=hideCareerCommercialWelcome(signed)
+ assert.ok(validCareer(restore(quiet)))
+ assert.equal(quiet.phase,signed.phase)
+ assert.equal(quiet.year,signed.year)
+ assert.equal(quiet.money,signed.money)
+ assert.equal(sponsorshipPanelView(restore(quiet)).welcomePending,false)
+ assert.deepEqual(sponsorshipPanelView(restore(quiet)).offers,v.offers)
 })

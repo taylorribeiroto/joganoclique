@@ -50,7 +50,7 @@ export function seasonIncomeTax(amount:number,country?:string){
  return safe(due*countryFactor(B.taxFactors,country))
 }
 type FinanceCareer=Pick<Career,'year'|'age'|'club'|'clubId'|'monthlySalary'|'money'|'completed'>&
- Partial<Pick<Career,'agentTrust'|'fame'|'seed'|'history'|'life'|'rapidLuxuryDebt'>>&{finance?:LifeFinance}
+ Partial<Pick<Career,'agentTrust'|'fame'|'seed'|'history'|'life'|'rapidLuxuryDebt'|'rapidFinanceVersion'>>&{finance?:LifeFinance}
 /** Retém só o acréscimo de imposto sobre as luvas; a folha anual cobra separadamente os salários. */
 export function financeSigning(c:FinanceCareer,offer:{club:string;country?:string;bonus:number;salary:number},commission:number){
  const annualWages=safe(offer.salary*12)
@@ -319,7 +319,9 @@ export function financeStoryFor(c:FinanceCareer):Event|undefined{
 }
 export function financeDecisionFor(c:FinanceCareer):Event|undefined{
  const {f,invest,aid,withdrawal}=available(c)
- if(c.completed||c.age<B.lowAge||c.year<B.event.firstSeason||c.year-f.lastDecisionSeason<B.event.repeatAfter||!(invest||aid||withdrawal))return
+ const rapid=c.rapidFinanceVersion===1
+ if(c.completed||c.age<(rapid?17:B.lowAge)||c.year<(rapid?1:B.event.firstSeason)||
+  ((!rapid||f.lastDecisionSeason>=0)&&c.year-f.lastDecisionSeason<B.event.repeatAfter)||!(invest||aid||withdrawal))return
  const p=(n:number)=>transferMoney(n),choices:FinanceChoice[]=[]
  if(invest)choices.push({label:'Investir '+p(invest),description:'O dinheiro sai do caixa e vai para uma aplicação conservadora, que pode render ou ter uma pequena perda.',effects:{mental:2},money:-invest,financeAction:'investir'})
  if(invest&&c.age>=21)choices.push({label:'Aplicar '+p(invest)+' com risco',description:'Uma aplicação mais volátil: pode render mais ou perder uma parcela maior no balanço da temporada.',effects:{mental:1},money:-invest,financeAction:'investir-risco'})

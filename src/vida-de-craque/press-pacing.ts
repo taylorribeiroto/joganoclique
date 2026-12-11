@@ -20,6 +20,8 @@ const amount=(n?:number)=>Number.isFinite(n)?n!:0
 const uniqueNews=(c:Career)=>[...new Map([...(c.newsArchive??[]),...(c.pendingNews?[c.pendingNews]:[]),...(c.newsQueue??[])].map(n=>[n.id,n])).values()]
 
 export function editorialNewsScore(news:NewsOutcome,fact:PressFact):number{
+ // A published encounter is its own story, not a repeat of the previous political or club edition.
+ if(fact.details?.publicEncounter)return 79
  const commercial=fact.details?.sponsorStory
  // The engine records only public commercial events; the diary retains private offers.
  if(commercial)return {signed:70,renewed:63,ended:68,campaign:62,refused:59,crisis:72,renegotiated:63}[commercial.action]
@@ -96,6 +98,7 @@ const priority=(fact:PressFact)=>fact.archived?72:fact.news?editorialNewsScore(f
 /** Reserve unsolicited editions for actual milestones and material results, not every archive story. */
 export function opensEditorialStoryAutomatically(fact:PressFact):boolean{
  if(!priority(fact))return false
+ if(fact.details?.publicEncounter)return true
  if(fact.editorial&&['doping','antidopingInvestigacao','antidopingInocente','antidopingMedicacao','golDecisivo','expulsao','investimentoQuebra'].includes(fact.editorial))return true
  if(fact.news?.eventId===POST_MATCH_PRESS)return true
  if(matchFact(fact))return !!fact.details?.score

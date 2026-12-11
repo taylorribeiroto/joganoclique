@@ -78,7 +78,8 @@ export function createSeasonReport(c:Career,summary:SeasonSummary):SeasonReport{
   const divisionMove:BrazilDivisionMove|undefined=relegated?{from:'Brasileirão',to:'Série B'}:promoted?{from:'Série B',to:'Brasileirão'}:undefined
   const leagueStatus=leagueTitle?'Campeão':relegated?'Rebaixado':'Permaneceu'
   const hasCup=(!academy||youth)&&(summary.calendar?summary.calendar.cup>0:true)
-  const cupWon=hasCup&&(summary.cupFinal?summary.cupFinal.won:c.level>=2&&roll(c.seed,summary.season+'cup'+c.club)<clamp(.065+quality*.20+(c.level-2)*.014,0,.38))
+  const cupWon=hasCup&&(summary.cupFinal?.won===true||youth&&!summary.cupFinal&&
+   c.level>=2&&roll(c.seed,summary.season+'cup'+c.club)<clamp(.065+quality*.20+(c.level-2)*.014,0,.38))
   const qualifiesContinental=senior&&(summary.calendar?summary.calendar.continental>0:c.level>=4&&summary.age>=18)
   const continentalWon=qualifiesContinental && roll(c.seed,summary.season+'continental'+c.club)<clamp((quality-.38)*.16+(c.level-4)*.018,.01,.16)
   const comps:CompetitionResult[]=[
@@ -116,6 +117,7 @@ export function createSeasonReport(c:Career,summary:SeasonSummary):SeasonReport{
   else headline=`Mais uma temporada profissional, com ${summary.goals} gols e ${summary.assists} assistências.`
   if(continentalWon)headline='Uma conquista continental inesquecível!'
   else if(leagueTitle)headline='Seu clube conquistou o título da liga!'
+  else if(cupWon&&!youth)headline='Seu clube conquistou '+nationalTournament(country)+'!'
   else if(nationalTeam)headline='Você foi convocado para a '+nationalTeamName(nationalTeam).replace(/^Seleção/,'seleção')+'!'
   if(promoted)headline='Seu clube foi campeão da Série B e conquistou o acesso à Série A!'
   else if(relegated)headline='Seu clube disputará a Série B na próxima temporada.'

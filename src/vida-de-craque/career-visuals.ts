@@ -7,6 +7,7 @@ export const editorialPhotos = [
  'gear-campo-norte','drink-pulso-iso','contract-linha-onze','drink-alto-giro','contract-declined',
  'bench','training-drill','coach-talk','press-room','private-support','club-integrity','night-social',
  'profissional-descanso','profissional-prancheta','torcida-cobranca',
+ 'jogo-finalizacao','jogo-passe','jogo-defesa','jogo-cruzamento',
 ] as const
 export type PhotoScene=CareerVisual|typeof editorialPhotos[number]
 

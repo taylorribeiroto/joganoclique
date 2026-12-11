@@ -12,17 +12,31 @@ import './decision-cards.css'
 import './rapid-match-moment.css'
 
 const art:Record<Exclude<MatchAction,RapidPlayAction|FieldMatchAction>,PhotoScene>={
- atacar:'training-drill',equilibrar:'training',segurar:'profissional-prancheta',
- 'bater-falta':'training-drill','ceder-falta':'coach-talk','ensaiar-falta':'profissional-prancheta',
- 'desviar-cruzamento':'training-drill','amortecer-e-servir':'training','proteger-e-rearmar':'career',
- 'chutar-de-longe':'training-drill','tocar-na-infiltracao':'training','girar-a-posse':'profissional-prancheta',
+ atacar:'jogo-finalizacao',equilibrar:'jogo-passe',segurar:'jogo-defesa',
+ 'bater-falta':'jogo-finalizacao','ceder-falta':'coach-talk','ensaiar-falta':'profissional-prancheta',
+ 'desviar-cruzamento':'jogo-cruzamento','amortecer-e-servir':'jogo-passe','proteger-e-rearmar':'jogo-defesa',
+ 'chutar-de-longe':'jogo-finalizacao','tocar-na-infiltracao':'jogo-passe','girar-a-posse':'jogo-defesa',
+}
+function matchChoiceArt(choice:MatchAction):PhotoScene{
+ if(isRapidPlayAction(choice))return rapidPlayOption(choice).photo
+ if(isTeammateMatchAction(choice))return choice==='companheiro-foco'?'jogo-defesa':'coach-talk'
+ if(isFieldMatchAction(choice)){
+  switch(choice){
+   case 'decisivo-responsa':case 'penalti-assumir':return 'jogo-finalizacao'
+   case 'decisivo-time':return 'jogo-passe'
+   case 'decisivo-recuar':case 'arbitro-voltar':return 'jogo-defesa'
+   case 'penalti-ceder':case 'arbitro-dialogar':return 'coach-talk'
+   default:return 'torcida-cobranca'
+  }
+ }
+ return art[choice]
 }
 export default function RapidMatchMoment({match,onChoose}:{
  match:NonNullable<ReturnType<typeof rapidSeasonMatch>>;onChoose:(action:MatchAction)=>void
 }){
  const {fixture}=match
  if(match.kind==='automatic')return <p role="status" className="vc-story-narrative">{match.story} Rodada sendo simulada automaticamente.</p>
- const sceneArt=isRapidPlayAction(match.options[0]?.id)?rapidPlayOption(match.options[0].id).photo:isTeammateMatchAction(match.options[0]?.id)?'coach-talk':'training'
+ const sceneArt=match.options[0]?matchChoiceArt(match.options[0].id):'training'
  const prompt=isRapidPlayAction(match.options[0]?.id)||isFieldMatchAction(match.options[0]?.id)?match.story:fixture.distanceScenario?(match.story.startsWith('Fora do lance')?'Do banco, qual jogada você recomenda?':'De fora da área, você chuta ou toca?'):
   match.minute===57&&match.options[0]?.id==='bater-falta'?'Quem vai cobrar?':
   match.options[0]?.id==='desviar-cruzamento'?'A bola vem no cruzamento. O que você faz?':'O que você faz neste lance?'
@@ -41,7 +55,7 @@ export default function RapidMatchMoment({match,onChoose}:{
   <TimedDecision<MatchAction> key={fixture.season+':'+fixture.round+':'+fixture.moment} onSelect={onChoose} renderChoices={pick=><div className="vc-decision-deck">
    <div className="vc-story-choices" role="group" aria-label="Escolhas do lance">
     {match.options.map(choice=><button type="button" className="vc-story-choice" key={choice.id} onClick={()=>pick(choice.id)}>
-     <span className="vc-play-image"><CareerPhoto scene={isRapidPlayAction(choice.id)?rapidPlayOption(choice.id).photo:isTeammateMatchAction(choice.id)?'coach-talk':isFieldMatchAction(choice.id)?'torcida-cobranca':art[choice.id]}/></span>
+     <span className="vc-play-image"><CareerPhoto scene={matchChoiceArt(choice.id)}/></span>
      <span className="vc-play-info"><strong>{choice.label}</strong></span>
      <ArrowUpRight className="vc-play-arrow" size={16} aria-hidden="true"/>
     </button>)}

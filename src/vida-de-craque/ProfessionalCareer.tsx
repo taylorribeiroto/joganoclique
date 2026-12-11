@@ -1,4 +1,5 @@
-import {careerCommercialCampaign} from './career-commercial'
+import {careerCommercialCampaign,hideCareerCommercialWelcome} from './career-commercial'
+import CommercialInvitation from './CommercialInvitation'
 import {sponsorshipPanelView} from './commercial-sponsorship'
 import SponsorshipPanel from './SponsorshipPanel'
 import {applyProfessionalSponsorship,applyProfessionalSponsorshipCampaign,attachProfessionalCommercial} from './professional-career'
@@ -53,7 +54,8 @@ import { activeClubArrival } from './club-arrival'
 import { currentEditorialStory } from './press-pacing'
 import CareerMediaDesk,{PublicLifeLegacy} from './CelebrityPortal'
 import QuickDecision from './QuickDecision'
-import SeasonPositionSummary, { NationalCampaignArchive } from './SeasonPositionSummary'
+import { NationalCampaignArchive } from './SeasonPositionSummary'
+import ClubLeagueStatus from './ClubLeagueStatus'
 import SponsorOffers from './SponsorOffers'
 import SponsorshipDesk from './SponsorshipDesk'
 import ContractDesk from './ContractDesk'
@@ -286,7 +288,8 @@ export default function ProfessionalCareer({draft,onBack,onBackToCover,onChooseM
 
  const season=career?Math.max(1,decision?.match?.season??careerUiSeason(career)):1
  const campaign=career&&state&&!state.pendingMatch&&!state.pendingCelebration?careerCommercialCampaign(career,state.seasonProgress):undefined
- const commercialOffers=career?sponsorshipPanelView(career).offers.filter(x=>!x.blocked).length:0
+ const sponsorView=career?sponsorshipPanelView(career):undefined
+ const commercialOffers=sponsorView?.offers.filter(x=>!x.blocked).length??0
  const progress=state?Math.min(state.seasonProgress,PROFESSIONAL_SEASON_TARGET):0
  const blockOfSeason=Math.min(10,1+Math.floor(progress*10/PROFESSIONAL_SEASON_TARGET))
  const progressPct=Math.round(progress/PROFESSIONAL_SEASON_TARGET*100)
@@ -403,8 +406,14 @@ export default function ProfessionalCareer({draft,onBack,onBackToCover,onChooseM
     </header>
     <CareerTraitNotice career={career}/>
     {feedback&&<p className="vc-pro-feedback" role={feedback.error?'alert':'status'}>{feedback.text}</p>}
-    {onCareer&&!career.completed&&(commercialOffers>0||campaign)&&<button type="button" className="vc-pro-secondary"
-     onClick={()=>onTab('patrocinios')}>{campaign?'Agenda comercial: '+campaign.title:'Janela comercial · '+commercialOffers+' proposta(s)'}</button>}
+    {onCareer&&!career.completed&&!state.pendingMatch&&!state.pendingCelebration&&<CommercialInvitation career={career}
+     disabled={busy} onOpen={()=>onTab('patrocinios')} onDismiss={()=>{
+      const next=updateProfessionalCareerLife(state,hideCareerCommercialWelcome)
+      if(next!==state)void run(()=>cloud.commit(next,'progress'))
+     }}/>}
+    {onCareer&&!career.completed&&(commercialOffers>0||campaign)&&(!sponsorView?.welcomePending||state.pendingMatch||state.pendingCelebration)&&
+     <button type="button" className="vc-pro-secondary" onClick={()=>onTab('patrocinios')}>
+      {campaign?'Agenda comercial: '+campaign.title:'Propostas de patrocínio ('+commercialOffers+')'}</button>}
     {onCareer&&<div className="vc-pro-panel vc-pro-decision">
      <div className="vc-pro-meter" aria-label="Progresso da carreira" aria-live="polite"><span><CalendarDays size={20} aria-hidden="true"/> {state.decisionCount} decisões na carreira</span><b><InfinityIcon size={22} aria-hidden="true"/> Sem limite diário</b></div>
      {!career.completed&&!showingResult&&!state.pendingCelebration&&!career.pendingPostMatchPress&&displayOutcome&&<div className="vc-pro-last-choice" aria-label="Última escolha">
@@ -476,7 +485,7 @@ export default function ProfessionalCareer({draft,onBack,onBackToCover,onChooseM
        <p>Seu primeiro placar aparecerá depois da partida simulada.</p>}
       {reports.length>0&&<><h3>Participação por temporada</h3><SeasonParticipation reports={reports}/></>}
      </section>
-     <SeasonPositionSummary career={career}/>
+     <ClubLeagueStatus career={career}/>
      <ClubOverview career={career}/>
      <CareerDashboard career={career}/>
     </div>}

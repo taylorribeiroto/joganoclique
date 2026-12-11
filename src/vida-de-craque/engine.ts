@@ -1,3 +1,4 @@
+import {rapidFinanceEvent} from './rapid-finance-flow.ts'
 import {validCommercialSceneHistory,type CommercialSceneHistory} from './commercial-event-stories.ts'
 import { commercialAfterMarket,commercialAfterSeason,sponsorCommercialWindow } from './career-commercial.ts'
 import { validCommercialState,type CommercialState } from './commercial-sponsorship.ts'
@@ -71,13 +72,14 @@ import { eligibleFootballEvents, FOOTBALL_PLANS, isFootballPlan, type FootballPl
 import { VARIED_EVENTS, fitsTrajectory } from './varied-events.ts'
 import { CAREER_EVENTS } from './career-events.ts'
 import { applyNaturalization, bindNationalCall, seasonResidenceCountry, validNationalCountry, type NaturalizationAction, type NationalizationRecord } from './national-teams.ts'
+import { nationalCupRun } from './national-cup.ts'
 import { createSeasonReport, newMilestones, type SeasonReport, type CareerAward, type CareerMilestone } from './progression.ts'
 import { brazilDivisionLabel, careerClub, clubsInCareer, validBrazilDivisions, withBrazilDivisionMove, type BrazilDivisions } from './brazil-divisions.ts'
 import { storyLifeEligible, storyLifeResolveChoice, storyLifeTheme } from './story-life.ts'
 import { candidateStories } from './story-events.ts'
 import { pickScheduledStory, recordScheduledStory, validScheduledStoryHistory, type ScheduledStoryHistory } from './offline-story-schedule.ts'
 import { isRapidPlayAction,rapidDecisiveSummary } from './rapid-play-actions.ts'
-import { createFixture, derbyFeedback, derbyPreparations, isDerbyPreparation, isDistanceChance, isLateChance, isSetPieceChoice, setPieceOptions, matchResult, matchPoints, playMoment, type DerbyPreparation, type Fixture, type Result, type MatchChoice,type MatchAction } from './matches.ts'
+import { createCupFinalFixture, createFixture, derbyFeedback, derbyPreparations, isDerbyPreparation, isDistanceChance, isLateChance, isSetPieceChoice, setPieceOptions, matchResult, matchPoints, playMoment, type DerbyPreparation, type Fixture, type Result, type MatchChoice,type MatchAction } from './matches.ts'
 import { CLUBS, STARTER_CLUB_IDS, clubById, clubByName, clubDifficulty, roleThresholds, starterLeagueForCountry, clubsForLeague, type Club } from './clubs.ts'
 export type Mode = 'rapido' | 'carreira' | 'lenda'
 export type Foot = 'Direita' | 'Esquerda' | 'Ambidestro'
@@ -172,6 +174,7 @@ export type Career = {
   healthStoryVersion?:1; lockerMedicine?:LockerMedicineStory;
   pressLanguage?:PressLanguage;
   rapidPersonalSeason?:number;
+  rapidFinanceVersion?:1; rapidFinanceSeason?:number;
   /** Compatibilidade de leitura com o Rápido de cinco temporadas publicado no #97. */
   rapidSprint?:1;
   rapidSignatures?:{luxury?:true;vip?:true;distance?:true};
@@ -252,7 +255,7 @@ function medicalPotentialNote(before:CareerEvolution|undefined,after:CareerEvolu
  return ''
 }
 
-function sampleCalendar(c:Career,season:number,role:SquadRole,condition:Record<Stat,number>,quality:number,trust:number,injury?:Recovery,footballPlan?:FootballPlan,segment?:'first'|'second',servedSuspension=0):SeasonWorkload {
+function sampleCalendar(c:Career,season:number,role:SquadRole,condition:Record<Stat,number>,quality:number,trust:number,injury?:Recovery,footballPlan?:FootballPlan,segment?:'first'|'second',servedSuspension=0,legacyCup=false):SeasonWorkload {
  const club=careerClub(c)
  const profile=positionInfo(c.position)
  const plan=footballPlan?FOOTBALL_PLANS[footballPlan]:undefined
@@ -262,20 +265,22 @@ function sampleCalendar(c:Career,season:number,role:SquadRole,condition:Record<S
  const competition=rapidCompetition(c,quality,trust,role)
  const fixtureSeed=seedHash(c.seed+'|temporada-v2|'+season+'|'+c.club)
  const opponents=club?clubsInCareer(c.brazilDivisions).filter(other=>other.id!==club.id&&other.league===club.league).map(other=>other.name):[]
- return simulateSeason({segment,clubName:c.club,fixtureSeed,opponents,developmentOverall:c.evolution?.seasonOverall,squadTrack:seasonSquadTrack(c,season),age:c.age,role,quality,fitness:c.evolution?.condition??condition.fisico,discipline:condition.disciplina,trust:clamp(trust+lifeEffect.trust),
-   clubLeague:club?.league,clubTier:club?.tier??c.level,
+ const squadTrack=seasonSquadTrack(c,season)
+ const cup=squadTrack==='senior'&&!legacyCup?nationalCupRun(c,season):undefined
+ return simulateSeason({segment,clubName:c.club,fixtureSeed,opponents,developmentOverall:c.evolution?.seasonOverall,squadTrack,age:c.age,role,quality,fitness:c.evolution?.condition??condition.fisico,discipline:condition.disciplina,trust:clamp(trust+lifeEffect.trust),
+   clubLeague:club?.league,clubTier:club?.tier??c.level,cupMatches:cup?.matches,
    goalsPer90:(profile.goals*(plan?.goals??1)*sporting.goals+sporting.goalBonus)*competition.finishing,
    assistsPer90:profile.assists*(plan?.assists??1)*sporting.assists+sporting.assistBonus,
    selectionBoost:(plan?.selection??0)+sporting.selection+competition.rotation,
    startBoost:competition.starts,minutesAdjustment:(plan?.minutes??0)+sporting.minutes+competition.minutes,
    injuryGames:injury?.gamesRemaining,suspensionGames:Math.max(0,fieldSuspendedGames(c,season)+conductSuspendedGames(c,season)-servedSuspension),dominantFoot:c.dominantFoot},random(fixtureSeed))
 }
-function seasonWorkload(c:Career,season:number,role:SquadRole,condition:Record<Stat,number>,quality:number,trust:number,injury?:Recovery,footballPlan?:FootballPlan):SeasonWorkload {
+function seasonWorkload(c:Career,season:number,role:SquadRole,condition:Record<Stat,number>,quality:number,trust:number,injury?:Recovery,footballPlan?:FootballPlan,legacyCup=false):SeasonWorkload {
  const rival=c.rivalSeason?.season===season?c.rivalSeason:undefined
- if(!rival)return sampleCalendar(c,season,role,condition,quality,trust,injury,footballPlan)
+ if(!rival)return sampleCalendar(c,season,role,condition,quality,trust,injury,footballPlan,undefined,0,legacyCup)
  const before=rival.firstHalf
  const remaining=injury&&injury.gamesRemaining>before.gamesMissed?{...injury,gamesRemaining:injury.gamesRemaining-before.gamesMissed}:undefined
- const after=sampleCalendar(c,season,role,condition,quality,trust,remaining,footballPlan,'second',before.suspensionGames??0)
+ const after=sampleCalendar(c,season,role,condition,quality,trust,remaining,footballPlan,'second',before.suspensionGames??0,legacyCup)
  const counters=(left:SeasonWorkload['calendar'],right:SeasonWorkload['calendar'])=>({
   league:left.league+right.league,cup:left.cup+right.cup,continental:left.continental+right.continental,
  })
@@ -2002,7 +2007,7 @@ function playVeteranSeason(c:Career,selection?:{event:Event;choice:Choice;index:
  const role=choice?roleFromTrust(trustBeforeInjury,c):c.squadRole??'disputa'
  const performance=Math.max(.2,Math.min(.98,(ratings.talento*.32+ratings.fisico*.23+ratings.mental*.24+ratings.disciplina*.21)/100+readiness*.008+evolutionPerformance(evolution)))
  const randomizer=random(c.seed^Math.imul(season,0x66891))
- const workload=seasonWorkload({...c,sportingState,evolution},season,role,ratings,performance,trustBeforeInjury,injury,nextPlan)
+ const workload=seasonWorkload({...c,sportingState,evolution},season,role,ratings,performance,trustBeforeInjury,injury,nextPlan,featured?.legacyPreparedCup)
  const recovery=afterCalendar(injury,workload.gamesMissed)
  const {goals,assists}=workload
  const champion=performance>.67&&randomizer()<.22
@@ -2111,27 +2116,32 @@ function finishShortFormat(c:Career){
  c.completed=true
  c.legacy=outcome(c)
 }
-export type SeasonFixtureControl={capture?:boolean;tactics?:readonly (MatchAction|undefined)[];derbyPrep?:DerbyPreparation;eventOverride?:Event;distanceScenario?:boolean}
-const featuredCupDraw=(c:Career,season:number)=>!!c.life&&season>=7&&seedHash('final-de-copa|'+c.seed+'|'+season)%6===0
+export type SeasonFixtureControl={capture?:boolean;tactics?:readonly (MatchAction|undefined)[];derbyPrep?:DerbyPreparation;eventOverride?:Event;distanceScenario?:boolean;legacyPreparedCup?:true}
 export function upcomingFeaturedCupFinal(c:Career):boolean{
  const season=c.year+1
- if(!featuredCupDraw(c,season)||seasonSquadTrack(c,season)!=='senior')return false
- // A quantidade de rodadas é determinada antes da qualidade, lesão e escalação.
- // Usa o próprio calendário da carreira, sem adiantar a decisão ou gravar o resultado.
- return seasonWorkload(c,season,c.squadRole??'disputa',c.stats,.6,c.coachTrust??45).calendar.cup>=4
+ return seasonSquadTrack(c,season)==='senior'&&!!nationalCupRun(c,season)?.finalOpponent
 }
 function seasonFixture(c:Career,season:number,readiness:number,featured?:SeasonFixtureControl):Fixture {
-  // Alongside the simulated table, the featured slot chooses a real rival from the same league when possible.
+  const fixtureSeed=featured?seedHash(c.seed+'|partida-interativa|'+season+'|'+c.club):c.seed
+  const load=c.seasonHistory?.at(-1)
+  const cup=!featured?.legacyPreparedCup&&load?.season===season&&load.squadTrack==='senior'&&(load.calendar?.cup??0)>0?
+   nationalCupRun(c,season):undefined
+  const cupOpponent=cup?.finalOpponent
+  if(cupOpponent){
+   const cupSeed=seedHash(c.seed+'|final-nacional|'+season+'|'+c.club+'|'+cupOpponent.id)
+   const derbyPrep=featured?.derbyPrep&&featuredMatchRivals(c).some(x=>x.club.id===cupOpponent.id)?featured.derbyPrep:undefined
+   return {...createCupFinalFixture(cupSeed,season,c.club,cupOpponent,cup!.matches),readiness,
+    ...(derbyPrep?{derbyPrep}:{}),...(featured?.distanceScenario?{distanceScenario:true as const}:{})}
+  }
   const rival=featured?featuredMatchRivals(c):[]
   const rivalId=rival.length?rival[seedHash(c.seed+'|classico|'+season+'|'+c.club)%rival.length].club.id:undefined
-  const fixtureSeed=featured?seedHash(c.seed+'|partida-interativa|'+season+'|'+c.club):c.seed
   const fixture=createFixture(fixtureSeed,season,c.club,c.level,c.clubId,rivalId,c.brazilDivisions)
-  const load=c.seasonHistory?.at(-1)
-  const cup=featured&&featuredCupDraw(c,season)&&load?.season===season&&load?.squadTrack==='senior'&&
-    (load?.calendar?.cup??0)>=4
-  return {...fixture,readiness,...(cup?{competition:'cup' as const,round:load!.calendar!.cup}:{}),...(rivalId&&featured?.derbyPrep?{derbyPrep:featured.derbyPrep}:{}),
+  // A preparation already committed in an older professional save must
+  // resume with the opponent and competition the athlete saw before updating.
+  const preparedCup=featured?.legacyPreparedCup&&!!c.life&&season>=7&&load?.squadTrack==='senior'&&
+    (load?.calendar?.cup??0)>=4&&seedHash('final-de-copa|'+c.seed+'|'+season)%6===0
+  return {...fixture,readiness,...(preparedCup?{competition:'cup' as const,round:load!.calendar!.cup,legacyPreparedCup:true as const}:{}),...(rivalId&&featured?.derbyPrep?{derbyPrep:featured.derbyPrep}:{}),
     ...(featured?.distanceScenario?{distanceScenario:true as const}:{})}
-
 }
 
 export function decide(c: Career, index: number,featured?:SeasonFixtureControl): Career {
@@ -2202,7 +2212,7 @@ export function decide(c: Career, index: number,featured?:SeasonFixtureControl):
   const role=roleFromTrust(finalTrust,c)
   const selectionRole=roleFromTrust(clamp(finalTrust+(newRecovery?8:0)),c)
   const seasonInjury=medical.recovery
-  const workload=crossed?seasonWorkload({...c,sportingState,evolution,...applyFirstContract(c,e.id)},newYear,selectionRole,ns,performance,clamp(finalTrust+(newRecovery?8:0)),seasonInjury,footballPlan):undefined
+  const workload=crossed?seasonWorkload({...c,sportingState,evolution,...applyFirstContract(c,e.id)},newYear,selectionRole,ns,performance,clamp(finalTrust+(newRecovery?8:0)),seasonInjury,footballPlan,featured?.legacyPreparedCup):undefined
   const recovery=workload?afterCalendar(seasonInjury,workload.gamesMissed):seasonInjury
   const goals=workload?.goals??0
   const assists=workload?.assists??0
@@ -2495,6 +2505,8 @@ export function rapidSeasonOffice(c:Career):Event|undefined {
  if(conduct)return conduct
  const social=privateSocialFollowUp(c)
  if(social)return social
+ const moneyEvent=rapidFinanceEvent(c)
+ if(moneyEvent)return moneyEvent
  const event=c.phase>=totalSteps(c)?veteranEvent(c):currentEvent(c)
  if(c.newsArchive?.some(n=>n.id===c.seed+'-diario-'+(-200-c.year)))return
  if(event&&(event.id==='patrocinio'&&!c.commercial||[BOOT_SPONSORSHIP_EVENT_ID,'primeiro-contrato'].includes(event.id)))return event
@@ -2502,6 +2514,10 @@ export function rapidSeasonOffice(c:Career):Event|undefined {
 }
 export function resolveRapidSeasonOffice(c:Career,index:number):Career {
  const event=rapidSeasonOffice(c)
+ if(event&&rapidFinanceEvent(c)?.id===event.id){
+  const next=applyCareerSideDecision(c,event,index,-1800-c.year)
+  return next===c?c:{...next,rapidFinanceSeason:c.year+1}
+ }
  return event?applyCareerSideDecision(c,event,index,isConductEvent(event.id)?conductSerial(c,event):isPrivateSocialDecision(event.id)?privateSocialSerial(c,event.id):(event.visual==='health'?-500:-200)-c.year):c
 }
 
@@ -2715,6 +2731,8 @@ export function validCareer(v: unknown): v is Career {
     (c.rapidLuxuryDebt===undefined||(c.mode==='rapido'&&Number.isInteger(c.rapidLuxuryDebt)&&c.rapidLuxuryDebt>=0&&c.rapidLuxuryDebt<=100000000))&&
     (c.rapidSignatures===undefined||(c.mode==='rapido'&&!!c.rapidSignatures&&typeof c.rapidSignatures==='object'&&!Array.isArray(c.rapidSignatures)&&
       Object.entries(c.rapidSignatures).every(([k,v])=>['luxury','vip','distance'].includes(k)&&v===true)))&&
+    (c.rapidFinanceVersion===undefined||c.rapidFinanceVersion===1)&&
+    (c.rapidFinanceSeason===undefined||(c.rapidFinanceVersion===1&&Number.isInteger(c.rapidFinanceSeason)&&c.rapidFinanceSeason>=2&&c.rapidFinanceSeason<=(c.year??0)+1))&&
     (c.rapidPersonalSeason===undefined||(c.mode==='rapido'&&Number.isInteger(c.rapidPersonalSeason)&&c.rapidPersonalSeason>=1&&c.rapidPersonalSeason<=c.year!+1))&&
     (c.lifestyleChosenPhase===undefined||(!!c.lifestyle&&Number.isInteger(c.lifestyleChosenPhase)&&c.lifestyleChosenPhase>=0&&c.lifestyleChosenPhase<=c.phase))&&
     (c.lifestyleChosenYear===undefined||(!!c.lifestyle&&Number.isInteger(c.lifestyleChosenYear)&&c.lifestyleChosenYear>=0&&c.lifestyleChosenYear<=c.year!))&&

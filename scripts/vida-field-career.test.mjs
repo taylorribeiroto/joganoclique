@@ -222,3 +222,27 @@ test('amarelo do árbitro gera notícia, reincidência gera multa e não inventa
  assert.ok(repeat.career.money<c.money)
  assert.match(repeat.career.finance.movements.at(-1).label,/multa/i)
 })
+
+test('aos 81 no Rápido, perder por um gol muda as opções em vez de repetir a mesma decisão',()=>{
+ const scenes=new Set(),options=new Set()
+ let behind=0,ahead=0,credited=0
+ for(let seed=1;seed<=150;seed++){
+  let c={...player(Math.imul(seed,3266489917)>>>0,8),rapidPersonalSeason:9,rapidSignatures:{distance:true,luxury:true,vip:true}}
+  for(let i=0;i<7&&rapidSeasonOffice(c);i++)c=acknowledgeNews(resolveRapidSeasonOffice(c,0))
+  const match=rapidSeasonMatch(c)
+  if(match?.kind!=='play'||match.minute!==81||match.fixture.scoreUs===match.fixture.scoreThem)continue
+  assert.notEqual(match.title,'A chance que pode decidir o jogo')
+  assert.ok(match.options.every(o=>!o.id.startsWith('decisivo-')))
+  const losing=match.fixture.scoreUs<match.fixture.scoreThem
+  if(losing){behind++;scenes.add(match.title);for(const o of match.options)options.add(o.label)}
+  else ahead++
+  const chosen=match.options[0]
+  const next=resolveRapidSeasonMatch(c,chosen.id),last=next.matchHistory.at(-1)
+  assertSave(next)
+  assert.equal(next.year,c.year+1)
+  assert.ok(last.line.some(r=>r.minute===81))
+  assert.equal(last.playerGoals,last.line.filter(r=>r.scorer==='athlete').length)
+  if(last.playerGoals)credited++
+ }
+ assert.ok(behind>=6&&ahead>=6&&scenes.size>=3&&options.size>=9&&credited>0,{behind,ahead,scenes:[...scenes],credited})
+})
