@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowLeft, Crown, Gamepad2, GitBranch, House, Layers, Play, Star, Target, Trophy, Zap } from 'lucide-react'
+import { ArrowLeft, Crown, Gamepad2, GitBranch, House, Layers, Play, Star, Target, Trophy } from 'lucide-react'
 
 export const gameCoverPath='vida-de-craque-media/capa-estadio.webp'
 const compactCoverPath='vida-de-craque-media/capa-estadio-mobile.webp'
@@ -17,7 +17,7 @@ const sections={
  career:{title:'Sua carreira',copy:'Dispute espaço no elenco, mude de clube e monte seu legado. Seu progresso fica salvo neste navegador.'},
 }
 
-export default function GameCover({challenge,hasSave,onPlay,onExit,onProfessional,onExpress}:{challenge?:number;hasSave:boolean;onPlay:()=>void;onExit:()=>void;onProfessional?:()=>void;onExpress?:()=>void}){
+export default function GameCover({challenge,hasSave,onPlay,onExit,onProfessional,onChooseMode}:{challenge?:number;hasSave:boolean;onPlay:()=>void;onExit:()=>void;onProfessional?:()=>void;onChooseMode?:()=>void}){
  const [panel,setPanel]=useState<Panel>('home')
  const action=hasSave?'Continuar minha carreira':challenge!==undefined?'Jogar o desafio':'Jogar agora'
  const activePanel=panel==='home'?null:sections[panel]
@@ -55,7 +55,7 @@ export default function GameCover({challenge,hasSave,onPlay,onExit,onProfessiona
     </ul>
    </>}
    <button type="button" onClick={onPlay} className="vc-arcade-cta vc-title-play"><Play size={25} fill="currentColor" aria-hidden="true"/><span>{action}</span></button>
-   {onExpress&&<button type="button" className="vc-title-express" onClick={onExpress}><Zap size={18} aria-hidden="true"/> Carreira Express</button>}
+   {onChooseMode&&<button type="button" className="vc-title-pro" onClick={onChooseMode}><Layers size={18} aria-hidden="true"/> Escolher modo</button>}
    {onProfessional&&<button type="button" className="vc-title-pro" onClick={onProfessional}><Trophy size={18} aria-hidden="true"/> Modo Profissional</button>}
   </div>
  </section>

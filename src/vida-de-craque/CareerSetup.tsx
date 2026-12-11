@@ -7,6 +7,7 @@ import { HOBBIES, PERSONALITIES, type Lifestyle } from './lifestyle'
 import { useEffect, useMemo, useRef, useState, type Dispatch, type KeyboardEvent, type SetStateAction } from 'react'
 import { ArrowLeft, ArrowRight, Check, ChevronRight, Search, ShieldCheck, Sparkles, Trophy, BriefcaseBusiness, Crown, Gamepad2, Goal, Rocket, Scale, UserRound, IdCard, Shield, Users, Activity, CirclePlay, Globe2, Target, Pencil, X, Zap } from 'lucide-react'
 import { COUNTRIES, type Club } from './clubs'
+import { createExpressCareer, expressOverall } from './express-career'
 import { FEET, MODES, POSITIONS, representativeLabel, initialPlayerStats, playerOverall, shirtLabel, type Foot, type Mode, type SelectableAgent } from './engine'
 import { CraqueCrest } from './CareerHub'
 import PlayerJersey from './PlayerJersey'
@@ -21,7 +22,7 @@ import './career-setup.css'
 import './career-signing-desktop.css'
 import './career-identity-desktop.css'
 
-export type SetupMode=Mode|'profissional'
+export type SetupMode=Mode|'profissional'|'express'
 type Props = {
   name:string;setName:Dispatch<SetStateAction<string>>
   shirtName:string;setShirtName:Dispatch<SetStateAction<string>>
@@ -62,7 +63,7 @@ const countryPriority=(name:string)=>NATIONALITY_ORDER.indexOf(name)<0?NATIONALI
 const searchKey=(s:string)=>s.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase().trim()
 const MOBILE_QUERY='(max-width: 690px)'
 const SIGNING_DESKTOP_QUERY='(min-width: 1024px)'
-const MODE_ICON={rapido:Rocket,carreira:BriefcaseBusiness,lenda:Crown,profissional:Trophy}
+const MODE_ICON={rapido:Rocket,carreira:BriefcaseBusiness,lenda:Crown,profissional:Trophy,express:Zap}
 const STAGES=[
   {id:'identity',label:'Identidade'},{id:'position',label:'Posição em campo'},
   {id:'club',label:'Seu clube'},{id:'agent',label:'Seu representante'},{id:'lifestyle',label:'Fora de campo'},{id:'start',label:'Início'},
@@ -103,7 +104,7 @@ export default function CareerSetup(props:Props){
    if(window.scrollY>0)window.scrollTo({top:0,behavior:'instant'})
   })
  }
- const modes:readonly {id:SetupMode;name:string}[]=props.professional?[...MODES,{id:'profissional',name:'Profissional'}]:MODES
+ const modes:readonly {id:SetupMode;name:string}[]=[...MODES,{id:'express',name:'Carreira Express'},...(props.professional?[{id:'profissional',name:'Profissional'} as const]:[])]
  const pickMode=(e:KeyboardEvent<HTMLButtonElement>,index:number)=>{
   const direction=e.key==='ArrowLeft'||e.key==='ArrowUp'?-1:e.key==='ArrowRight'||e.key==='ArrowDown'?1:0
   if(!direction)return
@@ -118,7 +119,9 @@ export default function CareerSetup(props:Props){
  const selectedClub=currentClubs.find(c=>c.id===props.starterClubId)
  const displayName=shirtLabel(props.name,props.shirtName)
  const validIdentity=props.name.trim().length>0&&props.position.length>0
- const initialOverall=playerOverall({stats:initialPlayerStats(props.position,props.foot)})
+ const initialOverall=props.mode==='express'&&selectedClub?
+  expressOverall(createExpressCareer({name:'Atleta',position:props.position,nationality:props.nationality,clubId:selectedClub.id,seed:0})):
+  playerOverall({stats:initialPlayerStats(props.position,props.foot)})
  const position=FIELD_POSITIONS.find(item=>item.id===props.position)?.short??props.position
  const positionCard=<div className="vc-create-card vc-create-position">
    {!mobile&&<div className="vc-create-card-heading"><span><Target size={21} aria-hidden="true"/></span><h3>Posição em campo</h3></div>}
@@ -242,11 +245,12 @@ export default function CareerSetup(props:Props){
     <div className="vc-last-content">
       <div className="vc-signing-header">
        <div><span className="vc-create-kicker">Ficha de estreia</span><h3>{props.name.trim()||'Seu craque'}</h3>
-        <p className="vc-country-inline"><CountryFlag country={props.nationality}/> {props.nationality} · {props.position} · {props.startAge} anos</p></div>
+        <p className="vc-country-inline"><CountryFlag country={props.nationality}/> {props.nationality} · {props.position} · {props.mode==='express'?16:props.startAge} anos</p></div>
        <div className="vc-start-overall"><span>Overall inicial</span><strong>{initialOverall}</strong></div>
       </div>
       {selectedClub&&<div className="vc-signing-club"><CraqueCrest name={selectedClub.name} size={43}/>
        <span><strong>{selectedClub.name}</strong><small>Clube de base · Começa como reserva</small></span></div>}
+      {props.mode!=='express'&&<>
       <div className="vc-signing-compact-facts">
        <p>Representante <strong>{representativeLabel(props.agent,props.renownedAgentId)}</strong></p>
        <LifestyleSummary value={props.lifestyle}/>
@@ -256,6 +260,7 @@ export default function CareerSetup(props:Props){
        <div><dt><Scale size={22} aria-hidden="true"/>Personalidade</dt><dd>{PERSONALITIES.find(x=>x.id===props.lifestyle.personality)?.label}</dd></div>
        <div><dt><Gamepad2 size={22} aria-hidden="true"/>Hobby</dt><dd>{HOBBIES.find(x=>x.id===props.lifestyle.hobby)?.label}</dd></div>
       </dl>
+      </>}
       <h4>Ritmo da carreira</h4><div className={'vc-mode-choices'+(props.professional?' vc-mode-choices-pro':'')} role="radiogroup" ref={modeGroup} aria-label="Modo de carreira">
        {modes.map((m,i)=>{
         const Icon=MODE_ICON[m.id], selected=props.mode===m.id
@@ -264,12 +269,13 @@ export default function CareerSetup(props:Props){
          <span className="vc-mode-thumb"><CareerPhoto scene={m.id==='rapido'?'training-drill':m.id==='carreira'?'coach-talk':'trophy'}/></span>
          <span className="vc-signing-mode-select" aria-hidden="true">{selected&&<Check size={15}/>}</span>
          <span className="vc-signing-mode-copy"><Icon size={24} aria-hidden="true"/><span>
-          <strong>{m.name}</strong><span>{m.id==='rapido'?'Vida pessoal e futebol por temporada':m.id==='carreira'?'Mais histórias sorteadas':m.id==='profissional'?'Conta e carreira longa':'O maior banco offline'}</span>
+          <strong>{m.name}</strong><span>{m.id==='rapido'?'Vida pessoal e futebol por temporada':m.id==='carreira'?'Mais histórias sorteadas':m.id==='profissional'?'Conta e carreira longa':m.id==='express'?'Carreira inteira em blocos de 3 temporadas':'O maior banco offline'}</span>
          </span></span>
         </button>
        })}
       </div>
-      <PressLanguagePreference value={props.pressLanguage} onChange={props.setPressLanguage}/>
+      {props.mode==='express'&&<p className="vc-create-caption">Começa aos 16. Usa nome, posição, nacionalidade e clube de base; as decisões avançam três temporadas de cada vez.</p>}
+      {props.mode!=='express'&&<PressLanguagePreference value={props.pressLanguage} onChange={props.setPressLanguage}/>}
       {props.mode==='lenda'&&<>
        <button type="button" className="vc-appearance-open" aria-haspopup="dialog" onClick={()=>appearanceDialog.current?.showModal()}>
         {mobile?<span aria-hidden="true"><AthletePortrait appearance={appearance} number={props.shirtNumber}/></span>:<Pencil size={18} aria-hidden="true"/>}
