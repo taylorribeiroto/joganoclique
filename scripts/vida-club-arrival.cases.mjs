@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { clubArrivalArt, clubArrivalPresentation } from '../src/vida-de-craque/club-arrival-presentation.ts'
 import { acknowledgeKeepingClubArrivals, activeClubArrival, validClubArrival } from '../src/vida-de-craque/club-arrival.ts'
 import {
  acknowledgeNews, createCareer, decide, earlyForeignOfferFor, generateMarket, resolveEarlyForeignOffer,
@@ -115,4 +116,20 @@ test('o modo Profissional leva só a chegada recém confirmada para o resultado 
  assert.ok(next.career.newsArchive.some(item=>item.clubArrival))
  const stayed=applyProfessionalChoice(save,decision.choices.find(offer=>offer.id.endsWith(':stay')).id)
  assert.equal(stayed.lastOutcome.clubArrival,undefined)
+})
+
+
+test('a apresentação usa a identidade do clube e distingue contratação, empréstimo e retorno',()=>{
+ const lille=clubArrivalArt('Lille')
+ assert.equal(lille.clubColor,'#cd1c32')
+ assert.equal(lille.kit.primary,'#cd1c32')
+ const palmeiras=clubArrivalArt('Palmeiras')
+ assert.equal(palmeiras.clubColor,'#185e38')
+ const gremio=clubArrivalArt('Grêmio')
+ assert.equal(gremio.kit.secondary,'#172136')
+ assert.equal(gremio.kit.pattern,'vertical')
+ assert.match(clubArrivalPresentation.transfer.headline,/reforço/i)
+ assert.match(clubArrivalPresentation.loan.contract,/empréstimo/i)
+ assert.match(clubArrivalPresentation.return.contract,/retorno/i)
+ assert.doesNotMatch(clubArrivalPresentation.return.message,/novo contrato/i)
 })

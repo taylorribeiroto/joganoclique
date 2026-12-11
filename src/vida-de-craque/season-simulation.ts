@@ -15,7 +15,7 @@ export type SeasonWorkload={
 type ModelInput={
  squadTrack?:'academy'|'senior';clubName?:string;developmentOverall?:number;opponents?:readonly string[];fixtureSeed?:number;
  age:number;role:SquadRole;quality:number;fitness:number;discipline:number;
- clubLeague?:string;clubTier:number;trust:number;goalsPer90:number;assistsPer90:number;
+ clubLeague?:string;clubTier:number;cupMatches?:number;trust:number;goalsPer90:number;assistsPer90:number;
  injuryGames?:number;suspensionGames?:number;dominantFoot?:string;
  selectionBoost?:number;startBoost?:number;minutesAdjustment?:number;
  segment?:'first'|'second';
@@ -46,7 +46,10 @@ export function simulateSeason(input:ModelInput,rng:()=>number):SeasonWorkload{
  const youth=input.squadTrack?input.squadTrack==='academy':age<19
  const quality=clamp(input.quality,.12,.99)
  const league=leagueRounds(clubLeague,age,youth)
- const cup=youth?2+Math.floor(rng()*4):1+Math.floor(rng()*(clubTier>=4?9:6))
+ const oldCup=youth?2+Math.floor(rng()*4):1+Math.floor(rng()*(clubTier>=4?9:6))
+ // Preserve the RNG draw order for other competitions. When available, the
+ // domestic knockout sets the number of games rather than inventing rounds.
+ const cup=input.cupMatches===undefined?oldCup:clamp(Math.trunc(input.cupMatches),0,12)
  // A elite com calendário internacional joga mais; não simulamos competições continentais da base.
  const continental=!youth&&clubTier>=4?6+Math.floor(rng()*8):0
 

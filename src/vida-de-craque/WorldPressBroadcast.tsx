@@ -23,9 +23,9 @@ export function BroadcastStage({brand,story}:{brand:PressBrand;story:WorldPressS
  const locale=pressLocaleForBrand(brand)
  return <div className="vc-broadcast-stage">
   <div className="vc-broadcast-video-wall">
-   <CoverageImage visual={story.visual} art={story.art} kind={story.kind} celebration={story.celebration} loading="eager"/>
+   <CoverageImage visual={story.visual} art={story.art} kind={story.kind} celebration={story.celebration} encounter={story.encounter} loading="eager"/>
    {story.sponsor&&<WorldPressSponsor identity={story.sponsor} format="tv"/>}
-   {story.celebration&&<span className="vc-broadcast-image-note" lang={locale.code} dir={locale.dir}>{pressIllustrationLabel(brand)}</span>}
+   {(story.celebration||story.encounter)&&<span className="vc-broadcast-image-note" lang={locale.code} dir={locale.dir}>{pressIllustrationLabel(brand)}</span>}
   </div>
   <div className="vc-broadcast-anchor" data-press-host={anchor?.brandId}>
    {anchor&&<div className="vc-broadcast-portrait" style={position} aria-hidden="true"/>}

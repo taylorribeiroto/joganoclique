@@ -1,7 +1,7 @@
 import { earnedFame, pressMeta, queueCareerNews, upcomingFeaturedCupFinal, type Career, type Event, type NewsOutcome, type SeasonSummary } from './engine.ts'
 import { financeMovement,seasonIncomeTax } from './life-finance.ts'
 import { CELEBRITY_BALANCE } from './career-balance.ts'
-import { adjustCommercialRelationship, commercialActiveContracts, commercialBrandEligible, endCommercialAgreement, prepareCommercialState, resolveSponsorAction, settleCommercialSeason, type CommercialAction, type CommercialTransition } from './commercial-sponsorship.ts'
+import { adjustCommercialRelationship, commercialActiveContracts, commercialBrandEligible, dismissCommercialWelcome, endCommercialAgreement, prepareCommercialState, resolveSponsorAction, settleCommercialSeason, type CommercialAction, type CommercialTransition } from './commercial-sponsorship.ts'
 import type { SponsorStory } from './sponsor-press.ts'
 import { commercialBrand } from './commercial-brands.ts'
 import {commercialSceneFor,resolveCommercialScene,type CommercialScene,type SponsorSceneBrand} from './commercial-event-stories.ts'
@@ -11,6 +11,12 @@ const bound=(v:number,min=0,max=100)=>Math.min(max,Math.max(min,Math.round(v)))
 export function enableCareerCommercial(c:Career):Career{
  if(c.completed)return c
  const commercial=prepareCommercialState(c)
+ return commercial===c.commercial?c:{...c,commercial}
+}
+
+export function hideCareerCommercialWelcome(c:Career):Career{
+ if(c.completed)return c
+ const commercial=dismissCommercialWelcome(c)
  return commercial===c.commercial?c:{...c,commercial}
 }
 
@@ -128,7 +134,8 @@ export function commercialAfterMarket(before:Career,after:Career):Career{
 }
 
 export function commercialAfterSeason(before:Career,after:Career):Career{
- if(!before.commercial||after.year===before.year||after.pendingFixture)return after
+ if(!before.commercial||after.pendingFixture)return after
+ if(after.year===before.year)return before.professionalContractSeason!==after.professionalContractSeason?enableCareerCommercial(after):after
  const summary=after.seasonHistory?.at(-1)
  return enableCareerCommercial(progressCareerCommercial(after,after.year,summary))
 }

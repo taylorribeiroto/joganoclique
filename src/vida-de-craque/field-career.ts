@@ -71,7 +71,7 @@ const choices = {
  decisive:[
   {id:'decisivo-responsa',label:'Chamar a responsabilidade',detail:'Arrisque a finalização. Um gol pode decidir a partida; uma chance perdida pesa mais na avaliação.'},
   {id:'decisivo-time',label:'Jogar para o time',detail:'Procure o melhor colocado. Ele pode marcar e a assistência será sua, mas não é gol garantido.'},
-  {id:'decisivo-recuar',label:'Ficar escondido e recuar',detail:'Proteja a defesa, mas abra mão de comandar a última chance. A torcida pode cobrar a postura.'},
+  {id:'decisivo-recuar',label:'Proteger a posse e recomeçar',detail:'Feche o espaço do contra-ataque. Seu time preserva a posse, mas perde a chance de chutar de imediato.'},
  ],
  referee:[
   {id:'arbitro-discutir',label:'Bater boca com o juiz',detail:'Você mostra indignação, mas arrisca amarelo ou expulsão, suspensão e multa.'},
@@ -123,7 +123,10 @@ export function fieldMatchScene(c:Career,f:Fixture){
   else if(close&&(variance===1||variance===10)&&!scheduledOfficialSetPiece(c,f)&&
    (c.position==='Goleiro'||(c.mode==='rapido'?rapidPlayVariant(f)%2!==0:f.seed%4>=(c.sportingState?.freeKicks!==undefined?2:1)))&&
    !c.matchHistory?.some(m=>m?.season>=f.season-3&&m.line?.some(l=>isTeammateMatchAction(l.fieldAction))))kind='teammate'
- }else if(close&&c.position!=='Goleiro'&&(variance%4!==0||wearsTen(c)||c.captainClub===c.club))kind='decisive'
+ }else if(close&&c.position!=='Goleiro'&&(variance%4!==0||wearsTen(c)||c.captainClub===c.club)&&
+  // No Rápido, ter margem de um gol não obriga a cair sempre no mesmo menu.
+  // Na frente ou atrás, os lances especializados já leem o placar por si.
+  (c.mode!=='rapido'||f.scoreUs===f.scoreThem&&variance%3===1))kind='decisive'
  if(!kind)return
  const context=kind==='referee'?refereeContext(f):undefined
  const story=context==='final'?'A final está apertada. O árbitro viu o contato, mas mandou o jogo seguir. O banco e a arquibancada pedem a falta.':
@@ -161,7 +164,7 @@ export function fieldMatchLine(choice:FieldMatchAction,minute:number,attack:bool
  const text=k==='penalty'?(personal?(attack?'GOL! Você converteu o pênalti.':'Você cobrou o pênalti, mas não marcou.'):
   attack?'GOL! O companheiro converteu o pênalti.':'O companheiro não marcou o pênalti.'):
   k==='decisive'?(attack?(personal?'GOL! Você assumiu a responsabilidade e marcou.':assist?'GOL! Seu passe deixou o companheiro em condição de marcar.':'GOL do time! Um companheiro decidiu sem a sua participação no lance.'):
-   personal?'Você procurou a finalização, mas não acertou a rede.':assist?'Você acionou o companheiro, mas a defesa fechou o ângulo.':'Você recuou para proteger o time. A chance terminou sem gol.'):
+   personal?'Você procurou a finalização, mas não acertou a rede.':assist?'Você acionou o companheiro, mas a defesa fechou o ângulo.':'Você protegeu a posse, mas o time não conseguiu finalizar.'):
   k==='referee'?(choice==='arbitro-discutir'?(card==='vermelho'?'Vermelho! Você foi expulso por reclamar.':card==='amarelo'?'O árbitro mostrou amarelo pela reclamação.':'O árbitro advertiu você verbalmente.'):
     choice==='arbitro-dialogar'?'Você pediu explicações e a partida seguiu.':'Você voltou à posição e o jogo seguiu.'):
   k==='teammate'?(choice==='companheiro-discutir'?'Você rebateu a cobrança, e o time demorou a se reorganizar.':

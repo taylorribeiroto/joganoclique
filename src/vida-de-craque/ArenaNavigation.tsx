@@ -31,7 +31,7 @@ export function ArenaTopNav({active,go}:Navigation){
 }
 export function ArenaRail({active,go,showCommercial=true}:Navigation&{showCommercial?:boolean}){
  return <nav className="vc-broadcast-nav" aria-label="Seções da carreira">
-  {rail.filter(([id])=>showCommercial||id!=='patrocinios').map(([id,label,Icon])=><button type="button" key={id} aria-current={active===id?'page':undefined}
+  {rail.filter(([id])=>showCommercial||id!=='patrocinios').map(([id,label,Icon])=><button type="button" key={id} data-destination={id} aria-current={active===id?'page':undefined}
    onClick={()=>go(id)}><Icon size={20} aria-hidden="true"/><span>{label}</span></button>)}
  </nav>
 }

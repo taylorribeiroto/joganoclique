@@ -1,3 +1,4 @@
+import { clubByName, type Club } from './clubs.ts'
 import { careerClub, clubsInCareer, type BrazilDivisions } from './brazil-divisions.ts'
 import { isRapidPlayAction,rapidPlayAttempt,rapidPlayLine,rapidPlaySalt,validRapidPlayAt,type RapidPlayAction } from './rapid-play-actions.ts'
 
@@ -50,7 +51,7 @@ export type TableRow={ club:string; played:number; win:number; draw:number; loss
 export type Fixture={
   season:number; round:number; home:string; away:string; club:string; opponent:string; opponentTier:number;
   scoreUs:number; scoreThem:number; moment:number; finished:boolean;
-  line:MatchLine[]; standings:TableRow[]; seed:number; competition?:'cup'; finalWinner?:'athlete-club'|'opponent'; readiness?:number; distanceScenario?:true; derbyPrep?:DerbyPreparation
+  line:MatchLine[]; standings:TableRow[]; seed:number; legacyPreparedCup?:true; competition?:'cup'; finalWinner?:'athlete-club'|'opponent'; readiness?:number; distanceScenario?:true; derbyPrep?:DerbyPreparation
 }
 export type Result={season:number;opponent:string;scoreUs:number;scoreThem:number;points:number; playerGoals:number;playerAssists:number;line:MatchLine[];standings:TableRow[];competition?:'cup';finalWinner?:'athlete-club'|'opponent'}
 
@@ -102,6 +103,11 @@ export function createFixture(seed:number,season:number,club:string,tier:number,
     opponentTier:opponent.tier,scoreUs:0,scoreThem:0,moment:0,finished:false,line:[],
     standings:rows,seed}
 }
+export function createCupFinalFixture(seed:number,season:number,club:string,opponent:Club,round:number):Fixture{
+ return {season,round,home:club,away:opponent.name,club,opponent:opponent.name,opponentTier:opponent.tier,
+  scoreUs:0,scoreThem:0,moment:0,finished:false,line:[],standings:[],seed,competition:'cup'}
+}
+const cupChance=(n:number,min:number,max:number)=>Math.max(min,Math.min(max,n))
 export function playMoment(f:Fixture,choice:MatchAction,talent:number,mental:number,physical:number,manual=true,
  specialist=false,distanceAthlete=true,individualPressure=0,officialPenalty=false):Fixture {
   if(f.finished)throw Error('Partida encerrada')
@@ -136,12 +142,16 @@ export function playMoment(f:Fixture,choice:MatchAction,talent:number,mental:num
   const pressure=choice==='bater-falta'||choice==='desviar-cruzamento'||(choice==='chutar-de-longe'&&distanceAthlete)?individualPressure:0
   const chance=Math.max(rapid?.015:distance?.035:late?.06:isSetPiece?.08:.12,Math.min(rapid?.56:distance?.45:late?.48:isSetPiece?.44:.82,
    (rapidChance?.attack??(distance?fromDistance:late?lateChance:isSetPiece?special:openPlay))+attackShift-pressure))
-  const attack=r()<(specialAction?.attack??(expelled?chance*.72:chance))
-  const danger=r()<((specialAction?.danger??rapidChance?.danger??(distance?(choice==='chutar-de-longe'?.31:choice==='tocar-na-infiltracao'?.22:.10)+f.opponentTier*.012:late
+  const cup=f.competition==='cup'&&!f.legacyPreparedCup
+  const gap=cup?(clubByName(f.club)?.tier??f.opponentTier)-f.opponentTier:0
+  const baseAttack=specialAction?.attack??(expelled?chance*.72:chance)
+  const attack=r()<(cup&&choice!=='penalti-assumir'?cupChance(baseAttack*.65+.07+gap*.049,.045,.83):baseAttack)
+  const baseDanger=((specialAction?.danger??rapidChance?.danger??(distance?(choice==='chutar-de-longe'?.31:choice==='tocar-na-infiltracao'?.22:.10)+f.opponentTier*.012:late
    ?(choice==='desviar-cruzamento'?.33:choice==='amortecer-e-servir'?.21:.105)+f.opponentTier*.013
    :isSetPiece
    ?(choice==='ensaiar-falta'?.32:choice==='ceder-falta'?.18:.22)+f.opponentTier*.016
    :.27+(choice==='atacar'?.22:choice==='segurar'?-.15:0)+f.opponentTier*.017))+dangerShift+(expelled?.1:0))
+  const danger=r()<(cup?cupChance(baseDanger*.72+.085-gap*.055,.045,.84):baseDanger)
   let scoreUs=f.scoreUs,scoreThem=f.scoreThem
   const minute=matchMoments[i].minute
   const line=[...f.line]
@@ -183,7 +193,7 @@ export function playMoment(f:Fixture,choice:MatchAction,talent:number,mental:num
     const a=rows.find(x=>x.club===f.club),b=rows.find(x=>x.club===f.opponent)
     if(a&&b&&!f.competition)award(a,b,scoreUs,scoreThem)
     const finalWinner=f.competition==='cup'?(scoreUs>scoreThem?'athlete-club':scoreUs<scoreThem?'opponent':
-      rng(f.seed^Math.imul(f.season,953367))()<.41+mental/600-f.opponentTier*.006?'athlete-club':'opponent'):undefined
+      rng(f.seed^Math.imul(f.season,953367))()<(f.legacyPreparedCup?.41+mental/600-f.opponentTier*.006:cupChance(.5+gap*.035+(mental-50)*.001,.28,.72))?'athlete-club':'opponent'):undefined
     const finalText=finalWinner?(scoreUs===scoreThem?'Nos pênaltis, ':'No tempo normal, ')+
       (finalWinner==='athlete-club'?f.club+' vence a final e conquista a copa.':f.opponent+' vence a final e fica com a copa.'):undefined
     line.push({minute:90,text:finalText??(scoreUs>scoreThem?'Vitória! Três pontos para a campanha.':scoreUs===scoreThem?'Empate! Um ponto conquistado.':'Derrota. O time não pontuou nesta partida.'),kind:'event'})

@@ -1,3 +1,4 @@
+import {localizedEncounterCopy,publishedEncounter} from './press-encounters.ts'
 import { localizedSponsorPress, validSponsorStory } from './sponsor-press.ts'
 import { PRESS_LANGUAGES, PRESS_UI_KEYS, PRESS_UI_DATA, PRESS_SECTION_KEYS, PRESS_SECTION_DATA, type PressLanguage, type PressUIKey } from './press-ui-data.ts'
 import { PRESS_HEADLINE_KEYS, PRESS_HEADLINE_DATA, type PressHeadlineKey } from './press-headline-data.ts'
@@ -232,6 +233,12 @@ export function localizedPressStory(fact:PressFact,brand:PressBrand,athleteName?
  if(locale.group==='pt-BR'){
   const source=cleanup(fact.body===fact.summary?'':fact.body.startsWith(fact.summary)?fact.body.slice(fact.summary.length):fact.body)
   return {headline:fact.headline,deck:fact.summary,body:source,source:''}
+ }
+ const encounter=publishedEncounter(fact)
+ if(encounter){
+  const story=localizedEncounterCopy(locale.group,encounter)
+  return {headline:context==='breakup'?fill(locale.context.breakup,data):story.headline+' · '+data.athlete,deck:story.deck,
+   body:pressLocalizedDate(brand,fact),source:fact.body}
  }
  if(fact.editorial&&!['transferencia','lesao','aposentadoria'].includes(fact.editorial)){
   const star=fact.radar?.[1]?celebrityInfo(fact.radar[1])?.[1]:undefined

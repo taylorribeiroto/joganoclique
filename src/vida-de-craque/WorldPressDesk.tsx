@@ -9,6 +9,7 @@ import { pressBrandForCountry, type PressBrand } from './press-brands'
 import { localizedPressStory, pressCategoryLabel, pressCountryLabel, pressList, pressLocaleForBrand, pressLocalizedDate, pressLocalizedImpactValue, pressMetricLabel, pressNumber, pressRoleLabel, pressScoreline, pressUI } from './press-locales'
 import WorldPressEdition, { type WorldPressStory } from './WorldPressEdition'
 import './world-press-desk.css'
+import { publishedEncounter } from './press-encounters'
 import { usesIllustrativeCelebration } from './press-stills'
 import { sponsorshipByName } from './sponsorship'
 import { pressFormatForStory, type PressFormat } from './press-formats'
@@ -42,7 +43,7 @@ function presentation(fact:PressFact,brand:PressBrand,athlete:string,isOpen=fals
  const sponsor=sponsorStory?.name?{name:sponsorStory.name,action:sponsorStory.action}:
   !sponsorStory&&legacySponsor?{name:legacySponsor.sponsor.name,sector:legacySponsor.sector}:undefined
  return {id:fact.id,headline:copy.headline,deck:copy.deck,section:pressCategoryLabel(brand,fact.category),date,
-  place:fact.club||pressCountryLabel(brand,fact.country),scoreline:pressScoreline(brand,fact),celebration:usesIllustrativeCelebration(fact),urgent:fact.urgent,visual:fact.visual,kind:fact.kind,club:fact.club||undefined,
+  place:fact.club||pressCountryLabel(brand,fact.country),scoreline:pressScoreline(brand,fact),celebration:usesIllustrativeCelebration(fact),encounter:!!publishedEncounter(fact),urgent:fact.urgent,visual:fact.visual,kind:fact.kind,club:fact.club||undefined,
   art:fact.art??(art?'vida-de-craque-media/imprensa-'+art+'.webp':undefined),
   sponsor,body:isOpen?copy.body:undefined,original:isOpen?copy.source:undefined,
   photoContext:isRole?{club:fact.club||undefined,label:pressRoleLabel(brand,fact),choice:br?fact.news?.choice:undefined,date}:undefined,

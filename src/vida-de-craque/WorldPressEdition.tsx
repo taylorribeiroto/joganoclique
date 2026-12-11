@@ -33,6 +33,7 @@ export interface WorldPressStory {
  sponsor?:SponsorPressIdentity
  scoreline?:string
  celebration?:boolean
+ encounter?:boolean
  urgent?:boolean
  visual:PhotoScene
  kind?:PressKind
@@ -66,7 +67,7 @@ export interface WorldPressEditionProps extends Omit<WorldPressStory,'id'> {
 }
 
 export default function WorldPressEdition({
- brand,articleLocale,readingControl,articleId,headline,deck,body,original,section,date,place,scoreline,celebration,sponsor,urgent,visual,kind,club,art,photoContext,followUp,heading:Title='h2',
+ brand,articleLocale,readingControl,articleId,headline,deck,body,original,section,date,place,scoreline,celebration,encounter,sponsor,urgent,visual,kind,club,art,photoContext,followUp,heading:Title='h2',
  related=[],onSelectRelated,navigation,sections=[],reach,tools,toolsOpen,onTools,children,controls,careerControls,format='site',onFormat,
 }:WorldPressEditionProps){
  const titleId=useId()
@@ -77,7 +78,7 @@ export default function WorldPressEdition({
  const ui=(key:PressUIKey)=>pressUI('br',key)
  const editorial=(key:PressUIKey)=>pressUI(brand,key)
  const editorialLang={lang:brandLocale.code,dir:brandLocale.dir}
- const stories=[{id:rootId,headline,deck,body,original,section,date,place,scoreline,celebration,sponsor,urgent,visual,kind,club,art,photoContext,followUp},...related.filter(item=>item.id!==rootId)]
+ const stories=[{id:rootId,headline,deck,body,original,section,date,place,scoreline,celebration,encounter,sponsor,urgent,visual,kind,club,art,photoContext,followUp},...related.filter(item=>item.id!==rootId)]
  const rootKey=brand.id+'|'+rootId
  const [preview,setPreview]=useState<{root:string;id:string}|null>(null)
  const selectedIndex=preview?.root===rootKey?Math.max(0,stories.findIndex(story=>story.id===preview.id)):0
@@ -168,10 +169,10 @@ export default function WorldPressEdition({
      {current.deck&&<p>{current.deck}</p>}
     </header>
     {isTV?<BroadcastFooter story={current} locale={l}/>:<figure className={'vc-press-image'+(current.photoContext?' has-story-context':'')}>
-     <CoverageImage visual={current.visual} art={current.art} kind={current.kind} celebration={current.celebration} loading="eager"/>
+     <CoverageImage visual={current.visual} art={current.art} kind={current.kind} celebration={current.celebration} encounter={current.encounter} loading="eager"/>
      {!current.photoContext&&<figcaption className="vc-press-photo-credit">
       {current.sponsor?<WorldPressSponsor identity={current.sponsor} format="site"/>:
-       <span className="vc-press-photo-signature" {...editorialLang}>{current.celebration?pressIllustrationLabel(brand):brand.monogram}</span>}
+       <span className="vc-press-photo-signature" {...editorialLang}>{(current.celebration||current.encounter)?pressIllustrationLabel(brand):brand.monogram}</span>}
       {current.club&&<span className="vc-press-photo-credit-club"><CraqueCrest name={current.club} size={23}/><b>{current.club}</b></span>}
      </figcaption>}
      {current.photoContext&&<figcaption className="vc-press-photo-context">
@@ -199,7 +200,7 @@ export default function WorldPressEdition({
     {!!rail.length&&<div className="vc-press-related-list"><h3 {...editorialLang}>{editorial('latest')}</h3>
     <ul>{rail.map(item=><li key={item.id}>
      <button type="button" className="vc-press-related" onClick={()=>select(item)}>
-      <span className="vc-press-minipic" aria-hidden="true"><CoverageImage visual={item.visual} art={item.art} kind={item.kind} celebration={item.celebration}/></span>
+      <span className="vc-press-minipic" aria-hidden="true"><CoverageImage visual={item.visual} art={item.art} kind={item.kind} celebration={item.celebration} encounter={item.encounter}/></span>
       <span className="vc-press-related-text"><small {...contentLang}>{item.section}</small><b {...contentLang}>{item.headline}</b><span {...contentLang}>{item.date}</span></span>
       <ArrowRight size={16} aria-hidden="true"/>
      </button>

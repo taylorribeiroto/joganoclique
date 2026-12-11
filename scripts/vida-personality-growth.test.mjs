@@ -49,11 +49,12 @@ test('uma escolha no motor registra progresso e explica a reação sem mudar a t
 test('os calendários do Rápido e Profissional preservam só a linha de posição do clube, sem tabela de campeonato',async()=>{
  const {readFileSync}=await import('node:fs')
  const ui=name=>readFileSync(new URL('../src/vida-de-craque/'+name,import.meta.url),'utf8')
- const summary=ui('SeasonPositionSummary.tsx')
- assert.match(summary,/return <p className="vc-season-verdict">/)
+ const summary=ui('ClubLeagueStatus.tsx')
+ assert.match(summary,/Posição final/)
+ assert.match(summary,/posição da temporada atual aparece quando a simulação termina/)
  assert.doesNotMatch(summary,/<(?:table|thead|tbody|tr|th|td)\b/)
  for(const file of ['VidaDeCraque.tsx','ProfessionalCareer.tsx']){
-  assert.match(ui(file),/<SeasonPositionSummary career=\{career\}/)
+  assert.match(ui(file),/<ClubLeagueStatus career=\{career\}/)
   assert.doesNotMatch(ui(file),/<(?:table|SeasonLeagueTable)\b/)
  }
 })
