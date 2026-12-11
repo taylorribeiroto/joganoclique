@@ -1,8 +1,9 @@
 import type {Choice} from './engine.ts'
 
 export type FinanceStoryAction='pagar'|'familia'|'bem'|'risco'|'oportunidade'|'reservar'|'parcelar'|'quitar'
-type FinanceOption={label:string;detail:string;effects:Choice['effects'];action:FinanceStoryAction;cost?:number;coachTrust?:number;fanImpact?:number;fame?:number}
-type FinanceStory={id:string;title:string;story:string;quote:number;gate?:'famous'|'debtor'|'adult'|'venture'|'family';options:readonly FinanceOption[]}
+export type VentureKind='amigo'|'empresa'|'cripto'|'restaurante'|'casa-noturna'
+type FinanceOption={label:string;detail:string;effects:Choice['effects'];action:FinanceStoryAction;cost?:number;coachTrust?:number;fanImpact?:number;fame?:number;audited?:boolean}
+type FinanceStory={id:string;title:string;story:string;quote:number;vehicle?:VentureKind;gate?:'famous'|'debtor'|'adult'|'venture'|'family';options:readonly FinanceOption[]}
 export const FINANCE_STORIES:readonly FinanceStory[]=[
  {id:'cobranca-boleto',title:'Boleto com o escudo do clube',quote:0,gate:'adult',story:'Um intermediário cobra por ingressos e uma ação de caridade. O clube não confirma a fatura no próprio sistema.',options:[
   {label:'Pedir verificação ao financeiro',detail:'Você evita o gasto e ajuda a esclarecer a cobrança, mesmo perdendo a vaga por enquanto.',effects:{disciplina:3,mental:-1},action:'reservar'},
@@ -13,7 +14,7 @@ export const FINANCE_STORIES:readonly FinanceStory[]=[
   {label:'Investir em um fundo oscilante',detail:'Você aceita oscilações fortes, inclusive perda, em troca da chance de render mais.',effects:{mental:-2},action:'risco',cost:1},
   {label:'Deixar o caixa disponível',detail:'Você evita comprometer seu saldo, mas pode ficar sem renda se a folha atrasar.',effects:{mental:-1},action:'pagar'},
  ]},
- {id:'negocio-empresario',title:'A proposta particular do empresário',quote:2,gate:'venture',story:'Seu representante traz uma empresa nova buscando sócio. O capital fica preso até o balanço e o risco depende do histórico dele e da auditoria.',options:[
+ {id:'negocio-empresario',vehicle:'empresa',title:'A proposta particular do empresário',quote:2,gate:'venture',story:'Seu representante traz uma empresa nova buscando sócio. O capital fica preso até o balanço e o risco depende do histórico dele e da auditoria.',options:[
   {label:'Entrar pela indicação do representante',detail:'O valor sai hoje. No fechamento, a aposta pode render ou quase zerar por golpe ou má gestão.',effects:{mental:-3,reputacao:1},action:'oportunidade',cost:1},
   {label:'Exigir auditoria antes de investir',detail:'Você paga a diligência e faz um aporte menor, com risco reduzido, não eliminado.',effects:{mental:1,disciplina:2},action:'oportunidade',cost:.65},
   {label:'Recusar e manter o contrato do agente',detail:'Seu capital fica disponível. Seu empresário perde a chance de montar o negócio com você.',effects:{mental:2,disciplina:1},action:'pagar'},
@@ -47,9 +48,30 @@ export const FINANCE_STORIES:readonly FinanceStory[]=[
   {label:'Pagar só pela gestão de viagens',detail:'Você mantém a recuperação com o clube e terceiriza a agenda.',effects:{mental:2,disciplina:1},action:'pagar',cost:.3},
   {label:'Ficar com a estrutura do clube',detail:'Sem novo custo. Você preserva o vínculo com a comissão e aceita menos flexibilidade.',effects:{mental:-1,disciplina:2},action:'pagar',coachTrust:2},
  ]},
- {id:'amizade-negocio',title:'Um amigo precisa de um sócio',quote:1,gate:'venture',story:'Uma amizade antiga pede que você coloque dinheiro em um pequeno negócio. O contrato ainda está em rascunho.',options:[
+ {id:'amizade-negocio',vehicle:'amigo',title:'Um amigo precisa de um sócio',quote:1,gate:'venture',story:'Uma amizade antiga pede que você coloque dinheiro em um pequeno negócio. O contrato ainda está em rascunho.',options:[
   {label:'Investir com contrato revisado',detail:'O dinheiro fica aplicado até o balanço. A revisão não garante retorno e o negócio ainda pode dar prejuízo.',effects:{mental:1,reputacao:1},action:'oportunidade',cost:.75},
   {label:'Ajudar só com tempo e contatos',detail:'Você mantém a amizade sem comprometer capital, embora isso tome tempo fora do treino.',effects:{mental:2,disciplina:-1},action:'pagar',coachTrust:-1},
   {label:'Recusar a sociedade',detail:'Você preserva dinheiro e tempo, mas a amizade sente a recusa.',effects:{mental:-2,disciplina:2},action:'pagar'},
  ]},
+ {id:'ativo-rota-digital',vehicle:'cripto',title:'A aposta no ativo digital Rota',quote:1,gate:'venture',
+  story:'Seu empresário traz a proposta de um criptoativo inteiramente fictício. A cotação pode oscilar muito, e não existe rendimento garantido.',
+  options:[
+   {label:'Aplicar um valor maior no ativo Rota',detail:'A posição fica até o balanço e pode perder boa parte do aporte. Você aceita acompanhar uma aposta que tira foco da rotina.',effects:{mental:-4,reputacao:2},action:'oportunidade',cost:1},
+   {label:'Limitar o aporte e pedir verificação',detail:'Você paga pela revisão e compromete menos caixa; isso não protege da oscilação do ativo.',effects:{disciplina:2,mental:-1},action:'oportunidade',cost:.42,audited:true},
+   {label:'Recusar e preservar a reserva',detail:'Sem exposição ao ativo. Você mantém o dinheiro disponível, mas não participa de uma eventual alta.',effects:{disciplina:2,mental:1},action:'pagar'},
+  ]},
+ {id:'cozinha-do-bairro',vehicle:'restaurante',title:'Um restaurante perto do estádio',quote:2,gate:'venture',
+  story:'Dois conhecidos querem abrir o restaurante Mesa do Bairro. O aluguel pesa se o movimento for baixo.',
+  options:[
+   {label:'Virar sócio e usar seu nome na inauguração',detail:'A divulgação aproxima você da torcida, mas compromete caixa e horas de descanso. Pouco movimento pode transformar o aporte em perda.',effects:{fisico:-3,reputacao:4},action:'oportunidade',cost:1,fanImpact:2},
+   {label:'Entrar com participação menor e contas revisadas',detail:'Você se expõe menos e restringe o aporte. O risco de o restaurante fechar permanece.',effects:{disciplina:2,mental:-1},action:'oportunidade',cost:.55,audited:true},
+   {label:'Ajudar na divulgação sem investir',detail:'Você preserva o caixa, mas compromete parte da agenda com a ação do bairro.',effects:{fisico:-1,reputacao:2},action:'pagar',fanImpact:1},
+  ]},
+ {id:'sociedade-porta-azul',vehicle:'casa-noturna',title:'O convite para virar sócio da Porta Azul',quote:2,gate:'venture',
+  story:'A casa noturna fictícia Porta Azul procura investidores. Encher a casa rende receita; aluguel, segurança e queda de público podem consumir o capital.',
+  options:[
+   {label:'Entrar como sócio sem promover a casa',detail:'Você investe sem vender sua imagem. O saldo fica preso e pode cair com as despesas do negócio.',effects:{mental:-3,disciplina:1},action:'oportunidade',cost:1},
+   {label:'Aportar menos depois de revisar as contas',detail:'A diligência reduz surpresas contratuais, mas não garante que a casa se pague.',effects:{disciplina:2,mental:-1},action:'oportunidade',cost:.4,audited:true},
+   {label:'Recusar a sociedade',detail:'A reserva segue livre. O empresário precisa procurar outra pessoa para bancar o projeto.',effects:{disciplina:2,mental:1},action:'pagar'},
+  ]},
 ]

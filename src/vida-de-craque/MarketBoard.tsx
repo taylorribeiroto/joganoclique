@@ -45,6 +45,10 @@ function SalaryEquivalent({salary,offerCountry}:{salary:number;offerCountry?:str
 function Terms({offer,currentSalary,career}:{offer:Offer;currentSalary:number|undefined;career:Career}){
  const unchanged=offer.isStay&&!!(career.pendingMarket?.storyContract||career.pendingMarket?.loanBuyout&&(career.contractUntilSeason??0)>career.pendingMarket.season)
  const rate=representativeCommission(career.agent,career.renownedAgentId)
+ const currentCountry=(clubById(career.clubId??'')??clubByName(career.club))?.country
+ const destinationCountry=offer.country??clubByName(offer.club)?.country
+ const family=career.life?.family
+ const familyMove=!!family?.children&&!offer.isStay&&currentCountry&&destinationCountry&&currentCountry!==destinationCountry
  const commission=rate>0&&offer.bonus>0?Math.round(offer.bonus*rate):undefined
  return <dl className="vc-transfer-term-list">
   <div><dt>Salário mensal</dt><dd>{transferMoney(offer.salary)}
@@ -58,7 +62,8 @@ function Terms({offer,currentSalary,career}:{offer:Offer;currentSalary:number|un
   <div><dt>Duração</dt><dd>{unchanged?'Contrato atual':period(offerDuration(offer))}</dd></div>
   {!!offer.fee&&offer.fee>0&&<div><dt>Valor entre clubes</dt><dd>{transferMoney(offer.fee)}</dd></div>}
   {!offer.isStay&&career.pendingMarket?.storyContract?.action==='rescindir'&&<div><dt>Valor entre clubes</dt><dd>Sem taxa por acordo</dd></div>}
-  {career.pendingMarket?.dismissal&&<div><dt>Valor entre clubes</dt><dd>Sem taxa · atleta livre</dd></div>}
+  {(career.pendingMarket?.dismissal||career.pendingMarket?.conductDismissal)&&<div><dt>Valor entre clubes</dt><dd>Sem taxa · atleta livre</dd></div>}
+  {familyMove&&<div><dt>Mudança com a família</dt><dd>Trocar de país muda a escola e a rotina {family.children===1?'do seu filho':'dos seus filhos'}. Isso pesa na saúde mental e na adaptação no começo.</dd></div>}
   <div><dt>Papel previsto</dt><dd>{offer.projectedRole??(offer.isStay&&career.squadRole?roleName(career.squadRole):'Não informado')}</dd></div>
   {!isLoan(offer)&&<div><dt>Multa de saída</dt><dd>{unchanged?(career.releaseClause?transferMoney(career.releaseClause):'Não registrada'):transferMoney(contractReleaseClause(offer))}</dd></div>}
   {isLoan(offer)&&<>
@@ -88,11 +93,11 @@ export default function MarketBoard({career,onAccept,onRetire,onAthlete,onJourna
  const story=market.storyContract
  const endOfLoan=market.loanBuyout===true
  const originalDealActive=endOfLoan&&(career.contractUntilSeason??0)>market.season
- const dismissal=market.dismissal
+ const dismissal=market.dismissal??market.conductDismissal
  const storyCopy=story?contractMarketCopy[story.action]:undefined
  const offerPeriod=(offer:Offer)=>(story||originalDealActive)&&offer.isStay?'Contrato atual':period(offerDuration(offer))
  const currentClub=clubById(career.clubId??'')??clubByName(career.club)
- const currentSalary=dismissal?dismissal.previousSalary:career.monthlySalary
+ const currentSalary=market.dismissal?.previousSalary??(market.conductDismissal?undefined:career.monthlySalary)
  const currentTrust=career.coachTrust
  const report=career.seasonReports?.find(x=>x.season===market.season)
  const stats={matches:market.summary.matches,goals:market.summary.goals,assists:market.summary.assists,rating:report?.averageRating}
@@ -131,7 +136,7 @@ export default function MarketBoard({career,onAccept,onRetire,onAthlete,onJourna
   <section className="vc-transfer-front" aria-label="Janela e propostas">
    <header className="vc-transfer-hero">
     <div><span className="vc-transfer-kicker">Mercado da bola</span><h2>{dismissal?<>Você foi <em>dispensado</em></>:endOfLoan?<em>Opção de compra no fim do empréstimo</em>:storyCopy?<em>{storyCopy.title}</em>:<>Janela de <em>transferências</em></>}</h2>
-     <p>{dismissal?'O '+dismissal.club+' encerrou seu contrato. Escolha outro clube para continuar a carreira.':
+     <p>{dismissal?'O '+career.club+' encerrou seu contrato. Escolha outro clube para continuar a carreira.':
       endOfLoan?'Sua equipe de empréstimo exerceu a opção. Você voltou ao clube de origem e só sai se aceitar o contrato definitivo.':storyCopy?.intro??'Analise as propostas e decida o próximo passo da sua carreira.'}</p>
     </div>
     <span className="vc-transfer-window"><CalendarDays size={19} aria-hidden="true"/><span><b>{dismissal?'Sem clube':'Janela aberta'}</b><small>{story?'Temporada ':'Fim da temporada '}{market.season}</small></span></span>
@@ -165,7 +170,7 @@ export default function MarketBoard({career,onAccept,onRetire,onAthlete,onJourna
       <ContractField label={dismissal?"Último contrato":"Contrato vigente"} icon={<FileText size={21} aria-hidden="true"/>} value={contract}/>
      </dl>
      {dismissal&&<p className="vc-transfer-dismissal"><Shield size={18} aria-hidden="true"/>
-      <span><strong>Decisão da diretoria</strong>{dismissalReasonText[dismissal.reason]} Não há opção de renovar ou permanecer.</span></p>}
+      <span><strong>Decisão da diretoria</strong>{market.dismissal?dismissalReasonText[market.dismissal.reason]:'O clube rescindiu o vínculo após a decisão antidoping. A suspensão continua válida.'} Não há opção de renovar ou permanecer.</span></p>}
      <Stats {...stats}/>
      {realDelta!==0&&<p className={'vc-transfer-brief'+(realDelta<0?' is-down':'')}>
       {realDelta>0?<ArrowUpRight size={19} aria-hidden="true"/>:<ArrowDownRight size={19} aria-hidden="true"/>}

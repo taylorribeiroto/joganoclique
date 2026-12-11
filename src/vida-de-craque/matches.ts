@@ -1,6 +1,8 @@
 import { careerClub, clubsInCareer, type BrazilDivisions } from './brazil-divisions.ts'
 import { isRapidPlayAction,rapidPlayAttempt,rapidPlayLine,rapidPlaySalt,validRapidPlayAt,type RapidPlayAction } from './rapid-play-actions.ts'
 
+import { fieldAttempt, fieldMatchLine, isFieldMatchAction, type FieldMatchAction } from './field-career.ts'
+
 export type MatchChoice='atacar'|'equilibrar'|'segurar'
 export type SetPieceChoice='bater-falta'|'ceder-falta'|'ensaiar-falta'
 export type LateChance='desviar-cruzamento'|'amortecer-e-servir'|'proteger-e-rearmar'
@@ -12,7 +14,7 @@ export const distanceOptions:{id:DistanceChance;label:string;detail:string}[]=[
  {id:'girar-a-posse',label:'Girar a bola e manter a posse',detail:'Menos risco de perder a bola no meio, mas a defesa ganha tempo para se fechar.'},
 ]
 export const isDistanceChance=(value:unknown):value is DistanceChance=>distanceOptions.some(o=>o.id===value)
-export type MatchAction=MatchChoice|SetPieceChoice|LateChance|DistanceChance|RapidPlayAction
+export type MatchAction=MatchChoice|SetPieceChoice|LateChance|DistanceChance|RapidPlayAction|FieldMatchAction
 export const derbyPreparations:{id:DerbyPreparation;label:string;detail:string;confirmed:string}[]=[
  {id:'foco-treino',label:'Evitar entrevistas e focar no treino',detail:'Você preserva energia e chega mais concentrado, sem ampliar a pressão diante da torcida.',
   confirmed:'Você fechou a semana de preparação sem dar entrevista. A concentração extra vale para este clássico.'},
@@ -37,7 +39,7 @@ export function derbyFeedback(preparation:DerbyPreparation|undefined,ours:number
  if(preparation==='estudo-rival')return {fame:0,fans:0,text:'A leitura do adversário obtida no vídeo foi aplicada aos lances do clássico.'}
 }
 export type MatchLine={ minute:number; text:string; kind:'goal'|'save'|'chance'|'event';
- scorer?:'athlete'|'teammate'|'opponent'; assisted?:true; setPiece?:SetPieceChoice; lateChance?:LateChance; distanceChance?:DistanceChance; rapidPlay?:RapidPlayAction }
+ scorer?:'athlete'|'teammate'|'opponent'; assisted?:true; fieldAction?:FieldMatchAction; card?:'amarelo'|'vermelho'; setPiece?:SetPieceChoice; lateChance?:LateChance; distanceChance?:DistanceChance; rapidPlay?:RapidPlayAction }
 export const setPieceOptions:{id:SetPieceChoice;label:string;detail:string}[]=[
  {id:'bater-falta',label:'Assumir a cobrança',detail:'Você bate direto. Se marcar, ganha força para virar opção nas próximas faltas; se perder a chance, custa confiança.'},
  {id:'ceder-falta',label:'Deixar com o cobrador do time',detail:'O especialista fica com a batida direta. Respeitar a ordem melhora a confiança da comissão.'},
@@ -48,9 +50,9 @@ export type TableRow={ club:string; played:number; win:number; draw:number; loss
 export type Fixture={
   season:number; round:number; home:string; away:string; club:string; opponent:string; opponentTier:number;
   scoreUs:number; scoreThem:number; moment:number; finished:boolean;
-  line:MatchLine[]; standings:TableRow[]; seed:number; readiness?:number; distanceScenario?:true; derbyPrep?:DerbyPreparation
+  line:MatchLine[]; standings:TableRow[]; seed:number; competition?:'cup'; finalWinner?:'athlete-club'|'opponent'; readiness?:number; distanceScenario?:true; derbyPrep?:DerbyPreparation
 }
-export type Result={season:number;opponent:string;scoreUs:number;scoreThem:number;points:number; playerGoals:number;playerAssists:number;line:MatchLine[];standings:TableRow[]}
+export type Result={season:number;opponent:string;scoreUs:number;scoreThem:number;points:number; playerGoals:number;playerAssists:number;line:MatchLine[];standings:TableRow[];competition?:'cup';finalWinner?:'athlete-club'|'opponent'}
 
 function rng(s:number){let x=(s>>>0)||1;return ()=>{x^=x<<13;x^=x>>>17;x^=x<<5;return (x>>>0)/4294967296}}
 const choose=<T,>(xs:T[],r:()=>number)=>xs[Math.min(xs.length-1,Math.floor(r()*xs.length))]
@@ -101,17 +103,20 @@ export function createFixture(seed:number,season:number,club:string,tier:number,
     standings:rows,seed}
 }
 export function playMoment(f:Fixture,choice:MatchAction,talent:number,mental:number,physical:number,manual=true,
- specialist=false,distanceAthlete=true,individualPressure=0):Fixture {
+ specialist=false,distanceAthlete=true,individualPressure=0,officialPenalty=false):Fixture {
   if(f.finished)throw Error('Partida encerrada')
   const isSetPiece=isSetPieceChoice(choice)
   const late=isLateChance(choice)
   const distance=isDistanceChance(choice)
   const rapid=isRapidPlayAction(choice)
-  if(!isSetPiece&&!late&&!distance&&!rapid&&!matchChoices.some(x=>x.id===choice))throw Error('Tática inválida')
+  const field=isFieldMatchAction(choice)
+  if(!isSetPiece&&!late&&!distance&&!rapid&&!field&&!matchChoices.some(x=>x.id===choice))throw Error('Tática inválida')
   const i=f.moment
   if(i<0||i>=3||(isSetPiece&&(i!==1||!manual))||(late&&(i!==2||!manual||f.scoreUs!==0||f.scoreThem!==0))||(distance&&(i!==2||!manual||!f.distanceScenario))||
-   (rapid&&(!manual||!validRapidPlayAt(f,choice))))throw Error('Momento inválido')
+   (rapid&&(!manual||!validRapidPlayAt(f,choice)))||(field&&(!manual||!distanceAthlete||i!==(choice.startsWith('decisivo')?2:1))))throw Error('Momento inválido')
   const r=rng(f.seed ^ Math.imul(i+1,2654435761) ^ (rapid?rapidPlaySalt(choice):0))
+  const specialAction=field?fieldAttempt(choice,f,talent,mental,physical,officialPenalty,r):undefined
+  const expelled=f.line.some(l=>l.card==='vermelho')
   const prep=f.derbyPrep
   // Match-only effects: the preparation is not an increase in the player's permanent attributes.
   const attackShift=prep==='foco-treino'?.04:prep==='declaracao-classico'?.025:prep==='estudo-rival'?.025:0
@@ -131,17 +136,19 @@ export function playMoment(f:Fixture,choice:MatchAction,talent:number,mental:num
   const pressure=choice==='bater-falta'||choice==='desviar-cruzamento'||(choice==='chutar-de-longe'&&distanceAthlete)?individualPressure:0
   const chance=Math.max(rapid?.015:distance?.035:late?.06:isSetPiece?.08:.12,Math.min(rapid?.56:distance?.45:late?.48:isSetPiece?.44:.82,
    (rapidChance?.attack??(distance?fromDistance:late?lateChance:isSetPiece?special:openPlay))+attackShift-pressure))
-  const attack=r()<chance
-  const danger=r()<((rapidChance?.danger??(distance?(choice==='chutar-de-longe'?.31:choice==='tocar-na-infiltracao'?.22:.10)+f.opponentTier*.012:late
+  const attack=r()<(specialAction?.attack??(expelled?chance*.72:chance))
+  const danger=r()<((specialAction?.danger??rapidChance?.danger??(distance?(choice==='chutar-de-longe'?.31:choice==='tocar-na-infiltracao'?.22:.10)+f.opponentTier*.012:late
    ?(choice==='desviar-cruzamento'?.33:choice==='amortecer-e-servir'?.21:.105)+f.opponentTier*.013
    :isSetPiece
    ?(choice==='ensaiar-falta'?.32:choice==='ceder-falta'?.18:.22)+f.opponentTier*.016
-   :.27+(choice==='atacar'?.22:choice==='segurar'?-.15:0)+f.opponentTier*.017))+dangerShift)
+   :.27+(choice==='atacar'?.22:choice==='segurar'?-.15:0)+f.opponentTier*.017))+dangerShift+(expelled?.1:0))
   let scoreUs=f.scoreUs,scoreThem=f.scoreThem
   const minute=matchMoments[i].minute
   const line=[...f.line]
   if(attack)scoreUs++
-  if(isSetPiece){
+  if(field){
+   line.push(fieldMatchLine(choice,minute,attack,specialAction?.card))
+  }else if(isSetPiece){
    const text=choice==='bater-falta'?(attack?'GOL! Você acerta a cobrança direta.':'Sua cobrança direta não entra.'):
     choice==='ceder-falta'?(attack?'GOL! O cobrador do time converte a falta.':'O cobrador do time bate, mas não marca.'):
     attack?'GOL! Seu passe na falta ensaiada deixa o companheiro em condição de marcar.':'A defesa lê a jogada ensaiada e corta seu passe.'
@@ -174,15 +181,19 @@ export function playMoment(f:Fixture,choice:MatchAction,talent:number,mental:num
   if(i===2){
     const rows=f.standings.map(x=>({...x}))
     const a=rows.find(x=>x.club===f.club),b=rows.find(x=>x.club===f.opponent)
-    if(a&&b)award(a,b,scoreUs,scoreThem)
-    line.push({minute:90,text:scoreUs>scoreThem?'Vitória! Três pontos para a campanha.':scoreUs===scoreThem?'Empate! Um ponto conquistado.':'Derrota. O time não pontuou nesta partida.',kind:'event'})
-    return {...f,moment:3,scoreUs,scoreThem,finished:true,line,standings:tableSort(rows)}
+    if(a&&b&&!f.competition)award(a,b,scoreUs,scoreThem)
+    const finalWinner=f.competition==='cup'?(scoreUs>scoreThem?'athlete-club':scoreUs<scoreThem?'opponent':
+      rng(f.seed^Math.imul(f.season,953367))()<.41+mental/600-f.opponentTier*.006?'athlete-club':'opponent'):undefined
+    const finalText=finalWinner?(scoreUs===scoreThem?'Nos pênaltis, ':'No tempo normal, ')+
+      (finalWinner==='athlete-club'?f.club+' vence a final e conquista a copa.':f.opponent+' vence a final e fica com a copa.'):undefined
+    line.push({minute:90,text:finalText??(scoreUs>scoreThem?'Vitória! Três pontos para a campanha.':scoreUs===scoreThem?'Empate! Um ponto conquistado.':'Derrota. O time não pontuou nesta partida.'),kind:'event'})
+    return {...f,moment:3,scoreUs,scoreThem,finished:true,line,standings:tableSort(rows),...(finalWinner?{finalWinner}:{})}
   }
   return {...f,moment:i+1,scoreUs,scoreThem,line}
 }
-export function matchPoints(f:Fixture){return f.scoreUs>f.scoreThem?3:f.scoreUs===f.scoreThem?1:0}
+export function matchPoints(f:Fixture){return f.competition==='cup'?0:f.scoreUs>f.scoreThem?3:f.scoreUs===f.scoreThem?1:0}
 export function matchResult(f:Fixture):Result {
   if(!f.finished)throw Error('Partida em andamento')
   return {season:f.season,opponent:f.opponent,scoreUs:f.scoreUs,scoreThem:f.scoreThem,points:matchPoints(f),
-    playerGoals:Math.min(1,f.scoreUs),playerAssists:f.scoreUs>1?1:0,line:f.line,standings:f.standings}
+    playerGoals:Math.min(1,f.scoreUs),playerAssists:f.scoreUs>1?1:0,line:f.line,standings:f.standings,...(f.competition?{competition:f.competition,finalWinner:f.finalWinner}:{})}
 }

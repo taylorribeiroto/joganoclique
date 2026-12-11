@@ -1,3 +1,4 @@
+import { careerShirtNumber } from './field-career.ts'
 import { Minus, TrendingDown, TrendingUp } from 'lucide-react'
 import AthletePortrait from './AthletePortrait'
 import { validAthleteAppearance } from './athlete-appearance'
@@ -31,7 +32,7 @@ export default function CurrentPlayerCard({career,showDelta=false,variant='compa
  return <section className={'vc-live-card vc-live-card--'+variant} aria-label="Carta atual do jogador" data-overall={overall}>
   <div className="vc-live-card-inner">
    <div className="vc-live-card-art" aria-hidden="true">
-    {appearance?<AthletePortrait appearance={appearance} number={career.shirtNumber??10}/>:<img alt="" src={portrait} width="768" height="1152" decoding="async"/>}
+    {appearance?<AthletePortrait appearance={appearance} number={careerShirtNumber(career)}/>:<img alt="" src={portrait} width="768" height="1152" decoding="async"/>}
    </div>
    <div className="vc-live-card-grade" role="group" aria-label={`Geral atual: ${overall} de 99`}>
     <span aria-hidden="true">OVR ATUAL</span>

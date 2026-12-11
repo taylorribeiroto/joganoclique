@@ -1,5 +1,5 @@
 import {LIFE_CAST} from './life-events'
-import {financeDebt,financeDecisionFor,financeInvestments,takeLifeFinance,type FinanceEntry,type FinanceMovement} from './life-finance'
+import {financeDebt,financeDecisionFor,financeInvestments,takeLifeFinance,VENTURE_LABELS,ventureExplanation,type FinanceEntry,type FinanceMovement} from './life-finance'
 import { useId, useState, type ReactNode } from 'react'
 import { Activity, ArrowLeft, ArrowRight, BarChart3, Coins, Dumbbell, Heart, HeartPulse, Shield, UsersRound, type LucideIcon } from 'lucide-react'
 import { activeRecovery, injuryLabel, playerOverall, type Career } from './engine'
@@ -10,7 +10,7 @@ import { lifeMatchModifiers, lifeOf, lifeTrainingQuote, type TrainingAction } fr
 import type { LifePerson } from './life-events'
 import { financeNetWorth } from './life-finance'
 import { AthleteLifestyle, LifestyleSummary } from './LifestylePicker'
-import {familyChildren} from './life-career'
+import {familyChildren,familyHome,familyStatus} from './life-career'
 import type { Lifestyle } from './lifestyle'
 import TrainingProfile from './TrainingProfile'
 import './career-life-screens.css'
@@ -180,12 +180,15 @@ function FinanceStatement({entry,movements}:{entry?:FinanceEntry;movements:Finan
   ...(entry.personalDebtPaid?[{label:'Dívidas pessoais pagas',value:money(-entry.personalDebtPaid)}]:[]),
   ...(entry.interest?[{label:'Juros acrescentados à dívida',value:money(entry.interest)}]:[]),
   ...(entry.investmentGain?[{label:entry.investmentGain<0?'Perda nos investimentos':'Rendimento de investimentos',value:money(entry.investmentGain)}]:[]),
-  ...(entry.ventureChange!==undefined?[{label:entry.ventureChange<0?'Prejuízo no negócio particular':'Resultado do negócio particular',value:money(entry.ventureChange)}]:[]),
+  ...(entry.riskChange!==undefined?[{label:'Parcela volátil · já incluída acima',value:money(entry.riskChange)}]:[]),
+  ...(entry.ventureChange!==undefined?[{label:(entry.ventureKind?VENTURE_LABELS[entry.ventureKind]:'Negócio particular')+' · já incluído acima',value:money(entry.ventureChange)}]:[]),
   ...(entry.choiceChange?[{label:'Movimentações no fechamento (detalhes abaixo)',value:money(entry.choiceChange)}]:[]),
   {label:'Caixa no encerramento',value:money(entry.closingCash)}
  ]:[]
  return <>
-  {entry?<><p>Folha encerrada · {entry.club}</p><Metrics items={items}/></>:<p>Folha ainda não fechada. Veja as movimentações já registradas.</p>}
+  {entry?<><p>Folha encerrada · {entry.club}</p><Metrics items={items}/>
+   {entry.riskChange!==undefined&&entry.riskChange<0&&<p>A parte variável sofreu queda na cotação no fechamento. Essa perda reduziu o valor investido, não o saldo em dinheiro.</p>}
+   {entry.ventureChange!==undefined&&<p>{ventureExplanation(entry.ventureKind,entry.ventureChange)} O resultado já está no total dos investimentos.</p>}</>:<p>Folha ainda não fechada. Veja as movimentações já registradas.</p>}
   {!!movements.length&&<><h4 className="vc-life-ledger-heading">Movimentações da temporada</h4>
    {entry&&<p>Lançamentos anteriores ao fechamento já estão incluídos no caixa de abertura.</p>}
    <ul className="vc-life-ledger-lines">{[...movements].reverse().map((m,i)=><li key={i}>
@@ -195,18 +198,15 @@ function FinanceStatement({entry,movements}:{entry?:FinanceEntry;movements:Finan
 }
 
 const personLabels:Record<LifePerson,string>={father:'Pai',mother:'Mãe',sibling:'Irmão ou irmã',partner:'Parceiro ou parceira',friend:'Amizade',agent:'Representante',coach:'Treinador',rival:'Rival',journalist:'Jornalista'}
-const lifeDisplay=(value:string)=>({solteiro:'Solteiro',namorando:'Namorando',casado:'Casado',separado:'Separado',familia:'Com a família',aluguel:'Imóvel alugado',
- propria:'Casa própria',mansao:'Mansão',sozinho:'Mora sozinho',club:'Alojamento do clube',clube:'Alojamento do clube',parceiro:'Com parceiro ou parceira'} as Record<string,string>)[value]??value
 export function RelationshipsScreen({career,name='Relacionamentos',onChooseLifestyle,onPendingChoice,...screen}:ScreenProps&{name?:string;onChooseLifestyle?:(value:Lifestyle)=>void;onPendingChoice?:()=>void}){
  const life=lifeOf(career)
  const children=familyChildren(career)
- const relationship=career.relationship==='casado'?'Casamento':career.relationship==='namorando'?'Namoro':career.relationship==='solteiro'?'Solteiro':'Não registrado'
  return <Screen {...screen} name={name} kind="relationships" Icon={UsersRound} subtitle="Veja como suas decisões afetam a família, os amigos e quem divide o campo com você.">
   <Box title="Rede do atleta" Icon={UsersRound}>
    <Meters items={[{label:'Família',value:life.metrics.family},{label:'Amizades',value:life.metrics.friendships},{label:'Entrosamento com o elenco',value:career.lifeState?.lockerRoom},{label:'Torcida',value:life.metrics.fans},{label:'Representante',value:life.people.agent.level}]}/>
   </Box>
   <Box title="Fora de campo" Icon={Heart}>
-   <Metrics items={[{label:'Situação amorosa',value:life.family.engaged?'Noivado':life.family.marital?lifeDisplay(String(life.family.marital)):relationship},{label:'Filhos',value:life.family.children},{label:'Moradia',value:life.family.home?lifeDisplay(String(life.family.home)):'Não registrada'},...(career.lifeState?.car?[{label:'Carro',value:career.lifeState.car==='esportivo'?'Esportivo':'Usado'}]:[])]}/>
+   <Metrics items={[{label:'Família',value:familyStatus(career)},{label:'Filhos',value:life.family.children},{label:'Moradia',value:familyHome(career)},...(career.lifeState?.car?[{label:'Carro',value:career.lifeState.car==='esportivo'?'Esportivo':'Usado'}]:[])]}/>
    {life.family.childExpectedSince!==undefined&&<p><strong>Na família:</strong> Vocês estão esperando um bebê.</p>}
    {life.family.lastFamilyReason&&<p><strong>Última mudança no vínculo familiar: </strong>{life.family.lastFamilyReason}</p>}
    {!onChooseLifestyle&&career.lifestyle&&<LifestyleSummary value={career.lifestyle}/>}

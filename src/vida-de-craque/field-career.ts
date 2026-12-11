@@ -1,0 +1,232 @@
+import type { PressMeta } from './press-facts.ts'
+import type { Career } from './engine.ts'
+import type { Fixture, MatchLine, Result } from './matches.ts'
+import { marketOpenForProfessional } from './career-chronology.ts'
+import { publicOf } from './celebrity-world.ts'
+import { CELEBRITY_BALANCE } from './celebrity-balance.ts'
+import { financeMovement } from './life-finance.ts'
+import { transferMoney } from './transfer-currency.ts'
+
+export const FIELD_BALANCE = {
+ shirtOverall:64, shirtTrust:63, salaryFine:.12, rivalFine:.06,
+ shirtValue:1.035, scorerValue:1.016, marketCap:1e12,
+ decisiveTrait:3, idolGoals:2, idolFans:78, leaderActs:3, controversialActs:3,
+ impactCap:100, followersCap:CELEBRITY_BALANCE.followerCap,
+} as const
+export type FieldCareer = {
+ shirtClub?:string; kickerClub?:string; shirtEver?:true; kickerEver?:true;
+ decisiveGoals?:number; decisiveAssists?:number; penaltiesScored?:number; penaltiesMissed?:number;
+ dismissals?:number; incidents?:number; leadership?:number; captainSeasons?:number;
+ suspension?: {season:number;games:number};
+}
+const whole=(x:unknown,m:number):x is number=>Number.isInteger(x)&&Number(x)>=0&&Number(x)<=m
+export function validFieldCareer(value:unknown,year:number):value is FieldCareer {
+ if(!value||typeof value!=='object'||Array.isArray(value))return false
+ const x=value as FieldCareer
+ return [x.shirtClub,x.kickerClub].every(k=>k===undefined||typeof k==='string'&&k.length>0&&k.length<=80)&&
+ [x.shirtEver,x.kickerEver].every(k=>k===undefined||k===true)&&
+ [x.decisiveGoals,x.decisiveAssists,x.penaltiesScored,x.penaltiesMissed,x.dismissals,x.incidents,x.leadership,x.captainSeasons].every(k=>k===undefined||whole(k,100))&&
+ (x.suspension===undefined||!!x.suspension&&whole(x.suspension.season,year+1)&&x.suspension.season>0&&
+   whole(x.suspension.games,6)&&x.suspension.games>0)
+}
+const roleActive=(c:Career)=>marketOpenForProfessional(c)&&!!c.monthlySalary
+export const wearsTen=(c:Career)=>roleActive(c)&&c.fieldCareer?.shirtClub===c.club
+export const careerShirtNumber=(c:Career)=>wearsTen(c)?10:c.shirtNumber??10
+export const isOfficialKicker=(c:Career)=>roleActive(c)&&c.fieldCareer?.kickerClub===c.club&&(c.coachTrust??0)>=42
+export const fieldSuspendedGames=(c:Career,season:number)=>c.fieldCareer?.suspension?.season===season?c.fieldCareer.suspension.games:0
+export function fieldTraits(c:Career):string[]{
+ const x=c.fieldCareer??{}
+ return [
+  ((x.decisiveGoals??0)+(x.decisiveAssists??0)>=FIELD_BALANCE.decisiveTrait)&&'Decisivo',
+  ((x.decisiveGoals??0)>=FIELD_BALANCE.idolGoals&&(c.fanAffinity??0)>=FIELD_BALANCE.idolFans)&&'Ídolo da torcida',
+  (c.captainClub||c.life?.hasCaptained||(x.leadership??0)>=FIELD_BALANCE.leaderActs)&&'Líder',
+  (c.completed?x.kickerEver:isOfficialKicker(c))&&'Cobrador oficial',
+  ((x.incidents??0)+(c.publicLife?.counts?.scandals??0)>=FIELD_BALANCE.controversialActs)&&'Polêmico',
+ ].filter((v):v is string=>typeof v==='string')
+}
+export function fieldSummary(c:Career){
+ const x=c.fieldCareer
+ return {shirtTen:!!x?.shirtEver,kicker:!!x?.kickerEver,decisiveGoals:x?.decisiveGoals??0,
+  decisiveAssists:x?.decisiveAssists??0,penaltiesScored:x?.penaltiesScored??0,penaltiesMissed:x?.penaltiesMissed??0,
+  dismissals:x?.dismissals??0,incidents:x?.incidents??0,captainSeasons:x?.captainSeasons??0,
+  currentShirtTen:wearsTen(c),currentKicker:isOfficialKicker(c),suspendedGames:fieldSuspendedGames(c,c.year+1)}
+}
+
+const choices = {
+ penalty:[
+  {id:'penalti-assumir',label:'Assumir a cobrança do pênalti',detail:'Você bate. A chance depende de técnica, confiança, condição e força do rival.'},
+  {id:'penalti-ceder',label:'Deixar outro companheiro bater',detail:'A cobrança e o crédito ficam com ele. Você preserva a hierarquia do time, mas perde a chance de decidir.'},
+ ],
+ decisive:[
+  {id:'decisivo-responsa',label:'Chamar a responsabilidade',detail:'Arrisque a finalização. Um gol pode decidir a partida; uma chance perdida pesa mais na avaliação.'},
+  {id:'decisivo-time',label:'Jogar para o time',detail:'Procure o melhor colocado. Ele pode marcar e a assistência será sua, mas não é gol garantido.'},
+  {id:'decisivo-recuar',label:'Ficar escondido e recuar',detail:'Proteja a defesa, mas abra mão de comandar a última chance. A torcida pode cobrar a postura.'},
+ ],
+ referee:[
+  {id:'arbitro-discutir',label:'Bater boca com o juiz',detail:'Você mostra indignação, mas arrisca amarelo ou expulsão, suspensão e multa.'},
+  {id:'arbitro-dialogar',label:'Pedir explicação sem cercar o juiz',detail:'O lance não volta. A conversa evita uma sanção e dá ao time tempo para se organizar.'},
+  {id:'arbitro-voltar',label:'Voltar imediatamente à posição',detail:'Reduza o risco de contra-ataque, ainda que parte da torcida espere uma reação.'},
+ ],
+ rival:[
+  {id:'rival-provocar',label:'Provocar a torcida adversária',detail:'A própria torcida pode gostar e a repercussão cresce. Você pode levar amarelo, vaias e multa.'},
+  {id:'rival-respeitar',label:'Responder jogando e respeitar a torcida',detail:'Guarde o foco para a rodada. Sua imagem melhora, mas você abre mão da repercussão provocada pela rivalidade.'},
+ ],
+} as const
+export type FieldSceneKind=keyof typeof choices
+export type FieldMatchAction=(typeof choices)[FieldSceneKind][number]['id']
+const sceneOf=(a:FieldMatchAction):FieldSceneKind=>a.startsWith('penalti')?'penalty':a.startsWith('decisivo')?'decisive':a.startsWith('arbitro')?'referee':'rival'
+export const isFieldMatchAction=(v:unknown):v is FieldMatchAction=>Object.values(choices).some(rows=>rows.some(o=>o.id===v))
+const textByScene={
+ penalty:['Pênalti para seu time','Falta dentro da área. Quem vai assumir a cobrança?'],
+ decisive:['A chance que pode decidir o jogo','O placar está apertado e o jogo entra na reta final. Você pode assumir o risco ou dividir a jogada.'],
+ referee:['O árbitro dá sequência ao lance','O juiz viu o contato, mas não marcou a falta. A arquibancada protesta enquanto a bola volta a rolar.'],
+ rival:['A arquibancada do rival provoca você','A torcida rival tenta tirar você do jogo. Sua resposta pode incendiar a arquibancada ou recolocar o foco na partida.'],
+} as const
+
+export function fieldMatchScene(c:Career,f:Fixture){
+ if(!c.life||!marketOpenForProfessional(c)||f.distanceScenario||f.moment<1||f.moment>2)return
+ if(f.line.some(l=>l.card==='vermelho'))return
+ const variance=((f.seed^Math.imul(f.season,2654435761))>>>0)%12
+ const close=Math.abs(f.scoreUs-f.scoreThem)<=1
+ let kind:FieldSceneKind|undefined
+ if(f.moment===1){
+  if(c.position!=='Goleiro'&&(variance===2||variance===8||isOfficialKicker(c)&&variance%3===0))kind='penalty'
+  else if(variance===3||variance===9)kind='referee'
+  else if((variance===5||variance===11)&&close)kind='rival'
+ }else if(close&&c.position!=='Goleiro'&&(variance%4!==0||wearsTen(c)||c.captainClub===c.club))kind='decisive'
+ if(!kind)return
+ return {kind,minute:f.moment===1?57:81,title:textByScene[kind][0],story:textByScene[kind][1],options:choices[kind]}
+}
+
+export function fieldAttempt(choice:FieldMatchAction,f:Fixture,talent:number,mental:number,physical:number,official:boolean,rng:()=>number) {
+ const k=sceneOf(choice)
+ const cardRoll=rng()
+ const card:MatchLine['card']=choice==='arbitro-discutir'?(cardRoll<.32?'vermelho':cardRoll<.86?'amarelo':undefined):
+  choice==='rival-provocar'&&cardRoll<.32?'amarelo':undefined
+ const attack=choice==='penalti-assumir'?.60+(talent-50)*.0024+(mental-50)*.002+(physical-55)*.001+(official?.045:0)-f.opponentTier*.012:
+  choice==='penalti-ceder'?.70-f.opponentTier*.01:
+  choice==='decisivo-responsa'?.13+talent/480+mental/1500-f.opponentTier*.018:
+  choice==='decisivo-time'?.15+talent/610+mental/1200-f.opponentTier*.014:
+  choice==='decisivo-recuar'?.08+mental/1800:
+  choice==='rival-provocar'?.19+mental/1050:.16+mental/1150
+ const danger=k==='penalty'?.11:choice==='decisivo-responsa'?.32:choice==='decisivo-time'?.24:
+  choice==='decisivo-recuar'?.10:card==='vermelho'?.50:choice==='arbitro-discutir'||choice==='rival-provocar'?.33:.18
+ return {attack:Math.max(.08,Math.min(.89,attack)),danger,card}
+}
+export function fieldMatchLine(choice:FieldMatchAction,minute:number,attack:boolean,card?:MatchLine['card']):MatchLine{
+ const k=sceneOf(choice)
+ const personal=choice==='penalti-assumir'||choice==='decisivo-responsa'
+ const assist=choice==='decisivo-time'
+ const text=k==='penalty'?(personal?(attack?'GOL! Você converteu o pênalti.':'Você cobrou o pênalti, mas não marcou.'):
+  attack?'GOL! O companheiro converteu o pênalti.':'O companheiro não marcou o pênalti.'):
+  k==='decisive'?(attack?(personal?'GOL! Você assumiu a responsabilidade e marcou.':assist?'GOL! Seu passe deixou o companheiro em condição de marcar.':'GOL do time! Um companheiro decidiu sem a sua participação no lance.'):
+   personal?'Você procurou a finalização, mas não acertou a rede.':assist?'Você acionou o companheiro, mas a defesa fechou o ângulo.':'Você recuou para proteger o time. A chance terminou sem gol.'):
+  k==='referee'?(choice==='arbitro-discutir'?(card==='vermelho'?'Vermelho! Você foi expulso por reclamar.':card==='amarelo'?'O árbitro mostrou amarelo pela reclamação.':'O árbitro advertiu você verbalmente.'):
+    choice==='arbitro-dialogar'?'Você pediu explicações e a partida seguiu.':'Você voltou à posição e o jogo seguiu.'):
+   choice==='rival-provocar'?(card?'Sua provocação acendeu a torcida e rendeu cartão amarelo.':'Sua provocação arrancou vaias da arquibancada rival.'):'Você ignorou a provocação e manteve o foco.';
+ return {minute,text:text+(k!=='penalty'&&k!=='decisive'&&attack?' Na sequência, seu time marcou.':''),
+  kind:attack?'goal':k==='referee'||k==='rival'?'event':'chance',fieldAction:choice,
+  ...(card?{card}:{}),...(attack?{scorer:personal?'athlete':'teammate',...(assist?{assisted:true}:{})}:{})}
+}
+
+type FieldPublication={id:string;topic:'golDecisivo'|'erroDecisivo'|'penalti'|'falta'|'expulsao'|'polemica';headline:string;summary:string;tone:'boa'|'ruim'|'mista'}
+const score=(x:number,m=100)=>Math.round(Math.max(0,Math.min(m,x)))
+const fieldLance=(l:MatchLine)=>l.fieldAction!==undefined||l.setPiece==='bater-falta'||l.lateChance!==undefined||l.distanceChance!==undefined||l.rapidPlay!==undefined
+const isWinner=(f:Fixture,l:MatchLine)=>{
+ if(l.kind!=='goal'||l.scorer==='opponent'||f.scoreUs<=f.scoreThem)return false
+ const ours=f.line.filter(x=>x.kind==='goal'&&x.scorer!=='opponent')
+ return ours[f.scoreThem]===l
+}
+export function recordFieldMatch(c:Career,f:Fixture,participated:boolean):{career:Career;stories:FieldPublication[];details:string}{
+ if(!c.life||!participated)return {career:c,stories:[],details:''}
+ const x:FieldCareer={...c.fieldCareer}
+ const stories:FieldPublication[]=[]
+ let trust=0,form=0,morale=0,fans=0,directors=0,followers=0,image=0,fine=0,discipline=0,value=0
+ const details:string[]=[]
+ const base=f.club+' '+f.scoreUs+' × '+f.scoreThem+' '+f.opponent
+ const publish=(id:string,topic:FieldPublication['topic'],headline:string,summary:string,tone:FieldPublication['tone'])=>{
+  stories.push({id,topic,headline,summary:'Aos '+summary+' Placar: '+base+'.',tone})
+ }
+ for(const l of f.line){
+  if(!fieldLance(l)&&!(l.minute>=57&&(l.scorer==='athlete'||l.assisted)&&isWinner(f,l)))continue
+  const line=l.minute+'′: '+l.text
+  if(l.fieldAction==='penalti-assumir'){
+   const success=l.scorer==='athlete'
+   if(success)x.penaltiesScored=(x.penaltiesScored??0)+1
+   else x.penaltiesMissed=(x.penaltiesMissed??0)+1
+   fans+=success?5:-4; form+=success?4:-3; trust+=success?3:-3
+   publish(success?'penalti-gol':'penalti-perdido','penalti',success?'Atleta converte pênalti':'Atleta perde cobrança de pênalti',line,success?'boa':'ruim')
+  }else if(l.fieldAction==='penalti-ceder') {
+   trust+=2; morale-=1
+   publish('penalti-colega','penalti',l.kind==='goal'?'Companheiro converte o pênalti':'Companheiro não converte o pênalti',line,'mista')
+  }
+  if(l.setPiece==='bater-falta'){
+   const success=l.kind==='goal'
+   fans+=success?3:-2;form+=success?3:-2
+   publish(success?'falta-gol':'falta-perdida','falta',success?'Atleta marca de falta':'Cobrança direta não entra',line,success?'boa':'mista')
+  }else if(l.setPiece==='ceder-falta'||l.setPiece==='ensaiar-falta'){form+=l.kind==='goal'?2:-1}
+  if(isWinner(f,l)&&(l.scorer==='athlete'||l.assisted)){
+   if(l.scorer==='athlete')x.decisiveGoals=(x.decisiveGoals??0)+1
+   else x.decisiveAssists=(x.decisiveAssists??0)+1
+   fans+=6; morale+=5; followers+=1800; value+=FIELD_BALANCE.scorerValue-1
+   publish(l.scorer==='athlete'?'gol-decisivo':'assistencia-decisiva','golDecisivo',
+    l.scorer==='athlete'?'Seu gol dá a vitória ao '+f.club:'Sua assistência decide o jogo para o '+f.club,line,'boa')
+  }else if(l.fieldAction==='decisivo-responsa'&&l.kind!=='goal'){
+   morale-=3;fans-=4;form-=2
+   publish('erro-decisivo','erroDecisivo','Finalização decisiva não entra',line,'ruim')
+  }else if(l.fieldAction==='decisivo-time'){trust+=2;morale+=l.kind==='goal'?3:-1}
+  else if(l.fieldAction==='decisivo-recuar'){trust+=1;form+=2;fans-=2}
+  if(l.fieldAction==='arbitro-discutir'){
+   x.incidents=(x.incidents??0)+1
+   if(l.card==='vermelho'){
+    const games=2
+    x.dismissals=(x.dismissals??0)+1;x.suspension={season:f.season+1,games}
+    trust-=9;discipline-=6;fans-=5;image-=7;directors-=8;form-=4;fine+=FIELD_BALANCE.salaryFine
+    details.push('Expulsão: '+games+' jogos de suspensão e multa no extrato.')
+    publish('expulsao','expulsao','Atleta é expulso e recebe suspensão',line+' Suspensão de '+games+' jogos e multa interna.','ruim')
+   }else{
+    trust-=4;discipline-=3;image-=3;fans+=1
+   }
+  }else if(l.fieldAction==='arbitro-dialogar'){trust+=3;discipline+=2;morale-=1}
+  else if(l.fieldAction==='arbitro-voltar'){discipline+=3;form+=2;fans-=1}
+  if(l.fieldAction==='rival-provocar'){
+   x.incidents=(x.incidents??0)+1
+   fans+=4;followers+=2200;image-=5;directors-=3;discipline-=3;trust-=2
+   if(l.card){fine+=FIELD_BALANCE.rivalFine;details.push('Provocação: cartão e multa no extrato.')}
+   publish('provocacao','polemica','Provocação em campo repercute após a partida',line,'mista')
+  }else if(l.fieldAction==='rival-respeitar'){image+=4;trust+=2;form+=2;followers+=40}
+ }
+ if(c.captainClub===c.club){
+  x.captainSeasons=Math.min(100,(x.captainSeasons??0)+1)
+  const lost=f.scoreUs<f.scoreThem||f.finalWinner==='opponent'
+  if(lost){fans-=3;morale-=3;directors-=2}
+  else if(f.scoreUs>f.scoreThem||f.finalWinner==='athlete-club'){fans+=3;trust+=2}
+  details.push(lost?'A derrota trouxe cobrança extra pela braçadeira.':'Como capitão, você responde pelo grupo na avaliação do jogo.')
+ }
+ if(wearsTen(c)&&(f.scoreUs<f.scoreThem||f.finalWinner==='opponent')){fans-=2;image-=2;details.push('A camisa 10 aumentou a cobrança após a derrota.')}
+ if(![trust,form,morale,fans,directors,followers,image,fine,discipline,value].some(Boolean)&&!details.length&&!stories.length)return {career:c,stories,details:''}
+ const publicLife=publicOf(c)
+ const availableFine=Math.min(c.money,Math.max(0,Math.round((c.monthlySalary??0)*fine)))
+ if(availableFine)details.push('Multa debitada: '+transferMoney(availableFine,'Brasil')+'.')
+ const evolution=c.evolution?{...c.evolution,form:score(c.evolution.form+form),morale:score(c.evolution.morale+morale)}:undefined
+ const metrics={...c.life.metrics,form:score(c.life.metrics.form+form),morale:score(c.life.metrics.morale+morale),
+  discipline:score(c.life.metrics.discipline+discipline),image:score(c.life.metrics.image+image),
+  fans:score((c.fanAffinity??50)+fans),coach:score((c.coachTrust??45)+trust)}
+ return {career:{...c,fieldCareer:x,coachTrust:metrics.coach,fanAffinity:metrics.fans,evolution,
+  life:{...c.life,metrics},stats:{...c.stats,disciplina:score(c.stats.disciplina+discipline),reputacao:score(c.stats.reputacao+image)},
+  publicLife:{...publicLife,image:score(publicLife.image+image),directors:score(publicLife.directors+directors),
+   followers:score(publicLife.followers+followers,FIELD_BALANCE.followersCap)},
+  money:c.money-availableFine,finance:availableFine?financeMovement(c,'Multa disciplinar do clube',-availableFine,{season:f.season}):c.finance,
+  marketValue:c.marketValue?Math.min(FIELD_BALANCE.marketCap,Math.round(c.marketValue*(1+value))):undefined,
+ },stories,details:details.join(' ')}
+}
+
+
+const matchEffectKeys=['fans','coach','market','publicImage','directors','followers','cash','preparation','mental','discipline']
+export function fieldMatchEffectText(result:Pick<Result,'line'>&{press?:PressMeta}){
+ if(!result.line.some(l=>l.fieldAction||l.setPiece))return ''
+ const stats=(result.press?.impacts??[]).filter(i=>matchEffectKeys.includes(i.key))
+  .sort((a,b)=>matchEffectKeys.indexOf(a.key)-matchEffectKeys.indexOf(b.key))
+ const value=(n:number,unit:string)=>unit==='R$'?transferMoney(n,'Brasil'):n.toLocaleString('pt-BR')
+ return stats.length?'Efeito da partida: '+stats.slice(0,4).map(i=>i.label+' '+value(i.before,i.unit)+' → '+value(i.after,i.unit)).join(' · ')+'.':''
+}

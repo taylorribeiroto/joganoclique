@@ -7,6 +7,7 @@ import { alreadyReadHeadline, rememberHeadline } from './headline-receipt'
 import { WorldBreakingNews } from './WorldPressDesk'
 import CurrentPlayerCard from './CurrentPlayerCard'
 import ClubArrivalScreen from './ClubArrivalScreen'
+import { isSecondaryEdition } from './decision-result'
 import { activeClubArrival, type ClubArrival } from './club-arrival'
 import TrophyMoment from './TrophyMoment'
 import { rememberTeamTitles, unseenTeamTitles, type TeamTitle, type TrophyScope } from './trophy-moment'
@@ -105,7 +106,7 @@ export function DecisionConsequence({career,title,detail,choice,tone,impacts,sto
    controls={quickAdvance?<div className="vc-rapid-result-inline" aria-label="Resumo da consequência">
     <div className="vc-rapid-result-summary">
      <strong><ClipboardCheck size={16} aria-hidden="true"/> Consequência da escolha</strong>
-     <p>{detail}</p>
+     {detail!==openPaper.summary&&<p>{detail}</p>}
      {impacts.length>0&&<ImpactRows values={sortedImpacts(impacts).slice(0,2)}/>}
     </div>
     <div className="vc-result-actions">
@@ -140,10 +141,26 @@ export function DecisionConsequence({career,title,detail,choice,tone,impacts,sto
 export default function ConsequenceNews({career,news,onContinue,onOpenJournal}:{career:Career;news:NewsOutcome;onContinue:()=>void;onOpenJournal?:()=>void}){
  const presentation=career.decisionPresentation
  const arrival=activeClubArrival(career,news.clubArrival)
+ const story=currentEditorialStory(career,news)
+ if(isSecondaryEdition(career)){
+  if(arrival&&!alreadyReadHeadline('offline',career,'club-arrival:'+news.id)){
+   return <section className="vc-result-sheet vc-arrival-result" aria-label="Anúncio oficial da transferência">
+    <ClubArrivalScreen career={career} arrival={arrival}/>
+    <div className="vc-result-actions"><button type="button" className="vc-world-continue" onClick={()=>{
+     rememberHeadline('offline',career,'club-arrival:'+news.id)
+     onContinue()
+    }}>Continuar minha carreira <ArrowRight size={18} aria-hidden="true"/></button></div>
+   </section>
+  }
+  return <section className="vc-world-pending vc-result-newspaper" aria-label="Outra manchete da carreira">
+   <WorldBreakingNews key={news.id} career={career} news={news} story={story} onOpenJournal={onOpenJournal}
+    controls={<button type="button" className="vc-world-continue" onClick={onContinue}>Continuar minha carreira <ArrowRight size={18} aria-hidden="true"/></button>}/>
+  </section>
+ }
  const measured=presentation?.resultId===news.id?presentation.impacts:news.press?.impacts??[]
  return <DecisionConsequence key={news.id} career={career} title={news.choice}
   detail={news.summary} tone={news.tone} impacts={measured}
   arrival={arrival} arrivalKey={news.id}
   teamTitles={presentation?.resultId===news.id?presentation.teamTitles:undefined}
-  story={currentEditorialStory(career,news)} onContinue={onContinue} onOpenJournal={onOpenJournal}/>
+  story={story} onContinue={onContinue} onOpenJournal={onOpenJournal}/>
 }

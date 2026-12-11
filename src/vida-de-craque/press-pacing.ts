@@ -3,8 +3,9 @@ import { NEWS_LIMIT } from './engine.ts'
 import { applyPostMatchPress, POST_MATCH_PRESS } from './post-match-press.ts'
 import { newTeamTitles } from './trophy-moment.ts'
 import { isCurrentClubArrival } from './club-arrival.ts'
-import { capturePressChanges, collectPressFacts, pressFactForNews, type PressFact } from './press-facts.ts'
+import { capturePressChanges, collectPressFacts, pressFactForNews, publishablePressNews, type PressFact } from './press-facts.ts'
 import { familyChoicePublic } from './family-events.ts'
+import { archiveHeadline } from './headline-archive.ts'
 
 const transferAccepted=/^(?:assinar com |ir por empréstimo|retornar ao |voltar ao )/i
 const firstRoundPublicAffairs=/^(?:polemica-|story-vida-publica-(?:presidencia-pais|presidente-clube|organizada|jornal-inventa|trair-relacao))/i
@@ -19,6 +20,12 @@ const amount=(n?:number)=>Number.isFinite(n)?n!:0
 const uniqueNews=(c:Career)=>[...new Map([...(c.newsArchive??[]),...(c.pendingNews?[c.pendingNews]:[]),...(c.newsQueue??[])].map(n=>[n.id,n])).values()]
 
 export function editorialNewsScore(news:NewsOutcome,fact:PressFact):number{
+ if(fact.editorial==='doping'||fact.editorial==='antidopingInvestigacao'||fact.editorial==='expulsao')return 96
+ if(fact.editorial==='transferencia')return 92
+ if(fact.editorial==='aposentadoria')return 100
+ if(fact.editorial==='lesao')return 84
+ if(fact.editorial)return 76
+ if(fact.radar)return 53
  if(news.eventId.startsWith('vida-ligada-familia-'))return familyChoicePublic(news.eventId,news.choice)?53:0
  if(news.eventId===POST_MATCH_PRESS)return news.press?.scope==='transition'&&news.press.round!==undefined?89:0
  if(news.eventId==='naturalizacao-esportiva')return /^Naturalizar-se em /i.test(news.choice)?88:0
@@ -80,11 +87,12 @@ function generatedScore(fact:PressFact):number{
   default:return 0
  }
 }
-const priority=(fact:PressFact)=>fact.news?editorialNewsScore(fact.news,fact):generatedScore(fact)
+const priority=(fact:PressFact)=>fact.archived?72:fact.news?editorialNewsScore(fact.news,fact):generatedScore(fact)
 
 /** Reserve unsolicited editions for actual milestones and material results, not every archive story. */
 export function opensEditorialStoryAutomatically(fact:PressFact):boolean{
  if(!priority(fact))return false
+ if(fact.editorial&&['doping','antidopingInvestigacao','antidopingInocente','golDecisivo','expulsao'].includes(fact.editorial))return true
  if(fact.news?.eventId===POST_MATCH_PRESS)return true
  if(matchFact(fact))return !!fact.details?.score
  if(fact.kind==='sponsor')return amount(fact.details?.bonus)>=50_000
@@ -102,13 +110,43 @@ export function collectEditorialFacts(c:Career):PressFact[]{
  const used=new Set<string>()
  return collectPressFacts(c).filter(fact=>{
   // Enquanto o atleta ainda escolhe a comemoração, o jornal não antecipa a rodada recém-jogada.
-  if(fact.season===(c.pendingPostMatchPress?.season??c.pendingGoalMoment?.season))return false
-  if(fact.news?.eventId.startsWith('celebridade-')||!priority(fact))return false
-  const key=matchFact(fact)?fact.id:[fact.kind,fact.season,fact.club,fact.headline.normalize('NFC').trim().toLowerCase()].join('|')
+  const owed=c.pendingPostMatchPress?.season??c.pendingGoalMoment?.season
+  if(fact.season===owed&&(matchFact(fact)||fact.news?.eventId.startsWith('campo-marco-')||fact.kind==='first-goal'))return false
+  if(!priority(fact))return false
+  const key=matchFact(fact)||fact.editorial||fact.radar?fact.id:[fact.kind,fact.season,fact.club,fact.headline.normalize('NFC').trim().toLowerCase()].join('|')
   if(used.has(key))return false
   used.add(key)
   return true
  })
+}
+
+
+/** Old local/account saves stay compatible. Copy only real public news that fell off
+ * a rolling source. Do not duplicate existing full records or increase the save cap. */
+export function preserveCareerHeadlines(before:Career,after:Career):Career{
+ if(before===after||before.seed!==after.seed)return after
+ const present=new Set(uniqueNews(after).map(n=>n.id+'|'+n.choice))
+ const newPublic=new Set(after.publicLife?.stories.filter(s=>s.published).map(s=>s.id))
+ const newMatches=new Set([...(after.pressMatches??[]),...(after.matchHistory??[])].map(m=>[m.season,m.opponent,m.scoreUs,m.scoreThem,'round' in m?m.round:''].join('|')))
+ const missingNews=uniqueNews(before).some(n=>!present.has(n.id+'|'+n.choice)&&publishablePressNews(before,n))
+ const missingPublic=before.publicLife?.stories.some(s=>s.published&&!newPublic.has(s.id))
+ const missingMatch=[...(before.pressMatches??[]),...(before.matchHistory??[])].some(m=>
+  !newMatches.has([m.season,m.opponent,m.scoreUs,m.scoreThem,'round' in m?m.round:''].join('|')))
+ if(!missingNews&&!missingPublic&&!missingMatch)return after
+ const stored=new Map((after.headlineArchive??before.headlineArchive??[]).map(row=>[row[0],row]))
+ const here=new Set(collectPressFacts(after).map(f=>f.id))
+ let changed=false
+ for(const f of collectEditorialFacts(before)){
+  if(!(f.news||matchFact(f))||here.has(f.id)||stored.has(f.id))continue
+  stored.set(f.id,archiveHeadline(f));changed=true
+ }
+ return changed?{...after,headlineArchive:[...stored.values()]}:after
+}
+
+/** One timeline for the dashboard, archive and the main Media tab: newest facts first, not loudest. */
+export function collectCareerHeadlines(c:Career):PressFact[]{
+ return collectEditorialFacts(c).sort((a,b)=>b.season-a.season||b.age-a.age||
+  (b.phase??0)-(a.phase??0)||(b.round??0)-(a.round??0)||b.seq-a.seq||a.id.localeCompare(b.id,'pt-BR'))
 }
 
 const matchFact=(f:PressFact)=>f.kind==='match-win'||f.kind==='match-draw'||f.kind==='match-loss'
@@ -116,7 +154,7 @@ const matchChanged=(before:Career,after:Career)=>before.pressMatches!==after.pre
 
 function turnCandidates(before:Career,after:Career):PressFact[]{
  const already=new Set(uniqueNews(before).map(n=>n.id))
- const fresh=uniqueNews(after).filter(n=>!already.has(n.id)&&!n.eventId.startsWith('celebridade-')&&familyChoicePublic(n.eventId,n.choice)).map(n=>pressFactForNews(after,n))
+ const fresh=uniqueNews(after).filter(n=>!already.has(n.id)&&publishablePressNews(after,n)).map(n=>pressFactForNews(after,n))
  const seasonClosed=after.year>before.year||!!(before.pendingFixture&&!after.pendingFixture&&after.year===before.year&&
   after.seasonReports?.some(r=>r.season===after.year)&&!before.seasonReports?.some(r=>r.season===after.year))
  const newRetirement=after.completed&&!before.completed
@@ -139,8 +177,9 @@ function best(facts:PressFact[],lastKind?:PressFact['kind']){
    a.fact.id.localeCompare(b.fact.id))[0]?.fact
 }
 
-export function stampDecisionPresentation(before:Career,after:Career,confirmedProfessional=false):Career{
- if(before===after||before.seed!==after.seed)return after
+export function stampDecisionPresentation(before:Career,raw:Career,confirmedProfessional=false):Career{
+ if(before===raw||before.seed!==raw.seed)return raw
+ const after=preserveCareerHeadlines(before,raw)
  const pending=after.pendingNews
  const candidates=turnCandidates(before,after)
  const teamTitles=newTeamTitles(before,after)
@@ -158,14 +197,13 @@ export function stampDecisionPresentation(before:Career,after:Career,confirmedPr
 export function queuedImportantHeadline(c:Career,news:NewsOutcome):boolean{
  // For secondary real editions, never drop a strong event merely because a different
  // headline won the main slot of that decision. Ordinary entries still stay in the archive.
- if(news.eventId.startsWith('celebridade-'))return false
+ if(!publishablePressNews(c,news))return false
  if(news.eventId==='rapido-dispensa'&&c.pendingMarket?.dismissal?.club===news.club)return true
  const fact=pressFactForNews(c,news)
  return (fact.kind!=='transfer'||isCurrentClubArrival(c,news))&&opensEditorialStoryAutomatically(fact)
 }
 
 export function currentEditorialStory(c:Career,result?:NewsOutcome):PressFact|undefined{
- if(result?.eventId.startsWith('celebridade-'))return
  const state=c.decisionPresentation
  if(state&&result&&state.resultId!==result.id){
   // A loan return can be promoted to pending only after dismissing the season result.
@@ -176,7 +214,7 @@ export function currentEditorialStory(c:Career,result?:NewsOutcome):PressFact|un
   return
  }
  if(state?.storyKey)return collectEditorialFacts(c).find(f=>f.id===state.storyKey)
- if(state||!result)return
+ if(state||!result||!publishablePressNews(c,result))return
  // Old saves stopped on a result before this release.
  return best([result,...(c.newsQueue??[])].map(n=>pressFactForNews(c,n)))
 }
@@ -190,8 +228,8 @@ export function resolvePostMatchPress(c:Career,index:number,professional=false):
  const at=(presentation?.at??0)+(professional||!presentation?1:0)
  const lead=pressFactForNews(submitted.career,news)
  const queue=professional?undefined:[...(c.pendingNews&&queuedImportantHeadline(c,c.pendingNews)?[c.pendingNews]:[]),...(c.newsQueue??[])].slice(0,8)
- return {news,career:{...submitted.career,newsArchive:[...(c.newsArchive??[]),news].slice(-NEWS_LIMIT),
+ return {news,career:preserveCareerHeadlines(c,{...submitted.career,newsArchive:[...(c.newsArchive??[]),news].slice(-NEWS_LIMIT),
   pendingNews:professional?undefined:news,newsQueue:queue?.length?queue:undefined,
   decisionPresentation:{at,lastAt:at,lastKind:lead.kind,resultId:professional?undefined:news.id,storyKey:lead.id,
-   teamTitles:presentation?.teamTitles,impacts}}}
+   teamTitles:presentation?.teamTitles,impacts}})}
 }

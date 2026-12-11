@@ -1,3 +1,7 @@
+import './vida-career-headlines.test.mjs'
+import './vida-decision-receipt.test.mjs'
+import './vida-conduct.test.mjs'
+import './vida-field-career.test.mjs'
 import './vida-professional-arcs.cases.mjs'
 import './vida-health-balance.cases.mjs'
 import './vida-recruitment.cases.mjs'

@@ -78,13 +78,13 @@ export function createSeasonReport(c:Career,summary:SeasonSummary):SeasonReport{
   const divisionMove:BrazilDivisionMove|undefined=relegated?{from:'Brasileirão',to:'Série B'}:promoted?{from:'Série B',to:'Brasileirão'}:undefined
   const leagueStatus=leagueTitle?'Campeão':relegated?'Rebaixado':'Permaneceu'
   const hasCup=(!academy||youth)&&(summary.calendar?summary.calendar.cup>0:true)
-  const cupWon=hasCup&&c.level>=2 && roll(c.seed,summary.season+'cup'+c.club)<clamp(.065+quality*.20+(c.level-2)*.014,0,.38)
+  const cupWon=hasCup&&(summary.cupFinal?summary.cupFinal.won:c.level>=2&&roll(c.seed,summary.season+'cup'+c.club)<clamp(.065+quality*.20+(c.level-2)*.014,0,.38))
   const qualifiesContinental=senior&&(summary.calendar?summary.calendar.continental>0:c.level>=4&&summary.age>=18)
   const continentalWon=qualifiesContinental && roll(c.seed,summary.season+'continental'+c.club)<clamp((quality-.38)*.16+(c.level-4)*.018,.01,.16)
   const comps:CompetitionResult[]=[
     {name:league,result:leagueTitle?'Campeão':stage==='Sub-17'?'Desenvolvimento na base':stage==='Sub-20'?'Desenvolvimento na base':leagueStatus,champion:leagueTitle},
   ]
-  if(hasCup)comps.push({name:youth?'Copa '+stage:nationalTournament(country),result:cupWon?'Campeão':'Participação',champion:cupWon})
+  if(hasCup)comps.push({name:youth?'Copa '+stage:nationalTournament(country),result:cupWon?'Campeão':summary.cupFinal?'Vice-campeão':'Participação',champion:cupWon})
   if(qualifiesContinental)comps.push({name:continentalTournament(country),result:continentalWon?'Campeão':'Participação',champion:continentalWon})
   const awards:string[]=[]
   if(summary.matches>=13&&rating>=7.6&&summary.age>=17)awards.push('Destaque da temporada')
@@ -96,7 +96,7 @@ export function createSeasonReport(c:Career,summary:SeasonSummary):SeasonReport{
   const nationalTeam=calledUp?nation:undefined
   if(calledUp)awards.push('Convocação para a seleção')
   const nationalCampaign=nationalTeam?simulateNationalCampaign(c,summary,nationalTeam,overall):undefined
-  const spotlight=c.pressMatches?.filter(m=>m.season===summary.season&&m.club===summary.club).at(-1)
+  const spotlight=c.pressMatches?.filter(m=>m.season===summary.season&&m.club===summary.club&&m.competition!=='cup').at(-1)
   const scored=summary.scoringAppearances?.find(a=>a.club===summary.club&&a.competition==='league'&&a.round!==spotlight?.round&&validCalendarScore(a))
   const currentSpell=summary.clubSpells?.find(s=>s.club===summary.club)
   const athletesProduction=currentSpell?.leagueProduction??(!summary.clubSpells?.length?summary.leagueProduction:undefined)

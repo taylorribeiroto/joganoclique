@@ -1,10 +1,11 @@
+import {conductSummary} from './conduct-events.ts'
 import {renownedAgentById} from './renowned-agents.ts'
 import {financeAcquireAsset,financeDebt,financeMovement} from './life-finance.ts'
 import {roleFromTrust,type Career,type Choice,type Event,type SeasonSummary} from './engine.ts'
 import {clubById,clubByName} from './clubs.ts'
 import {LIFE_BALANCE as B} from './life-balance.ts'
 import {FAMILY_BALANCE as F} from './family-balance.ts'
-import {FAMILY_EVENTS,type FamilyEvent,type FamilyStage} from './family-events.ts'
+import {FAMILY_EVENTS,familyHeadlineTopic,type FamilyEvent,type FamilyStage} from './family-events.ts'
 import {CELEBRITY_BALANCE} from './celebrity-balance.ts'
 import {recoveryDecision} from './story-football.ts'
 import {weeksForGames} from './career-evolution.ts'
@@ -19,7 +20,7 @@ type Child=Person&{id:string;bornSeason:number}
 type Family={
  marital:LifeMarital;children:number;home:LifeHome;engaged?:boolean;togetherSince?:number;engagedSince?:number;marriedSince?:number;
  childExpectedSince?:number;childOtherParent?:string;declinedChildren?:boolean;childrenRecords?:Child[];
- lastFamilyEventSeason?:number;lastFamilyReason?:string;seasonPartyTotal?:number;legacyWaitSeason?:number;
+ lastFamilyEventSeason?:number;lastFamilyReason?:string;seasonPartyTotal?:number;seasonScandalTotal?:number;legacyWaitSeason?:number;
 }
 type Entry={season:number;age:number;title:string;choice:string}
 type Snapshot={overall:number;rating:number;injuries:number}
@@ -57,7 +58,7 @@ export const lifeOf=(c:Career):CareerLife=>{
  return {version:1,metrics:{...bases,mental:c.stats.mental||bases.mental,morale:c.evolution?.morale??bases.morale,
   condition:c.evolution?.condition??bases.condition,form:c.evolution?.form??bases.form,discipline:c.stats.disciplina,family:c.stats.familia,
   image:c.stats.reputacao,training:c.evolution?.training??bases.training,coach:c.coachTrust??bases.coach,fans:c.fanAffinity??bases.fans,fame:score(c.fame/1.5)},
-  people,traits:[],tags:{},family:{marital:c.relationship??'solteiro',children:0,home:'familia'},history:[],seen:[],seasonRatings:{}}
+  people,traits:[],tags:{},family:{marital:c.relationship??'solteiro',children:0,home:'familia',seasonPartyTotal:0,seasonScandalTotal:0},history:[],seen:[],seasonRatings:{}}
 }
 export const activateCareerLife=(c:Career):Career=>c.life||c.completed||c.rapidSprint?c:{...c,life:lifeOf(c)}
 const boundedText=(x:unknown,l:number)=>typeof x==='string'&&x.length<=l
@@ -66,7 +67,8 @@ function validFamily(f:Family){
  return !!f&&['solteiro','namorando','casado','separado'].includes(f.marital)&&meter(f.children)&&f.children<=F.maxChildren&&
   ['sozinho','familia','parceiro','propria','mansao'].includes(f.home)&&
   (f.engaged===undefined||typeof f.engaged==='boolean'&&(!f.engaged||f.marital==='namorando'))&&
-  [f.togetherSince,f.engagedSince,f.marriedSince,f.childExpectedSince,f.lastFamilyEventSeason,f.seasonPartyTotal,f.legacyWaitSeason].every(x=>x===undefined||meter(x))&&
+  [f.togetherSince,f.engagedSince,f.marriedSince,f.childExpectedSince,f.lastFamilyEventSeason,f.legacyWaitSeason].every(x=>x===undefined||meter(x))&&
+  [f.seasonPartyTotal,f.seasonScandalTotal].every(x=>x===undefined||Number.isInteger(x)&&x>=0&&x<=10_000)&&
   (f.declinedChildren===undefined||typeof f.declinedChildren==='boolean')&&
   (f.lastFamilyReason===undefined||boundedText(f.lastFamilyReason,300))&&
   (f.childOtherParent===undefined||boundedText(f.childOtherParent,60))&&
@@ -141,14 +143,53 @@ const asRole=(c:Career)=>c.squadRole==='disputa'?'rotacao':c.squadRole??'reserva
 const material=(s:string,l:CareerLife)=>s.replace(/\{([a-z]+)\}/g,(m,k:string)=>k==='child'?(l.family.childrenRecords?.[0]?.name??'Seu filho'):l.people[k as LifePerson]?.name??m)
 const eventById=new Map<string,LifeEvent>([...LIFE_EVENTS,...FAMILY_EVENTS,...PROFESSIONAL_ARC_EVENTS,RAISE_COUNTER].map(e=>[e.id,e]))
 const debtPenalty=(c:Career)=>financeDebt(c.finance,c.rapidLuxuryDebt)>c.money*.35
-const propertySplit=(c:Career)=>Math.round((c.finance?.propertyAssets??0)*F.divorce.propertyShare)
-const costOf=(c:Career,x:LifeChoice)=>x.office?.action==='exitPush'?-professionalMoney(c,x):x.splitProperty?
- Math.min(c.money,Math.round(Math.max(c.money*F.divorce.cashShare,(c.monthlySalary||B.reserveSalary)*F.divorce.minimumMonths))):
+const partilha=(c:Career)=>{
+ const f=c.finance
+ const cash=Math.min(c.money,Math.round(Math.max(c.money*F.divorce.cashShare,(c.monthlySalary||B.reserveSalary)*F.divorce.minimumMonths)))
+ return {cash,property:Math.round((f?.propertyAssets??0)*F.divorce.propertyShare),
+  portfolio:Math.round((f?.portfolio??0)*F.divorce.investmentShare),
+  venture:Math.round((f?.venture?.amount??0)*F.divorce.investmentShare)}
+}
+const splitsProperty=(c:Career,x:LifeChoice)=>c.life?.family.marital==='casado'&&(x.splitProperty||x.marital==='separado')
+/** Usado tanto no arco familiar quanto no desfecho de um flagra. Lançamentos patrimoniais não debitam o caixa de novo. */
+export function settleFamilyDivorceFinances(before:Career,after:Career,prepaidCash=0):Career{
+ if(before.life?.family.marital!=='casado')return after
+ const {cash,property,portfolio,venture}=partilha(before)
+ const debit=Math.min(after.money,Math.max(0,cash-prepaidCash))
+ const f=after.finance
+ let next={...after,money:after.money-debit}
+ if(f){
+  const propertyLoss=Math.min(f.assets,f.propertyAssets??0,property)
+  const portfolioLoss=Math.min(f.portfolio,portfolio)
+  const ventureLoss=Math.min(f.venture?.amount??0,venture)
+  const remainder=f.portfolio-portfolioLoss
+  next={...next,finance:{...f,assets:f.assets-propertyLoss,propertyAssets:Math.max(0,(f.propertyAssets??0)-propertyLoss),
+   portfolio:remainder,riskPortfolio:f.portfolio&&f.riskPortfolio!==undefined?Math.floor(f.riskPortfolio*remainder/f.portfolio):undefined,
+   venture:f.venture?{...f.venture,amount:f.venture.amount-ventureLoss}:undefined}}
+  // As duas linhas de caixa são separadas dos saldos de bens/aplicações no painel.
+  if(propertyLoss)next={...next,finance:financeMovement({...next,year:before.year},'Partilha no divórcio · bens (sem débito no caixa)',-propertyLoss)}
+  if(portfolioLoss+ventureLoss)next={...next,finance:financeMovement({...next,year:before.year},'Partilha no divórcio · aplicações (sem débito no caixa)',-(portfolioLoss+ventureLoss))}
+ }
+ return debit?{...next,finance:financeMovement({...next,year:before.year},'Partilha no divórcio · caixa',-debit)}:next
+}
+const costOf=(c:Career,x:LifeChoice)=>x.office?.action==='exitPush'?-professionalMoney(c,x):splitsProperty(c,x)?
+ partilha(c).cash:
  Math.round((c.monthlySalary||B.reserveSalary)*-(x.cashMonths??0))
 const recoveryCanBeReviewed=(c:Career,l:CareerLife)=>Boolean(c.recovery?.approach&&
  c.recovery.approach!=='cirurgia'&&c.recovery.approach!=='adiantada'&&l.medicalReviewSeason!==c.year+1)
+const datingGap=(c:Career)=>F.datingSeasons[hash(c.seed+'|noivado|'+(c.life?.family.togetherSince??0))%F.datingSeasons.length]
+const stageReady=(c:Career,f:Family,since:number|undefined,gap:number=F.stageGap)=>since===undefined?
+ c.year>=(f.legacyWaitSeason??0)+Math.max(gap,F.legacyDelay):c.year-since>=gap
 function qualifies(c:Career,l:CareerLife,e:LifeEvent){
  if(l.seen.includes(e.id))return false
+ const f=l.family
+ if(e.choices.some(x=>x.engaged===true)&&(!stageReady(c,f,f.togetherSince,datingGap(c))||f.marital!=='namorando'))return false
+ if(e.choices.some(x=>x.marital==='casado')&&(!f.engaged||!stageReady(c,f,f.engagedSince)))return false
+ if(e.choices.some(x=>x.tags?.includes('familyPlanning'))&&
+  (f.marital!=='casado'||f.childExpectedSince!==undefined||f.declinedChildren||!stageReady(c,f,f.marriedSince)||
+   f.children>=F.maxPlannedChildren||f.children>0&&!stageReady(c,f,f.childrenRecords?.at(-1)?.bornSeason,F.secondChildGap)))return false
+ if(e.choices.some(x=>x.children)&&(f.childExpectedSince===undefined||
+  !stageReady(c,f,f.childExpectedSince,F.birthGap)))return false
  const w=e.when
  if(!w)return true
  const m=l.metrics
@@ -170,16 +211,18 @@ function qualifies(c:Career,l:CareerLife,e:LifeEvent){
   (w.abroad===undefined||w.abroad===abroad)&&(w.injured===undefined||w.injured===!!c.recovery)&&(!w.role||w.role.includes(asRole(c)))
 }
 function eligibleFamilyStages(c:Career,l:CareerLife):{arc?:FamilyStage;optional:FamilyStage[]}{
- const f=l.family,relation=l.people.partner.level, m=F.minimumAge,r=F.minimumRelation,w=F.stageGap
- const ripe=(year:number|undefined)=>year===undefined?c.year>=(f.legacyWaitSeason??0)+F.legacyDelay:c.year-year>=w
+ const f=l.family,relation=l.people.partner.level, m=F.minimumAge,r=F.minimumRelation
+ const ripe=(year:number|undefined,gap:number=F.stageGap)=>stageReady(c,f,year,gap)
  const expected=f.childExpectedSince??((l.tags.familyPlanning??0)>0&&!f.children&&!l.seen.includes('vida-chegada-filho')?Math.max(0,c.year-1):undefined)
  let arc:FamilyStage|undefined
  if(expected!==undefined&&c.year-expected>=F.birthGap&&c.age>=m.birth&&f.children<F.maxChildren)arc='birth'
- else if((f.marital==='namorando'||f.marital==='casado')&&relation<=r.crisis)arc='crisis'
+ else if((f.marital==='namorando'||f.marital==='casado')&&(relation<=r.crisis||
+  (nextFamilyPublicPressure(c,l).party>=F.missedTime.crisisPartyDelta&&relation<r.repair)))arc='crisis'
  else if((f.marital==='solteiro'||f.marital==='separado')&&c.age>=m.dating&&ripe(f.togetherSince))arc='dating'
- else if(f.marital==='namorando'&&!f.engaged&&c.age>=m.engagement&&ripe(f.togetherSince))arc=relation>=r.engagement?'engagement':'repair'
+ else if(f.marital==='namorando'&&!f.engaged&&c.age>=m.engagement&&ripe(f.togetherSince,datingGap(c)))arc=relation>=r.engagement?'engagement':'repair'
  else if(f.marital==='namorando'&&f.engaged&&c.age>=m.wedding&&ripe(f.engagedSince))arc=relation>=r.wedding?'wedding':'repair'
- else if(f.marital==='casado'&&!f.children&&!f.declinedChildren&&expected===undefined&&c.age>=m.planning&&ripe(f.marriedSince))arc=relation>=r.planning?'planning':'repair'
+ else if(f.marital==='casado'&&f.children<F.maxPlannedChildren&&!f.declinedChildren&&expected===undefined&&c.age>=m.planning&&
+  ripe(f.marriedSince)&&(!f.children||ripe(f.childrenRecords?.at(-1)?.bornSeason,F.secondChildGap)))arc=relation>=r.planning?'planning':'repair'
  const optional:FamilyStage[]=[]
  if(l.metrics.family<=F.missedTime.minFamily||Math.min(l.people.father.level,l.people.mother.level)<=F.missedTime.minFamily)optional.push('parents')
  if((f.marital==='namorando'||f.marital==='casado')&&relation<r.repair)optional.push('repair')
@@ -199,6 +242,9 @@ export function familyEventFor(c:Career,slot:string,scope:'arc'|'optional'|'any'
   if(l.seen.includes(e.id)||e.choices.filter(x=>costOf(c,x)<=c.money).length<2)return false
   const wage=c.monthlySalary||B.reserveSalary, house=F.eligibleHouseCashMonths
   switch(e.id){
+   case 'familia-mais-um-na-equipe':case 'familia-chegada-segundo-filho':return f.children>0
+   case 'familia-um-quarto-a-mais':case 'familia-decisao-no-apartamento':
+   case 'familia-mensagem-da-maternidade':case 'familia-chegada-jogo-fora':return f.children===0
    case 'familia-bens-no-divorcio':return marital==='casado'
    case 'familia-fim-sem-nota':return marital==='namorando'
    case 'familia-a-primeira-chave':return f.home==='familia'
@@ -220,6 +266,8 @@ export function familyEventFor(c:Career,slot:string,scope:'arc'|'optional'|'any'
 }
 export function lifeEventFor(c:Career,slot:string,scope:'any'|'marcos'='any'):Event|undefined{
  if(!c.life||c.completed)return
+ const role=scope==='any'&&c.mode!=='rapido'&&slot.startsWith('principal-')&&c.phase%4===1?fieldRoleEventFor(c):undefined
+ if(role)return role
  const l=c.life
  const candidates=LIFE_EVENTS.filter(e=>(scope==='any'||e.set==='marcos')&&qualifies(c,l,e)&&e.choices.filter(x=>costOf(c,x)<=c.money).length>=2)
  if(!candidates.length)return
@@ -235,16 +283,29 @@ export function lifeEventFor(c:Career,slot:string,scope:'any'|'marcos'='any'):Ev
   exclusive.length&&roll%4===0?exclusive:pack.length&&roll%3===0?pack:candidates
  return buildLifeEvent(c,l,list[hash(key+'|ordem')%list.length])
 }
+/** O calendário prioriza marcos existentes sem criar etapa extra no Rápido. */
+export function familyEventStage(event:Event|undefined):FamilyStage|undefined{
+ return event&&FAMILY_EVENTS.find(e=>event.id==='vida-ligada-'+e.id)?.familyStage
+}
 function buildLifeEvent(c:Career,l:CareerLife,e:LifeEvent):Event{
  const medical=e.when?.ripeInjuryReview?c.recovery:undefined
+ const split=partilha(c)
+ const publication=(x:LifeChoice)=>{
+  const editorial=familyHeadlineTopic(x)
+  const headline=x.news?material(x.news,l):editorial==='casamento'?'Atleta confirma casamento e preserva a privacidade da família':
+   editorial==='filho'?'Atleta anuncia a chegada de um filho':editorial==='separacao'?
+   'Atleta confirma separação e pede privacidade':editorial==='noivado'?'Atleta confirma noivado, sem divulgar detalhes':undefined
+  return {headline,...(editorial?{editorial}:{})}
+ }
  const projection=medical?' Ainda restam '+medical.gamesRemaining+' '+(medical.gamesRemaining===1?'jogo':'jogos')+
   ' (cerca de '+weeksForGames(medical.gamesRemaining)+' sem.).':''
  return {id:'vida-ligada-'+e.id,title:material(e.title,l),story:material(e.description,l)+projection,
   category:e.kind==='profissional'?'campo':'pessoal',visual:medical?'health':e.kind==='profissional'?'training':'home',
   choices:e.choices.filter(x=>costOf(c,x)<=c.money).map((x):Choice=>({
    label:material(x.label,l),description:material(x.detail,l)+(costOf(c,x)>0?' Custo: '+transferMoney(costOf(c,x),'Brasil')+'.':costOf(c,x)<0?' Entrada prevista: '+transferMoney(-costOf(c,x),'Brasil')+'.':'')+
-    (x.splitProperty&&propertySplit(c)>0?' Parte do imóvel na divisão: '+transferMoney(propertySplit(c),'Brasil')+'.':''),effects:{},money:costOf(c,x)?-costOf(c,x):undefined,
-   headline:x.news?material(x.news,l):undefined,fame:x.impacts.fame,coachTrust:x.impacts.coach,
+    (splitsProperty(c,x)&&split.property?' Bens na partilha: '+transferMoney(split.property,'Brasil')+'.':'')+
+    (splitsProperty(c,x)&&split.portfolio+split.venture?' Aplicações na partilha: '+transferMoney(split.portfolio+split.venture,'Brasil')+'.':''),effects:{},money:costOf(c,x)?-costOf(c,x):undefined,
+   ...publication(x),fame:x.impacts.fame,coachTrust:x.impacts.coach,
    readiness:x.impacts.form!==undefined?Math.round(x.impacts.form*.5):undefined,
    ...(x.action==='requestLoan'||x.action==='refuseReserve'?{contractAction:'pedir-emprestimo' as const}:x.action==='requestExit'?{contractAction:'pedir-venda' as const}:{}),
    ...(x.action==='playThroughPain'?{recoveryApproach:'adiantada' as const}:x.action==='restFromPain'?{recoveryApproach:'integral' as const}:{}),
@@ -258,6 +319,14 @@ export function professionalMilestoneFor(c:Career,kind:ProfessionalArcKind,slot:
   e.choices.filter(x=>costOf(c,x)<=c.money).length>=2)
  if(!eligible.length)return
  return buildLifeEvent(c,l,eligible[hash(c.seed+'|contratos|'+c.year+'|'+slot)%eligible.length])
+}
+export function fieldRoleEventFor(c:Career):Event|undefined{
+ const life=c.life
+ if(!life||c.completed||!c.monthlySalary||c.year<3)return
+ const id=(c.year+1)%3===0?'pro-arc-camisa-dez':(c.year+1)%3===1?'pro-arc-bola-parada':'pro-arc-jovem-vestiario'
+ const event=PROFESSIONAL_ARC_EVENTS.find(e=>e.id===id)
+ if(!event||!professionalArcAllowed(c,event)||!qualifies(c,life,event))return
+ return buildLifeEvent(c,life,event)
 }
 export function contractRaiseEvent(c:Career):Event|undefined{
  if(!c.life||contractDeskBlock(c))return
@@ -273,6 +342,19 @@ function childrenOf(c:Career,f:Family){
  }))
 }
 export function familyChildren(c:Career):readonly Child[]{return childrenOf(c,lifeOf(c).family)}
+export function familyStatus(c:Career){
+ const f=lifeOf(c).family
+ const status=f.engaged?'Noivado':{solteiro:'Solteiro',namorando:'Namorando',casado:'Casado',separado:'Separado'}[f.marital]
+ return status+' · '+f.children+(f.children===1?' filho':' filhos')
+}
+export function familyHome(c:Career){
+ const f=lifeOf(c).family
+ const children=f.children?(f.children===1?' e filho':' e filhos'):''
+ if(f.home==='mansao')return f.marital==='casado'?'Mansão com cônjuge'+children:'Mansão'
+ if(f.home==='propria')return f.marital==='casado'?'Casa própria com cônjuge'+children:'Casa própria'
+ if(f.home==='parceiro')return f.marital==='casado'?'Com cônjuge'+children:'Com parceiro ou parceira'+children
+ return f.home==='familia'?'Com a família':'Mora sozinho'
+}
 function applyFamilyChoice(c:Career,l:CareerLife,e:LifeEvent,x:LifeChoice):Family{
  const f=l.family
  const marital=x.marital??f.marital, stage=e.id.startsWith('familia-')
@@ -289,7 +371,9 @@ function applyFamilyChoice(c:Career,l:CareerLife,e:LifeEvent,x:LifeChoice):Famil
     last:material(x.detail,l)}
   })]
  }
- return {...f,marital,engaged,children,home:x.home??f.home,
+ const requestedHome=x.home??(x.marital==='casado'&&f.home==='familia'?'parceiro':undefined)
+ const home=requestedHome==='parceiro'&&(f.home==='propria'||f.home==='mansao')?f.home:requestedHome??f.home
+ return {...f,marital,engaged,children,home,
   ...(marital!==f.marital?{togetherSince:marital==='namorando'||marital==='separado'?c.year:f.togetherSince,declinedChildren:undefined}:{}),
   ...(engaged!==f.engaged?{engagedSince:engaged?c.year:undefined}:{}),
   ...(marital!==f.marital?{marriedSince:marital==='casado'?c.year:undefined}:{}),
@@ -333,11 +417,7 @@ export function applyLinkedChoice(before:Career,after:Career,event:Event,choice:
    family:applyFamilyChoice(before,l,entry,x)}
   updated=append(updated,before,event.title,choice.label)
   if(x.property&&choice.money&&choice.money<0)after={...after,finance:financeAcquireAsset(after,-choice.money,'imovel')}
-  if(x.splitProperty&&after.finance){
-   const loss=Math.min(after.finance.assets,propertySplit(before))
-   const f=after.finance
-   after={...after,finance:{...f,assets:f.assets-loss,propertyAssets:Math.max(0,(f.propertyAssets??0)-loss)}}
-  }
+  if(splitsProperty(before,x))after=settleFamilyDivorceFinances(before,after,Math.max(0,-(choice.money??0)))
   if(x.followers!==undefined||x.marital==='casado'||x.splitProperty){
    const pub=after.publicLife
    if(pub)after={...after,publicLife:{...pub,image:score(pub.image+(effects.image??0)),
@@ -380,7 +460,7 @@ export function applyLinkedChoice(before:Career,after:Career,event:Event,choice:
   next.family={...l.family,marital:choice.relationship,engaged:undefined,engagedSince:undefined,declinedChildren:undefined,
    togetherSince:choice.relationship==='namorando'?before.year:l.family.togetherSince,
    marriedSince:choice.relationship==='casado'?before.year:undefined,
-   home:choice.relationship==='casado'?'parceiro':l.family.home,lastFamilyReason:choice.description.slice(0,300)}
+   home:choice.relationship==='casado'&&l.family.home!=='propria'&&l.family.home!=='mansao'?'parceiro':l.family.home,lastFamilyReason:choice.description.slice(0,300)}
   if(choice.relationship==='namorando')next.people={...next.people,partner:{...next.people.partner,
    level:Math.max(next.people.partner.level,F.minimumRelation.engagement),last:choice.description.slice(0,300)}}
   return {...after,life:append(next,before,event.title,choice.label)}
@@ -396,12 +476,13 @@ export function recordLifeTransfer(before:Career,after:Career):Career{
  if(start.history.at(-1)?.title==='Novo clube: '+after.club&&start.history.at(-1)?.season===before.year+1)return after
  const foreign=club(before)?.country!==club(after)?.country
  const t=B.transfer
- let life=change(start,foreign?{adaptation:-t.adapt,mental:-t.mental,family:-t.family,image:t.fame}:{adaptation:-t.localAdapt})
+ const children=Math.min(3,start.family.children)
+ let life=change(start,foreign?{adaptation:-t.adapt-children,mental:-t.mental-children,family:-t.family-children,image:t.fame}:{adaptation:-t.localAdapt})
  life={...life,hasCaptained:life.hasCaptained||Boolean(before.captainClub),declinedCaptainClub:undefined,
   office:life.office?{lastRaiseSeason:life.office.lastRaiseSeason}:undefined,
   people:{...life.people,...Object.fromEntries(clubPeople(after))}}
  if(foreign){
-  const reason='A mudança de país reduziu a convivência presencial com sua família. Uma visita ou conversa pode reaproximar vocês.'
+  const reason='A mudança de país reduziu a convivência presencial com sua família. Uma visita ou conversa pode reaproximar vocês.'+(children?' A troca de escola e de rotina dos filhos pesa na adaptação.':'')
   life={...life,family:{...life.family,lastFamilyReason:reason}}
   life=stampPerson(life,'father',F.abroad.parents,reason)
   life=stampPerson(life,'mother',F.abroad.parents,reason)
@@ -409,6 +490,13 @@ export function recordLifeTransfer(before:Career,after:Career):Career{
  }
  life=append(life,before,'Novo clube: '+after.club,foreign?'Mudança de país: adaptação e distância da família.':'Novo vestiário e novo treinador.')
  return impact(after,start,life)
+}
+const totalParties=(c:Career,l:CareerLife)=>Math.max(l.tags.party??0,(c.publicLife as {partyStats?:{attended:number}}|undefined)?.partyStats?.attended??0)
+function nextFamilyPublicPressure(c:Career,l:CareerLife){
+ const p=l.family
+ const party=totalParties(c,l),scandals=c.publicLife?.counts?.scandals??0
+ // Saves legados não recebem débitos por anos passados sem registro de contagem.
+ return {party:Math.max(0,party-(p.seasonPartyTotal??party)),scandals:Math.max(0,scandals-(p.seasonScandalTotal??scandals))}
 }
 export function settleLifeSeason(before:Career,after:Career,s:SeasonSummary):Career{
  if(!before.life||s.season!==after.year||after.year<=before.year)return after
@@ -421,15 +509,18 @@ export function settleLifeSeason(before:Career,after:Career,s:SeasonSummary):Car
  const drift=Object.fromEntries((['mental','morale','condition','form','training'] as const).map(k=>[k,Math.round((bases[k]-l.metrics[k])*(1-B.formCarry))]))
  let next=change(l,{...drift,adaptation:l.metrics.adaptation<bases.adaptation?8:1,
   coach:(after.coachTrust??50)-l.metrics.coach,mental:(drift.mental??0)+(s.champion?2:0)})
- const party=next.tags.party??0, f=next.family
- const partyDelta=party-(f.seasonPartyTotal??party)
- if(partyDelta>=F.missedTime.partyDelta&&(f.marital==='namorando'||f.marital==='casado')&&l.metrics.family<F.missedTime.minFamily){
-  const reason='Nesta temporada você acumulou noitadas e perdeu tempo de convivência que tinha combinado com a família.'
-  next=stampPerson(next,'partner',F.missedTime.relationshipDelta,reason)
-  next=append(next,before,'Tempo a dois ficou para trás',reason)
+ const party=totalParties(after,next), f=next.family, p=F.missedTime
+ const pressure=nextFamilyPublicPressure(after,next)
+ if((pressure.party>=p.partyDelta||pressure.scandals>=p.scandalDelta)&&(f.marital==='namorando'||f.marital==='casado')){
+  const reason=pressure.party>=p.partyDelta?'Nesta temporada você acumulou noitadas e perdeu tempo de convivência que tinha combinado com a família.':
+   'O acúmulo de polêmicas públicas trouxe pressão para dentro de casa nesta temporada.'
+  const loss=Math.min(p.maxRelationshipDrop,-p.relationshipDelta*(pressure.party+pressure.scandals-1))
+  const was=next.people.partner.level
+  next=stampPerson(next,'partner',-loss,reason)
+  next=append(next,before,'Tempo a dois ficou para trás',reason+' Vínculo: '+was+' → '+next.people.partner.level+'.')
   next={...next,family:{...next.family,lastFamilyReason:reason}}
  }
- next={...next,family:{...next.family,seasonPartyTotal:party}}
+ next={...next,family:{...next.family,seasonPartyTotal:party,seasonScandalTotal:after.publicLife?.counts?.scandals??0}}
  // Completing a season only records captaincy already earned by a real choice.
  if(after.captainClub&&!next.hasCaptained)next={...next,hasCaptained:true}
  return {...after,relationship:next.family.marital==='separado'?'solteiro':next.family.marital,
@@ -474,7 +565,9 @@ export function legacyLifePaths(c:Career){
   {id:'comentarista',title:'Comentarista',eligible:(t.media??0)>=3||c.fame>=85,text:'As entrevistas e a imagem pública construíram uma audiência.'},
   {id:'empresario',title:'Empresário',eligible:l.people.agent.level>=65&&(t.professional??0)>=3,text:'Os contatos e a relação com representantes ajudam a montar uma agência.'},
   {id:'base',title:'Dono de escolinha',eligible:c.money>(c.monthlySalary??B.reserveSalary)*8,text:'A reserva financeira permite investir na formação de atletas.'},
-  {id:'tranquilo',title:'Vida fora do futebol',eligible:true,text:debtPenalty(c)||c.money<(c.monthlySalary??B.reserveSalary)*2?'O orçamento apertou: o primeiro desafio é reorganizar as contas.':'Você tem reservas para escolher o próximo passo com calma.'}
+  {id:'tranquilo',title:'Vida fora do futebol',eligible:true,text:debtPenalty(c)||c.money<(c.monthlySalary??B.reserveSalary)*2?'O orçamento apertou: o primeiro desafio é reorganizar as contas.':'Você tem reservas para escolher o próximo passo com calma.'},
+  ...(conductSummary(c).appointments?[{id:'politica',title:'Entrar na política',eligible:true,
+    text:'Seus contatos renderam um convite para disputar um cargo fictício após o futebol. Aceitar inicia esse novo capítulo, sem garantir eleição.'}]:[])
  ]
  return results
 }

@@ -1,3 +1,4 @@
+import { careerShirtNumber } from './field-career.ts'
 import { transferMoney } from './transfer-currency'
 import { useId, type CSSProperties } from 'react'
 import { ArrowRight, BadgeCheck, FileCheck2, MapPin, Shirt } from 'lucide-react'
@@ -63,7 +64,7 @@ export default function ClubArrivalScreen({career,arrival}:{career:Career;arriva
   <div className="vc-arrival-facts">
    <section aria-labelledby={profile}>
     <h3 id={profile}><Shirt size={18} aria-hidden="true"/> {career.name}</h3>
-    <p>{career.position}{career.shirtNumber? ' · Camisa '+career.shirtNumber:''}</p>
+    <p>{career.position}{career.shirtNumber? ' · Camisa '+careerShirtNumber(career):''}</p>
     <dl className="vc-arrival-stats">{stats.map(item=><div key={item.label}><dt>{item.label}</dt><dd>{item.value}</dd></div>)}</dl>
    </section>
    {terms.length>0&&<section className="vc-arrival-contract" aria-labelledby={contract}>

@@ -1,0 +1,87 @@
+/* A real width breakpoint: a newspaper may sit inside a narrow arena even on desktop. */
+.vc-world-press{container:vc-newsroom / inline-size}
+.vc-world-press .vc-press-rail{min-width:0}
+.vc-world-press .vc-press-related-list :is(li,ul){min-width:0}
+.vc-world-press .vc-press-related{
+ grid-template-columns:clamp(42px,22cqi,60px) minmax(0,1fr);gap:8px;min-width:0
+}
+.vc-world-press .vc-press-related>svg{display:none}
+.vc-world-press .vc-press-related-text :is(b,small,span){
+ min-width:0;word-break:normal;overflow-wrap:break-word;hyphens:auto;white-space:normal
+}
+.vc-world-press .vc-press-related-text b{text-wrap:pretty}
+@container vc-newsroom (min-width:691px){
+ .vc-world-press[data-press-format="site"] .vc-press-edition-grid.has-rail{
+   grid-template-columns:minmax(0,2.5fr) minmax(214px,1fr);
+   grid-template-areas:"lead rail";
+ }
+ .vc-world-press[data-press-format="site"] .vc-press-edition-grid.has-rail>.vc-press-lead{grid-area:lead}
+ .vc-world-press[data-press-format="site"] .vc-press-edition-grid.has-rail>.vc-press-rail{grid-area:rail;min-width:214px}
+ .vc-world-press[data-press-format="tv"] .vc-press-edition-grid.has-rail{
+   grid-template-columns:minmax(105px,.75fr) minmax(0,2.2fr) minmax(208px,1fr);
+   grid-template-areas:"studio lead rail";
+ }
+ .vc-world-press[data-press-format="tv"] .vc-press-rail{min-width:208px}
+}
+@container vc-newsroom (max-width:690px){
+ .vc-world-press[data-press-format="site"] .vc-press-edition-grid:is(.has-rail,:not(.has-rail)){
+   display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:none
+ }
+ .vc-world-press[data-press-format="site"] .vc-press-edition-grid>.vc-press-lead,
+ .vc-world-press[data-press-format="site"] .vc-press-edition-grid>.vc-press-rail{grid-area:auto;min-width:0}
+ .vc-world-press[data-press-format="tv"] .vc-press-edition-grid:is(.has-rail,:not(.has-rail)){
+   grid-template-columns:minmax(0,1fr);grid-template-areas:"studio" "lead";gap:6px;
+ }
+ .vc-world-press[data-press-format="tv"] .vc-press-edition-grid.has-rail{
+   grid-template-areas:"studio" "lead" "rail"
+ }
+ .vc-world-press[data-press-format="tv"] .vc-tv-studio{
+   min-height:0;height:74px;border-radius:7px;position:relative;overflow:hidden;
+ }
+ .vc-world-press[data-press-format="tv"] .vc-tv-studio .vc-press-host-portrait{
+   inset:0 8px 0 auto;width:72px;height:74px;transform:none;opacity:.85;mask-image:none
+ }
+ .vc-world-press[data-press-format="tv"] .vc-tv-studio-label{top:5px;inset-inline-start:6px}
+ .vc-world-press[data-press-format="tv"] .vc-press-host-lowerthird{
+   inset:auto 78px 4px 0;max-width:calc(100% - 78px);gap:1px
+ }
+ .vc-world-press[data-press-format="tv"] .vc-press-host-lowerthird strong{
+   font-size:14px;line-height:1.05
+ }
+ .vc-world-press[data-press-format="tv"] .vc-press-host-lowerthird span{font-size:8px}
+ .vc-world-press[data-press-format="tv"] .vc-press-host-lowerthird small{display:none}
+ .vc-world-press[data-press-format="tv"] .vc-press-copy{padding:9px 11px}
+ .vc-world-press[data-press-format="tv"] .vc-press-copy :is(h2,h3){
+   font-size:clamp(23px,7cqi,36px);line-height:1.07;overflow-wrap:break-word;word-break:normal;
+ }
+ .vc-world-press[data-press-format="tv"] .vc-press-copy>p{font-size:clamp(13px,3.9cqi,15px);line-height:1.43}
+ .vc-world-press[data-press-format="tv"] .vc-press-image,
+ .vc-world-press[data-press-format="tv"] .vc-press-image.has-story-context{height:clamp(92px,30cqi,170px)}
+ .vc-world-press .vc-press-edition-grid .vc-press-rail{display:block;min-width:0}
+ .vc-world-press .vc-press-related-list{padding:7px}
+ .vc-world-press .vc-press-related{
+   grid-template-columns:minmax(0,1fr);padding:7px 9px;min-height:44px
+ }
+ .vc-world-press .vc-press-related .vc-press-minipic{display:none}
+ .vc-world-press .vc-press-related-text b{font-size:clamp(13px,4cqi,16px);line-height:1.28}
+ .vc-world-press[data-press-format="tv"] .vc-press-career-actions{margin:0;padding:7px 10px}
+ .vc-world-press .vc-press-career-actions .vc-world-progression{display:flex;flex-wrap:wrap;width:100%;gap:6px}
+ .vc-world-press .vc-press-career-actions .vc-world-progression>button{flex:1 1 auto;min-height:44px}
+}
+.vc-world-press[data-press-format="tv"] .vc-press-lead>.vc-press-career-actions{order:4}
+.vc-world-press[data-press-format="tv"] .vc-press-copy :is(h2,h3),.vc-world-press[data-press-format="tv"] .vc-press-copy{text-align:start}
+@container vc-newsroom (max-width:690px){
+ .vc-world-press[data-press-format="tv"] .vc-press-lead>.vc-press-copy{order:0}
+ .vc-world-press[data-press-format="tv"] .vc-press-lead>.vc-press-image{order:1}
+ .vc-world-press[data-press-format="tv"] .vc-tv-studio{clip-path:none}
+}
+/* 1366px arena centre can be only ~600px wide after its navigation rails. A
+   written edition still fits two useful columns here; TV needs the full 690px. */
+@container vc-newsroom (min-width:560px) and (max-width:690px){
+ .vc-world-press[data-press-format="site"] .vc-press-edition-grid.has-rail{
+   grid-template-columns:minmax(0,1fr) minmax(214px,35%);
+   grid-template-areas:"lead rail"
+ }
+ .vc-world-press[data-press-format="site"] .vc-press-edition-grid.has-rail>.vc-press-lead{grid-area:lead}
+ .vc-world-press[data-press-format="site"] .vc-press-edition-grid.has-rail>.vc-press-rail{grid-area:rail;min-width:214px}
+}

@@ -3,7 +3,7 @@ import { useRef, useState, type ReactNode } from 'react'
 import { ChevronDown, Newspaper, Search } from 'lucide-react'
 import type { Career, NewsOutcome } from './engine'
 import { PRESS_CATEGORIES, pressFactForNews, type PressFact } from './press-facts'
-import { collectEditorialFacts } from './press-pacing'
+import { collectCareerHeadlines } from './press-pacing'
 import { editionsForFact } from './press-coverage'
 import { pressBrandForCountry, type PressBrand } from './press-brands'
 import { localizedPressStory, pressCategoryLabel, pressCountryLabel, pressList, pressLocaleForBrand, pressLocalizedDate, pressLocalizedImpactValue, pressMetricLabel, pressNumber, pressRoleLabel, pressUI } from './press-locales'
@@ -100,7 +100,7 @@ function BreakingStory({career,fact,controls,onOpenJournal}:{career:Career;fact:
  const [relatedId,setRelatedId]=useState<string>()
  const [category,setCategory]=useState('Todas')
  const [reading,setReading]=useState<ReadingLanguage>(career.pressLanguage??DEFAULT_PRESS_LANGUAGE)
- const pool=[fact,...collectEditorialFacts(career).filter(n=>n.id!==fact.id)]
+ const pool=[fact,...collectCareerHeadlines(career).filter(n=>n.id!==fact.id)]
  const categories=new Set<string>(pool.map(n=>n.category))
  const ordered=pool.filter(n=>category==='Todas'||n.category===category)
  const index=Math.max(0,ordered.findIndex(n=>n.id===relatedId))
@@ -120,7 +120,7 @@ export default function WorldPressDesk({career}:{career:Career}){
  const [reading,setReading]=useState<ReadingLanguage>(career.pressLanguage??DEFAULT_PRESS_LANGUAGE)
  const [toolsOpen,setToolsOpen]=useState(false)
  const search=useRef<HTMLInputElement>(null)
- const facts=collectEditorialFacts(career)
+ const facts=collectCareerHeadlines(career)
  const seasons=[...new Set(facts.map(n=>n.season))].sort((a,b)=>b-a)
  const term=normal(query.trim())
  const searchMatch=(fact:PressFact)=>{
@@ -132,7 +132,7 @@ export default function WorldPressDesk({career}:{career:Career}){
   (filter==='Todas'||(filter==='Boas notícias'?n.tone==='boa'&&n.category!=='Polêmicas':n.category===filter))&&searchMatch(n))
  const index=Math.max(0,filtered.findIndex(n=>n.id===storyId))
  const lead=filtered[index]
- const go=(id?:string)=>{setStoryId(id)}
+ const go=(id?:string)=>{setStoryId(id);setEdition(undefined)}
  const others=lead?[...filtered.slice(index+1),...filtered.slice(0,index).reverse()]:[]
  const inSeason=facts.filter(n=>season==='all'||n.season===Number(season))
  const categories=new Set<string>(inSeason.filter(searchMatch).map(n=>n.category))
@@ -158,7 +158,7 @@ export default function WorldPressDesk({career}:{career:Career}){
   <details className="vc-world-season-index">
    <summary>{t('index')} <ChevronDown size={15} aria-hidden="true"/></summary>
    {seasons.map(yr=>{const items=filtered.filter(f=>f.season===yr);return items.length>0&&<section key={yr}><h3>{pressLocalizedDate(ptBrand,{season:yr})}</h3><ol>{items.map(item=>{
-    const itemBrand=copyBrand(editionFor(item,edition).brand,reading)
+    const itemBrand=copyBrand(editionFor(item).brand,reading)
     const itemLocale=pressLocaleForBrand(itemBrand)
     return <li key={item.id}><button type="button" lang={itemLocale.code} dir={itemLocale.dir} aria-current={lead?.id===item.id?'true':undefined}
      onClick={()=>go(item.id)}>{localizedPressStory(item,itemBrand,career.name).headline}</button></li>

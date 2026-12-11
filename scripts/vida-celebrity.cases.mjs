@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {FICTIONAL_CELEBRITIES,PUBLIC_EVENTS,CONTROVERSY_EVENTS,NEW_ROMANCE_INVITES,NEW_SCANDALS,PUBLIC_CRISIS_FOLLOWUPS,NEW_ROMANCE_FOLLOWUPS} from '../src/vida-de-craque/celebrity-events.ts'
-import {activateCelebrityWorld,celebrityEventFor,celebrityScouting,publicOf,publicSponsorRevenue,validCelebrityWorld,publicTraits,publicArcCounts} from '../src/vida-de-craque/celebrity-world.ts'
+import {FICTIONAL_CELEBRITIES,PUBLIC_EVENTS,PARTY_INVITATIONS,PARTY_FOLLOWUPS,CONTROVERSY_EVENTS,NEW_ROMANCE_INVITES,NEW_SCANDALS,PUBLIC_CRISIS_FOLLOWUPS,NEW_ROMANCE_FOLLOWUPS} from '../src/vida-de-craque/celebrity-events.ts'
+import {activateCelebrityWorld,celebrityEventFor,celebrityScouting,publicOf,publicSponsorRevenue,validCelebrityWorld,publicTraits,publicArcCounts,celebrityPartyInvitation,pendingCelebrityPartyEvent,celebrityPartyPerformance} from '../src/vida-de-craque/celebrity-world.ts'
 import {createCareer,acknowledgeNews,applyCareerSideDecision,validCareer} from '../src/vida-de-craque/engine.ts'
 import {activateCareerLife} from '../src/vida-de-craque/life-career.ts'
 import {activateCareerEvolution} from '../src/vida-de-craque/career-evolution.ts'
@@ -27,7 +27,9 @@ test('elenco e eventos originais têm nomes únicos, escolhas mistas e pelo meno
  assert.equal(new Set(corpus.map(x=>x.id)).size,corpus.length)
  for(const event of corpus){
   assert.ok(event.choices.length>=2&&event.choices.length<=4)
-  for(const o of event.choices)assert.ok(Object.values(o.changes).some(x=>x>0)&&Object.values(o.changes).some(x=>x<0),event.id+' '+o.id)
+  for(const o of event.choices)assert.ok(
+   (o.action==='partyDrink'||Object.values(o.changes).some(x=>x>0))&&Object.values(o.changes).some(x=>x<0),event.id+' '+o.id)
+  // Beber has no positive intrinsic effect; only a fictional exposure incident can increase audience.
  }
 })
 test('namoro privado permanece fora do portal e do jornal; o anúncio só existe após confirmar',()=>{
@@ -126,7 +128,11 @@ test('traços usam relacionamentos públicos distintos e respostas recorrentes; 
  assert.ok(!publicTraits({...p,publicPartners:[star],tags:{romance:10}}).includes('Galã'))
  assert.ok(publicTraits({...p,publicPartners:[star,'cora-belmonte']}).includes('Galã'))
  assert.ok(publicTraits({...p,publicReplies:3,heat:5,tags:{discretion:3,party:4}}).includes('Polêmico'))
- assert.ok(publicTraits({...p,tags:{discretion:3,party:4}}).includes('Rei da balada'))
+ assert.ok(publicTraits({...p,partyStats:undefined,tags:{discretion:3,party:4}}).includes('Rei da balada'),'save antigo mantém o traço')
+ assert.ok(!publicTraits({...p,partyStats:{attended:4,drank:1,scandals:0}}).includes('Rei da balada'))
+ assert.ok(publicTraits({...p,partyStats:{attended:4,drank:2,scandals:0}}).includes('Rei da balada'))
+ assert.ok(publicTraits({...p,tags:{discretion:4},counts:{scandals:3,romanceInvites:0}}).includes('Polêmico'))
+ assert.ok(!publicTraits({...p,tags:{discretion:4},counts:{scandals:1,romanceInvites:0}}).includes('Discreto'))
  const discrete={...c,publicLife:{...p,tags:{discretion:3}}}
  assert.ok(discover(discrete,'mesa-cantinho'))
  assert.equal(discover(discrete,'som-passagem'),undefined)
@@ -147,4 +153,91 @@ test('dois romances podem ser assumidos numa carreira, sem refazer o anúncio j�
  assert.equal(announcedAgain.publicLife.contacts[second].romance,'publico')
  assert.deepEqual(announcedAgain.publicLife.publicPartners,[first,second])
  assert.ok(publicTraits(announcedAgain.publicLife).includes('Galã'))
+})
+
+test('convites têm anfitriãs fictícias, escolhas de privacidade e visita com a parceira elegível',()=>{
+ const base=athlete()
+ assert.ok(FICTIONAL_CELEBRITIES.length>=26)
+ assert.ok(PARTY_INVITATIONS.length>=6)
+ assert.equal(celebrityPartyInvitation({...base,age:17},'menor'),undefined)
+ const c={...base,relationship:'namorando',life:{...base.life,family:{...base.life.family,marital:'namorando'}}}
+ const e=celebrityPartyInvitation(c,'convite-completo')
+ assert.deepEqual(e.choices.map(x=>x.publicSelection.option),['publico','privado','junto','recusar'])
+ const declined=pick(c,e,'recusar')
+ assert.equal(declined.publicLife.partyStats.attended,0)
+ assert.equal(pendingCelebrityPartyEvent(acknowledgeNews(declined)),undefined)
+ const privateVisit=pick(c,e,'privado')
+ assert.equal(privateVisit.publicLife.stories.at(-1).published,false)
+ assert.equal(privateVisit.publicLife.pendingParty.visibility,'privada')
+ const accompanied=pick(c,e,'junto')
+ assert.equal(accompanied.publicLife.pendingParty.visibility,'acompanhado')
+ assert.ok(accompanied.life.people.partner.level>c.life.people.partner.level)
+ const publicVisit=pick(c,e,'publico')
+ assert.equal(publicVisit.publicLife.stories.at(-1).published,true)
+ assert.match(publicVisit.publicLife.stories.at(-1).headline,/participa de evento/)
+ assert.deepEqual(celebrityPartyInvitation(base,'convite-solo').choices.map(x=>x.publicSelection.option),['publico','privado','recusar'])
+})
+test('visita persiste no save, opção sem álcool preserva a forma e não cria manchete de escândalo',()=>{
+ const c=athlete(),e=celebrityPartyInvitation(c,'sem-alcool')
+ const accepted=pick(c,e,'privado')
+ assert.equal(pendingCelebrityPartyEvent(accepted),undefined,'não há sobreposição com tela de resultado')
+ const resumed=JSON.parse(JSON.stringify(acknowledgeNews(accepted)))
+ const bar=pendingCelebrityPartyEvent(resumed)
+ assert.match(bar.title,/beber ou não beber/)
+ assert.equal(bar.choices[0].publicSelection.star,e.choices[0].publicSelection.star)
+ assert.equal(pendingCelebrityPartyEvent({...resumed,age:17}),undefined)
+ const sober=pick(resumed,bar,'nao-beber')
+ assert.equal(sober.publicLife.pendingParty,undefined)
+ assert.equal(sober.publicLife.partyStats.drank,0)
+ assert.equal(sober.publicLife.stories.at(-1).published,false)
+ assert.ok(sober.evolution.form>resumed.evolution.form)
+ assert.equal(celebrityPartyPerformance(sober),0)
+ assert.equal(pendingCelebrityPartyEvent(acknowledgeNews(sober)),undefined)
+})
+test('atraso e registro vazado são riscos reais, geram multa no extrato, repercussão e má preparação',()=>{
+ const hits={late:0,leak:0,clean:0}
+ for(let seed=11;seed<=70;seed++){
+  const base=athlete()
+  const c={...base,seed,relationship:'namorando',life:{...base.life,family:{...base.life.family,marital:'namorando'}}}
+  const e=celebrityPartyInvitation(c,'observacao')
+  const arrived=acknowledgeNews(pick(c,e,'publico'))
+  const drink=pick(arrived,pendingCelebrityPartyEvent(arrived),'beber')
+  const outcome=drink.publicLife.stories.at(-1)
+  assert.equal(drink.publicLife.partyStats.drank,1)
+  assert.ok(drink.evolution.form<arrived.evolution.form)
+  assert.ok(drink.coachTrust<arrived.coachTrust)
+  assert.ok(celebrityPartyPerformance(drink)>0)
+  assert.equal(celebrityPartyPerformance(drink,drink.year+2),0)
+  if(outcome.detail.includes('atrasou para o treino')){
+   hits.late++
+   assert.ok(drink.money<arrived.money)
+   assert.ok(drink.finance.movements.some(m=>m.label.includes('atraso após festa')&&m.amount===drink.money-arrived.money))
+   assert.ok(drink.life.people.partner.level<arrived.life.people.partner.level)
+  }
+  if(outcome.detail.includes('registro da noite vazou')){
+   hits.leak++
+   assert.ok(drink.publicLife.followers>arrived.publicLife.followers)
+   assert.equal(outcome.kind,'polemica')
+   assert.ok(outcome.published)
+  }
+  if(!outcome.published){
+   hits.clean++
+   assert.equal(drink.publicLife.followers,arrived.publicLife.followers)
+  }
+ }
+ assert.ok(Object.values(hits).every(n=>n>0),JSON.stringify(hits))
+})
+test('duas festas na mesma semana reduzem o rendimento, mesmo sem beber',()=>{
+ let c=athlete()
+ for(let i=0;i<2;i++){
+  const e=celebrityPartyInvitation(c,'segunda-festa-'+i)
+  assert.ok(e)
+  c=acknowledgeNews(pick(c,e,'privado'))
+  const bar=pendingCelebrityPartyEvent(c)
+  c=acknowledgeNews(pick(c,bar,'nao-beber'))
+  assert.equal(c.publicLife.partyWeek.attended,i+1)
+ }
+ assert.ok(celebrityPartyPerformance(c)>0)
+ assert.equal(c.publicLife.partyStats.drank,0)
+ assert.equal(celebrityPartyInvitation(c,'terceira-festa'),undefined)
 })
