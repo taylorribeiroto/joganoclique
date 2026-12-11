@@ -1,5 +1,7 @@
 import type { Club } from './clubs.ts'
 import { MARKET_BALANCE } from './market-balance.ts'
+import { LIFE_FINANCE_BALANCE } from './life-finance-balance.ts'
+import { roundTransferQuote } from './transfer-currency.ts'
 
 export type TransferMarket='brasil'|'saudita'|'catar'|'emirados'|'mls'|'asia'|'outros'
 
@@ -174,7 +176,14 @@ export function quoteTransferTerms(input:TransferQuoteInput,rng:()=>number):Tran
  const junior=profile.age<19
  const initial=band.monthlyFloor*.55+club.salary*(junior?band.juniorScale:band.regularScale)
  const performance=bound(.60+strength/195+profile.form*.013+Math.min(30,profile.matches)*.004,.74,1.78)
- const lateCareer=profile.age>=34&&!recruiting.featured?Math.max(.67,1-(profile.age-33)*.062):1
+ const veteran=LIFE_FINANCE_BALANCE.veteran
+ const ageLoss=Math.max(0,profile.age-veteran.start)
+ const soughtAfter=recruiting.featured&&profile.overall>=veteran.primeOVR
+ const lowLevel=bound((veteran.lowOVR-profile.overall)/22,0,.5)
+ const veteranRate=soughtAfter?veteran.markedDemandDecay:veteran.decayPerYear*(1+lowLevel)
+ const rotationPenalty=ageLoss>0&&input.role==='Opção de elenco'&&!soughtAfter?veteran.rolePenalty:0
+ const lateCareer=Math.max(1-veteran.maxDecay,1-ageLoss*veteranRate-rotationPenalty)
+ const clubWageShare=junior?1:bound(.78+club.tier*.07,.82,1.2)
  const upside=premiumForPotential(profile)
  const wagesForLevel=junior?upside:bound(.78+(profile.overall-61)*.026+Math.min(10,profile.caps)*.014,.72,1.92)*upside
  const marketFloor=professionalOfferFloor(club,profile)
@@ -188,18 +197,18 @@ export function quoteTransferTerms(input:TransferQuoteInput,rng:()=>number):Tran
  // Contrato livre, salário mínimo da liga e contratação veterana/premium têm lógica própria.
  const regularPaidMove=remaining>0&&valuation>0&&profile.age>=20&&profile.age<30&&!dp&&!gulf(market)
  const ceiling=regularPaidMove?Math.min(band.monthlyCeiling,Math.max(wageFloor,Math.floor(valuation/100)*100)):band.monthlyCeiling
- const salary=toMoney(bound(initial*performance*wagesForLevel*(.93+.14*rng())*(input.agencyMultiplier??1)*budget*lateCareer*roleFactor(input.role)*rotationWage,
-  wageFloor,ceiling),100)
+ const salary=roundTransferQuote(initial*performance*wagesForLevel*(.93+.14*rng())*(input.agencyMultiplier??1)*budget*lateCareer*roleFactor(input.role)*rotationWage*clubWageShare,
+  club.country,'monthly',{min:wageFloor,max:ceiling})
  // Luvas podem compensar um passe livre, mas não são nem repassam o pagamento ao clube.
  const playerLeverage=.75+profile.prestige*.034+profile.fame*.024
  const bonusMonths=(remaining<=0?1.55:0.65)+rng()*(remaining<=0?3.4:2.4)
- const bonus=toMoney(Math.min(6000000,salary*bonusMonths*playerLeverage),100)
+ const bonus=roundTransferQuote(salary*bonusMonths*playerLeverage,club.country,'bonus',{max:6_000_000})
  const feePressure=.65+bound(remaining,0,5)*.17+rng()*.29
  const destinationBudget=bound(.32+club.tier*.16+band.monthlyCeiling/800000,.55,1.8)
- const fee=remaining<=0?0:toMoney(Math.min(1000000000,band.feeCeiling*(.45+club.tier*.11),Math.max(0,valuation)*feePressure*destinationBudget),1000)
+ const fee=remaining<=0?0:roundTransferQuote(Math.max(0,valuation)*feePressure*destinationBudget,club.country,'fee',{max:Math.min(1_000_000_000,band.feeCeiling*(.45+club.tier*.11))})
  const contractYears=profile.age>=markets.contracts.veteranAge?2:profile.age<markets.contracts.seniorAge?2:4
- const releaseClause=toMoney(bound(Math.max(fee*1.2,valuation*(1.12+.11*club.tier)*upside,salary*12*contractYears),
-  markets.contracts.minimumClause,markets.contracts.maximumClause),1000)
+ const releaseClause=roundTransferQuote(Math.max(fee*1.2,valuation*(1.12+.11*club.tier)*upside,salary*12*contractYears),club.country,'fee',
+  {min:markets.contracts.minimumClause,max:markets.contracts.maximumClause})
  return {salary,bonus,fee,releaseClause}
 }
 
@@ -207,14 +216,14 @@ export function quoteTransferTerms(input:TransferQuoteInput,rng:()=>number):Tran
 export function quoteRenewalSalary(currentSalary:number,club:Club|undefined,profile:MarketPlayerProfile,strength:number,rng:()=>number,expired=false) {
  // Uma renovação oferecida agora segue a faixa atual, sem regravar um acordo ativo.
  const dutchFloor=club?.league==='Eredivisie'?professionalOfferFloor(club,profile):0
- const raised=Math.max(dutchFloor,currentSalary+1,Math.round(currentSalary*(1.03+rng()*.12)))
+ const raised=roundTransferQuote(currentSalary*(1.03+rng()*.12),club?.country,'monthly',{min:Math.max(dutchFloor,currentSalary+1),max:10_000_000})
  if(!club||profile.age<19)return raised
  const comparable=quoteTransferTerms({club,profile,strength,remaining:1,valuation:0},rng).salary
  // Só a nova oferta pode cair: o contrato atual não é tocado. Veterano de
  // baixo rendimento fora da faixa não recebe aumento automático todo ano.
- if(expired&&profile.age>=32&&!recruitingProfile(profile).featured&&profile.form<12&&currentSalary>comparable*1.55){
+ if(expired&&profile.age>=LIFE_FINANCE_BALANCE.veteran.start&&!recruitingProfile(profile).featured&&profile.form<12&&currentSalary>comparable*1.55){
   const retention=bound(.88-(profile.age-32)*.02+profile.form*.004,.68,.93)
-  return Math.min(10000000,Math.max(dutchFloor,comparable,Math.round(currentSalary*retention)))
+  return roundTransferQuote(currentSalary*retention,club.country,'monthly',{min:Math.max(dutchFloor,comparable),max:10_000_000})
  }
- return Math.min(10000000,Math.max(raised,Math.round(comparable*.82)))
+ return roundTransferQuote(comparable*.82,club.country,'monthly',{min:raised,max:10_000_000})
 }

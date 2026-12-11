@@ -39,7 +39,9 @@ export function closedSeasonForPhase(c:Pick<Career,'year'|'phase'>,nextPhase:num
  return scheduled>c.year?c.year+1:c.year
 }
 export function ageAfterSeason(c:Pick<Career,'startAge'|'year'|'age'>,year:number){
- return year===c.year?c.age:(c.startAge??c.age-c.year)+year
+ // Preserve the age already stored in older careers. One new closed season
+ // adds exactly one year, even when a legacy save deviates from startAge+year.
+ return c.age+Math.max(0,year-c.year)
 }
 export function careerUiSeason(c:Career){
  // The season window may already be prepared for the next year while a
@@ -50,7 +52,7 @@ export function careerUiSeason(c:Career){
 
 export function careerUiAge(c:Career){
  if(c.completed)return c.age
- if(c.pendingFixture||c.pendingGoalMoment||c.pendingPostMatchPress||c.pendingNews){
+ if(c.pendingFixture||c.pendingGoalMoment||c.pendingPostMatchPress||c.pendingNews||c.pendingMarket){
   const season=careerUiSeason(c)
   return c.seasonHistory?.find(s=>s.season===season)?.age??c.age
  }

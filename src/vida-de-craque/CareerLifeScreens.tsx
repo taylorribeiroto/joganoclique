@@ -1,0 +1,247 @@
+import {LIFE_CAST} from './life-events'
+import {financeDecisionFor} from './life-finance'
+import { useId, useState, type ReactNode } from 'react'
+import { Activity, ArrowLeft, ArrowRight, BarChart3, Coins, Dumbbell, Heart, HeartPulse, Shield, UsersRound, type LucideIcon } from 'lucide-react'
+import { activeRecovery, injuryLabel, playerOverall, type Career } from './engine'
+import { careerClub } from './brazil-divisions'
+import { weeksForGames } from './career-evolution'
+import { compactTransferMoney, transferMoney } from './transfer-currency'
+import { ArenaFinances } from './ArenaNavigation'
+import { lifeMatchModifiers, lifeOf, lifeTrainingQuote, type TrainingAction } from './life-career'
+import type { LifePerson } from './life-events'
+import { financeNetWorth } from './life-finance'
+import { AthleteLifestyle, LifestyleSummary } from './LifestylePicker'
+import type { Lifestyle } from './lifestyle'
+import TrainingProfile from './TrainingProfile'
+import './career-life-screens.css'
+
+type ScreenProps={career:Career;season:number;onBack?:()=>void;headingId?:string}
+type MetricItem={label:string;value:ReactNode}
+type MeterItem={label:string;value?:number}
+type SectionProps=Pick<ScreenProps,'season'|'onBack'|'headingId'>&{name:string;kind:string;subtitle:string;Icon:LucideIcon;children:ReactNode}
+function Screen({season,onBack,headingId,name,kind,subtitle,Icon,children}:SectionProps){
+ const fallbackId=useId()
+ const heading=headingId??fallbackId
+ return <section className="vc-life-screen" data-screen={kind} aria-labelledby={heading}>
+  <header className="vc-life-hero">
+   <div className="vc-life-hero-top"><span><Icon size={16} aria-hidden="true"/> Vida de Craque</span><b>Temporada {season}</b></div>
+   <h2 id={heading} tabIndex={-1}>{name}</h2>
+   <p>{subtitle}</p>
+  </header>
+  <div className="vc-life-body">{children}</div>
+  {onBack&&<div className="vc-life-footer"><button type="button" className="vc-life-action" onClick={onBack}><ArrowLeft size={17} aria-hidden="true"/> Voltar à Central</button></div>}
+ </section>
+}
+function Box({title,children,Icon}:{title:string;children:ReactNode;Icon?:LucideIcon}){
+ const id=useId()
+ return <section className="vc-life-box" aria-labelledby={id}>
+  <h3 id={id}>{Icon&&<Icon size={20} aria-hidden="true"/>}{title}</h3>
+  {children}
+ </section>
+}
+const number=new Intl.NumberFormat('pt-BR',{maximumFractionDigits:0})
+const decimal=new Intl.NumberFormat('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})
+const amount=(value?:number)=>value===undefined?'—':number.format(value)
+function Metrics({items}:{items:MetricItem[]}){
+ return <dl className="vc-life-metrics">{items.map(({label,value})=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+}
+function Meters({items}:{items:MeterItem[]}){
+ return <ul className="vc-life-meters">{items.map(({label,value})=><li key={label}>
+  <span>{label}</span>{value===undefined?<span>Não registrado</span>:<><progress value={value} max={100} aria-label={label}/><strong>{value}/100</strong></>}
+ </li>)}</ul>
+}
+function PendingChoice({title,onClick}:{title:string;onClick?:()=>void}){
+ if(!onClick)return null
+ return <button type="button" className="vc-life-action is-primary" onClick={onClick}>{title} <ArrowRight size={17} aria-hidden="true"/></button>
+}
+const squadStatus=(role:Career['squadRole'])=>role==='titular'?'Titular':role==='disputa'?'Rotação':role==='reserva'?'Reserva':'Não registrado'
+
+const trainings:readonly {id:TrainingAction;name:string}[]=[
+ {id:'fisico',name:'Treino físico'},{id:'tecnico',name:'Treino técnico'},{id:'tatico',name:'Treino tático'},{id:'mental',name:'Preparação mental'},
+ {id:'descanso',name:'Descanso'},{id:'extra',name:'Treino extra'},{id:'fisioterapia',name:'Fisioterapia'},
+ {id:'nutricionista',name:'Nutricionista'},{id:'psicologo',name:'Psicólogo'},
+]
+const metricLabels:Record<string,string>={mental:'Mental',morale:'Moral',condition:'Condição física',form:'Forma',discipline:'Disciplina',friendships:'Amizades',
+ family:'Família',image:'Imagem',adaptation:'Adaptação',coach:'Confiança do técnico',training:'Treino',fans:'Torcida',fame:'Fama'}
+type TrainingProps=ScreenProps&{onPendingChoice?:()=>void;onTraining?:(action:TrainingAction)=>boolean|void|Promise<boolean|void>;trainingBusy?:boolean;trainingBlocked?:string}
+export function TrainingScreen({career,onPendingChoice,onTraining,trainingBusy=false,trainingBlocked,...screen}:TrainingProps){
+ const recovery=activeRecovery(career)
+ const {metrics,focus,trainingUsed}=lifeOf(career)
+ const match=lifeMatchModifiers(career)
+ const country=careerClub(career)?.country
+ const [selected,setSelected]=useState<TrainingAction>()
+ const [status,setStatus]=useState('')
+ const selectedName=trainings.find(item=>item.id===selected)?.name
+ const rawQuote=selected===undefined?undefined:lifeTrainingQuote(career,selected)
+ const quote=rawQuote&&trainingBlocked?{...rawQuote,available:false,reason:trainingBlocked}:rawQuote
+ const confirm=async()=>{
+  if(!selected||!quote?.available||!onTraining||trainingBusy)return
+  setStatus('')
+  const result=await onTraining(selected)
+  if(result!==false){setStatus(selectedName+' registrado.');setSelected(undefined)}
+ }
+ return <Screen {...screen} name="Treino" kind="training" Icon={Dumbbell} subtitle="Acompanhe o preparo e desenvolva o seu estilo em campo.">
+  <Box title="Condição do atleta" Icon={Activity}>
+   <Meters items={[{label:'Forma',value:metrics.form},{label:'Moral',value:metrics.morale},{label:'Condição física',value:metrics.condition},{label:'Ritmo de treinamento',value:metrics.training}]}/>
+   <Metrics items={[{label:'Posição no elenco',value:squadStatus(career.squadRole)},{label:'Confiança do técnico',value:(career.coachTrust??metrics.coach)+'/100'},
+    {label:'Foco semanal',value:trainings.find(item=>item.id===focus)?.name??'Não escolhido'},
+    {label:'Última preparação',value:trainings.find(item=>item.id===trainingUsed)?.name??'Não registrada'}]}/>
+  </Box>
+  <Box title="Recuperação" Icon={HeartPulse}>
+   {recovery?<p>{injuryLabel(recovery.kind,recovery.severity)} · {recovery.gamesRemaining} {recovery.gamesRemaining===1?'jogo restante':'jogos restantes'} · cerca de {weeksForGames(recovery.gamesRemaining)} sem.</p>:<p>Sem lesão registrada no momento.</p>}
+   <PendingChoice title="Abrir treino pendente" onClick={onPendingChoice}/>
+  </Box>
+  {!career.completed&&onTraining&&<Box title="Preparação do atleta" Icon={Dumbbell}>
+   <p>Confira o custo e o efeito previsto antes de confirmar. A preparação não avança a temporada.</p>
+   <div className="vc-life-training-grid">{trainings.map(({id,name})=><button key={id} type="button" className="vc-life-action"
+    disabled={trainingBusy} aria-pressed={id===selected} onClick={()=>{setStatus('');setSelected(id)}}>{name}</button>)}</div>
+   {quote&&<div className="vc-life-preview" aria-live="polite">
+    <strong>{selectedName} · {quote.cost===0?'Gratuito':transferMoney(quote.cost,country)}</strong>
+    {quote.reason&&<p>{quote.reason}</p>}
+    {!!Object.keys(quote.effects).length&&<ul>{Object.entries(quote.effects).flatMap(([key,value])=>typeof value==='number'?[<li key={key}>{metricLabels[key]??key}: {value>0?'+':''}{value}</li>]:[])}</ul>}
+    <button type="button" className="vc-life-action is-primary" disabled={!quote.available||trainingBusy} onClick={()=>void confirm()}>Confirmar preparação</button>
+   </div>}
+   <p className="vc-life-status" role="status">{status}</p>
+  </Box>}
+  <Box title="Como isso chega ao jogo" Icon={Activity}>
+   <Metrics items={[{label:'Ajuste na nota projetada',value:(match.rating>=0?'+':'')+decimal.format(match.rating)},
+    {label:'Risco relativo de lesão',value:decimal.format(match.injury)+'×'},{label:'Sinal para olheiros',value:(match.offer>=0?'+':'')+match.offer},{label:'Pressão sobre a confiança',value:(match.trust>=0?'+':'')+match.trust}]}/>
+   {match.reasons.length?<ul className="vc-life-list">{match.reasons.map(reason=><li key={reason}>{reason}</li>)}</ul>:<p>Nenhum efeito especial de preparação registrado agora.</p>}
+  </Box>
+  <TrainingProfile career={career}/>
+ </Screen>
+}
+
+export function FinanceScreen({career,onPendingChoice,onFinance,financeBusy=false,details,...screen}:ScreenProps&{onPendingChoice?:()=>void;onFinance?:(index:number)=>unknown;financeBusy?:boolean;details?:ReactNode}){
+ const financeActions=onFinance?financeDecisionFor(career):undefined
+ const country=careerClub(career)?.country
+ return <Screen {...screen} name="Finanças" kind="finance" Icon={Coins} subtitle="Consulte seu saldo, seus contratos e o que aconteceu com seu valor de mercado.">
+  <ArenaFinances career={career}/>
+  <Box title="Vínculo atual" Icon={Shield}>
+   <Metrics items={[{label:'Clube',value:career.club},{label:'Contrato até',value:career.contractUntilSeason===undefined?'Não registrado':'Temporada '+career.contractUntilSeason},
+    {label:'Multa rescisória',value:career.releaseClause===undefined?'Não registrada':compactTransferMoney(career.releaseClause,country)},
+    ...(career.loanUntilSeason===undefined?[]:[{label:'Fim do empréstimo',value:'Temporada '+career.loanUntilSeason}])]}/>
+   <PendingChoice title="Ver proposta pendente" onClick={onPendingChoice}/>
+  </Box>
+  <Box title="Patrimônio" Icon={Coins}>
+   <Metrics items={[
+    {label:'Patrimônio líquido',value:transferMoney(financeNetWorth(career.finance,career.money,career.rapidLuxuryDebt),country)},
+    {label:'Investimentos',value:transferMoney(career.finance?.portfolio??0,country)},{label:'Bens',value:transferMoney(career.finance?.assets??0,country)},
+    {label:'Ajuda à família',value:transferMoney(career.finance?.familySupport??0,country)},
+    {label:'Saldo devedor',value:transferMoney(career.rapidLuxuryDebt??0,country)}
+   ]}/>
+   <p>O valor de mercado do passe é uma estimativa de transferência, não faz parte do patrimônio do atleta.</p>
+  </Box>
+  {financeActions&&<Box title="Planejamento do caixa" Icon={Coins}>
+   <div className="vc-life-training-grid">{financeActions.choices.map((choice,i)=><button key={choice.label} type="button"
+    className="vc-life-action" disabled={financeBusy} onClick={()=>onFinance?.(i)}><b>{choice.label}</b><br/>{choice.description}</button>)}</div>
+  </Box>}
+  <Box title="Extrato por temporada" Icon={Coins}>
+   {career.finance?.history.length?<div className="vc-life-ledger">{[...career.finance.history].reverse().map(entry=>{
+    const money=(n:number)=>transferMoney(n,entry.country)
+    return <details key={entry.season}>
+     <summary><span>Temporada {entry.season} · {entry.club}</span><strong>{money(entry.closingCash)}</strong></summary>
+     <Metrics items={[
+      {label:'Salários brutos',value:money(entry.grossSalary)},{label:'Patrocínios',value:money(entry.sponsors)},
+      {label:'Salário retido',value:money(entry.withheldSalary)},{label:'Salário recuperado',value:money(entry.recoveredSalary)},
+      {label:'Impostos',value:money(entry.tax)},{label:'Custo de vida',value:money(entry.costs)},
+      {label:'Dívidas pagas',value:money(entry.debtPaid)},{label:'Rendimento de investimentos',value:money(entry.investmentGain)},
+      {label:'Créditos e débitos do jogo',value:money(entry.choiceChange)},{label:'Caixa no encerramento',value:money(entry.closingCash)}
+     ]}/>
+    </details>
+   })}</div>:<p>O extrato começa no primeiro fechamento financeiro registrado. Saves antigos não recebem lançamentos retroativos.</p>}
+  </Box>
+  {!!career.finance?.movements?.length&&<Box title="Entradas e saídas recentes" Icon={Coins}><ul className="vc-life-list">
+   {[...career.finance.movements].reverse().map((m,i)=><li key={i}>Temporada {m.season} · {m.label}: <strong>{m.amount>0?'+':''}{transferMoney(m.amount,m.country)}</strong></li>)}
+  </ul></Box>}
+  {details}
+ </Screen>
+}
+
+const personLabels:Record<LifePerson,string>={father:'Pai',mother:'Mãe',sibling:'Irmão ou irmã',partner:'Parceiro ou parceira',friend:'Amizade',agent:'Representante',coach:'Treinador',rival:'Rival',journalist:'Jornalista'}
+const lifeDisplay=(value:string)=>({solteiro:'Solteiro',namorando:'Namorando',casado:'Casado',separado:'Separado',familia:'Com a família',aluguel:'Imóvel alugado',
+ propria:'Casa própria',sozinho:'Mora sozinho',club:'Alojamento do clube',clube:'Alojamento do clube',parceiro:'Com parceiro ou parceira'} as Record<string,string>)[value]??value
+export function RelationshipsScreen({career,name='Relacionamentos',onChooseLifestyle,onPendingChoice,...screen}:ScreenProps&{name?:string;onChooseLifestyle?:(value:Lifestyle)=>void;onPendingChoice?:()=>void}){
+ const life=lifeOf(career)
+ const relationship=career.relationship==='casado'?'Casamento':career.relationship==='namorando'?'Namoro':career.relationship==='solteiro'?'Solteiro':'Não registrado'
+ return <Screen {...screen} name={name} kind="relationships" Icon={UsersRound} subtitle="Veja como suas decisões afetam a família, os amigos e quem divide o campo com você.">
+  <Box title="Rede do atleta" Icon={UsersRound}>
+   <Meters items={[{label:'Família',value:life.metrics.family},{label:'Amizades',value:life.metrics.friendships},{label:'Entrosamento com o elenco',value:career.lifeState?.lockerRoom},{label:'Torcida',value:life.metrics.fans},{label:'Representante',value:life.people.agent.level}]}/>
+  </Box>
+  <Box title="Fora de campo" Icon={Heart}>
+   <Metrics items={[{label:'Situação amorosa',value:life.family.marital?lifeDisplay(String(life.family.marital)):relationship},{label:'Filhos',value:life.family.children},{label:'Moradia',value:life.family.home?lifeDisplay(String(life.family.home)):'Não registrada'},...(career.lifeState?.car?[{label:'Carro',value:career.lifeState.car==='esportivo'?'Esportivo':'Usado'}]:[])]}/>
+   {!onChooseLifestyle&&career.lifestyle&&<LifestyleSummary value={career.lifestyle}/>}
+   <PendingChoice title="Abrir decisão de vida pessoal" onClick={onPendingChoice}/>
+  </Box>
+  <Box title="Pessoas da carreira" Icon={UsersRound}>
+   <div className="vc-life-people">{(Object.entries(life.people) as [LifePerson,{name:string;level:number;last?:string}][]).map(([key,person])=><article key={key}>
+    <span>{personLabels[key]}</span><h4><span aria-hidden="true">{LIFE_CAST[key].icon} </span>{person.name}</h4>
+    <progress aria-label={'Vínculo com '+person.name} value={person.level} max={100}/><strong>{person.level}/100</strong>
+    {person.last&&<p>{person.last}</p>}
+   </article>)}</div>
+  </Box>
+  <Box title="Personalidade e imagem" Icon={Activity}>
+   <Meters items={[{label:'Mental',value:life.metrics.mental},{label:'Disciplina',value:life.metrics.discipline},{label:'Imagem',value:life.metrics.image},{label:'Adaptação',value:life.metrics.adaptation},{label:'Fama',value:life.metrics.fame}]}/>
+   {life.traits.length>0&&<ul className="vc-life-chips" aria-label="Traços de personalidade">{life.traits.map(x=><li key={x}>{x}</li>)}</ul>}
+  </Box>
+  {life.history.length>0&&<Box title="Escolhas que marcaram a carreira"><ul className="vc-life-history">{[...life.history].reverse().slice(0,15).map((x,i)=><li key={i}><span>T{x.season} · {x.age} anos</span><strong>{x.title}</strong><p>{x.choice}</p></li>)}</ul></Box>}
+  {onChooseLifestyle&&<AthleteLifestyle career={career} onChoose={onChooseLifestyle}/>}
+ </Screen>
+}
+
+export type StatSeason={season:number;age?:number;club:string;matches:number;goals:number;assists:number;minutes?:number;starts?:number;gamesMissed?:number;averageRating?:number;overall?:number;injuries?:number;marketValue?:number;ongoing?:boolean}
+export type OverallPoint={season:number;overall:number}
+function OverallChart({points}:{points:OverallPoint[]}){
+ if(points.length===0)return <p>O gráfico começa quando o primeiro geral é registrado.</p>
+ const W=440,H=170,L=33,R=29,T=12,B=29
+ const axisMin=Math.max(0,Math.min(50,Math.floor((Math.min(...points.map(p=>p.overall))-4)/10)*10))
+ const axisMax=Math.max(axisMin+20,Math.min(100,Math.ceil((Math.max(...points.map(p=>p.overall))+4)/10)*10))
+ const y=(v:number)=>H-B-(v-axisMin)/(axisMax-axisMin)*(H-T-B)
+ const x=(i:number)=>points.length===1?(W+L-R)/2:L+i*(W-L-R)/Math.max(1,points.length-1)
+ const sampled=new Set([0,Math.floor((points.length-1)*.5),points.length-1])
+ return <figure className="vc-life-chart">
+  <svg viewBox={`0 0 ${W} ${H}`} aria-hidden="true" focusable="false">
+   {[axisMin,Math.round((axisMin+axisMax)/2),axisMax].map(g=><g key={g}><path d={`M${L} ${y(g)}H${W-R}`}/><text x={L-7} y={y(g)+4} textAnchor="end">{g}</text></g>)}
+   {points.length>1&&<polyline points={points.map((p,i)=>`${x(i)},${y(p.overall)}`).join(' ')}/>}
+   {points.map((p,i)=><g key={p.season}><circle cx={x(i)} cy={y(p.overall)} r={i===points.length-1?5:3}/>{sampled.has(i)&&<text x={x(i)} y={H-9} textAnchor="middle">T{p.season}</text>}</g>)}
+  </svg>
+  <figcaption>Geral registrado por temporada. Não são preenchidos valores ausentes de carreiras antigas.</figcaption>
+  <details><summary>Ver dados do gráfico</summary><ul>{points.map(p=><li key={p.season}>Temporada {p.season}: {p.overall} OVR</li>)}</ul></details>
+ </figure>
+}
+export function StatisticsScreen({career,current,overallHistory,...screen}:ScreenProps&{current?:StatSeason;overallHistory?:readonly OverallPoint[]}){
+ const ratings=lifeOf(career).seasonRatings
+ const reports=new Map((career.seasonReports??[]).map(r=>[r.season,r]))
+ const values=new Map((career.valueHistory??[]).map(v=>[v.season,v.value]))
+ const rows:StatSeason[]=(career.seasonHistory??[]).map(season=>({...season,averageRating:ratings[season.season]?.rating??reports.get(season.season)?.averageRating,overall:ratings[season.season]?.overall,injuries:ratings[season.season]?.injuries,
+  minutes:season.minutes??reports.get(season.season)?.minutes,marketValue:values.get(season.season)??reports.get(season.season)?.marketValue}))
+ const counted=rows.some(row=>row.season===current?.season)
+ if(current&&!counted)rows.push(current)
+ const [selection,setSelection]=useState('all')
+ const total=(key:'minutes'|'starts'|'gamesMissed'|'matches')=>rows.every(row=>row[key]!==undefined)?rows.reduce((s,row)=>s+(row[key]??0),0):undefined
+ const statRows=[...rows].sort((a,b)=>b.season-a.season)
+ const selected=statRows.find(row=>row.season.toString()===selection)
+ const aggregate=!selected
+ const recordedOverall=new Map((overallHistory??rows.flatMap(row=>row.overall===undefined?[]:[{season:row.season,overall:row.overall}])).map(entry=>[entry.season,entry.overall]))
+ if(!recordedOverall.size)recordedOverall.set(screen.season,playerOverall(career))
+ const series=[...recordedOverall.entries()].sort(([a],[b])=>a-b).map(([season,overall])=>({season,overall}))
+ return <Screen {...screen} name="Estatísticas" kind="statistics" Icon={BarChart3} subtitle="Veja os números da carreira ou abra uma temporada para conferir o desempenho e a participação.">
+  <Box title="Desempenho" Icon={BarChart3}>
+   {statRows.length>0&&<label className="vc-life-select">Período<select value={selection} onChange={event=>setSelection(event.target.value)}>
+    <option value="all">Carreira completa</option>{statRows.map(row=><option key={row.season} value={row.season}>Temporada {row.season}{row.ongoing?' · em andamento':''}</option>)}
+   </select></label>}
+   <Metrics items={[
+    {label:'Jogos',value:amount(aggregate?total('matches'):selected.matches)},{label:'Gols',value:amount(aggregate?career.goals:selected.goals)},
+    {label:'Assistências',value:amount(aggregate?career.assists:selected.assists)},{label:'Minutos',value:amount(aggregate?total('minutes'):selected.minutes)},
+    {label:'Como titular',value:amount(aggregate?total('starts'):selected.starts)},{label:'Jogos perdidos por lesão',value:amount(aggregate?total('gamesMissed'):selected.gamesMissed)},
+    ...(selected?[{label:'Clube',value:selected.club},{label:'Geral',value:amount(selected.overall)},{label:'Lesões',value:amount(selected.injuries)},{label:'Valor de mercado',value:selected.marketValue===undefined?'—':compactTransferMoney(selected.marketValue,careerClub({club:selected.club})?.country)},{label:'Nota média',value:selected.averageRating===undefined?'—':decimal.format(selected.averageRating)}]:
+     [{label:'Partidas pela seleção',value:amount(career.nationalCaps??0)},{label:'Títulos',value:amount(career.trophies)},{label:'Lesões',value:amount(career.injuries)}])
+   ]}/>
+   {!statRows.length&&<p>Os números detalhados aparecem conforme os jogos e as temporadas são registrados.</p>}
+  </Box>
+  <Box title="Evolução do geral (OVR)" Icon={Activity}>
+   <Metrics items={[{label:'Geral atual',value:playerOverall(career)},{label:'Melhor geral registrado',value:career.peakOverall??playerOverall(career)}]}/>
+   <OverallChart points={series}/>
+  </Box>
+ </Screen>
+}

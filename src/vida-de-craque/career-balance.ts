@@ -5,11 +5,16 @@
  */
 export const CAREER_BALANCE={
  evolution:{
- curve:{youthUntil:23,peakUntil:29,declineFrom:31,youthMin:2,youthMax:5,peakMax:1,declineMin:1,declineMax:3,latePhysicalLoss:5},
- potential:{minimum:72,maximum:94},
+ curve:{youthUntil:23,peakUntil:29,declineFrom:31,youthMin:2,youthMax:5,peakMax:1,peakGain:.59,peakDrop:.31,declineMin:1,declineMax:3,latePhysicalLoss:5},
+ potential:{minimum:72,maximum:94,developUntil:26,baseSpread:6,gainThreshold:60,lossThreshold:37,carry:.72,carryLimit:1.65},
  production:{baselineOverall:55,baseGoalFactor:.54,goalSlope:.012,maximumGoalFactor:1.03,baseAssistFactor:.74,assistSlope:.007,maximumAssistFactor:1.05},
  state:{form:58,morale:62,condition:76,training:50,seasonCarry:.32},
  injury:{seasonBase:.035,choiceBase:.004,choiceRisk:.47,olderRiskPerYear:.085,lowConditionRisk:1.6,maxRisk:.34,gamesPerWeek:1.35,
+  forecastBase:.055,forecastAge:.0038,forecastCondition:.0019,forecastStarter:.014,forecastMax:.19,forecastGrave:.57,
+  maximumGames:24,maximumPenalty:12,
+  severity:{leve:{muscular:[2,2],ankle:[3,3],knee:[4,3]},moderada:{muscular:[5,4],ankle:[8,5],knee:[11,6]},grave:{muscular:[12,7],ankle:[14,8],knee:[17,9]}},
+  conservative:{baseRisk:.28,olderAdd:.08,lowFitnessAdd:.10,trainerReduction:.035,extraGames:5,extraPenalty:2},
+  surgery:{extraGames:3,extraPenalty:1},
   muscular:{label:'Lesão muscular',games:4,overall:3,diagnosis:'Você sentiu a posterior da coxa numa arrancada.'},
   ankle:{label:'Lesão no tornozelo',games:7,overall:5,diagnosis:'Você virou o tornozelo ao disputar a bola.'},
   knee:{label:'Lesão no joelho',games:12,overall:7,diagnosis:'Você torceu o joelho ao mudar de direção.'},
@@ -60,7 +65,7 @@ export const CAREER_BALANCE={
  competition:{
  league:{ relegationPlaces:4, attempts:9, minRounds:2,maxRounds:40,
   nominalScore:[.18,.31,.29,.14,.06,.02],tierEdge:.084,bigClubEdge:.045,
-  championEdge:.30,relegatedEdge:-.28, protectedEdge:.07 },
+  championEdge:.30,relegatedEdge:-.28, protectedEdge:.07, athleteEdge:.16, athleteMaxEdge:.09, athleteAssistWeight:.65 },
  selection:{
   minAge:19,minMatches:12,minMinutes:820,minRating:6.3,fallbackOverall:68,
   minima:{Brasil:73,Argentina:73,França:75,Inglaterra:75,Espanha:74,Portugal:73,

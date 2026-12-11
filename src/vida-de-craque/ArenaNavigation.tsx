@@ -15,7 +15,7 @@ const top=[
 ] as const
 const rail=[
  ['inicio','Início',House],['carreira','Carreira',Shield],['treino','Treino',Dumbbell],['contratos','Contratos',ClipboardList],
- ['vida','Vida pessoal',UsersRound],['midia','Mídia',Newspaper],['estatisticas','Estatísticas',BarChart3],['conquistas','Conquistas',Trophy],
+ ['financas','Finanças',Coins],['relacionamentos','Relacionamentos',UsersRound],['vida','Vida pessoal',UsersRound],['midia','Mídia',Newspaper],['estatisticas','Estatísticas',BarChart3],['conquistas','Conquistas',Trophy],
  ['opcoes','Opções',Settings],
 ] as const
 type Navigation={active:ArenaDestination;go:(id:ArenaDestination)=>void}

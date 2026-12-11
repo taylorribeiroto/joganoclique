@@ -35,7 +35,7 @@ test('mercados ajustam salário pelo nível e pela liga, sem confundir luvas com
 
 test('compara ofertas estrangeiras na moeda do clube atual com o mesmo câmbio do salário',()=>{
  const saudiBrl=665900
- assert.equal(transferMoney(saudiBrl,'Arábia Saudita'),new Intl.NumberFormat('pt-BR',{style:'currency',currency:'SAR'}).format(475642.85714285716))
+ assert.equal(transferMoney(saudiBrl,'Arábia Saudita'),new Intl.NumberFormat('pt-BR',{style:'currency',currency:'SAR',minimumFractionDigits:0,maximumFractionDigits:0}).format(475642.85714285716))
  assert.equal(transferSalaryEquivalent(saudiBrl,'Arábia Saudita','Espanha'),'≈ '+transferMoney(saudiBrl,'Espanha')+'/mês')
  assert.match(transferSalaryEquivalent(saudiBrl,'Arábia Saudita','Espanha'),/110\.983,33/u)
  assert.match(transferSalaryEquivalent(280000,'Estados Unidos','Canadá'),/73\.684,21/u)

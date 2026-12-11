@@ -2,7 +2,7 @@ import type { Career, Choice, Event, SeasonSummary } from './engine.ts'
 import { athleticScore, athleticStats } from './veteran-development.ts'
 import { EVOLUTION_BALANCE as B } from './evolution-balance.ts'
 
-export type CareerEvolution={version:1;potential:number;seasonOverall:number;form:number;morale:number;condition:number;training:number}
+export type CareerEvolution={version:1;potential:number;basePotential?:number;potentialTrend?:number;seasonOverall:number;form:number;morale:number;condition:number;training:number}
 const bound=(n:number,min=0,max=100)=>Math.min(max,Math.max(min,n))
 const meter=(n:number)=>Math.round(bound(n))
 const grade=(stats:Career['stats'])=>Math.round(bound(athleticScore(stats),50,99))
@@ -13,6 +13,8 @@ export function validCareerEvolution(x:unknown):x is CareerEvolution{
  const s=x as CareerEvolution
  return s.version===1&&Number.isInteger(s.potential)&&s.potential>=B.potential.minimum&&s.potential<=99&&
   Number.isInteger(s.seasonOverall)&&s.seasonOverall>=50&&s.seasonOverall<=s.potential&&
+  (s.basePotential===undefined||(Number.isInteger(s.basePotential)&&s.basePotential>=B.potential.minimum&&s.basePotential<=99&&Math.abs(s.potential-s.basePotential)<=B.potential.baseSpread))&&
+  (s.potentialTrend===undefined||(typeof s.potentialTrend==='number'&&Math.abs(s.potentialTrend)<=B.potential.carryLimit))&&
   signals.every(k=>Number.isInteger(s[k])&&s[k]>=0&&s[k]<=100)
 }
 export function activateCareerEvolution(c:Career):Career{
@@ -66,10 +68,24 @@ export function settleSeasonEvolution(before:Career,after:Career,season:SeasonSu
  const performance=bound(production/(before.position==='Goleiro'?.12:.65),0,1)
  const training=bound((e.training-20)/80,0,1)
  const development=bound(perSeason*.45+performance*.20+training*.20+e.condition*.0015-(season.gamesMissed??0)*.009,0,1)
+ const basePotential=e.basePotential??e.potential
+ const cfg=B.potential
+ let nextPotential=e.potential,potentialTrend=e.potentialTrend??0
+ if(before.life&&age<=cfg.developUntil){
+  const evidence=bound(perSeason,0,1)*38+training*19+e.condition*.12+(before.life.metrics.discipline??before.stats.disciplina)*.15+
+   performance*15-(season.gamesMissed??0)*1.4
+  let trend=bound(potentialTrend*cfg.carry+(evidence-49)/26,-cfg.carryLimit,cfg.carryLimit)
+  const shift=evidence>=cfg.gainThreshold&&trend>=1?1:evidence<=cfg.lossThreshold&&trend<=-1?-1:0
+  nextPotential=bound(e.potential+shift,Math.max(cfg.minimum,basePotential-cfg.baseSpread,start.seasonOverall),Math.min(99,basePotential+cfg.baseSpread))
+  trend-=nextPotential-e.potential
+  potentialTrend=bound(Math.round(trend*1000)/1000,-cfg.carryLimit,cfg.carryLimit)
+ }
+ const peakQuality=development+(e.form-defaults.form)*.003+((before.life?.metrics.discipline??55)-55)*.002
  const delta=age<=curve.youthUntil?curve.youthMin+Math.round((curve.youthMax-curve.youthMin)*development):
-  age<=curve.peakUntil?(development>=.53?curve.peakMax:0):age<curve.declineFrom?0:
+  age<=curve.peakUntil?(before.life?(peakQuality>=curve.peakGain?curve.peakMax:peakQuality<curve.peakDrop?-1:0):
+   development>=.53?curve.peakMax:0):age<curve.declineFrom?0:
   -Math.round(bound(1+Math.max(0,age-curve.declineFrom)*.17+(1-development)*.85,curve.declineMin,curve.declineMax))
- const target=bound(start.seasonOverall+delta,50,e.potential)
+ const target=bound(start.seasonOverall+delta,50,nextPotential)
  const stats={...after.stats}
  if(age>=curve.declineFrom)stats.fisico=bound(Math.min(stats.fisico,before.stats.fisico-curve.latePhysicalLoss-Math.max(0,age-35)))
  const adjust=age>=curve.declineFrom?(['talento','mental','disciplina','fisico'] as const):athleticStats
@@ -82,6 +98,6 @@ export function settleSeasonEvolution(before:Career,after:Career,season:SeasonSu
   stats[key]=bound(stats[key]+shift)
  }
  const settle=(value:number,base:number)=>meter(base+(value-base)*defaults.seasonCarry)
- return {...after,stats,evolution:{...e,seasonOverall:target,form:settle(e.form+performance*10,defaults.form),
+ return {...after,stats,evolution:{...e,...(before.life?{basePotential,potential:nextPotential,potentialTrend}:{}),seasonOverall:target,form:settle(e.form+performance*10,defaults.form),
   morale:settle(e.morale+Number(season.champion)*8,defaults.morale),condition:settle(e.condition-(season.gamesMissed??0),defaults.condition),training:settle(e.training,defaults.training)}}
 }

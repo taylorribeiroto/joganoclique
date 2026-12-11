@@ -1532,3 +1532,7 @@ test('o histórico guarda só resumos de carreiras concluídas, deduplica e nunc
  assert.throws(()=>historyWithEntry(full,archive),/history\/full/)
  assert.equal(full.length,CAREER_HISTORY_LIMIT)
 })
+
+import './vida-life-finance.cases.mjs'
+import './vida-linked-simulation.cases.mjs'
+import './vida-life-events.test.mjs'

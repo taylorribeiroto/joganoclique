@@ -1,3 +1,6 @@
+import {weeksForGames} from './career-evolution.ts'
+import {EVOLUTION_BALANCE as B} from './evolution-balance.ts'
+import {INJURY_CARE_EVENT,injuryForCalendar,injuryForChoice,severityLabel,type InjuryKind,type InjurySeverity} from './injury-care.ts'
 import type { Career, Choice, Event } from './engine.ts'
 import { footballRole } from './football-decisions.ts'
 
@@ -5,7 +8,7 @@ export type PlayingStyle='forte'|'tecnico'|'agressivo'
 export type FreeKickFocus='direta'|'levantamento'
 export type SportingState={style?:PlayingStyle;freeKicks?:FreeKickFocus;coachUntil?:number}
 export type SportingDecision={style?:PlayingStyle;freeKicks?:FreeKickFocus;outsideCoach?:true}
-export type RecoveryApproach='integral'|'adiantada'|'controlada'|'segunda-opiniao'
+export type RecoveryApproach='integral'|'adiantada'|'controlada'|'segunda-opiniao'|'conservadora'|'cirurgia'
 export type FootballStoryStage='regular'|'veteran-opening'|'veteran-training'
 
 const STYLES:Record<PlayingStyle,{selection:number;minutes:number;goals:number;assists:number;wear:number}>={
@@ -181,7 +184,13 @@ const secondOpinion=op('Pedir segunda opinião a um fisioterapeuta',
  {recoveryApproach:'segunda-opiniao',footballPlan:'retorno',coachTrust:1,visual:'health'})
 export const seriousRecovery=(recovery:MedicalRecovery)=>recovery.gamesRemaining>=7||recovery.overallPenalty>=5
 
+const requiresPlan=(r:MedicalRecovery)=>r.severity==='grave'&&(r.kind==='knee'||r.kind==='ankle')
+const recoveryWindow=(games:number)=>games+' '+(games===1?'jogo':'jogos')+' (cerca de '+weeksForGames(games)+' sem.)'
 export function medicalDiagnosisChoices(c:Career,recovery:MedicalRecovery):Choice[]{
+ if(requiresPlan(recovery))return [
+  op('Seguir o tratamento conservador','Pode encurtar a ausência em relação à cirurgia, mas uma reavaliação pode ampliar o prazo.','Jogador inicia tratamento conservador',{}, {recoveryApproach:'conservadora',visual:'health'}),
+  op('Aceitar a cirurgia indicada','No jogo, acrescenta '+B.injury.surgery.extraGames+' partidas ao boletim inicial e deixa o retorno mais previsível.','Jogador inicia recuperação após cirurgia',{}, {recoveryApproach:'cirurgia',visual:'health'}),
+ ]
  if(c.healthStoryVersion!==1||!seriousRecovery(recovery))return MEDICAL_RETURN_CHOICES
  if(c.footballPlan){
   const {footballPlan:_,...option}=secondOpinion
@@ -193,7 +202,18 @@ export function medicalDiagnosisChoices(c:Career,recovery:MedicalRecovery):Choic
 export function medicalReturnEvent(c:Career):Event|undefined{
  if(c.completed)return
  const base=c.recovery??(c.injurySeasons?{gamesRemaining:c.injurySeasons*4,overallPenalty:c.injurySeasons*2}:undefined)
- if(!base||c.recovery?.approach)return
+ if(!base){
+  const forecast=injuryForCalendar(c)
+  if(!forecast)return
+  const diagnosed=injuryForChoice(c,forecast.kind,forecast.severity)
+  return {id:INJURY_CARE_EVENT,injuryKind:forecast.kind,injurySeverity:forecast.severity,
+   title:B.injury[forecast.kind].label+' · '+severityLabel(forecast.severity),
+   story:B.injury[forecast.kind].diagnosis+' Afastamento previsto: '+recoveryWindow(diagnosed.gamesRemaining)+'. Qual é o plano?',
+   choices:medicalDiagnosisChoices(c,diagnosed),visual:'health',category:'campo'}
+ }
+ if(c.recovery?.approach)return
+ if(requiresPlan(base))return {id:RETURN_TO_PLAY_ID,title:'Escolher o tratamento da lesão grave',
+   story:'O boletim prevê '+recoveryWindow(base.gamesRemaining)+' fora.',choices:medicalDiagnosisChoices(c,base),visual:'health',category:'campo'}
  const games=base.gamesRemaining
  const serious=c.healthStoryVersion===1&&seriousRecovery(base)
  if(serious){
@@ -212,12 +232,21 @@ export function medicalReturnEvent(c:Career):Event|undefined{
    :x):MEDICAL_RETURN_CHOICES,visual:'health',category:'campo'}
 }
 
-export type MedicalRecovery={gamesRemaining:number;overallPenalty:number;approach?:RecoveryApproach}
+export type MedicalRecovery={kind?:InjuryKind;severity?:InjurySeverity;gamesRemaining:number;overallPenalty:number;approach?:RecoveryApproach}
 export function recoveryDecision<T extends MedicalRecovery>(base:T|undefined,approach:RecoveryApproach|undefined,age:number,fitness:number,roll:number,coachActive=false):{
  recovery:T|undefined;setback:boolean;detail?:string
 }{
  if(!base||!approach||base.approach)return {recovery:base,setback:false}
- const suffix=(games:number)=>games+(games===1?' jogo':' jogos')
+ const suffix=base.severity?recoveryWindow:(games:number)=>games+(games===1?' jogo':' jogos')
+ if(approach==='conservadora'||approach==='cirurgia'){
+  if(!requiresPlan(base))return {recovery:base,setback:false}
+  const i=B.injury,p=i.conservative,surgical=approach==='cirurgia'
+  const setback=!surgical&&roll<p.baseRisk+(age>=32?p.olderAdd:0)+(fitness<55?p.lowFitnessAdd:0)-(coachActive?p.trainerReduction:0)
+  const gamesRemaining=Math.min(i.maximumGames,base.gamesRemaining+(surgical?i.surgery.extraGames:setback?p.extraGames:0))
+  const overallPenalty=Math.min(i.maximumPenalty,base.overallPenalty+(surgical?i.surgery.extraPenalty:setback?p.extraPenalty:0))
+  return {recovery:{...base,gamesRemaining,overallPenalty,approach},setback,detail:
+   (surgical?'Cirurgia confirmada na simulação. ':setback?'A reavaliação prolongou o afastamento. ':'Tratamento conservador iniciado. ')+'Previsão: '+suffix(gamesRemaining)+' fora.'}
+ }
  if(approach==='segunda-opiniao'){
   const improved=base.gamesRemaining>=3&&roll<.55
   const gamesRemaining=improved?base.gamesRemaining-Math.min(2,Math.floor(base.gamesRemaining/3)):base.gamesRemaining
@@ -234,8 +263,8 @@ export function recoveryDecision<T extends MedicalRecovery>(base:T|undefined,app
  }
  const risk=Math.max(.26,Math.min(.63,.38+base.gamesRemaining*.012+(age>=32?.055:0)+(fitness<48?.065:0)-(coachActive?.06:0)))
  if(roll<risk){
-  const gamesRemaining=Math.min(16,base.gamesRemaining+4)
-  return {recovery:{...base,gamesRemaining,overallPenalty:Math.min(9,base.overallPenalty+2),approach},setback:true,
+  const gamesRemaining=Math.min(base.severity?B.injury.maximumGames:16,base.gamesRemaining+4)
+  return {recovery:{...base,gamesRemaining,overallPenalty:Math.min(base.severity?B.injury.maximumPenalty:9,base.overallPenalty+2),approach},setback:true,
    detail:'A tentativa de antecipar a volta provocou uma recaída na simulação. '+(gamesRemaining>base.gamesRemaining
     ?'A previsão sobe de '+suffix(base.gamesRemaining)+' para '+suffix(gamesRemaining)+' fora.'
     :'A previsão permanece em '+suffix(gamesRemaining)+' fora, no limite de afastamento do jogo.') }

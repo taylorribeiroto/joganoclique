@@ -48,7 +48,7 @@ test('o Rápido grava uma tabela com o mesmo placar da rodada e sem alterar o to
  const spot=closed.pressMatches.at(-1)
  assert.ok(validCareer(JSON.parse(JSON.stringify(closed))))
  assert.ok(validLeagueSnapshot(report.leagueTable))
- assert.deepEqual(report.leagueTable.featured,{opponent:spot.opponent,we:spot.scoreUs,they:spot.scoreThem,round:spot.round})
+ assert.deepEqual(report.leagueTable.featured,{opponent:spot.opponent,we:spot.scoreUs,they:spot.scoreThem,round:spot.round,contributions:Math.min(spot.scoreUs,spot.playerGoals+spot.playerAssists)})
  assert.equal(leagueStandings(report.leagueTable).find(row=>row.club===report.club).played,closed.seasonHistory.at(-1).calendar.league)
 })
 
@@ -86,4 +86,27 @@ test('relatório usa seleção de origem mesmo jogando fora e registra copas sem
  assert.equal(senior.stage,'Profissional')
  assert.ok(!senior.competitions.some(t=>t.name.endsWith('Sub-20')))
  assert.equal(senior.competitions[0].name,'Liga Portugal')
+})
+
+test('classificação incorpora gols em placares preservados e estima a força pela produção pelo clube',async()=>{
+ const {recordedLeaguePoints}=await import('../src/vida-de-craque/league-standings.ts')
+ const team=clubById('flamengo')
+ const roster=CLUBS.filter(x=>x.league===team.league)
+ const [a,b]=roster.filter(x=>x.id!==team.id)
+ const base={league:team.league,season:3,team,roster,rounds:38,outcome:'Permaneceu',relegation:true,
+  featured:{opponent:a.name,we:2,they:1,round:5,contributions:1},
+  scoringMatch:{opponent:b.name,we:2,they:2,round:8,contributions:2}}
+ assert.equal(recordedLeaguePoints(base.featured),2)
+ assert.equal(recordedLeaguePoints(base.scoringMatch),1)
+ let helped=0
+ for(let seed=1;seed<=20;seed++){
+  const low=saveLeagueSnapshot({...base,seed,athlete:{goals:0,assists:0,minutes:10}})
+  const high=saveLeagueSnapshot({...base,seed,athlete:{goals:28,assists:12,minutes:2530}})
+  const row=s=>leagueStandings(s).find(x=>x.club===team.name)
+  assert.ok(high.athlete.edge>low.athlete.edge)
+  assert.deepEqual(high.scoringMatch,base.scoringMatch)
+  assert.equal(row(high).played,38)
+  if(row(high).points>row(low).points)helped++
+ }
+ assert.ok(helped>=10,'a produção tem influência, mas não determina a classificação sozinha')
 })

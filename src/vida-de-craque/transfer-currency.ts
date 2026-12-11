@@ -22,7 +22,7 @@ export function transferMoney(amountInBrl:number,country?:string):string {
  if(!formatter){
   formatter=new Intl.NumberFormat('pt-BR',{
    style:'currency',currency,minimumFractionDigits:0,
-   maximumFractionDigits:currency==='BRL'||currency==='JPY'||currency==='KRW'?0:2,
+   maximumFractionDigits:0,
   })
   formatters.set(currency,formatter)
  }
@@ -54,4 +54,18 @@ export function compactTransferMoney(amountInBrl:number,country?:string):string{
  const size=n>=999_500_000?['bi',1e9] as const:n>=999_500?['mi',1e6] as const:n>=1000?['mil',1000] as const:null
  const number=(size&&size[1]>1000?compactDecimal:compactInteger).format(n/(size?.[1]??1))
  return (amount<0?'−':'')+symbol+' '+number+(size?' '+size[0]:'')
+}
+
+/** Arredondamento de cláusulas e pagamentos novos em unidades da moeda do clube (não só visual). */
+const quoteSteps:Record<Currency,number>={BRL:100,GBP:100,EUR:100,USD:100,CAD:100,ARS:10_000,
+ SAR:100,QAR:100,AED:100,JPY:1_000,KRW:10_000}
+export function roundTransferQuote(amountInBrl:number,country?:string,kind:'monthly'|'bonus'|'fee'='monthly',
+ limits?:{min?:number;max?:number}):number {
+ const currency=transferCurrency(country)
+ const unit=quoteSteps[currency]*(kind==='fee'?10:1)*BRL_PER_UNIT[currency]
+ const minimum=Math.max(0,limits?.min??0),maximum=Math.max(minimum,limits?.max??1_000_000_000)
+ const first=Math.ceil(minimum/unit),last=Math.floor(maximum/unit)
+ if(first>last)return Math.round(Math.max(minimum,Math.min(maximum,amountInBrl)))
+ const step=Math.max(first,Math.min(last,Math.round(amountInBrl/unit)))
+ return Math.round(step*unit)
 }

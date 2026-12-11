@@ -1,6 +1,7 @@
 import { CAREER_BALANCE } from './career-balance.ts'
 import type { Career, Offer } from './engine.ts'
 import { renownedAgentById } from './renowned-agents.ts'
+import { roundTransferQuote } from './transfer-currency.ts'
 
 export const CONTRACT_BALANCE=CAREER_BALANCE.contracts
 
@@ -18,10 +19,13 @@ export const validContractPriority=(value:unknown):value is ContractPriority=>
 export const validReleaseClause=(value:unknown):value is number=>
  typeof value==='number'&&Number.isSafeInteger(value)&&value>0&&value<=CONTRACT_BALANCE.releaseMax
 export const isLoanOffer=(offer:Pick<Offer,'id'|'kind'>)=>offer.kind==='loan'||offer.id.startsWith('loan:')
-const cap=(n:number,max:number)=>Math.min(Math.max(0,n),max)
-const round=(n:number)=>Math.round(n/CONTRACT_BALANCE.round)*CONTRACT_BALANCE.round
-const strictUp=(current:number,amount:number,max:number)=>cap(Math.max(current+CONTRACT_BALANCE.minBump,round(amount)),max)
-const down=(current:number,amount:number)=>Math.max(0,Math.min(current-1,round(amount)))
+type QuoteKind='monthly'|'bonus'|'fee'
+const strictUp=(current:number,amount:number,max:number,offer:Offer,kind:QuoteKind)=>{
+ const min=current+CONTRACT_BALANCE.minBump
+ return min>max?current:roundTransferQuote(amount,offer.country,kind,{min,max})
+}
+const down=(current:number,amount:number,offer:Offer,kind:QuoteKind,min=0)=>
+ current<=min?current:roundTransferQuote(amount,offer.country,kind,{min,max:current-1})
 const B=CONTRACT_BALANCE
 
 export type LoanBuyOption={fee:number;salary:number;seasons:number}
@@ -34,7 +38,7 @@ export function validLoanBuyOption(value:unknown):value is LoanBuyOption{
 
 export function contractReleaseClause(offer:Offer):number{
  if(validReleaseClause(offer.releaseClause))return offer.releaseClause
- return cap(Math.max(B.round,round(Math.max(offer.salary*B.releaseSalaryMonths,(offer.fee??0)*B.releaseFeeRatio))),B.releaseMax)
+ return roundTransferQuote(Math.max(offer.salary*B.releaseSalaryMonths,(offer.fee??0)*B.releaseFeeRatio),offer.country,'fee',{min:B.round,max:B.releaseMax})
 }
 
 export function clubFeeUnderClause(quoted:number,career:Pick<Career,'releaseClause'|'contractUntilSeason'>,season:number){
@@ -57,38 +61,38 @@ export function negotiatedContract(c:Career,offer:Offer,request:NegotiationReque
   if(request!=='opcao-compra'||c.age>=39||offer.salary<=0)return
   const estimated=c.marketValue??(c.monthlySalary??offer.salary)*B.loanPurchaseWageMonths
   return {...offer,loanBuyOption:{
-   fee:cap(Math.max(B.round,round(Math.max(estimated*B.loanPurchaseRatio,offer.salary*B.loanPurchaseWageMonths))),B.releaseMax),
-   salary:strictUp(offer.salary,offer.salary*(1+B.loanWagePremium),B.salaryMax),seasons:B.loanPurchaseTerm,
+   fee:roundTransferQuote(Math.max(estimated*B.loanPurchaseRatio,offer.salary*B.loanPurchaseWageMonths),offer.country,'fee',{min:B.round,max:B.releaseMax}),
+   salary:strictUp(offer.salary,offer.salary*(1+B.loanWagePremium),B.salaryMax,offer,'monthly'),seasons:B.loanPurchaseTerm,
   }}
  }
  if(!validContractPriority(request))return
  const leverage=representativeLeverage(c)
  const clause=contractReleaseClause(offer)
  let salary=offer.salary,bonus=offer.bonus,seasons=offer.seasons??2,releaseClause=clause
- const higherClause=()=>strictUp(clause,clause*(1+B.protectedClauseBump),B.releaseMax)
+ const higherClause=()=>strictUp(clause,clause*(1+B.protectedClauseBump),B.releaseMax,offer,'fee')
  switch(request){
   case 'salario':
-   salary=strictUp(salary,salary*(1+B.salaryBump*leverage),B.salaryMax)
-   if(bonus>0)bonus=down(bonus,bonus*(1-B.bonusCut))
+   salary=strictUp(salary,salary*(1+B.salaryBump*leverage),B.salaryMax,offer,'monthly')
+   if(bonus>0)bonus=down(bonus,bonus*(1-B.bonusCut),offer,'bonus')
    else if(seasons<B.maxSeasons)seasons++
    else releaseClause=higherClause()
    if(salary===offer.salary||(bonus===offer.bonus&&seasons===(offer.seasons??2)&&releaseClause===clause))return
    break
   case 'luvas':
-   bonus=strictUp(bonus,bonus+salary*B.bonusMonths*leverage,B.bonusMax)
+   bonus=strictUp(bonus,bonus+salary*B.bonusMonths*leverage,B.bonusMax,offer,'bonus')
    releaseClause=higherClause()
    if(bonus===offer.bonus||releaseClause===clause)return
    break
   case 'prazo':
    if(seasons<=B.minSeasons)return
    seasons--
-   if(bonus>0)bonus=down(bonus,bonus*(1-B.shorterBonusCut))
+   if(bonus>0)bonus=down(bonus,bonus*(1-B.shorterBonusCut),offer,'bonus')
    else {releaseClause=higherClause();if(releaseClause===clause)return}
    break
   case 'multa':
-   releaseClause=Math.max(B.round,down(clause,clause*(1-B.cheaperClause*leverage)))
+   releaseClause=down(clause,clause*(1-B.cheaperClause*leverage),offer,'fee',B.round)
    if(releaseClause>=clause)return
-   if(bonus>0)bonus=down(bonus,bonus*(1-B.bonusCut))
+   if(bonus>0)bonus=down(bonus,bonus*(1-B.bonusCut),offer,'bonus')
    else if(seasons<B.maxSeasons)seasons++
    else return
    break

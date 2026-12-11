@@ -96,3 +96,14 @@ test('o empréstimo só abre proposta definitiva quando houve opção e os crit�
  assert.notEqual(pickRound(plain,true).pendingMarket?.loanBuyout,true)
  assert.notEqual(pickRound(loaned,false).pendingMarket?.loanBuyout,true)
 })
+
+test('chegada informa a mudança da confiança e mostra o mesmo papel guardado pelo motor',async()=>{
+ const {roleName}=await import('../src/vida-de-craque/engine.ts')
+ const c=setup()
+ const signed=resolveMarket(c,offerFor(c).id)
+ assert.ok(signed.pendingNews.summary.includes(c.coachTrust+' → '+signed.coachTrust+'/100'))
+ assert.ok(signed.pendingNews.summary.includes('Papel inicial: '+roleName(signed.squadRole)))
+ const loaned=resolveMarket(c,c.pendingMarket.offers.find(isLoanOffer).id)
+ assert.match(loaned.pendingNews.summary,/retorno é automático/)
+ assert.match(loaned.pendingNews.summary,/Uma temporada, sem opção de compra/)
+})

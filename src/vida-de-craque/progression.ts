@@ -1,9 +1,11 @@
+import {legacyLifePaths} from './life-career.ts'
+import { validCalendarScore } from './scoring-match.ts'
 import { playerOverall, type Career, type SeasonSummary } from './engine.ts'
 import { ASIAN_CLUB_COUNTRIES, NORTH_AMERICAN_CLUB_COUNTRIES } from './clubs.ts'
 import { brazilDivision, careerClub, clubsInCareer, type BrazilDivisionMove } from './brazil-divisions.ts'
 import { leagueProductionAwards } from './season-awards.ts'
 import { nationalSelection, nationalTeamName } from './national-teams.ts'
-import { saveLeagueSnapshot, type LeagueSnapshot } from './league-standings.ts'
+import { leagueStandings, saveLeagueSnapshot, type LeagueSnapshot } from './league-standings.ts'
 import { leagueRounds } from './season-simulation.ts'
 import { eligibleForSeniorCall, simulateNationalCampaign, type NationalCampaign } from './national-competitions.ts'
 
@@ -13,7 +15,7 @@ export type SeasonReport={
   season:number;age:number;club:string;stage:CareerStage;minutes:number;
   averageRating:number;competitions:CompetitionResult[];awards:string[];
   calledUp:boolean;nationalTeam?:string;headline:string; squadRole:string; leagueStatus?:'Campeão'|'Permaneceu'|'Rebaixado'; marketValue?:number;
-  divisionMove?:BrazilDivisionMove; leagueTable?:LeagueSnapshot; nationalCampaign?:NationalCampaign;
+  divisionMove?:BrazilDivisionMove; leagueTable?:LeagueSnapshot; leaguePosition?:number; nationalCampaign?:NationalCampaign;
 }
 export type CareerAward={season:number;title:string}
 export type CareerMilestone={season:number;age:number;title:string;detail:string}
@@ -95,11 +97,18 @@ export function createSeasonReport(c:Career,summary:SeasonSummary):SeasonReport{
   if(calledUp)awards.push('Convocação para a seleção')
   const nationalCampaign=nationalTeam?simulateNationalCampaign(c,summary,nationalTeam,overall):undefined
   const spotlight=c.pressMatches?.filter(m=>m.season===summary.season&&m.club===summary.club).at(-1)
+  const scored=summary.scoringAppearances?.find(a=>a.club===summary.club&&a.competition==='league'&&a.round!==spotlight?.round&&validCalendarScore(a))
+  const currentSpell=summary.clubSpells?.find(s=>s.club===summary.club)
+  const athletesProduction=currentSpell?.leagueProduction??(!summary.clubSpells?.length?summary.leagueProduction:undefined)
   const leagueTable=team&&summary.calendar?saveLeagueSnapshot({
    league,season:summary.season,seed:c.seed,team,roster:clubsInCareer(c.brazilDivisions),rounds:(summary.clubSpells?.length??0)>1?leagueRounds(team.league,summary.age):summary.calendar.league,outcome:leagueStatus,
    relegation:senior&&division==='Brasileirão',
-   featured:spotlight?{opponent:spotlight.opponent,we:spotlight.scoreUs,they:spotlight.scoreThem,round:spotlight.round}:undefined,
+   featured:spotlight?{opponent:spotlight.opponent,we:spotlight.scoreUs,they:spotlight.scoreThem,round:spotlight.round,
+    contributions:Math.min(spotlight.scoreUs,spotlight.playerGoals+spotlight.playerAssists)}:undefined,
+   scoringMatch:scored&&validCalendarScore(scored)?{opponent:scored.match.opponent,we:scored.match.we,they:scored.match.they,round:scored.round,contributions:scored.goals}:undefined,
+   athlete:athletesProduction?{...athletesProduction,minutes:currentSpell?.minutes??minutes}:undefined,
   }):undefined
+  const leaguePosition=leagueTable?leagueStandings(leagueTable).findIndex(row=>row.club===summary.club)+1:0
   let headline=''
   if(stage==='Sub-17')headline=`Primeiros passos na base do ${c.club}. O futuro começa agora.`
   else if(stage==='Sub-20')headline=`A transição para o profissional está cada vez mais próxima.`
@@ -112,7 +121,7 @@ export function createSeasonReport(c:Career,summary:SeasonSummary):SeasonReport{
   else if(relegated)headline='Seu clube disputará a Série B na próxima temporada.'
   return {season:summary.season,age:summary.age,club:summary.club,stage,minutes,
     averageRating:rating,competitions:comps,awards,calledUp,nationalTeam,headline,squadRole:role,leagueStatus,marketValue:c.marketValue,divisionMove,
-    ...(leagueTable?{leagueTable}:{}),...(nationalCampaign?{nationalCampaign}:{})}
+    ...(leagueTable?{leagueTable}:{}),...(leaguePosition?{leaguePosition}:{}),...(nationalCampaign?{nationalCampaign}:{})}
 }
 export function newMilestones(c:Career,summary:SeasonSummary,report:SeasonReport):CareerMilestone[]{
   const result:CareerMilestone[]=[]
@@ -148,7 +157,9 @@ export const POST_CAREERS=[
 ] as const
 export function choosePostCareer(c:Career,id:string):Career{
   if(!c.completed||c.postCareer)throw Error('Pós-carreira indisponível')
-  const option=POST_CAREERS.find(x=>x.id===id)
+  const path=c.life?legacyLifePaths(c).find(x=>x.id===id):undefined
+  if(c.life&&!path?.eligible)throw Error('Este caminho não ficou disponível na sua trajetória')
+  const option=path?{title:path.title,description:path.text}:POST_CAREERS.find(x=>x.id===id)
   if(!option)throw Error('Escolha de pós-carreira inválida')
   return {...c,postCareer:option.title,
     history:[...c.history,{age:c.age,title:'Novo capítulo após a aposentadoria',choice:option.title,outcome:option.description}].slice(-120)}
