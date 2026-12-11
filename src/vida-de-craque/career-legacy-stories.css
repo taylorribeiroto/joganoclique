@@ -1,13 +1,17 @@
-.vc-trait-notices:not(:empty){margin:.65rem 0}
+.vc-trait-notices{
+ position:fixed;z-index:80;inset-inline-end:max(12px,env(safe-area-inset-right,0px));
+ inset-block-end:calc(12px + env(safe-area-inset-bottom,0px));width:min(360px,calc(100% - 24px));
+ pointer-events:none
+}
 .vc-trait-notice{
  display:flex;align-items:center;gap:.7rem;padding:.6rem .85rem;
  background:#102b31;color:#e9fff5;border:1px solid #4bac92;border-left:4px solid #a4efca;border-radius:10px;
- min-width:0;font-size:.88rem
+ min-width:0;font-size:.88rem;box-shadow:0 5px 25px #0008
 }
 .vc-trait-notice>svg{flex:none;color:#a4efca}
 .vc-trait-notice>span{flex:1;min-width:0}
 .vc-trait-notice strong{display:block;font-size:.72rem}
-.vc-trait-notice button{padding:0;flex:none;width:2.75rem;height:2.75rem;font-size:1.3rem}
+.vc-trait-notice button{padding:0;flex:none;width:2.75rem;height:2.75rem;font-size:1.3rem;pointer-events:auto}
 .vc-athlete-traits{margin:.6rem 0}
 .vc-legacy-stories .vc-legacy-event-grid{
  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem .8rem

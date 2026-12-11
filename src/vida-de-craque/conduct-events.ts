@@ -5,7 +5,7 @@ import {financeMovement} from './life-finance.ts'
 import {transferMoney} from './transfer-currency.ts'
 
 export const CONDUCT_RULES={
- doping:{firstSeason:3,minimumAge:18,pressureChance:.28,minGap:4,maxOffers:2,
+ doping:{firstSeason:3,minimumAge:18,pressureChance:.42,minGap:4,maxOffers:2,firstOfferWindow:6,firstOfferVariance:4,
   testPositive:.82,medicinePositive:.43,contaminationChance:.07,firstContamination:8,
   firstTest:4,firstTestVariance:3,testGap:3,testGapVariance:3,firstMedicine:5,medicineGap:5,maxMedicine:2,medicineChance:.29,
   banGames:14,admissionGames:8,medicineGames:6,medicineAdmissionGames:4,marketLoss:.27,medicineMarketLoss:.13,
@@ -82,8 +82,9 @@ export function conductSummary(c:Career){
 }
 export function conductTraits(c:Career){
  const p=state(c),out:string[]=[]
- if(p.cases)out.push('Manchado pelo doping')
- if(p.cleanChoices>=2&&!p.cases)out.push('Profissional exemplar')
+ const punished=p.cases+(p.medicineCases??0)>0
+ if(punished)out.push('Manchado pelo doping')
+ if(p.cleanChoices>=2&&!punished)out.push('Profissional exemplar')
  if(p.endorsements>=1&&p.political>=2||p.candidateInvite)out.push('Político')
  return out
 }
@@ -100,9 +101,11 @@ export function settleConductSeason(before:Career,after:Career,s?:SeasonSummary)
 const pick=(label:string,description:string,conduct:Action,effects:Choice['effects'],extra:Partial<Choice>={}):Choice&
  {conduct:Action}=>({label,description,effects,conduct,...extra})
 const drug='conduta-antidoping-',politicalId='conduta-politica-'
-const pressure=(c:Career)=>{
+const pressure=(c:Career,upcomingCupFinal:boolean)=>{
  const last=c.seasonReports?.at(-1)
- if(c.recovery)return 'Você está se recuperando de uma lesão e teme perder espaço.'
+ if(c.recovery||c.medicalForecastSeason===c.year+1&&!!c.medicalLastKind)
+  return 'Você está se recuperando de uma lesão e teme perder espaço.'
+ if(upcomingCupFinal)return 'Na véspera da final da copa, cresce a pressão para você chegar em condições de jogar.'
  if((c.evolution?.form??60)<53||(last?.averageRating??7)<6.3)return 'A fase piorou, e o próximo resultado pesa na disputa por vaga.'
  if(c.contractUntilSeason===c.year+1)return 'Seu contrato termina nesta temporada, e você quer dar uma resposta em campo.'
  if((c.evolution?.condition??60)<52)return 'Sua condição física caiu, e a sequência de jogos começa a pesar.'
@@ -174,14 +177,15 @@ export function conductFollowUpEvent(c:Career):Event|undefined{
 }
 
 /** Substitui uma rotina no Profissional; no Rápido só abre a faixa de pendências quando há pauta real. */
-export function conductEventFor(c:Career,slot:'rapid'|'normal'|'professional'):Event|undefined{
+export function conductEventFor(c:Career,slot:'rapid'|'normal'|'professional',upcomingCupFinal=false):Event|undefined{
  const follow=conductFollowUpEvent(c)
  if(follow)return follow
  const d=CONDUCT_RULES.doping,p=CONDUCT_RULES.politics,track=state(c),y=c.year+1
  if(c.completed||!c.life||c.age<d.minimumAge||c.age>=40||y<d.firstSeason)return
  const first=d.firstTest+Math.floor(rand({...c,year:0},'primeiro-controle')*d.firstTestVariance)
  if(track.lastTest!==y&&(y>=(track.nextTest??first)||track.exposure&&y>=track.exposure.screenBy))return screening()
- const reason=pressure(c)
+ const reason=pressure(c,upcomingCupFinal)
+ const firstOffer=d.firstOfferWindow+Math.floor(rand({...c,year:0},'primeira-proposta-por-pressao')*d.firstOfferVariance)
  const politicalAvailable=track.lastPolitics!==y&&y-(track.lastPolitics??0)>=p.interval
  const ageGate=c.age>=34&&track.political>=1&&!track.careerInviteSeen
  const politicsReady=politicalAvailable&&(
@@ -191,8 +195,10 @@ export function conductEventFor(c:Career,slot:'rapid'|'normal'|'professional'):E
  if(track.lastOffer===y||track.lastPolitics===y||track.lastAcquittal===y)return
  // No Rápido, a exceção à pauta normal só ocupa a rodada quando o jogador vive o contexto.
  if(!track.exposure&&track.lastTest!==y&&track.lastMedicine!==y&&!track.ban){
-  const readyForDoping=!!reason&&track.offers<d.maxOffers&&y-(track.lastOffer??0)>=d.minGap&&
-   rand(c,'oferta')<(slot==='rapid'?d.pressureChance*.80:d.pressureChance)
+  const inWindow=!track.lastOffer||y-track.lastOffer>=d.minGap
+  const firstStrongStory=track.offers===0&&y>=firstOffer
+  const readyForDoping=!!reason&&track.offers<d.maxOffers&&inWindow&&
+   (firstStrongStory||rand(c,'oferta')<(slot==='rapid'?d.pressureChance*.85:d.pressureChance))
   if(readyForDoping)return offer(reason!)
   if(y>=d.firstMedicine&&(track.medicines??0)<d.maxMedicine&&y-(track.lastMedicine??0)>=d.medicineGap&&
    rand(c,'remedio-comum')<d.medicineChance)return medicine()

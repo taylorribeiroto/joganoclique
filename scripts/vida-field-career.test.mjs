@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
  acknowledgeNews, activateCareerVariety, activateStoryPack, applyCareerSideDecision,
- createCareer, rapidSeasonMatch, rapidSeasonOffice, resolveRapidSeasonOffice, resolveRapidSeasonMatch, validCareer,
+ createCareer, finishAutomaticMatch, rapidSeasonMatch, rapidSeasonOffice, resolveRapidSeasonOffice, resolveRapidSeasonMatch, validCareer,
 } from '../src/vida-de-craque/engine.ts'
 import {activateCareerLife,fieldRoleEventFor} from '../src/vida-de-craque/life-career.ts'
 import {activateCareerEvolution} from '../src/vida-de-craque/career-evolution.ts'
@@ -151,4 +151,74 @@ test('Profissional salva e retoma as novas ações em campo sem duplicar o placa
   }
  }
  assert.ok(encountered>0&&full>0,JSON.stringify({encountered,full}))
+})
+
+
+test('cobrador oficial continua batendo nas próximas temporadas mesmo na simulação; o banco não cobra',()=>{
+ const scored={penaltiesScored:0,penaltiesMissed:0,freeKicksScored:0,freeKicksMissed:0}
+ for(let seed=1;seed<=72;seed++){
+  let c=player(seed,9)
+  c={...c,age:25,fieldCareer:{kickerClub:c.club,kickerEver:true}}
+  for(let i=0;i<3;i++){
+   const current={...c,pendingFixture:kickoff(c,seed*1256137+i*13899921)}
+   const next=finishAutomaticMatch(current)
+   const last=next.matchHistory.at(-1)
+   const line=last.line.find(l=>l.fieldAction==='penalti-assumir'||l.setPiece==='bater-falta')
+   const stats=fieldSummary(next)
+   const previous=fieldSummary(c)
+   for(const key of Object.keys(scored)){
+    const expected=line&&(key==='penaltiesScored'?line.fieldAction==='penalti-assumir'&&line.scorer==='athlete':
+     key==='penaltiesMissed'?line.fieldAction==='penalti-assumir'&&line.scorer!=='athlete':
+     key==='freeKicksScored'?line.setPiece==='bater-falta'&&line.scorer==='athlete':
+     line.setPiece==='bater-falta'&&line.scorer!=='athlete')
+    assert.equal(stats[key]-previous[key],Number(!!expected))
+    scored[key]+=Number(!!expected)
+   }
+   if(line){
+    assert.ok(next.newsArchive.some(n=>n.press?.season===last.season&&n.editorial===(line.setPiece?'falta':'penalti')))
+    assert.equal(last.playerGoals,last.line.filter(l=>l.scorer==='athlete').length)
+   }
+   const bench=finishAutomaticMatch({...current,squadRole:'reserva'})
+   assert.ok(!bench.matchHistory.at(-1).line.some(l=>l.fieldAction==='penalti-assumir'||l.setPiece==='bater-falta'))
+   c={...next,age:c.age+1,year:c.year+1,squadRole:'titular',coachTrust:88}
+  }
+ }
+ for(const value of Object.values(scored))assert.ok(value>=5,JSON.stringify(scored))
+})
+
+test('Rápido mostra a discussão aos 57 mesmo quando o rodízio normal escolheria 81',()=>{
+ let scene
+ for(let seed=1;seed<180&&!scene;seed++){
+  let c={...player(seed,8),rapidPersonalSeason:9,rapidSignatures:{distance:true,luxury:true,vip:true}}
+  for(let i=0;i<5&&rapidSeasonOffice(c);i++)c=acknowledgeNews(resolveRapidSeasonOffice(c,0))
+  const game=rapidSeasonMatch(c)
+  if(game?.kind==='play'&&game.options.some(o=>o.id==='arbitro-discutir'))scene={c,game}
+ }
+ assert.ok(scene)
+ const {c,game}=scene
+ assert.equal(game.minute,57)
+ assert.ok(c.year%3!==1)
+ assert.ok(Math.abs(game.fixture.scoreUs-game.fixture.scoreThem)<=1)
+ const calm=resolveRapidSeasonMatch(c,'arbitro-voltar')
+ const dispute=resolveRapidSeasonMatch(c,'arbitro-discutir')
+ assert.ok(calm.matchHistory.at(-1).line.some(l=>l.fieldAction==='arbitro-voltar'&&!l.card))
+ assert.equal(fieldSummary(calm).incidents,fieldSummary(c).incidents)
+ assert.equal(fieldSummary(dispute).incidents,fieldSummary(c).incidents+1)
+ assert.ok(dispute.personalityGrowth.stance<calm.personalityGrowth.stance)
+ assertSave(calm)
+ assertSave(dispute)
+})
+
+test('amarelo do árbitro gera notícia, reincidência gera multa e não inventa suspensão',()=>{
+ const c=player()
+ const f={...kickoff(c),line:[{minute:57,text:'O árbitro deu amarelo pela reclamação.',kind:'event',fieldAction:'arbitro-discutir',card:'amarelo'}]}
+ const first=recordFieldMatch({...c,year:f.season},f,true)
+ assert.ok(first.stories.some(n=>n.id==='arbitragem-amarelo'))
+ assert.equal(first.career.money,c.money)
+ const repeat=recordFieldMatch(first.career,{...f,season:f.season+1},true)
+ assert.equal(fieldSummary(repeat.career).incidents,2)
+ assert.equal(fieldSummary(repeat.career).dismissals,0)
+ assert.equal(fieldSuspendedGames(repeat.career,f.season+2),0)
+ assert.ok(repeat.career.money<c.money)
+ assert.match(repeat.career.finance.movements.at(-1).label,/multa/i)
 })

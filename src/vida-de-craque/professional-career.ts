@@ -7,7 +7,7 @@ import {activateCelebrityWorld,celebrityEventFor} from './celebrity-world.ts'
 import { healthCalendarEnabled } from './injury-care.ts'
 import {financeDecisionFor,financeMovement} from './life-finance.ts'
 import {activateCareerLife,applyLinkedChoice,contractRaiseEvent,fieldRoleEventFor,lifeEventFor} from './life-career.ts'
-import { earnedFame,resolveContractRaise } from './engine.ts'
+import { earnedFame,resolveContractRaise,upcomingFeaturedCupFinal } from './engine.ts'
 import { activateCareerEvolution,evolutionSignals } from './career-evolution.ts'
 import { activateCareerChronology } from './career-chronology.ts'
 import type { NegotiationRequest } from './contract-negotiation.ts'
@@ -315,8 +315,10 @@ function sideScene(s:ProfessionalSave):Event|undefined {
   const invite=podcastInviteFor(c)
   if(invite)return invite
  }
- if(progress===14||progress===34){
-  const conduct=conductEventFor(c,'professional')
+ // Janela com sobras, para um exame/convite não sumir atrás de uma pauta prioritária.
+ // O estado de conduta garante que não reapareça já resolvido na mesma temporada.
+ if(progress===14||progress>=34&&progress<=37){
+  const conduct=conductEventFor(c,'professional',upcomingFeaturedCupFinal(c))
   if(conduct)return conduct
  }
  // Troca uma rotina de calendário por um arco. Não aumenta a meta da temporada.

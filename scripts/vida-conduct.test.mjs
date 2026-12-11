@@ -239,7 +239,7 @@ test('consultar o médico garante laudo negativo no jogo; automedicação pode e
  assert.equal(admit.pendingNews.editorial,'antidopingMedicacao')
  assert.ok(admit.money<c.money&&admit.sponsor===undefined)
  assert.ok(admit.publicLife.image<c.publicLife.image)
- assert.ok(!conductTraits(admit).includes('Manchado pelo doping'))
+ assert.ok(conductTraits(admit).includes('Manchado pelo doping'))
  assert.equal(conductSummary(admit).pendingGames,4)
  assert.ok(appeal.finance.movements.some(x=>x.label.startsWith('Honorários')))
  for(const r of [proof,admit,appeal])assert.ok(validCareer(JSON.parse(JSON.stringify(r))))
@@ -273,4 +273,60 @@ test('Profissional oferece retomar uma prévia antiga incompatível sem avançar
  assert.equal(next.decisionCount,old.decisionCount)
  assert.equal(next.seasonProgress,old.seasonProgress)
  assert.ok(P.validProfessionalSave(next))
+})
+
+test('a proposta proibida aparece na véspera de final durante a carreira, sem inventar uma lesão',async()=>{
+ const {upcomingFeaturedCupFinal}=await import('../src/vida-de-craque/engine.ts')
+ let scenario
+ for(let seed=1;seed<=350&&!scenario;seed++){
+  const c={...athlete('rapido',seed,{year:8,form:83,fame:0}),medicalLastKind:undefined}
+  if(!upcomingFeaturedCupFinal(c))continue
+  const before=rapidSeasonOffice(c)
+  if(before?.id==='conduta-antidoping-proposta')scenario={c,before}
+ }
+ assert.ok(scenario)
+ const {c,before}=scenario
+ assert.match(before.story,/véspera da final da copa/)
+ assert.equal(c.age,24)
+ let ready=read(resolveRapidSeasonOffice(c,0))
+ for(let turns=0;turns<5&&rapidSeasonOffice(ready);turns++)ready=read(resolveRapidSeasonOffice(ready,0))
+ assert.equal(rapidSeasonMatch(ready)?.fixture.competition,'cup')
+})
+
+test('Profissional encontra a oferta ainda no meio da carreira mesmo fora dos slots antigos',()=>{
+ let game
+ for(let seed=1;seed<=80&&!game;seed++){
+  const c={...athlete('lenda',seed,{year:8,form:36,fame:0}),medicalLastKind:undefined}
+  const s={...createProfessionalCareer(c,true),career:{...c,storyPackVersion:1},decisionCount:350,seasonProgress:35}
+  const d=professionalDecision(s)
+  if(d?.title==='Um atalho perigoso')game={s,d}
+ }
+ assert.ok(game)
+ const {s,d}=game
+ const opt=d.choices.find(o=>o.label==='Aceitar a substância proibida')
+ const result=applyProfessionalChoice(s,opt.id,true)
+ assert.equal(result.career.conduct.exposure.kind,'intentional')
+ assert.equal(result.career.year,s.career.year)
+ assert.ok(validProfessionalSave(JSON.parse(JSON.stringify(result))))
+})
+
+test('Intermediário e Lenda locais mantêm oferta, exame e resposta reais sem adiantar a temporada',()=>{
+ for(const mode of ['carreira','lenda']){
+  const [candidate]=find('proposta',{mode,year:8,fame:0},deliberate)
+  const c={...candidate,storyPackVersion:1}
+  assert.equal(currentEvent(c).id,'conduta-antidoping-proposta')
+  const exposed=read(decide(c,2))
+  assert.equal(currentEvent(exposed).id,'conduta-antidoping-exame')
+  const flagged=read(decide(exposed,0))
+  const review=currentEvent(flagged)
+  assert.deepEqual(review.choices.map(option=>option.label),['Assumir o erro','Provar que foi remédio','Negar e recorrer'])
+  const sanctioned=decide(flagged,0)
+  assert.equal(sanctioned.year,c.year)
+  assert.equal(sanctioned.phase,c.phase)
+  assert.equal(sanctioned.conduct.cases,1)
+  assert.equal(sanctioned.conduct.ban.games,8)
+  assert.equal(sanctioned.sponsor,undefined)
+  assert.ok(sanctioned.money<c.money)
+  assert.ok(validCareer(JSON.parse(JSON.stringify(sanctioned))))
+ }
 })

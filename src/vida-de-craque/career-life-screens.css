@@ -81,3 +81,8 @@
 .vc-investment-order label{display:grid;width:min(100%,12.5rem);gap:.3rem;color:var(--life-soft);font-weight:700}
 .vc-investment-order input{min-width:0;min-height:44px;padding:.42rem .6rem;color:var(--life-ink);background:#0a1628;border:1px solid #4d6684;border-radius:6px;color-scheme:dark}
 .vc-investment-order input:focus-visible{outline:2px solid var(--life-accent);outline-offset:3px}
+
+.vc-legacy-people{display:grid;gap:.45rem;list-style:none;padding:0;margin:.55rem 0 0;color:#c7d6e9}
+.vc-legacy-people li{min-width:0;display:grid;gap:.14rem;border:1px solid #344e6d;border-radius:6px;padding:.55rem;background:#0d192a;overflow-wrap:anywhere}
+.vc-legacy-people strong{color:#f7faff}
+.vc-legacy-people small{color:#a9cbf5;font-size:.76rem;font-weight:700}

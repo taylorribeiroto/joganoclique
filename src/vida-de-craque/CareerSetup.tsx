@@ -1,3 +1,4 @@
+import { startingShirtNumber } from './field-career'
 import type { ContractPriority } from './contract-negotiation'
 import PressLanguagePreference from './PressLanguagePreference'
 import type { PressLanguage } from './press-language'
@@ -183,18 +184,19 @@ export default function CareerSetup(props:Props){
   {activeStep==='identity'&&<div className="vc-create-columns">
    <div className="vc-create-card vc-create-identity">
      {!mobile&&<div className="vc-create-card-heading"><span className="vc-identity-stripes" aria-hidden="true">01</span><h3>Identidade</h3></div>}
-     <div className="vc-shirt-stage"><div className="vc-shirt-aura"/><PlayerJersey name={displayName} number={props.shirtNumber}/><DesktopKit name={displayName} number={props.shirtNumber}/><div className="vc-shirt-caption">SEU UNIFORME · VISUALIZAÇÃO AO VIVO</div></div>
+     <div className="vc-shirt-stage"><div className="vc-shirt-aura"/><PlayerJersey name={displayName} number={startingShirtNumber(props.shirtNumber)}/><DesktopKit name={displayName} number={startingShirtNumber(props.shirtNumber)}/><div className="vc-shirt-caption">SEU UNIFORME · VISUALIZAÇÃO AO VIVO</div></div>
      <button type="button" className="vc-kit-open" onClick={()=>kitDialog.current?.showModal()}><Pencil size={17}/> Personalizar camisa</button>
      <dialog className="vc-kit-dialog" ref={kitDialog} aria-labelledby="vc-kit-title">
       <form method="dialog"><button type="submit" aria-label="Fechar personalização"><X size={19}/></button></form>
       <h3 id="vc-kit-title">Personalizar camisa</h3>
-      <PlayerJersey name={displayName} number={props.shirtNumber}/>
+      <PlayerJersey name={displayName} number={startingShirtNumber(props.shirtNumber)}/>
       <div className="vc-kit-edit"><label htmlFor="vc-kit-name">Nome da camisa</label>
        <input id="vc-kit-name" maxLength={18} value={props.shirtName} placeholder="Seu apelido" onChange={e=>props.setShirtName(e.target.value)}/>
        <label htmlFor="vc-kit-number">Número</label>
-       <input id="vc-kit-number" type="number" min={1} max={99} value={props.shirtNumber} onChange={e=>props.setShirtNumber(Math.min(99,Math.max(1,Math.round(Number(e.target.value))||1)))}/>
+       <input id="vc-kit-number" type="number" min={1} max={99} value={props.shirtNumber} onChange={e=>props.setShirtNumber(Math.min(99,Math.max(1,Math.round(Number(e.target.value))||1)))} onBlur={()=>props.setShirtNumber(startingShirtNumber)} aria-describedby="vc-kit-number-note"/>
       </div><form method="dialog"><button type="submit" className="vc-kit-save">Concluir</button></form>
      </dialog>
+     <p id="vc-kit-number-note"><small>A camisa 10 é conquistada durante a carreira.</small></p>
      <div className="vc-create-fields">
        <label htmlFor="vc-real-name">Nome do jogador</label>
        <input id="vc-real-name" maxLength={32} autoComplete="off" placeholder="Seu nome" value={props.name} onChange={e=>props.setName(e.target.value)}/>
@@ -206,7 +208,7 @@ export default function CareerSetup(props:Props){
        </div>}
        <div className="vc-fields-row">
         <div><label htmlFor="vc-shirt-name">Nome da camisa</label><input id="vc-shirt-name" maxLength={18} placeholder="Seu apelido" value={props.shirtName} onChange={e=>props.setShirtName(e.target.value)}/></div>
-        <div><label htmlFor="vc-shirt-number">Número</label><input id="vc-shirt-number" type="number" min={1} max={99} value={props.shirtNumber} onChange={e=>props.setShirtNumber(Math.min(99,Math.max(1,Math.round(Number(e.target.value))||1)))}/></div>
+        <div><label htmlFor="vc-shirt-number">Número</label><input id="vc-shirt-number" type="number" min={1} max={99} value={props.shirtNumber} onChange={e=>props.setShirtNumber(Math.min(99,Math.max(1,Math.round(Number(e.target.value))||1)))} onBlur={()=>props.setShirtNumber(startingShirtNumber)} aria-describedby="vc-kit-number-note"/></div>
        </div>
        <div className="vc-identity-selects">
         <label>Idade<select aria-label="Idade inicial na identidade" value={props.startAge} onChange={e=>props.setStartAge(e.target.value==='17'?17:16)}><option value={16}>16 anos</option><option value={17}>17 anos</option></select></label>
@@ -272,8 +274,8 @@ export default function CareerSetup(props:Props){
   </section>}
   {activeStep==='start'&&<div className="vc-last-stage">
     {props.mode==='lenda'&&!mobile?
-     <div className="vc-last-shirt vc-lenda-signing-portrait"><AthletePortrait appearance={appearance} number={props.shirtNumber}/></div>:
-     <SigningPortrait name={displayName} number={props.shirtNumber}/>}
+     <div className="vc-last-shirt vc-lenda-signing-portrait"><AthletePortrait appearance={appearance} number={startingShirtNumber(props.shirtNumber)}/></div>:
+     <SigningPortrait name={displayName} number={startingShirtNumber(props.shirtNumber)}/>}
     <div className="vc-last-content">
       <div className="vc-signing-header">
        <div><span className="vc-create-kicker">Ficha de estreia</span><h3>{props.name.trim()||'Seu craque'}</h3>
@@ -295,7 +297,7 @@ export default function CareerSetup(props:Props){
       <PressLanguagePreference value={props.pressLanguage} onChange={props.setPressLanguage}/>
       {props.mode==='lenda'&&<>
        <button type="button" className="vc-appearance-open" aria-haspopup="dialog" onClick={()=>appearanceDialog.current?.showModal()}>
-        {mobile?<span aria-hidden="true"><AthletePortrait appearance={appearance} number={props.shirtNumber}/></span>:<Pencil size={18} aria-hidden="true"/>}
+        {mobile?<span aria-hidden="true"><AthletePortrait appearance={appearance} number={startingShirtNumber(props.shirtNumber)}/></span>:<Pencil size={18} aria-hidden="true"/>}
         <span><strong>Personalizar aparência</strong><small>Exclusivo do modo Lenda</small></span><ChevronRight size={18} aria-hidden="true"/>
        </button>
        <dialog className="vc-appearance-dialog" ref={appearanceDialog} aria-labelledby="vc-appearance-title">
@@ -304,7 +306,7 @@ export default function CareerSetup(props:Props){
          <form method="dialog"><button type="submit" aria-label="Fechar visual"><X size={20} aria-hidden="true"/></button></form>
         </div>
         <div className="vc-appearance-edit">
-         <AthletePortrait appearance={appearance} number={props.shirtNumber}/>
+         <AthletePortrait appearance={appearance} number={startingShirtNumber(props.shirtNumber)}/>
          <div className="vc-appearance-fields">
           <div><label htmlFor="vc-appearance-skin">Tom de pele</label><select id="vc-appearance-skin" value={appearance.skin} onChange={e=>updateAppearance('skin',e.target.value as AthleteAppearance['skin'])}>
            {SKIN_TONES.map(x=><option key={x.id} value={x.id}>{x.label}</option>)}

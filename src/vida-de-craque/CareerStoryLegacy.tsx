@@ -49,7 +49,7 @@ export default function CareerStoryLegacy({career}:{career:Career}){
    {conduct.tests>0&&<div><dt>Exames antidoping</dt><dd>{n(conduct.tests)} · {n(conduct.negativeTests)} negativos</dd></div>}
    {conduct.exonerations>0&&<div><dt>Antidoping</dt><dd>Inocentado após análise independente</dd></div>}
    {conduct.political>0&&<div><dt>Envolvimento político</dt><dd>{n(conduct.political)} {conduct.political===1?'participação':'participações'}</dd></div>}
-   {field.kicker&&<div><dt>Cobrador oficial</dt><dd>{n(field.penaltiesScored)} pênaltis convertidos · {n(field.penaltiesMissed)} perdidos</dd></div>}
+   {field.kicker&&<div><dt>Cobrador oficial</dt><dd>{n(field.penaltiesScored)} pênaltis convertidos · {n(field.penaltiesMissed)} perdidos<br/>{n(field.freeKicksScored)} faltas convertidas · {n(field.freeKicksMissed)} perdidas</dd></div>}
   </dl>
   {!!romanceRows.length&&<details className="vc-legacy-headlines">
    <summary>Histórico de romances e namoros</summary>
