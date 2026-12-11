@@ -1,0 +1,57 @@
+import {useEffect,useState,type ComponentType} from 'react'
+import {Heart} from 'lucide-react'
+import {accountsEnabled} from '../use-player-account'
+import GameCover from './GameCover'
+import {readCareerChallenge} from './challenge'
+import {needsFullCareerOnArrival} from './career-entry-state'
+import './career-light-cover.css'
+import './career-title-screen.css'
+
+type Intent='arrive'|'play'|'history'
+type Props={goHome:()=>void;playFromEntry?:boolean}
+const loadCareer=()=>import('./VidaDeCraque')
+let prefetched:ReturnType<typeof loadCareer>|undefined
+function preloadCareer(){
+ prefetched??=loadCareer().catch(error=>{prefetched=undefined;throw error})
+ return prefetched
+}
+const onArrival=()=>{
+ try{return needsFullCareerOnArrival(window.location.search,window.localStorage)?'arrive':null}
+ catch{return 'arrive'}
+}
+export default function CareerEntry({goHome}:Pick<Props,'goHome'>){
+ const [intent,setIntent]=useState<Intent|null>(onArrival)
+ const [Main,setMain]=useState<ComponentType<Props>>()
+ const [failed,setFailed]=useState(false)
+ const [challenge]=useState(()=>readCareerChallenge(window.location.search))
+ useEffect(()=>{
+  if(!intent)return
+  let here=true
+  preloadCareer().then(module=>{
+   if(here)setMain(()=>module.default)
+  },()=>{
+   if(here)setFailed(true)
+  })
+  return ()=>{here=false}
+ },[intent])
+ if(Main)return <Main goHome={goHome} playFromEntry={intent==='play'}/>
+ const history=()=>{
+  if(intent)return
+  const url=new URL(window.location.href)
+  url.searchParams.set('aba','historico')
+  window.history.replaceState(window.history.state,'',url)
+  setIntent('history')
+ }
+ const pending=!!intent&&!failed
+ const issue=failed?<p role="alert">Não deu para abrir a carreira. <button className="underline" onClick={()=>window.location.reload()}>Recarregar página</button></p>:pending?<p role="status">Carregando sua carreira…</p>:null
+ if(intent==='arrive')return <div className="p-4 text-slate-300">{issue}</div>
+ return <div className="vc-console-scene vc-pro-arena vc-entry-shell"><main
+  className="vida-craque-shell vc-compact-shell vc-gameface vc-console vc-arena-unified vc-setup-shell vc-title-shell"
+  data-game-scene="field" aria-label="Vida de Craque">
+  <GameCover challenge={challenge} hasSave={false} onPlay={()=>setIntent(x=>x??'play')} onExit={goHome}
+    onAccountHistory={accountsEnabled?history:undefined}
+    onPrepare={()=>{void preloadCareer().catch(()=>{})}}
+    entryLoading={pending} entryFeedback={issue}/>
+  <footer className="vc-console-foot"><span><Heart size={14} aria-hidden="true"/> Simulação independente. Clubes reais são apenas referências.</span></footer>
+ </main></div>
+}

@@ -2709,7 +2709,7 @@ export function resolveNationalMoment(c:Career,index:number):Career{
  const article={...next.pendingNews!,press:{...pressMeta(c,next,match.season),country:match.country}}
  return {...next,pendingNews:article,newsArchive:next.newsArchive?.map(n=>n.id===article.id?article:n)}
 }
-export const SAVE_KEY='jnc:vida-de-craque:v1'
+export {CAREER_SAVE_KEY as SAVE_KEY} from './career-entry-state.ts'
 export function validCareer(v: unknown): v is Career {
   if(!v||typeof v!=='object')return false
   const c=v as Partial<Career>
