@@ -16,7 +16,7 @@ export const rapidSeasonActive=(c:Career)=>c.mode==='rapido'&&c.decisionLimit===
 export const rapidSeasonReady=(c:Career)=>rapidSeasonActive(c)&&!c.pendingNews&&!c.pendingRoleDecision&&
  !c.pendingMarket&&!c.pendingFixture&&!c.pendingGoalMoment
 
-export function rapidPersonalDone(c:Career):boolean{
+function rapidPersonalRecorded(c:Career):boolean{
  if(c.rapidPersonalSeason===c.year+1)return true
  // Uma carreira que já viu o prólogo publicado no #88 não precisa refazê-lo.
  if(c.year<=1&&c.history.some(log=>log.age===c.age&&RAPID_LIFE_OPENERS.some(e=>e.title===log.title)))return true
@@ -25,8 +25,8 @@ export function rapidPersonalDone(c:Career):boolean{
  return rapidSeasonActive(c)&&c.year>=7&&c.year%4===3&&!rapidSignaturePersonal(c)&&!seasonArcEvent(c,'rapid')
 }
 
-export function rapidSeasonPersonal(c:Career):Event|undefined{
- if(!rapidSeasonReady(c)||rapidPersonalDone(c))return
+function rapidPersonalCandidate(c:Career):Event|undefined{
+ if(!rapidSeasonReady(c)||rapidPersonalRecorded(c))return
  const required=rapidSignaturePersonal(c)
  if(required)return required
  const opening=rapidOpeningLife(c)
@@ -54,6 +54,25 @@ export function rapidSeasonPersonal(c:Career):Event|undefined{
  const pool=c.year%2===0&&timed.length?timed:invited.length&&!recent?invited:
   c.year%3!==0&&adult.length?adult:variety.length?variety:adult.length?adult:RAPID_LIFE_OPENERS
  return pool[varietyHash(c.seed+'|rapido-temporada|'+c.year+'|'+c.club)%pool.length]
+}
+
+const electiveArc=new Set(['coach','rival','course','club','reconcileCoach','reconcileRival','family-extra'])
+function optionalPersonal(c:Career,event:Event):boolean{
+ return c.rapidPacingVersion===1&&c.year>=3&&!event.quick&&(
+  !!event.seasonArc&&electiveArc.has(event.seasonArc)||
+  !event.seasonArc&&/^(rapido-vida-|vida-var-amizade-|vida-var-familia-)/.test(event.id))
+}
+/** Não se registra uma recusa, bônus ou outro efeito se o jogador só jogar a rodada. */
+export function rapidOptionalPersonal(c:Career):Event|undefined{
+ const e=rapidPersonalCandidate(c)
+ return e&&optionalPersonal(c,e)?e:undefined
+}
+export function rapidSeasonPersonal(c:Career):Event|undefined{
+ const e=rapidPersonalCandidate(c)
+ return e&&!optionalPersonal(c,e)?e:undefined
+}
+export function rapidPersonalDone(c:Career):boolean{
+ return rapidPersonalRecorded(c)||!!rapidOptionalPersonal(c)
 }
 
 /** Up to three side invitations in a full short career; life milestones retain their original slot. */

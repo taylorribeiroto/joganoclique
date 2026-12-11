@@ -1,3 +1,4 @@
+import {goalkeeperRecord,recordedCareerParticipation} from './goalkeeper-record.ts'
 import { careerShirtNumber } from './field-career.ts'
 import { careerMarketValue, fameRating, playerOverall, prestigeRating, shirtLabel, type Career, type Stat } from './engine.ts'
 import { compactTransferMoney,transferMoney } from './transfer-currency.ts'
@@ -78,14 +79,25 @@ export function buildLegacy(career:Career){
  const sorted=(list:LegacyMoment[])=>list.sort((a,b)=>(b.age??0)-(a.age??0))
  const cardStats=(Object.keys(statData) as Stat[]).map(stat=>({...statData[stat],value:career.stats[stat]}))
  return {olderSeasons:(career.seasonHistory??[]).filter(s=>s.clubMatches===undefined).length,seasonCount:career.seasonHistory?.length??0,name:career.name,position:career.position,finalClub:career.club,nationality:career.nationality,nationalityCode:nationalityCodes[career.nationality??''],cardStats,chronology:careerChronology(career),abbreviation:abbreviations[career.position]??'FUT',shirtNumber:careerShirtNumber(career),shirtName:shirtLabel(career.name,career.shirtName), successes:sorted(successes),advantages:sorted(advantages),setbacks:sorted(setbacks),injuries:career.injuries,legacy:career.legacy||'Carreira encerrada',clubs,trophies,totalTitles,
-  knownOverall,bestValue,peakValueText:compactTransferMoney(bestValue),peakValueDetail:transferMoney(bestValue),partialOverall,fame:fameRating(career),prestige:prestigeRating(career),goals:career.goals,assists:career.assists,games:(career.seasonHistory??[]).reduce((sum,season)=>sum+season.matches,0)}
+  knownOverall,bestValue,peakValueText:compactTransferMoney(bestValue),peakValueDetail:transferMoney(bestValue),partialOverall,fame:fameRating(career),prestige:prestigeRating(career),goals:career.goals,assists:career.assists,...recordedCareerParticipation(career),goalkeeping:goalkeeperRecord(career)}
 }
 export type LegacySummary=ReturnType<typeof buildLegacy>
+
+export const legacyPrimaryNumbers=(summary:LegacySummary)=>summary.position==='Goleiro'?
+ [{label:'Jogos',value:summary.games},{label:'Minutos',value:summary.minutes},{label:'Títulos',value:summary.totalTitles}]:
+ [{label:'Jogos',value:summary.games},{label:'Gols',value:summary.goals},{label:'AST',value:summary.assists}]
+const keeperShare=(summary:LegacySummary)=>[
+ summary.games+' jogos',
+ ...(summary.minutes!==undefined?[summary.minutes.toLocaleString('pt-BR')+' minutos']:[]),
+ ...(summary.goals>0?[summary.goals+' gols']:[]),
+ ...(summary.assists>0?[summary.assists+' assistências']:[]),
+ summary.totalTitles+' títulos',
+].join(' • ')
 
 export function legacyShareText(summary:LegacySummary,rapid=false){
  if(rapid)return [
   `⚽ Fechei o modo Rápido do Vida de Craque em ${summary.seasonCount} temporadas!`,
-  `${summary.name}: ${summary.knownOverall}/99 de Overall • ${summary.goals} ${summary.goals===1?'gol':'gols'} • ${summary.totalTitles} ${summary.totalTitles===1?'título':'títulos'}`,
+  `${summary.name}: ${summary.knownOverall}/99 de Overall • ${summary.position==='Goleiro'?keeperShare(summary):summary.goals+' '+(summary.goals===1?'gol':'gols')+' • '+summary.totalTitles+' '+(summary.totalTitles===1?'título':'títulos')}`,
   `Você consegue ${summary.knownOverall===99?'igualar':'bater'} meu recorde? Jogue aqui:`,
   careerChallenge(summary.knownOverall),
  ].join('\n')
@@ -94,7 +106,7 @@ export function legacyShareText(summary:LegacySummary,rapid=false){
  const numbers=[`Geral ${summary.partialOverall?'mais alto registrado':'máximo'}: ${summary.knownOverall}/99`,
   `Pico de mercado: ${summary.peakValueText}`,
   `Fama: ${summary.fame}/10 • Prestígio: ${summary.prestige}/10`,
-  `${summary.goals} gols • ${summary.assists} assistências • ${summary.totalTitles} títulos`]
+  summary.position==='Goleiro'?keeperShare(summary):`${summary.goals} gols • ${summary.assists} assistências • ${summary.totalTitles} títulos`]
  const titles=summary.trophies.length?`Troféus: ${summary.trophies.map(x=>`${x.count}× ${x.name}`).join(' · ')}`:''
  return [...headlines,'',...numbers,titles,'',`Clubes: ${summary.clubs.join(' → ')}`,'',`Você consegue ${summary.knownOverall===99?'igualar':'superar'} meu geral? Jogue aqui:\n${careerChallenge(summary.knownOverall)}`].join('\n')
 }

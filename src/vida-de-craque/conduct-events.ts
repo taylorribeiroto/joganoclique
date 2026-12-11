@@ -1,6 +1,6 @@
 import {adjustCommercialRelationship,commercialActiveContracts,endCommercialAgreement} from './commercial-sponsorship.ts'
 import {commercialBrand} from './commercial-brands.ts'
-import type {Career,Choice,Event,NewsOutcome,SeasonSummary} from './engine.ts'
+import {NEWS_LIMIT,type Career,type Choice,type Event,type NewsOutcome,type SeasonSummary} from './engine.ts'
 import {publicOf} from './celebrity-world.ts'
 import {CELEBRITY_BALANCE} from './celebrity-balance.ts'
 import {financeMovement} from './life-finance.ts'
@@ -103,6 +103,7 @@ export function settleConductSeason(before:Career,after:Career,s?:SeasonSummary)
 const pick=(label:string,description:string,conduct:Action,effects:Choice['effects'],extra:Partial<Choice>={}):Choice&
  {conduct:Action}=>({label,description,effects,conduct,...extra})
 const drug='conduta-antidoping-',politicalId='conduta-politica-'
+export const ROUTINE_SCREENING_ID=drug+'exame'
 const pressure=(c:Career,upcomingCupFinal:boolean)=>{
  const last=c.seasonReports?.at(-1)
  if(c.recovery||c.medicalForecastSeason===c.year+1&&!!c.medicalLastKind)
@@ -130,7 +131,7 @@ function medicine():Event{
   ]}
 }
 function screening():Event{
- return {id:drug+'exame',title:'Exame antidoping de rotina',category:'pessoal',visual:'health',
+ return {id:ROUTINE_SCREENING_ID,title:'Exame antidoping de rotina',category:'pessoal',visual:'health',
   story:'O controle do campeonato selecionou você para um exame de rotina. A coleta acontece de qualquer forma; sua escolha só determina se o clube acompanha o processo.',
   choices:[
    pick('Fazer o exame com acompanhamento do clube','A equipe acompanha e esclarece o procedimento. Isso ajuda na confiança; não muda o laudo.','exam-support',{mental:3,disciplina:2},{coachTrust:2}),
@@ -213,6 +214,35 @@ export function conductSerial(c:Career,e:Event){
  return -7100-(c.year+1)*8-offset
 }
 
+type ConductScreening={kind?:CaseKind;source?:ExposureKind}
+function screeningLaudo(c:Career):ConductScreening{
+ const track=state(c),y=c.year+1,d=CONDUCT_RULES.doping,source=track.exposure?.kind
+ const draw=rand(c,'laudo-independente')
+ const background=!source&&!track.contaminated&&!track.ban&&track.cases===0&&y>=d.firstContamination&&
+  (!!c.recovery||!!c.medicalForecastSeason&&y-c.medicalForecastSeason<=1)&&rand(c,'revisao-laboratorial')<d.contaminationChance
+ const kind:CaseKind|undefined=source==='intentional'&&draw<d.testPositive?'intentional':
+  source==='self-medication'&&draw<d.medicinePositive?'medicine':background?'contamination':undefined
+ return {kind,source}
+}
+const nextScreening=(c:Career)=>c.year+1+CONDUCT_RULES.doping.testGap+
+ Math.floor(rand(c,'proximo-controle')*CONDUCT_RULES.doping.testGapVariance)
+
+/** A coleta de rotina não depende de autorização. Não presume escolhas,
+ * ganhos, confidencialidade ou efeito quando registra o laudo negativo. */
+export function registerRapidNegativeScreening(c:Career,event?:Event):Career{
+ const track=state(c),y=c.year+1
+ if(c.mode!=='rapido'||c.rapidPacingVersion!==1||event?.id!==ROUTINE_SCREENING_ID||c.completed||
+  !!track.pending||!!track.exposure||track.lastTest===y||!(track.tests??0)||screeningLaudo(c).kind)return c
+ const summary='A coleta obrigatória de rotina teve resultado negativo. Não houve infração, multa, suspensão nem mudança na preparação.'
+ const receipt:NewsOutcome={
+  id:c.seed+'-controle-negativo-'+y,eventId:ROUTINE_SCREENING_ID,age:c.age,club:c.club,
+  visual:'health',choice:'Laudo oficial',headline:'Exame antidoping de rotina: negativo',
+  summary,tone:'boa',impacts:[],future:'O resultado fica no histórico; nenhuma resposta do atleta foi registrada.',injury:false,
+ }
+ return {...c,conduct:{...track,tests:(track.tests??0)+1,negatives:(track.negatives??0)+1,
+  lastTest:y,nextTest:nextScreening(c)},newsArchive:[...(c.newsArchive??[]),receipt].slice(-NEWS_LIMIT)}
+}
+
 export function commitConductChoice(before:Career,after:Career,event:Event,choice:Choice):Career{
  const action=(choice as Choice&{conduct?:Action}).conduct
  if(!action||!isConductEvent(event.id)||!before.life)return after
@@ -256,16 +286,11 @@ export function commitConductChoice(before:Career,after:Career,event:Event,choic
   morale=authorized?3:-2;condition=authorized?3:-2;directors=authorized?2:-2
   summary=authorized?'O médico do clube conferiu o tratamento fictício e registrou a avaliação. Você segue com o acompanhamento autorizado.':
    'Você tomou o remédio comum sem avisar o clube. Não há melhora garantida; se houver alteração em um exame, ela vai exigir revisão.'
- }else if(event.id===drug+'exame'){
+ }else if(event.id===ROUTINE_SCREENING_ID){
   track.tests=(track.tests??0)+1;track.lastTest=y
-  track.nextTest=y+d.testGap+Math.floor(rand(before,'proximo-controle')*d.testGapVariance)
-  const source=track.exposure?.kind
+  track.nextTest=nextScreening(before)
+  const {source,kind}=screeningLaudo(before)
   track.exposure=undefined
-  const draw=rand(before,'laudo-independente')
-  const background=!source&&!track.contaminated&&!track.ban&&track.cases===0&&y>=d.firstContamination&&
-   (!!before.recovery||!!before.medicalForecastSeason&&y-before.medicalForecastSeason<=1)&&rand(before,'revisao-laboratorial')<d.contaminationChance
-  const kind:CaseKind|undefined=source==='intentional'&&draw<d.testPositive?'intentional':
-   source==='self-medication'&&draw<d.medicinePositive?'medicine':background?'contamination':undefined
   if(kind){
    if(kind==='contamination')track.contaminated=true
    track.pending={kind,season:y,routine:true};morale=-5;directors=-2;heat=6

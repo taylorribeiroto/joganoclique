@@ -1,3 +1,5 @@
+import GoalkeeperPerformance from './GoalkeeperPerformance'
+import {goalkeeperRecord,recordedCareerParticipation} from './goalkeeper-record'
 import TraitProgress from './TraitProgress'
 import {familyStatus,familyHome} from './life-career'
 import {CareerTraitList} from './CareerTraitNotice'
@@ -20,6 +22,15 @@ const attributeNames:Record<Stat,string>={talento:'Técnica',fisico:'Físico',me
 
 export default function PlayerProfile({career}:{career:Career}){
  const [tab,setTab]=useState<typeof tabs[number]>('Perfil')
+ const isKeeper=career.position==='Goleiro'
+ const participation=isKeeper?recordedCareerParticipation(career):undefined
+ const totals=isKeeper?[
+  {label:'Jogos registrados',value:participation?.games},
+  {label:'Minutos registrados',value:participation?.minutes},
+  {label:'Títulos',value:career.trophies},{label:'Convocações',value:career.nationalCaps??0},
+  ...(career.goals>0?[{label:'Gols',value:career.goals}]:[]),
+  ...(career.assists>0?[{label:'Assistências',value:career.assists}]:[]),
+ ]:[{label:'Gols',value:career.goals},{label:'Assistências',value:career.assists},{label:'Títulos',value:career.trophies},{label:'Convocações',value:career.nationalCaps??0}]
  const appearance=career.mode==='lenda'&&validAthleteAppearance(career.appearance)?career.appearance:undefined
  return <header className="vc-profile" aria-label="Perfil do atleta">
   <div className="vc-profile-stadium" onPointerMove={event=>{
@@ -69,7 +80,8 @@ export default function PlayerProfile({career}:{career:Career}){
    </div>)}
   </div>}
   {tab==='Conquistas'&&<div className="vc-profile-content vc-profile-record">
-   {Object.entries({'Gols':career.goals,'Assistências':career.assists,'Títulos':career.trophies,'Convocações':career.nationalCaps??0}).map(([label,value])=><div key={label}><strong>{value}</strong><span>{label}</span></div>)}
+   {totals.map(({label,value})=><div key={label}><strong>{value?.toLocaleString('pt-BR')??'—'}</strong><span>{label}</span></div>)}
+   {isKeeper&&<GoalkeeperPerformance record={goalkeeperRecord(career)}/>}
   </div>}
  </header>
 }

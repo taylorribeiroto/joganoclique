@@ -11,7 +11,7 @@ export default function RapidMoneyCard({career,onFinance}:{career:Career;onFinan
    <button type="button" onClick={onFinance}>Ver finanças <ArrowUpRight size={14} aria-hidden="true"/></button></header>
   <dl>
    <div><dt>Caixa disponível</dt><dd title={transferMoney(career.money)}>{compactTransferMoney(career.money)}</dd></div>
-   <div><dt>Salário mensal</dt><dd title={transferMoney(wage)}>{wage>0?compactTransferMoney(wage):'Sem salário'}</dd></div>
+   <div><dt>Salário mensal</dt><dd title={transferMoney(wage)}>{wage>0?transferMoney(wage):'Sem salário'}</dd></div>
    <div><dt>Patrimônio líquido</dt><dd title={transferMoney(worth)}>{compactTransferMoney(worth)}</dd></div>
   </dl>
   <p data-debt={worth<0||undefined}>{label} <span>· Passe não conta como patrimônio</span></p>

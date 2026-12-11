@@ -119,3 +119,87 @@ test('Profissional intercala as escolhas reais de orçamento e as pautas públic
  assert.equal(s.career.publicLife?.offPitchSeen?.length,extras)
  assert.ok(validProfessionalSave(loaded(s)))
 })
+
+const findReview=(c,condition)=>{
+ for(let seed=0;seed<48;seed++){
+  const career={...c,seed}
+  const event=seasonFinanceReview(career)
+  if(event&&condition(event))return [career,event]
+ }
+ assert.fail('Não encontrou a pauta para o cenário.')
+}
+const emptyFinance=()=>({version:1,assets:0,portfolio:0,familySupport:0,lastDecisionSeason:-1,history:[]})
+const later=(overrides={})=>({...wealthy(),year:7,age:24,phase:10,money:380_000,contractUntilSeason:14,finance:emptyFinance(),...overrides})
+
+test('fim do contrato, bens e queda salarial geram pautas específicas sem inventar cobrança',()=>{
+ const c=later({contractUntilSeason:8})
+ const due=seasonFinanceReview(c)
+ assert.equal(due.title,'Reserva antes do fim do contrato')
+ assert.match(due.story,/não pressupõe que haverá renovação/)
+ const buyer=takeWealthOrder(c,{action:'comprar',id:'carro-sedan'})
+ assert.notEqual(buyer,c)
+ const fixed=seasonFinanceReview({...buyer,monthlySalary:7_000,contractUntilSeason:14})
+ assert.equal(fixed.title,'Temporada com compromissos fixos')
+ assert.match(fixed.story,/manutenção de bens.+no fechamento/)
+ assert.ok(!fixed.choices.some(x=>x.plan==='diversificar'))
+ const old=buyer.finance
+ const less={...c,contractUntilSeason:14,finance:{...old,history:[{season:7,club:c.club,grossSalary:240_000}]}}
+ assert.equal(seasonFinanceReview(less).title,'Adaptar o caixa ao salário menor')
+})
+
+test('risco é voluntário, cabe na margem e pode voltar para a parte conservadora sem crédito no caixa',()=>{
+ const plain=later()
+ const [c,e]=findReview(plain,x=>x.title==='Diversificar só a sobra do orçamento')
+ const at=e.choices.findIndex(x=>x.plan==='diversificar')
+ assert.ok(at>=0)
+ const a=resolveSeasonFinanceReview(c,at)
+ const paid=c.money-a.money
+ assert.ok(paid>0&&paid<=c.monthlySalary*.35)
+ assert.equal(a.finance.riskPortfolio,paid)
+ assert.equal(a.finance.portfolio,paid)
+ assert.equal(worth(c),worth(a))
+ assert.ok(validCareer(loaded(a)))
+ assert.ok(!seasonFinanceReview(loaded(a))) // consequence pending
+ assert.equal(resolveSeasonFinanceReview(acknowledgeNews(loaded(a)),at).money,a.money)
+ assert.ok(!seasonFinanceReview({...c,age:20}).choices.some(x=>x.plan==='diversificar'))
+ const following={...acknowledgeNews(a),year:c.year+1,age:c.age+1}
+ const [next,q]=findReview(following,x=>x.title==='Rever a parcela mais volátil')
+ const protect=q.choices.findIndex(x=>x.plan==='proteger')
+ const result=resolveSeasonFinanceReview(next,protect)
+ assert.equal(result.money,next.money)
+ assert.equal(result.finance.portfolio,next.finance.portfolio)
+ assert.ok((result.finance.riskPortfolio??0)<next.finance.riskPortfolio)
+ assert.equal(result.finance.movements.length,next.finance.movements.length)
+ assert.ok(validCareer(loaded(result)))
+})
+
+test('só resgata a reserva conservadora e não libera aportes arriscados com pouco caixa',()=>{
+ const f={...emptyFinance(),portfolio:14_000,riskPortfolio:13_500,personalDebt:10_000}
+ const c=later({money:400,finance:f})
+ const q=seasonFinanceReview(c)
+ assert.ok(q.choices.some(x=>x.plan==='retirar')&&q.choices.some(x=>x.plan==='amortizar'))
+ assert.ok(!q.choices.some(x=>['guardar','diversificar','familia'].includes(x.plan)))
+ const after=resolveSeasonFinanceReview(c,q.choices.findIndex(x=>x.plan==='retirar'))
+ assert.equal(after.money,900)
+ assert.equal(after.finance.portfolio,13_500)
+ assert.equal(after.finance.riskPortfolio,13_500)
+ assert.equal(worth(c),worth(after))
+})
+
+test('as janelas elegíveis alternam sem repetição consecutiva e sem estado novo no save',()=>{
+ let c=later({year:4,age:21})
+ const subjects=[],bundles=new Set()
+ for(let i=0;i<18;i++){
+  const event=seasonFinanceReview(c)
+  assert.deepEqual(event,seasonFinanceReview(loaded(c)))
+  subjects.push(event.title)
+  bundles.add(event.choices.map(x=>x.plan).sort().join(','))
+  const after=acknowledgeNews(resolveSeasonFinanceReview(c,i%3===1?0:event.choices.length-1))
+  assert.ok(validCareer(loaded(after)))
+  assert.equal(after.year,c.year)
+  c={...after,year:c.year+1,age:c.age+1}
+ }
+ assert.ok(new Set(subjects).size>=7)
+ assert.ok(bundles.size>=4)
+ assert.ok(subjects.every((s,i)=>!i||s!==subjects[i-1]))
+})

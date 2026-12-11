@@ -1,3 +1,4 @@
+import './vida-goalkeeper-status.test.mjs'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { decodeProfessionalRecord,decodeStoredProfessionalRecord,encodeProfessionalState,encodeStoredProfessionalState,professionalCloudEnabled,professionalErrorCode } from '../src/vida-de-craque/professional-save.ts'

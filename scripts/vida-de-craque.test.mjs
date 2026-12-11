@@ -1,3 +1,4 @@
+import './vida-rapid-compact.test.mjs'
 import './vida-commercial-window-card.test.mjs'
 import './vida-career-pillars.test.mjs'
 import "./vida-social-network.test.mjs"
