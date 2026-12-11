@@ -21,7 +21,12 @@ export function validCareerEvolution(x:unknown):x is CareerEvolution{
 export function activateCareerEvolution(c:Career):Career{
  if(c.evolution||c.completed||c.rapidSprint)return c
  const salted=(Math.imul(c.seed,0x9e3779b1)^Math.imul(c.seed>>>11,0x85ebca6b))>>>0
- const potential=Math.ceil(bound(Math.max(grade(c.stats),c.peakOverall??0,B.potential.minimum+salted%(B.potential.maximum-B.potential.minimum+1)),50,99))
+ // An exceptional starting ceiling is rare; the seed is saved and reloading cannot redraw it.
+ const elite=B.elite
+ const draw=(Math.imul(salted^(salted>>>16),0x85ebca6b)>>>0)/4294967296
+ const initial=draw<elite.initialShare?elite.initialMin+(salted>>>20)%(elite.initialMax-elite.initialMin+1):
+  B.potential.minimum+salted%(B.potential.maximum-B.potential.minimum+1)
+ const potential=Math.ceil(bound(Math.max(grade(c.stats),c.peakOverall??0,initial),50,99))
  return {...c,evolution:{version:1,potential,seasonOverall:grade(c.stats),form:defaults.form,morale:defaults.morale,condition:defaults.condition,training:defaults.training}}
 }
 export function offPitchChoice(event:Pick<Event,'category'|'id'>){
@@ -103,7 +108,13 @@ export function settleSeasonEvolution(before:Career,after:Career,season:SeasonSu
   age<=curve.peakUntil?(modern?(peakQuality>=curve.peakGain?curve.peakMax:peakQuality<curve.peakDrop?-1:0):
    development>=.53?curve.peakMax:0):age<curve.declineFrom?0:
   -Math.round(bound(1+Math.max(0,age-curve.declineFrom)*.17+(1-development)*.85,curve.declineMin,curve.declineMax))
- const target=bound(start.seasonOverall+delta,50,nextPotential)
+ const elite=B.elite
+ // Exceptional seasons can add one extra point before decline, never from fame or a purchase.
+ const breakthrough=!!before.life&&age<=curve.peakUntil&&delta>0&&nextPotential>=elite.developmentPotential&&
+  perSeason>=elite.minutesShare&&e.condition>=elite.condition&&e.training>=elite.training&&
+  before.life.metrics.discipline>=elite.discipline&&(before.position==='Goleiro'||performance>=elite.performance)&&
+  (season.gamesMissed??0)<=5
+ const target=bound(start.seasonOverall+delta+Number(breakthrough),50,nextPotential)
  const stats={...after.stats}
  if(age>=curve.declineFrom)stats.fisico=bound(Math.min(stats.fisico,before.stats.fisico-curve.latePhysicalLoss-Math.max(0,age-35)))
  const adjust=age>=curve.declineFrom?(['talento','mental','disciplina','fisico'] as const):athleticStats

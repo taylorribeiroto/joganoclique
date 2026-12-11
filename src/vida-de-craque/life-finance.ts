@@ -25,7 +25,7 @@ export type LifeFinance={
  movements?:FinanceMovement[]; riskPortfolio?:number; propertyAssets?:number; wealth?:WealthLife;
  personalDebt?:number; venture?:{amount:number;agentTrust:number;season:number;kind?:VentureKind;reviewed?:true}; lastStorySeason?:number; seenStories?:string[];
  investments?:InvestmentPortfolio;
- companyExpansion?:{season:number;credit:number;ended?:true}; refinancedSeason?:number;
+ companyExpansion?:{season:number;credit:number;ended?:true; funding?:'proprio'}; refinancedSeason?:number;
  version:1; portfolio:number; assets:number; familySupport:number; lastDecisionSeason:number; history:FinanceEntry[];
 }
 export type FinanceSeasonInput={
@@ -161,7 +161,7 @@ export function settleSeasonFinances(previous:LifeFinance|undefined,input:Financ
  const portfolio=safe(newRisk+(f.portfolio-variable)*(1+annualReturn(seed,input.season,B.investment.conservative))+
   (matured&&venture?venture.amount+ventureChange:0))
  const expansion=f.companyExpansion
- const investments=settleInvestments(f.investments,input.season,seed,!!expansion&&!expansion.ended&&input.season>=expansion.season)
+ const investments=settleInvestments(f.investments,input.season,seed,expansion&&!expansion.ended&&input.season>=expansion.season?(expansion.funding??true):false)
  const closed=investments.receipts.some(r=>r.category==='empresa-propria'&&r.failure)
  const companyExpansion=expansion&&!expansion.ended&&closed?{...expansion,ended:true as const}:expansion
  const investmentGain=signed(portfolio-f.portfolio-(matured&&venture?venture.amount:0)+investments.change)
@@ -212,7 +212,7 @@ export function validLifeFinance(v:unknown):v is LifeFinance{
  if(f.investments!==undefined&&!validInvestmentPortfolio(f.investments))return false
  const expansion=f.companyExpansion
  if(expansion!==undefined&&(!expansion||!amount(expansion.season,1)||expansion.season>100||
-  !amount(expansion.credit,1)||expansion.credit>G.maximumLoan||(expansion.ended!==undefined&&expansion.ended!==true)))return false
+  (expansion.funding==='proprio'?expansion.credit!==0:expansion.funding!==undefined||!amount(expansion.credit,1)||expansion.credit>G.maximumLoan)||(expansion.ended!==undefined&&expansion.ended!==true)))return false
  if(f.refinancedSeason!==undefined&&(!amount(f.refinancedSeason,1)||f.refinancedSeason>100||!f.personalDebt))return false
  if(f.lastStorySeason!==undefined&&(!amount(f.lastStorySeason)||f.lastStorySeason>100))return false
  if(f.seenStories!==undefined&&(!Array.isArray(f.seenStories)||f.seenStories.length>FINANCE_STORIES.length||
@@ -256,13 +256,15 @@ const investmentInput=(c:Career,category:InvestmentCategory)=>({portfolio:c.fina
  cash:c.money,wage:monthlyWage(c),season:c.year+1,age:c.age,completed:!investmentsEnabled(c),
  allowDeposit:!financeCareerStatus(c).insolvent})
 export const quoteCareerInvestment=(c:Career,category:InvestmentCategory)=>investmentQuote(investmentInput(c,category))
-export function quoteCareerExpansion(c:Career){
+export function quoteCareerExpansion(c:Career,funding:'credito'|'proprio'='credito'){
  const f=profile(c.finance),holding=f.investments?.['empresa-propria'],capital=holding?.value??0,season=c.year+1
  const {insolvent}=financeCareerStatus(c)
  const gains=f.history.filter(row=>row.season>=(holding?.inception??holding?.opened??season)&&
   row.investments?.some(result=>result.category==='empresa-propria'&&result.change>0)).length
- const contribution=safe(capital*G.founderCashShare)
- const credit=Math.min(G.maximumLoan,safe(capital*G.loanMultiple))
+ const own=funding==='proprio'
+ const ownLimit=safe(Math.min(capital*G.ownCashMultiple,c.money*G.ownCashShare,G.maximumLoan))
+ const contribution=own?ownLimit:safe(capital*G.founderCashShare)
+ const credit=own?0:Math.min(G.maximumLoan,safe(capital*G.loanMultiple))
  const reason=!investmentsEnabled(c)?'Feche a decisão em andamento para operar a empresa.':
   insolvent?'Patrimônio negativo: resolva as dívidas antes de assumir outro financiamento.':
   f.companyExpansion?'A expansão já foi contratada nesta carreira.':
@@ -270,6 +272,7 @@ export function quoteCareerExpansion(c:Career){
   capital<G.minimumCompany?'Posição mínima na empresa: '+transferMoney(G.minimumCompany)+'.':
   gains<G.minimumProfitableSeasons?'São necessárias duas temporadas de lucro na operação atual.':
   holding?.lastOrder===season?'A empresa já recebeu uma operação nesta temporada.':
+  own&&contribution<capital*G.founderCashShare?'O caixa não cobre o aporte próprio mínimo sem comprometer a reserva.':
   c.money<contribution+monthlyWage(c)*INVESTMENT_BALANCE.reserveSalaryMonths?'O aporte próprio não pode consumir a reserva do atleta.':undefined
  const canRefinance=investmentsEnabled(c)&&insolvent&&!!f.personalDebt&&!f.refinancedSeason
  return {available:!reason,reason,contribution,credit,active:!!f.companyExpansion&&!f.companyExpansion.ended,
@@ -279,9 +282,10 @@ export function quoteCareerExpansion(c:Career){
 export function takeCareerInvestment(c:Career,order:InvestmentOrder):Career{
  if(!investmentsEnabled(c)||!order||!investmentCategory(order.category))return c
  const f=profile(c.finance),season=c.year+1
- if(order.action==='expandir'||order.action==='renegociar'){
+ if(order.action==='expandir'||order.action==='expandir-proprio'||order.action==='renegociar'){
   if(order.category!=='empresa-propria'||order.amount!==0)return c
-  const q=quoteCareerExpansion(c)
+  const own=order.action==='expandir-proprio'
+  const q=quoteCareerExpansion(c,own?'proprio':'credito')
   if(order.action==='renegociar'){
    if(!q.canRefinance)return c
    return {...c,finance:{...f,refinancedSeason:season},history:[...c.history,{age:c.age,title:'Reorganização financeira',
@@ -291,12 +295,14 @@ export function takeCareerInvestment(c:Career,order:InvestmentOrder):Career{
   const holding=f.investments?.['empresa-propria']
   const subtotal=(holding?.value??0)+q.contribution+q.credit, personalDebt=(f.personalDebt??0)+q.credit
   if(!holding||!Number.isSafeInteger(subtotal)||!Number.isSafeInteger(personalDebt))return c
-  const financeA=financeMovement({...c,finance:{...f,companyExpansion:{season,credit:q.credit},personalDebt,
-   investments:{...f.investments,'empresa-propria':{...holding,lastOrder:season,value:subtotal}}}},'Crédito destinado à expansão da empresa',q.credit)
+  const profile:LifeFinance={...f,companyExpansion:{season,credit:q.credit,...(own?{funding:'proprio' as const}:{})},personalDebt:personalDebt||undefined,
+   investments:{...f.investments,'empresa-propria':{...holding,lastOrder:season,value:subtotal}}}
+  const financeA=q.credit?financeMovement({...c,finance:profile},'Crédito destinado à expansão da empresa',q.credit):profile
   return {...c,money:c.money-q.contribution,
    finance:financeMovement({...c,finance:financeA},'Aporte na expansão da empresa',-q.credit-q.contribution),
-   history:[...c.history,{age:c.age,title:'Expansão da empresa',choice:'Expandir com financiamento',
-    outcome:'A empresa entrou em novos mercados. O crédito permanece devido até se os negócios fecharem.'}].slice(-120)}
+   history:[...c.history,{age:c.age,title:'Expansão da empresa',choice:own?'Expandir com capital próprio':'Expandir com financiamento',
+    outcome:own?'O caixa financiou a expansão. Não há dívida nova, mas o capital continua exposto a perdas.':
+     'A empresa entrou em novos mercados. O crédito permanece devido mesmo se os negócios fecharem.'}].slice(-120)}
  }
  const result=commitInvestment(investmentInput(c,order.category),order)
  if(!result)return c

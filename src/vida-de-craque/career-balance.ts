@@ -6,6 +6,7 @@
 export const CAREER_BALANCE={
  evolution:{
  curve:{youthUntil:23,peakUntil:29,declineFrom:31,youthMin:2,youthMax:5,peakMax:1,peakGain:.55,peakDrop:.38,peakUncertainty:.30,peakConditionWeight:.002,peakFormWeight:.004,declineMin:1,declineMax:3,latePhysicalLoss:5},
+ elite:{initialShare:.04,initialMin:94,initialMax:97,developmentPotential:92,minutesShare:.55,condition:80,training:68,discipline:67,performance:.82},
  potential:{minimum:72,maximum:94,developUntil:26,baseSpread:6,gainThreshold:60,lossThreshold:37,carry:.72,carryLimit:1.65},
  production:{baselineOverall:55,baseGoalFactor:.54,goalSlope:.012,maximumGoalFactor:1.03,baseAssistFactor:.74,assistSlope:.007,maximumAssistFactor:1.05},
  state:{form:58,morale:62,condition:76,training:50,seasonCarry:.32},

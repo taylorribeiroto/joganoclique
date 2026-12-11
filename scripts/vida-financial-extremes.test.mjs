@@ -105,3 +105,32 @@ test('investimentos podem atingir R$ 1 bi sem contar valor do passe nem creditar
  assert.ok(validCareer(JSON.parse(JSON.stringify(c))))
  assert.equal(financeCareerStatus({...start(1),marketValue:8_000_000_000}).billionaire,false)
 })
+
+test('expansão com capital próprio tem aporte real, não contrai crédito e preserva a alternativa antiga',()=>{
+ const order={...expand,action:'expandir-proprio'}
+ assert.equal(takeCareerInvestment(start(7),order).finance?.companyExpansion,undefined)
+ let eligible
+ for(let seed=1;seed<=100&&!eligible;seed++){
+  let c=takeCareerInvestment(start(seed),business)
+  for(let i=0;i<5&&c.finance.investments['empresa-propria'].value>0;i++){
+   c=season(c)
+   if(quoteCareerExpansion(c,'proprio').available){eligible=c;break}
+  }
+ }
+ assert.ok(eligible)
+ const quote=quoteCareerExpansion(eligible,'proprio')
+ const own=takeCareerInvestment(eligible,order)
+ const debt=takeCareerInvestment(eligible,expand)
+ assert.equal(own.finance.companyExpansion.funding,'proprio')
+ assert.equal(own.finance.companyExpansion.credit,0)
+ assert.equal(own.finance.personalDebt,undefined)
+ assert.equal(own.money,eligible.money-quote.contribution)
+ assert.equal(financeNetWorth(own.finance,own.money),financeNetWorth(eligible.finance,eligible.money))
+ assert.ok(debt.finance.personalDebt>0)
+ assert.ok(validCareer(JSON.parse(JSON.stringify(own))))
+ assert.equal(takeCareerInvestment(own,expand),own)
+ assert.equal(takeCareerInvestment(own,order),own)
+ assert.equal(takeCareerInvestment(own,{...order,amount:100}),own)
+ assert.ok(validLifeFinance(season(own).finance))
+ assert.equal(validLifeFinance({...own.finance,companyExpansion:{...own.finance.companyExpansion,credit:100}}),false)
+})

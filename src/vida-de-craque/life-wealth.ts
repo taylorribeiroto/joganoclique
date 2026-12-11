@@ -54,6 +54,9 @@ export function quoteWealthOrder(c:Career,order:WealthOrder){
   const reason=common??(w?.lastStyleOrder===season?'Estilo de vida já decidido nesta temporada.':
    c.age<18&&order.id!=='economico'?'Disponível a partir dos 18 anos.':
    w?.style===order.id?'Já é seu estilo atual.':
+   order.id==='ostentacao'&&fameRating(c)<5?'Disponível a partir de 5/10 de fama.':
+   order.id==='ostentacao'&&!(w?.car?.id==='carro-esportivo'||w?.car?.id==='supercarro'||w?.home?.id==='mansao'||w?.home?.id==='cobertura')?
+    'Compre um bem de luxo no catálogo antes de adotar esse estilo.':
    order.id==='vida-publica'&&fameRating(c)<3?'Disponível a partir de 3/10 de fama.':
    order.id!=='economico'&&financeCareerStatus(c).insolvent?'Com patrimônio negativo, reduza os gastos.':undefined)
   return {reason,amount:0,cost,name:WEALTH_STYLES[order.id].title}

@@ -5,6 +5,7 @@ export const INVESTMENT_BALANCE={
  maxCashShare:.48,
  expansion:{minimumAge:21,minimumCompany:180_000,minimumProfitableSeasons:2,founderCashShare:.32,
   loanMultiple:5,maximumLoan:22_000_000,billionaire:1_000_000_000,renegotiatedInterest:.06,
+  ownCashMultiple:2,ownCashShare:.35,ownBankruptcy:.045,ownGrowthScale:.75,
   bankruptcy:.085,returns:[-.58,-.37,-.08,.14,.37,.78,1.26,2.45]},
 
  headlines:{minimumClosedCapital:10_000},
