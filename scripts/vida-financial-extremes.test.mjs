@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {activateCareerLife} from '../src/vida-de-craque/life-career.ts'
 import {createCareer,validCareer,decide,currentEvent} from '../src/vida-de-craque/engine.ts'
-import {financeCareerStatus,financeDebt,financeNetWorth,quoteCareerExpansion,quoteCareerInvestment,settleSeasonFinances,takeCareerInvestment,validLifeFinance} from '../src/vida-de-craque/life-finance.ts'
+import {financeCareerStatus,financeDebt,financeNetWorth,quoteCareerCompany,quoteCareerExpansion,quoteCareerInvestment,settleSeasonFinances,takeCareerInvestment,validLifeFinance} from '../src/vida-de-craque/life-finance.ts'
 import {collectCareerHeadlines} from '../src/vida-de-craque/press-pacing.ts'
 import {INVESTMENT_BALANCE} from '../src/vida-de-craque/investment-balance.ts'
 
@@ -29,11 +29,14 @@ function funded(seed){
   if(quoteCareerExpansion(c).available)return takeCareerInvestment(c,expand)
  }
 }
-function scan(predicate){
+const enterprise=action=>({category:'empresa-propria',action,amount:0})
+const reinvest=enterprise('reinvestir-empresa'), dividend=enterprise('dividendos-empresa'), sale=enterprise('vender-parte-empresa')
+function scan(predicate, manage=false){
  for(let seed=1;seed<=500;seed++){
   let c=funded(seed)
   if(!c)continue
   for(let years=0;c.age<39;years++){
+   if(manage)c=takeCareerInvestment(c,reinvest)
    const next=season(c)
    if(predicate(next,c))return {seed,before:c,after:next}
    if(next.finance.companyExpansion.ended)break
@@ -96,7 +99,7 @@ test('empresa fechada pode provocar insolvência no meio da carreira. O emprést
 })
 
 test('investimentos podem atingir R$ 1 bi sem contar valor do passe nem creditar ganho não resgatado',()=>{
- const example=scan(c=>financeCareerStatus(c).billionaire)
+ const example=scan(c=>financeCareerStatus(c).billionaire,true)
  assert.ok(example,'pelo menos uma trajetória ganha escala suficiente em tempo de carreira')
  const {after:c}=example
  assert.ok(c.money<INVESTMENT_BALANCE.expansion.billionaire)
@@ -133,4 +136,70 @@ test('expansão com capital próprio tem aporte real, não contrai crédito e pr
  assert.equal(takeCareerInvestment(own,{...order,amount:100}),own)
  assert.ok(validLifeFinance(season(own).finance))
  assert.equal(validLifeFinance({...own.finance,companyExpansion:{...own.finance.companyExpansion,credit:100}}),false)
+})
+
+test('gestão anual só opera empresa aberta; venda de 20% registra caixa líquido e mantém o restante',()=>{
+ const raw=start(7)
+ assert.equal(takeCareerInvestment(raw,sale),raw)
+ const c=scan((v)=>quoteCareerCompany(v).canSell).after
+ const q=quoteCareerCompany(c),holding=c.finance.investments['empresa-propria']
+ assert.equal(q.salePercent,20)
+ assert.equal(q.sold,Math.floor(holding.value*.2))
+ const sold=takeCareerInvestment(c,sale)
+ assert.equal(sold.year,c.year)
+ assert.equal(sold.money,c.money+q.saleNet)
+ assert.equal(sold.finance.investments['empresa-propria'].value,holding.value-q.sold)
+ assert.equal(financeCareerStatus(sold).worth,financeCareerStatus(c).worth-q.saleCosts)
+ assert.match(sold.finance.movements.at(-1).label,/Venda parcial/)
+ assert.equal(sold.finance.movements.at(-1).amount,q.saleNet)
+ assert.equal(takeCareerInvestment(sold,sale),sold)
+ assert.equal(takeCareerInvestment(sold,reinvest),sold)
+ assert.equal(takeCareerInvestment(c,{...sale,category:'imoveis'}),c)
+ assert.equal(takeCareerInvestment(c,{...sale,amount:2}),c)
+ assert.equal(takeCareerInvestment({...c,completed:true},sale).money,c.money)
+ assert.ok(validCareer(JSON.parse(JSON.stringify(sold))))
+ assert.equal(validLifeFinance({...sold.finance,companyManagement:{season:c.year+1,action:'credito'}}),false)
+ assert.equal(validLifeFinance({...sold.finance,companyManagement:{season:99,action:sale.action}}),false)
+})
+
+test('dividendos somente no lucro e uma vez no fechamento; valorização e caixa não duplicam patrimônio',()=>{
+ const good=scan((v,p)=>quoteCareerCompany(p).canDistribute&&v.finance.history.at(-1).investments.some(r=>r.category==='empresa-propria'&&r.change>10_000))
+ const queued=takeCareerInvestment(good.before,dividend)
+ assert.equal(queued.money,good.before.money)
+ assert.equal(quoteCareerCompany(queued).policy,dividend.action)
+ const paid=season(JSON.parse(JSON.stringify(queued)))
+ const profit=good.after.finance.history.at(-1).investments.find(r=>r.category==='empresa-propria').change
+ const proceeds=Math.floor(profit*.35),receipt=paid.finance.history.at(-1)
+ assert.equal(receipt.companyDividend,proceeds)
+ assert.equal(paid.money,good.after.money+proceeds)
+ assert.equal(paid.finance.investments['empresa-propria'].value,good.after.finance.investments['empresa-propria'].value-proceeds)
+ assert.equal(financeCareerStatus(paid).worth,financeCareerStatus(good.after).worth)
+ assert.equal(season(paid).finance.history.at(-1).companyDividend,undefined)
+ const bad=scan((v,p)=>quoteCareerCompany(p).canDistribute&&v.finance.history.at(-1).investments.some(r=>r.category==='empresa-propria'&&r.change<0))
+ const unpaid=season(takeCareerInvestment(bad.before,dividend))
+ assert.equal(unpaid.finance.history.at(-1).companyDividend,undefined)
+ assert.equal(unpaid.money,bad.after.money)
+})
+
+test('crescer rápido aumenta potencial positivo, perdas e risco de fechamento sem efeito retroativo',()=>{
+ let growth=0,loss=0,extraFailures=0,beforeSame=0
+ for(let seed=1;seed<=200;seed++){
+  const active=funded(seed)
+  if(!active)continue
+  const c=season(active)
+  if(!quoteCareerCompany(c).canReinvest)continue
+  const fast=takeCareerInvestment(c,reinvest)
+  assert.ok(validCareer(JSON.parse(JSON.stringify(fast))))
+  assert.equal(fast.money,c.money)
+  assert.deepEqual(fast.finance.history,c.finance.history)
+  assert.equal(fast.finance.companyManagement.season,c.year+1)
+  beforeSame++
+  const baseline=season(c),managed=season(fast)
+  const base=baseline.finance.history.at(-1).investments.find(r=>r.category==='empresa-propria')
+  const next=managed.finance.history.at(-1).investments.find(r=>r.category==='empresa-propria')
+  if(next.failure&&!base.failure)extraFailures++
+  if(next.change>base.change)growth++
+  if(next.change<base.change&&!next.failure)loss++
+ }
+ assert.ok(beforeSame>50&&growth>0&&loss>0&&extraFailures>0)
 })

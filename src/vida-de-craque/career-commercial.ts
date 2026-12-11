@@ -45,7 +45,7 @@ function commercialPress(c:Career,after:Career,d:{id:string;season:number;choice
 }
 
 function applyCommercialTransition(c:Career,transition:CommercialTransition,season:number,actionLabel?:string):Career{
- const {state,cashDelta,movements,effects,message,news}=transition
+ const {state,cashDelta,movements,effects,message,news,otherNews}=transition
  let next:Career={...c,commercial:state,money:Math.max(0,c.money+cashDelta)}
  for(const m of movements)next.finance=financeMovement(next,m.label,m.amount,{season,aggregate:true,atClosing:season===c.year?true:undefined})
  if(effects){
@@ -59,8 +59,8 @@ function applyCommercialTransition(c:Career,transition:CommercialTransition,seas
   if(physical||mental)next.nextMatchReadiness=bound((c.nextMatchReadiness??0)+physical+mental,-20,20)
  }
  if(actionLabel)next.history=[...c.history,{age:c.age,title:'Patrocínios pessoais',choice:actionLabel,outcome:message}].slice(-120)
- if(news){
-  const {brandId,action,headline,summary,tone,eventId}=news
+ for(const entry of [...(news?[news]:[]),...(otherNews??[])]){
+  const {brandId,action,headline,summary,tone,eventId}=entry
   const previous=Object.values({principal:c.commercial?.principal,secundario:c.commercial?.secundario}).find(a=>a?.brandId===brandId)
   const current=Object.values({principal:state.principal,secundario:state.secundario}).find(a=>a?.brandId===brandId)
   const signed=action==='signed'||action==='renewed',contract=current??previous

@@ -5,8 +5,11 @@ export const INVESTMENT_BALANCE={
  maxCashShare:.48,
  expansion:{minimumAge:21,minimumCompany:180_000,minimumProfitableSeasons:2,founderCashShare:.32,
   loanMultiple:5,maximumLoan:22_000_000,billionaire:1_000_000_000,renegotiatedInterest:.06,
-  ownCashMultiple:2,ownCashShare:.35,ownBankruptcy:.045,ownGrowthScale:.75,
-  bankruptcy:.085,returns:[-.58,-.37,-.08,.14,.37,.78,1.26,2.45]},
+  ownCashMultiple:2,ownCashShare:.35,ownBankruptcy:.034,ownGrowthScale:.75,
+  bankruptcy:.062,returns:[-.58,-.37,-.08,.14,.37,.78,1.26,2.45]},
+ company:{saleShare:.20,saleExpense:.055,dividendShare:.35,minimumSale:2_500,
+  steadyGrowth:.44,steadyLoss:.72,rapidGrowth:1.06,rapidLoss:1.10,rapidBankruptcyExtra:.041,
+  localRapidGrowth:1.24,localRapidLoss:1.12,localRapidBankruptcyExtra:.018},
 
  headlines:{minimumClosedCapital:10_000},
  legacy:{minimumPositiveSeasons:2,minimumMonthsCapital:8,minimumBusinessSeasons:2,minimumMonthsLiquidBuffer:2,minimumMonthsCapitalFloor:2500},

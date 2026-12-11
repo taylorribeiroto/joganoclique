@@ -41,7 +41,7 @@ import { validPostMatchPress, type PostMatchPress } from './post-match-press.ts'
 import { validDecisionPresentation, type DecisionPresentation } from './decision-presentation.ts'
 import { debutMemoryChoice, debutMemoryEvent, recordDebutMemory, validDebutMemory, type DebutMemory } from './debut-memory.ts'
 import { applyLifeState, validLifeState, type LifeState } from './variety-life.ts'
-import { BOOT_SPONSORSHIP_EVENT_ID, bootSponsorshipEvent, bootChoiceUpdate, bootSeasonBonus, validBootSponsorship, type BootSponsorshipState } from './boot-sponsorship.ts'
+import { BOOT_SPONSORSHIP_EVENT_ID, bootSponsorshipEvent, bootChoiceUpdate, bootSeasonBonus, settleBootRenewal, validBootSponsorship, type BootSponsorshipState } from './boot-sponsorship.ts'
 import { validAthleteAppearance, type AthleteAppearance } from './athlete-appearance.ts'
 import { applySportingDecision, medicalDiagnosisChoices, medicalReturnEvent, MEDICAL_RETURN_CHOICES, recoveryDecision, sportingModifiers, SPORTING_CAPTAIN_EVENT_ID, validSportingState, type RecoveryApproach, type SportingDecision, type SportingState } from './story-football.ts'
 import { athleticScore, athleticStats, limitVeteranGain, validVeteranForm, veteranDevelopment, type VeteranForm } from './veteran-development.ts'
@@ -2032,10 +2032,13 @@ function playVeteranSeason(c:Career,selection?:{event:Event;choice:Choice;index:
  const champion=performance>.67&&randomizer()<.22
  const summary:SeasonSummary={...workload,season,age,club:c.club,residenceCountry:seasonResidenceCountry(c,season),readiness,footballPlan:nextPlan,champion,salary:seasonSalary(c,season)}
  const captaincy=selection?captaincyForChoice(c,selection.event.id,selection.index):{captainClub:c.captainClub}
- const history=selection?[...c.history,{age,title:selection.event.title,choice:selection.choice.label,
+ let history=selection?[...c.history,{age,title:selection.event.title,choice:selection.choice.label,
    outcome:medical.detail??captaincy.detail??selection.choice.storyResult??selection.choice.description}].slice(-120):c.history
  const agentTrust=choice?.agentTrust===undefined?c.agentTrust:clamp((c.agentTrust??55)+choice.agentTrust)
- const boot=selection?bootChoiceUpdate(c,selection.event,selection.choice):{}
+ const bootChoice=selection?bootChoiceUpdate(c,selection.event,selection.choice):{}
+ const renewal=settleBootRenewal({...c,...bootChoice})
+ const boot={...bootChoice,...renewal.patch}
+ if(renewal.history)history=[...history,renewal.history].slice(-120)
  const bootBonus=bootSeasonBonus({...c,...boot},season)
  const sponsorReceipt=choice?.sponsor&&choice.money&&choice.money>0?choice.money:0
  const directChange=(choice?.money??0)-sponsorReceipt
@@ -2248,7 +2251,9 @@ export function decide(c: Career, index: number,featured?:SeasonFixtureControl):
     if(thread&&steps-endStep>=2&&!c.newsArchive?.some(article=>article.eventId===THREAD_IDS[thread]))storyThreads[thread]={club:c.club,readyAt:c.phase+2,answer:choice.label,
      alignment:thread==='familia'?(choice.effects.familia??0):(choice.coachTrust??0)}
   }
-  const boot=bootChoiceUpdate(c,e,choice)
+  const bootChoice=bootChoiceUpdate(c,e,choice)
+  const renewal=crossed?settleBootRenewal({...c,...bootChoice}):undefined
+  const boot={...bootChoice,...renewal?.patch}
   const bootBonus=crossed?bootSeasonBonus({...c,...boot},newYear):0
   const choiceSponsor=choice.sponsor&&choice.money&&choice.money>0?choice.money:0
   const directChange=(choice.money??0)-choiceSponsor
@@ -2271,7 +2276,7 @@ export function decide(c: Career, index: number,featured?:SeasonFixtureControl):
     choice.storyResult??(e.id.startsWith('dil-')||choice.headline?choice.description:
     e.id==='noitada'?(lifestyle==='farra'?'A farra prejudica recuperação e disciplina nos próximos anos.':lifestyle==='disciplinada'?'Sua rotina de atleta ajuda o condicionamento.':'Você manteve um equilíbrio fora de campo.'):
     won?'Sua temporada terminou com um título!':workload?`Temporada: ${workload.matches} jogos, ${goals} gols e ${assists} assistências.`:'A decisão influencia o futuro da carreira.'))
-  const history=[...c.history,{age:c.age,title:e.title,choice:choice.label,outcome:consequence+(captaincy.detail?' '+captaincy.detail:'')}].slice(-120)
+  const history=[...c.history,...(renewal?.history?[renewal.history]:[]),{age:c.age,title:e.title,choice:choice.label,outcome:consequence+(captaincy.detail?' '+captaincy.detail:'')}].slice(-120)
   const exposure=earnedFame(c,c.fame+(choice.fame??Math.round((ns.reputacao-c.stats.reputacao)*.35)),playerOverall({...c,stats:ns}),level)
   const pendingNews=newsFor(c,e,choice,ns,newRecovery,momentum,choice.fame===undefined?undefined:exposure-c.fame)
   if(newRecovery&&workload?.gamesMissed)pendingNews.future='Previsão inicial: '+newRecovery.gamesRemaining+' jogos fora. A lesão tirou você de '+workload.gamesMissed+' jogos do calendário.'+

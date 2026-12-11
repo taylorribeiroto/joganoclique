@@ -1,10 +1,11 @@
 import { canTakeFeaturedFreeKick, featuredMatchParticipation, currentEvent, decide, decideVeteran, previewFixtureMoment, veteranEvent, type Career, type SeasonFixtureControl } from './engine.ts'
 import { derbyFeedback, isDerbyPreparation, isLateChance, isSetPieceChoice, matchChoices, matchMoments, type DerbyPreparation, type Fixture, type MatchChoice, type SetPieceChoice, type MatchLine, type Result } from './matches.ts'
 import { fieldMatchScene, isFieldMatchAction, isOfficialKicker, scheduledOfficialSetPiece, type FieldMatchAction } from './field-career.ts'
+import { BOOT_SPONSORSHIP_EVENT_ID, legacyBootSponsorshipEvent } from './boot-sponsorship.ts'
 import { featuredMatchRivals } from './rival-transfers.ts'
 
 export type PendingProfessionalMatch = {
- stage:'central'|'veteran'; event:string; index:number; season:number; cupFormat?:1; opening?:MatchChoice; goalMoments?:true; featuredChoices?:true; derbyPrep?:DerbyPreparation; during?:MatchChoice|SetPieceChoice|FieldMatchAction
+ stage:'central'|'veteran'; event:string; index:number; season:number; cupFormat?:1; bootOfferVersion?:1; opening?:MatchChoice; goalMoments?:true; featuredChoices?:true; derbyPrep?:DerbyPreparation; during?:MatchChoice|SetPieceChoice|FieldMatchAction
 }
 export type ProfessionalMatchView = {
  club:string; opponent:string; competition?:'cup'; finalWinner?:Result['finalWinner']; derby?:string; season:number; round:number; status:'week'|'pre'|'live'|'full';nextMinute?:81
@@ -21,7 +22,7 @@ export function validPendingMatch(value:unknown,c:Career):value is PendingProfes
  const x=value as Partial<PendingProfessionalMatch>
  return (x.stage==='central'||x.stage==='veteran')&&short(x.event,100)&&numberIn(x.index,0,12)&&x.season===c.year+1&&
   (x.opening===undefined||validTactic(x.opening))&&(x.goalMoments===undefined||x.goalMoments===true)&&
-  (x.cupFormat===undefined||x.cupFormat===1)&&(x.featuredChoices===undefined||x.featuredChoices===true)&&
+  (x.cupFormat===undefined||x.cupFormat===1)&&(x.bootOfferVersion===undefined||x.bootOfferVersion===1&&x.event===BOOT_SPONSORSHIP_EVENT_ID)&&(x.featuredChoices===undefined||x.featuredChoices===true)&&
   (x.derbyPrep===undefined||(x.featuredChoices===true&&isDerbyPreparation(x.derbyPrep)))&&
   (x.during===undefined||(x.featuredChoices===true&&x.opening!==undefined&&(validTactic(x.during)||isSetPieceChoice(x.during)||isFieldMatchAction(x.during)&&!x.during.startsWith('decisivo'))))
 }
@@ -52,7 +53,7 @@ export class SavedPreparationUnavailable extends Error{}
 
 export function replaySeasonChoice(c:Career,plan:PendingProfessionalMatch,settings:SeasonFixtureControl):Career {
  const find=(skipConduct=false,replayId?:string)=>plan.stage==='central'?currentEvent(c,skipConduct,replayId,true):veteranEvent(c,skipConduct,true)
- let event=find()
+ let event=plan.event===BOOT_SPONSORSHIP_EVENT_ID&&!plan.bootOfferVersion?legacyBootSponsorshipEvent(c):find()
  // A rodada já iniciada guarda a decisão do atleta. Um novo exame ou uma
  // consulta de rotina não deve substituir essa pauta ao carregar um save antigo.
  if(event?.id!==plan.event&&/^conduta-antidoping-(exame|remedio)$/.test(event?.id??''))event=find(true)
