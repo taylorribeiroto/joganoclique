@@ -45,13 +45,21 @@ export function DecisionConsequence({career,title,detail,choice,tone,impacts,sto
  const openPaper=available&&!freshTitles.length&&!showArrival&&(automatic||manualPaper===available.id)?available:undefined
  useEffect(()=>{
   if(!openPaper)return
-  const frame=requestAnimationFrame(()=>{
-   const node=headlineAnchor.current
-   if(!node)return
-   node.focus({preventScroll:true})
-   if(window.matchMedia('(max-width:700px)').matches)node.scrollIntoView({block:'start',behavior:'instant'})
+  let headlineFrame=0
+  const openingFrame=requestAnimationFrame(()=>{
+   // The step shell also sets focus when the result mounts. Announce the
+   // headline after that handoff, without stealing focus from paper controls.
+   headlineFrame=requestAnimationFrame(()=>{
+    const node=headlineAnchor.current
+    if(!node)return
+    const title=node.querySelector<HTMLElement>('.vc-press-lead :is(h2,h3)')??node
+    const active=document.activeElement
+    if(active!==node&&node.contains(active))return
+    title.focus({preventScroll:true})
+    if(window.matchMedia('(max-width:700px)').matches)node.scrollIntoView({block:'start',behavior:'instant'})
+   })
   })
-  return ()=>cancelAnimationFrame(frame)
+  return ()=>{cancelAnimationFrame(openingFrame);cancelAnimationFrame(headlineFrame)}
  },[openPaper?.id])
  useEffect(()=>{
   if(!showArrival)return

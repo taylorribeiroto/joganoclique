@@ -58,7 +58,8 @@ test('perfis afetam a ordem, termos e comissão calculada sobre as luvas',()=>{
  }
 })
 test('trocar de empresário remove o perfil anterior; recusar e permanecer preserva',()=>{
- const c={...advanced(RENOWNED_AGENTS[0].id),year:3,age:20}
+ const raw={...advanced(RENOWNED_AGENTS[0].id),year:3,age:20}
+ const c={...raw,seasonHistory:[{...preview(raw),season:3,age:19,minutes:2_100}]}
  assert.ok(earlyForeignOfferFor(c))
  assert.equal(resolveEarlyForeignOffer(c,'decline').renownedAgentId,c.renownedAgentId)
  const accepted=resolveEarlyForeignOffer(c,'accept')

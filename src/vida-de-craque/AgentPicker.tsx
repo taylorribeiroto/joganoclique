@@ -3,12 +3,15 @@ import { ArrowDown, Check, Star } from 'lucide-react'
 import { AGENT_OPTIONS, type SelectableAgent } from './engine'
 import { RENOWNED_AGENTS, type RenownedAgentId } from './renowned-agents'
 import './agent-profiles.css'
+import './contract-negotiation.css'
+import { CONTRACT_PRIORITIES, type ContractPriority } from './contract-negotiation'
 
 type Props={
  agent:SelectableAgent;onAgent:(id:SelectableAgent)=>void
  profile?:RenownedAgentId;onProfile:(id:RenownedAgentId)=>void
+ priority?:ContractPriority;onPriority?:(priority:ContractPriority|undefined)=>void
 }
-export default function AgentPicker({agent,onAgent,profile,onProfile}:Props){
+export default function AgentPicker({agent,onAgent,profile,onProfile,priority,onPriority}:Props){
  const listId=useId()
  const radioName=useId()
  const profiles=useRef<HTMLFieldSetElement>(null)
@@ -54,5 +57,15 @@ export default function AgentPicker({agent,onAgent,profile,onProfile}:Props){
     </label>)}
    </div>
   </fieldset>}
+  {onPriority&&<details className="vc-contract-negotiation">
+   <summary>Definir prioridade para negociar contratos <small>(opcional)</small></summary>
+   <label>Sua prioridade nas próximas propostas
+    <select value={priority??''} onChange={e=>onPriority(e.target.value?(e.target.value as ContractPriority):undefined)}>
+     <option value="">Decidir no Mercado da Bola</option>
+     {Object.entries(CONTRACT_PRIORITIES).map(([key,term])=><option key={key} value={key}>{term.label}</option>)}
+    </select>
+   </label>
+   <p>Seu representante usará esta prioridade como sugestão. No Mercado da Bola, compare salário, luvas, duração e multa antes de assinar. Você mantém a palavra final.</p>
+  </details>}
  </>
 }

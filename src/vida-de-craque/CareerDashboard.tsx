@@ -49,6 +49,7 @@ export default function CareerDashboard({career,preferredTab='temporadas'}:{care
     {badges.length>0&&<div className="mt-4 pt-3 border-t border-white/10"><p className="text-xs font-black text-emerald-300 mb-2">MEDALHAS DA CARREIRA</p><div className="flex flex-wrap gap-2">{badges.map(b=><span key={b} className="text-[11px] px-2 py-1 rounded-full bg-emerald-400/10 border border-emerald-400/20">{b}</span>)}</div></div>}
     <div className="mt-4 pt-3 border-t border-white/10 text-xs text-slate-400">
       <span className="block">Nacionalidade: <strong className="text-white">{career.nationality||'Brasil'}</strong></span>
+      <span className="block mt-1">Elenco: <strong className="text-white">{career.squadRole==='titular'?'Titular':career.squadRole==='disputa'?'Rotação':'Reserva'}</strong></span>
       <span className="block mt-1">Convocações: <strong className="text-white">{career.nationalCaps||0}</strong></span>
       {career.postCareer&&<span className="block mt-1 text-emerald-300 font-bold">Pós-carreira: {career.postCareer}</span>}
     </div>

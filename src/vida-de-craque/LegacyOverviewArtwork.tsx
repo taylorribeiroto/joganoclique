@@ -1,11 +1,10 @@
 import { useId, type ForwardedRef } from 'react'
 import { LegacyCrest, LegacyNationalityFlag, type CardAssets } from './LegacyArtwork'
 import { TrophyArt } from './LegacyOverview'
-import { formatValue, type LegacySummary } from './legacy-data'
+import type { LegacySummary } from './legacy-data'
 
 const width=960
 const numbers=new Intl.NumberFormat('pt-BR')
-const shortMoney=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL',notation:'compact',maximumFractionDigits:1})
 function wrap(label:string,limit:number){
  const lines:string[]=[]
  let line=''
@@ -25,8 +24,7 @@ export default function LegacyOverviewArtwork({summary,assets,svgRef}:{summary:L
  const clubStart=390,trophyStart=clubStart+clubRows*133+60
  const footer=trophyStart+trophyRows*145+52,height=footer+110
  const peakLabel=summary.partialOverall?'OVR REG.':'PICO OVR'
- const money=formatValue.format(summary.bestValue)
- const tagData=[{x:360,w:218,label:'Pico de valor',text:money.length>16?shortMoney.format(summary.bestValue):money},
+ const tagData=[{x:360,w:218,label:'Pico de valor',text:summary.peakValueText},
   {x:588,w:151,label:'Camisa',text:'#'+summary.shirtNumber},{x:749,w:151,label:'Posição',text:summary.abbreviation}]
  function lines(label:string,x:number,y:number,limit:number){
   return <text x={x} y={y} textAnchor="middle" fill="#dce9f3" fontSize={19} fontWeight={700}>

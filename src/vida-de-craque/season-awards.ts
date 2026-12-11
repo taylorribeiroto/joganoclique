@@ -24,16 +24,16 @@ function hash(value:string){
  return ((h^(h>>>16))>>>0)/4294967296
 }
 
-export function simulatedLeagueLeaders(seed:number,season:number,league:string,age:number):LeagueProduction{
- const base=age<19
+export function simulatedLeagueLeaders(seed:number,season:number,league:string,age:number,base=age<19):LeagueProduction{
  const table=(base?youthRates:rates[league])??defaultRates
  const key=[seed,season,league,base?(age<=16?'Sub-17':'Sub-20'):'profissional'].join('|')
- const rounds=leagueRounds(league,age)
+ const rounds=leagueRounds(league,age,base)
  const total=(min:number,max:number,metric:string)=>Math.round(rounds/38*(min+(max-min)*hash(key+'|'+metric)))
  return {goals:total(table[0],table[1],'goals'),assists:total(table[2],table[3],'assists')}
 }
 
 export function leagueProductionAwards(seed:number,summary:SeasonSummary,club?:Club,brazilDivisions?:BrazilDivisions):string[]{
+ const base=summary.squadTrack?summary.squadTrack==='academy':summary.age<19
  const divisions=new Map<string,LeagueProduction>()
  const add=(league:string,production:LeagueProduction)=>{
   const previous=divisions.get(league)
@@ -50,12 +50,11 @@ export function leagueProductionAwards(seed:number,summary:SeasonSummary,club?:C
  }
  let scorer=false,creator=false
  for(const [league,production] of divisions){
-  const leaders=simulatedLeagueLeaders(seed,summary.season,league,summary.age)
+  const leaders=simulatedLeagueLeaders(seed,summary.season,league,summary.age,base)
   // Em igualdade não atribuímos liderança isolada.
   scorer||=production.goals>leaders.goals
   creator||=production.assists>leaders.assists
  }
- const base=summary.age<19
  return [...(scorer?[base?'Artilheiro da base':'Artilheiro da temporada']:[]),
   ...(creator?[base?'Líder de assistências da base':'Líder de assistências']:[])]
 }

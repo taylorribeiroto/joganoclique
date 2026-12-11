@@ -1,3 +1,4 @@
+import { calendarScoringEvidence } from './goal-moments.ts'
 import { activeRecovery, careerMarketValue, fameRating, playerOverall, prestigeRating, QUICK_EVENTS, type Career, type NewsOutcome } from './engine.ts'
 import { clubByName } from './clubs.ts'
 import { withoutContractAmounts } from './career-copy.ts'
@@ -50,8 +51,8 @@ export function capturePressChanges(before:Career,after:Career):PressImpact[]{
   impact('fame','Fama',fameRating(before),fameRating(after)),
   impact('exposure','Exposição',before.fame,after.fame),
   impact('reputation','Reputação',before.stats.reputacao,after.stats.reputacao),
-  impact('mental','Mental',before.stats.mental,after.stats.mental),
-  impact('fitness','Físico',before.stats.fisico,after.stats.fisico),
+  impact('mental',after.evolution?'Moral':'Mental',before.evolution?.morale??before.stats.mental,after.evolution?.morale??after.stats.mental),
+  impact('fitness',after.evolution?'Condição física':'Físico',before.evolution?.condition??before.stats.fisico,after.evolution?.condition??after.stats.fisico),
   impact('market','Valor de mercado',careerMarketValue(before),careerMarketValue(after),'R$'),
   before.coachTrust!==undefined&&after.coachTrust!==undefined?impact('coach','Confiança do treinador',before.coachTrust,after.coachTrust):undefined,
   impact('recovery','Jogos restantes de recuperação',activeRecovery(before)?.gamesRemaining??0,activeRecovery(after)?.gamesRemaining??0,'jogos'),
@@ -61,7 +62,7 @@ export function capturePressChanges(before:Career,after:Career):PressImpact[]{
   impact('technique','Técnica',before.stats.talento,after.stats.talento),
   impact('discipline','Disciplina',before.stats.disciplina,after.stats.disciplina),
   impact('family','Família',before.stats.familia,after.stats.familia),
-  impact('preparation','Preparação',before.nextMatchReadiness??0,after.nextMatchReadiness??0),
+  impact('preparation',after.evolution?'Forma':'Preparação',before.evolution?.form??before.nextMatchReadiness??0,after.evolution?.form??after.nextMatchReadiness??0),
   impact('cash','Caixa',before.money,after.money,'R$'),
   impact('friends','Amizades',before.lifeState?.friends??50,after.lifeState?.friends??50),
   impact('locker','Entrosamento',before.lifeState?.lockerRoom??50,after.lifeState?.lockerRoom??50),
@@ -242,14 +243,20 @@ export function collectPressFacts(c:Career):PressFact[]{
    summary:(club?club+' registra':'A carreira registra')+' a primeira temporada profissional do atleta, aos '+debut.age+' anos.',
    age:debut.age,season:debut.season,club,urgent:false,tone:'boa',visual:'training-drill',seq:20}))
  }
- // O total do atleta e a temporada documentam o marco. Não conjecture jogo, minuto ou placar.
+ // New seasons store the actual scoring appearance. Older saves keep their
+ // aggregate wording without inventing an opponent, minute or score.
  const firstGoal=(c.seasonHistory??[]).find(s=>s.goals>0)
  if(c.goals>0&&firstGoal){
-  const club=firstGoal.clubSpells?.find(s=>s.goals>0)?.club??firstGoal.club
+  const featured=c.pressMatches?.find(m=>m.season===firstGoal.season&&m.club===firstGoal.club)
+  const appearance=calendarScoringEvidence(firstGoal,featured)
+  const scored=featured&&featured.playerGoals>0?featured:undefined
+  const club=appearance?.club??scored?.club??firstGoal.clubSpells?.find(s=>s.goals>0)?.club??firstGoal.club
   const stamp=audit.get('season-'+firstGoal.season)?.stamp
-  facts.push(newFact({id:'first-goal-'+firstGoal.season,kind:'first-goal',category:'Partidas',
+  const where=appearance?' na partida '+appearance.round+' '+(appearance.competition==='league'?'da liga':appearance.competition==='cup'?'da copa nacional':'do continental'):
+   scored?' contra '+scored.opponent:' na temporada '+firstGoal.season
+  if(!firstGoal.squadTrack||appearance||scored)facts.push(newFact({id:'first-goal-'+firstGoal.season,kind:'first-goal',category:'Partidas',
    headline:c.name+' marca o primeiro gol da carreira',
-   summary:'O primeiro gol de '+c.name+' ficou registrado na temporada '+firstGoal.season+', pelo '+club+'.',
+   summary:'O primeiro gol de '+c.name+' ficou registrado'+where+', pelo '+club+'.',
    age:firstGoal.age,season:firstGoal.season,club,fame:stamp?.fame,urgent:false,tone:'boa',visual:'training-drill',seq:71}))
  }
  for(const season of new Set([...reportBySeason.keys(),...seasonByNumber.keys()])){

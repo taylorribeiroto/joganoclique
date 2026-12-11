@@ -82,12 +82,12 @@ function PressViewer({seed,athlete,fact,others,selectedId,onSelectEdition,onSele
    sections={sections} reach={t(edition.reach==='local'?'local':edition.reach==='nacional'?'national':'international')} onTools={onTools} toolsOpen={toolsOpen}
    tools={<>{tools}{availableEditions}</>}
    related={related} onSelectRelated={onSelectStory} navigation={navigation}
+   careerControls={extra}
    controls={<div className="vc-world-actions">
     {hasMore&&<button type="button" className="vc-world-read" aria-expanded={opened} onClick={()=>setRead(opened?null:key)}>{t(opened?'close':'read')}</button>}
     <details key={key} className="vc-world-impact-details">
      <summary>{t('impacts')} <ChevronDown size={15} aria-hidden="true"/></summary><ImpactAudit fact={fact}/>
     </details>
-    {extra}
    </div>}/>
 }
 export function WorldBreakingNews({career,news,story,controls,onOpenJournal}:{career:Career;news?:NewsOutcome;story?:PressFact;controls:ReactNode;onOpenJournal?:()=>void}){

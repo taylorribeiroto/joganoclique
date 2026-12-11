@@ -1,0 +1,12 @@
+.vida-craque-shell .vc-contract-negotiation{
+ display:grid;min-width:0;max-width:100%;margin:.65rem 0;padding:.65rem .85rem;
+ border:1px solid #5e7893;border-radius:.75rem;background:#17273d;color:#f1f5f9;
+}
+.vida-craque-shell .vc-contract-negotiation summary{font-size:.95rem;font-weight:800;cursor:pointer;min-height:44px;align-content:center}
+.vida-craque-shell .vc-contract-negotiation p{margin:.5rem 0;line-height:1.45;font-size:.86rem}
+.vida-craque-shell .vc-contract-negotiation label{display:grid;gap:.3rem;font-size:.85rem;font-weight:750}
+.vida-craque-shell .vc-contract-negotiation select,.vida-craque-shell .vc-contract-negotiation button{
+ min-width:0;max-width:100%;min-height:44px;margin-top:.3rem;padding:.35rem .6rem;
+ border:1px solid #718fa9;border-radius:.45rem;background:#0c1829;color:#f1f5f9;font-size:.88rem;
+}
+.vida-craque-shell .vc-contract-negotiation :focus-visible{outline:2px solid #95f0be;outline-offset:3px}

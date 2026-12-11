@@ -2,6 +2,13 @@ import { ArrowRight, Gauge, Minus, TrendingDown, TrendingUp } from 'lucide-react
 import { playerOverall, fameRating, prestigeRating, type Career } from './engine'
 import './overall-progress.css'
 
+export function CareerCondition({career}:{career:Career}){
+ const e=career.evolution
+ if(!e)return null
+ return <dl className="vc-evolution-metrics" aria-label="Indicadores da carreira">
+  {([['Potencial',e.potential],['Forma',e.form],['Moral',e.morale],['Condição',e.condition]] as const).map(([label,n])=><div key={label}><dt>{label}</dt><dd>{n}<small>/{label==='Potencial'?99:100}</small></dd></div>)}
+ </dl>
+}
 export default function OverallProgress({ career, result = false }: { career: Career; result?: boolean }) {
  const current = playerOverall(career)
  const previous = result ? career.previousOverall : undefined
@@ -24,5 +31,6 @@ export default function OverallProgress({ career, result = false }: { career: Ca
    <span title="Reconhecimento da torcida e da mídia">Fama <b>{fameRating(career)}<small>/10</small></b></span>
    <span title="Respeito e confiança conquistados nas relações">Prestígio <b>{prestigeRating(career)}<small>/10</small></b></span>
   </div>
+  <CareerCondition career={career}/>
  </section>
 }

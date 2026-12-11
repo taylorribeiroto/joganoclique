@@ -114,7 +114,8 @@ test('escolhas da rodada também aparecem no calendário veterano',()=>{
  const proto=Array.from({length:15},(_,i)=>29+i).map(seed=>toMatch(seed)).find(Boolean)
  assert.ok(proto)
  const c=proto.career
- let s={...proto,pendingMatch:undefined,career:{...c,phase:22,year:18,age:34,pendingRoleDecision:false,veteranPreparationYear:18,
+ let s={...proto,pendingMatch:undefined,career:{...c,phase:22,year:18,age:34,professionalContractSeason:3,pendingRoleDecision:false,veteranPreparationYear:18,
+  evolution:c.evolution?{...c.evolution,potential:Math.max(82,c.evolution.potential),seasonOverall:82}:undefined,
   squadRole:'titular',coachTrust:92,stats:{...c.stats,talento:82,fisico:83,disciplina:83,mental:84}}}
  assert.ok(validProfessionalSave(s))
  const d=decision(s)
@@ -296,7 +297,7 @@ test('semana de clássico joga a preparação no adversário real e repercussão
 
 test('o cruzamento final aparece só no 0–0 e pode resultar em gol, assistência ou finalização sem gol',()=>{
  let opportunities=0,goals=0,assists=0,misses=0
- for(let seed=0;seed<128;seed++){
+ for(let seed=0;seed<512;seed++){
   const pre=toMatch(seed*1873+1117,'brasil-b5',false,'pre')
   if(!tactic(pre,'segurar'))continue
   const live=choose(pre,tactic(pre,'segurar'))
@@ -336,7 +337,7 @@ test('o cruzamento final aparece só no 0–0 e pode resultar em gol, assistênc
   }
   if(opportunities>=10&&goals&&assists&&misses)break
  }
- assert.ok(opportunities>=5&&goals>0&&assists>0&&misses>0,{opportunities,goals,assists,misses})
+ assert.ok(opportunities>=5&&goals>0&&assists>0&&misses>0,JSON.stringify({opportunities,goals,assists,misses}))
 })
 
 

@@ -1,3 +1,4 @@
+import type { ContractPriority } from './contract-negotiation'
 import PressLanguagePreference from './PressLanguagePreference'
 import type { PressLanguage } from './press-language'
 import AgentPicker from './AgentPicker'
@@ -34,6 +35,7 @@ type Props = {
   selectCountry:(value:string)=>void;selectLeague:(value:string)=>void
   rotateClubs:()=>void;selectStarterClub:(id:string)=>void
   agent:SelectableAgent;setAgent:Dispatch<SetStateAction<SelectableAgent>>
+  negotiationPriority?:ContractPriority;setNegotiationPriority:(priority:ContractPriority|undefined)=>void
   renownedAgentId?:RenownedAgentId;setRenownedAgentId:(id:RenownedAgentId)=>void
   lifestyle:Lifestyle;setLifestyle:Dispatch<SetStateAction<Lifestyle>>
   mode:SetupMode;setMode:Dispatch<SetStateAction<SetupMode>>;professional?:boolean
@@ -261,7 +263,7 @@ export default function CareerSetup(props:Props){
       <h3>Quem vai cuidar da sua carreira?</h3>
       <p>Compare as propostas e comissões de cada perfil. Você pode trocar de empresário durante a carreira.</p>
     </div>
-    <AgentPicker agent={props.agent} onAgent={props.setAgent} profile={props.renownedAgentId} onProfile={props.setRenownedAgentId}/>
+    <AgentPicker agent={props.agent} onAgent={props.setAgent} profile={props.renownedAgentId} onProfile={props.setRenownedAgentId} priority={props.negotiationPriority} onPriority={props.setNegotiationPriority}/>
    </section>}
   {activeStep==='lifestyle'&&<section className="vc-lifestyle-stage">
    {!mobile&&<h3>Quem é seu jogador fora de campo?</h3>}

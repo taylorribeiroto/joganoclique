@@ -54,11 +54,12 @@ export interface WorldPressEditionProps extends Omit<WorldPressStory,'id'> {
  onTools?:()=>void
  children?:ReactNode
  controls?:ReactNode
+ careerControls?:ReactNode
 }
 
 export default function WorldPressEdition({
  brand,articleLocale,readingControl,articleId,headline,deck,body,original,section,date,place,urgent,visual,kind,club,art,photoContext,followUp,heading:Title='h2',
- related=[],onSelectRelated,navigation,sections=[],reach,tools,toolsOpen,onTools,children,controls,format='site',onFormat,
+ related=[],onSelectRelated,navigation,sections=[],reach,tools,toolsOpen,onTools,children,controls,careerControls,format='site',onFormat,
 }:WorldPressEditionProps){
  const titleId=useId()
  const previousTouch=useRef<{x:number;y:number}|null>(null)
@@ -112,7 +113,10 @@ export default function WorldPressEdition({
     <span className="vc-press-mark" aria-hidden="true"><svg viewBox={brand.mark.viewBox} focusable="false">
      <path d={brand.mark.path} fill="currentColor" fillRule="evenodd"/>
     </svg></span>
-    <div lang={brandLocale.code} dir={brandLocale.dir}><strong>{brand.name}</strong><span>{pressTagline(brand)}</span></div>
+    <div><strong>{brand.name}</strong><span>
+     {readingControl?.value==='original'&&pressTagline(brand)!==brand.tagline&&<><bdi lang={brandLocale.code} dir={brandLocale.dir}>{pressTagline(brand)}</bdi> · </>}
+     {brand.tagline}
+    </span></div>
     <i className="vc-press-tricolore" aria-hidden="true"/>
    </div>
    <PressMastArtwork layout={brand.layout}/>
@@ -134,7 +138,7 @@ export default function WorldPressEdition({
     <Languages size={15} aria-hidden="true"/>
     <select aria-label="Idioma da matéria" value={readingControl.value}
      onChange={event=>readingControl.onChange(event.target.value==='pt-BR'?'pt-BR':'original')}>
-     <option value="original">Original</option>
+     <option value="original">Idioma do país</option>
      <option value="pt-BR">Português</option>
     </select>
    </label>}
@@ -162,7 +166,7 @@ export default function WorldPressEdition({
     onTouchStart={touchStart} onTouchEnd={touchEnd} onTouchCancel={()=>{previousTouch.current=null}}>
     <header className="vc-press-copy" {...contentLang}>
      <span className="vc-press-section">{current.section}</span>
-     <Title id={titleId}>{current.headline}</Title>
+     <Title id={titleId} tabIndex={-1}>{current.headline}</Title>
      {current.deck&&<p>{current.deck}</p>}
     </header>
     <figure className={'vc-press-image'+(current.photoContext?' has-story-context':'')}>
@@ -187,6 +191,7 @@ export default function WorldPressEdition({
     </div>}
     {current.original&&<details className="vc-press-body"><summary>{ui('original')}</summary><p lang="pt-BR" dir="ltr">{current.original}</p></details>}
     {selectedIndex===0&&children!=null&&<div className="vc-press-impacts">{children}</div>}
+    {careerControls!=null&&<footer className="vc-press-controls vc-press-career-actions" aria-label="Continuar a carreira">{careerControls}</footer>}
    </article>
    {rail.length>0&&<aside className="vc-press-rail" aria-label={ui('latest')}>
     {!!rail.length&&<div className="vc-press-related-list"><h3>{ui('latest')}</h3>

@@ -8,7 +8,8 @@ import { simulateSeason } from '../src/vida-de-craque/season-simulation.ts'
 function readyVeteran(seed=50){
  const c=createCareer('Teste do clássico','Centroavante','carreira',seed,'TESTE','Direita',9,'flamengo')
  return {...c,age:34,year:18,phase:totalSteps(c),veteranPreparationYear:18,stats:{talento:83,fisico:82,mental:84,reputacao:62,familia:63,disciplina:86},
-  squadRole:'disputa',coachTrust:65,fame:150,prestigePoints:25,monthlySalary:150000,contractUntilSeason:20,pendingRoleDecision:false}
+  squadRole:'disputa',coachTrust:65,fame:121,prestigePoints:25,
+  seasonHistory:[{season:18,age:33,club:'Flamengo',matches:32,minutes:2100,goals:15,assists:7,champion:false,salary:150000}],monthlySalary:150000,contractUntilSeason:20,pendingRoleDecision:false}
 }
 test('o primeiro e segundo turnos somam um calendário normal, sem partidas extras',()=>{
  const data={age:34,role:'titular',quality:.79,fitness:75,discipline:76,clubLeague:'Brasileirão',clubTier:4,trust:78,goalsPer90:.45,assistsPer90:.2}

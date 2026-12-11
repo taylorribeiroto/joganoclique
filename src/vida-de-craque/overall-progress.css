@@ -19,3 +19,9 @@
 .vida-craque-shell .vc-overall-social>span{display:flex;align-items:center;justify-content:space-between;gap:3px;min-width:0;border-radius:6px;background:#06131e94;padding:4px 6px;font-size:11px;font-weight:750}
 .vida-craque-shell .vc-overall-social b{font-size:15px;white-space:nowrap}
 .vida-craque-shell .vc-overall-social small{font-size:10px;margin-left:1px;color:#bddcdd}
+
+.vida-craque-shell .vc-evolution-metrics{margin:7px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(62px,1fr));gap:5px;font-size:11px}
+.vida-craque-shell .vc-evolution-metrics div{padding:4px 6px;border-radius:6px;background:#06131e94}
+.vida-craque-shell .vc-evolution-metrics dd{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums}
+
+.vida-craque-shell .vc-evolution-metrics dd small{font-size:.63em;color:#a6bcc9;margin-inline-start:2px}

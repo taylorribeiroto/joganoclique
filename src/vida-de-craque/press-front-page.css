@@ -147,7 +147,7 @@
 }
 .vc-world-press .vc-press-ticker span{padding-block:6px;align-self:center}
 .vc-world-press .vc-press-controls{border-top-color:var(--press-front-border);padding-block:10px;color:var(--press-text)}
-.vc-world-press .vc-press-controls .vc-world-actions :is(.vc-world-read,.vc-world-impact-details){
+.vc-world-press .vc-press-controls :is(.vc-world-read,.vc-world-impact-details){
  color:var(--press-text);background:var(--press-surface);border-color:var(--press-front-border)
 }
 .vc-world-press .vc-press-controls .vc-world-impact-content dl>div{background:var(--press-newsprint);border-color:var(--press-rail-line)}
@@ -299,3 +299,7 @@
 .vc-world-press[data-press-format="site"][data-layout="sideline"] .vc-press-copy :is(h2,h3){
  letter-spacing:-.038em
 }
+
+.vc-world-press .vc-press-career-actions .vc-world-continue{min-height:44px;max-width:100%;white-space:normal;text-align:center}
+.vc-world-press .vc-press-lead :is(h2,h3):focus-visible{outline:2px solid var(--press-text);outline-offset:4px}
+.vc-world-press .vc-press-career-actions{grid-column:1/-1}

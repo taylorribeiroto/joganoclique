@@ -18,7 +18,7 @@ export function validDebutMemory(value:unknown,maxSeason:number):value is DebutM
  if(!value||typeof value!=='object')return false
  const m=value as Partial<DebutMemory>
  return typeof m.season==='number'&&Number.isInteger(m.season)&&m.season>=1&&m.season<=maxSeason&&
-  typeof m.age==='number'&&Number.isInteger(m.age)&&m.age>=19&&m.age<=40&&
+  typeof m.age==='number'&&Number.isInteger(m.age)&&m.age>=18&&m.age<=40&&
   typeof m.club==='string'&&m.club.trim().length>0&&m.club.length<=80&&
   (m.choice===undefined||keepsakes.some(option=>m.choice===option.id))
 }
@@ -32,7 +32,7 @@ export function recordDebutMemory(before:DebutCareer,after:DebutCareer):DebutMem
  const debut=firstAppearance(after)
  if(!debut||debut.season<=before.year)return
  // Saves from before this feature may already have completed professional seasons.
- if(firstAppearance(before)||before.seasonHistory?.some(s=>s.age>=19&&s.matches>0)||
+ if(firstAppearance(before)||before.seasonHistory?.some(s=>(s.squadTrack?s.squadTrack==='senior':s.age>=19)&&s.matches>0)||
   before.milestones?.some(m=>m.title==='Estreia profissional'&&
    !before.seasonReports?.some(r=>r.season===m.season&&r.minutes===0)))return
  return {season:debut.season,age:debut.age,club:debut.club}

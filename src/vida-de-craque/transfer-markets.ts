@@ -1,4 +1,5 @@
 import type { Club } from './clubs.ts'
+import { MARKET_BALANCE } from './market-balance.ts'
 
 export type TransferMarket='brasil'|'saudita'|'catar'|'emirados'|'mls'|'asia'|'outros'
 
@@ -15,12 +16,49 @@ export function transferMarket(club:Pick<Club,'country'|'league'>):TransferMarke
   default:return 'outros'
  }
 }
-export type MarketPlayerProfile={age:number;overall:number;form:number;matches:number;prestige:number;fame:number;caps:number;nationality?:string}
+export type MarketPlayerProfile={
+ age:number;overall:number;form:number;matches:number;prestige:number;fame:number;caps:number;nationality?:string
+ potential?:number;minutes?:number;goals?:number;assists?:number;trust?:number;role?:'reserva'|'disputa'|'titular'
+}
+const markets=MARKET_BALANCE
+const minutesOf=(p:MarketPlayerProfile)=>p.minutes??p.matches*(p.role==='reserva'?28:65)
+const tierRule=(tier:number)=>markets.tiers[Math.max(1,Math.min(6,tier)) as keyof typeof markets.tiers]
+export const recruitingTier=(tier:number)=>tierRule(tier).label
+export const belowRecruitingConfidence=(p:MarketPlayerProfile)=>p.role==='reserva'&&(p.trust??45)<markets.scouting.lowTrust
+function promising(p:MarketPlayerProfile){
+ return p.age<=markets.scouting.youngUntil&&(p.potential??p.overall)>=markets.scouting.youngPotential
+}
+export function canRecruitAbroad(p:MarketPlayerProfile){
+ return p.age>=18&&!belowRecruitingConfidence(p)&&
+  (p.overall>=markets.scouting.abroadFloor||promising(p)&&p.overall>=markets.scouting.abroadYouthFloor)&&
+  (minutesOf(p)>=markets.scouting.abroadMinMinutes||p.caps>=2)
+}
+export function recruitmentScore(p:MarketPlayerProfile){
+ const upside=promising(p)?bound(((p.potential??p.overall)-p.overall)*.19,0,markets.scouting.potentialMaxBonus):0
+ const exposure=bound(p.fame*.13+p.caps*.12,0,3.2)
+ const playing=bound(minutesOf(p)/markets.scouting.seniorMinutes,0,1)*3.2
+ const contribution=bound(((p.goals??0)+(p.assists??0))*.2,0,3)
+ const roleImpact=p.role==='reserva'?-2:p.role==='titular'?1:0
+ return p.overall+upside+exposure+playing+contribution+bound((p.trust??45)-45,-35,45)*.055+
+  bound(p.form,0,25)*.13+roleImpact-(p.age>=35?Math.min(4,(p.age-34)*.7):0)
+}
+/** Overall is a hard screen; scoring and fame rank candidates who clear it, never replace it. */
+export function clubCanRecruit(club:Pick<Club,'tier'>,p:MarketPlayerProfile,originTier:number){
+ if(belowRecruitingConfidence(p)&&club.tier>originTier)return false
+ const threshold=tierRule(club.tier)
+ const youthSlack=promising(p)&&club.tier<=5?markets.scouting.youthSlack:0
+ const minutes=minutesOf(p)
+ if(p.overall<threshold.overall-youthSlack)return false
+ if(club.tier===1&&club.tier<=originTier)return true
+ if(minutes<threshold.minutes*(p.caps>=3?.6:promising(p)?.75:1))return false
+ return recruitmentScore(p)>=threshold.overall+(club.tier>originTier?1.6:0)
+}
 export function recruitingProfile(p:MarketPlayerProfile){
- const established=p.matches>=12&&(p.overall>=71||p.form>=14||p.prestige>=5)
- const recognized=p.overall>=76||p.prestige>=6||p.fame>=7||p.caps>=3
+ const established=p.matches>=12&&minutesOf(p)>=750&&p.overall>=67&&(p.overall>=71||p.form>=14||p.prestige>=5)
+ const recognized=p.overall>=76||p.overall>=71&&(p.fame>=7||p.caps>=3)
  return {established,recognized,featured:established&&recognized&&p.age>=30}
 }
+
 type Recruiting=ReturnType<typeof recruitingProfile>
 const gulf=(market:TransferMarket)=>market==='saudita'||market==='catar'||market==='emirados'
 export function marketBudget(club:Club,p:MarketPlayerProfile,recruiting:Recruiting,dp:boolean){
@@ -47,26 +85,21 @@ export function veteranInterest(club:Club,p:MarketPlayerProfile,dp:boolean,retur
  }
 }
 
-interface WageBand { juniorScale:number; regularScale:number; monthlyFloor:number; monthlyCeiling:number; feeCeiling:number }
-function wageBand(club:Club,dp:boolean):WageBand{
+function wageBand(club:Club,dp:boolean){
+ const bands=markets.wages
  switch(transferMarket(club)){
-  case 'brasil':return club.league==='Série B'
-   ? {juniorScale:1.4,regularScale:5.5,monthlyFloor:5500,monthlyCeiling:135000,feeCeiling:27000000}
-   : {juniorScale:1.7,regularScale:9.2,monthlyFloor:13000,monthlyCeiling:480000,feeCeiling:205000000}
-  case 'saudita':return {juniorScale:1.2,regularScale:7.1,monthlyFloor:40000,monthlyCeiling:1350000,feeCeiling:470000000}
-  case 'catar':return {juniorScale:1.2,regularScale:5.8,monthlyFloor:33000,monthlyCeiling:720000,feeCeiling:210000000}
-  case 'emirados':return {juniorScale:1.2,regularScale:5.4,monthlyFloor:28000,monthlyCeiling:650000,feeCeiling:185000000}
-  case 'mls':return dp
-   ? {juniorScale:1.2,regularScale:10.6,monthlyFloor:305000,monthlyCeiling:1750000,feeCeiling:175000000}
-   : {juniorScale:1.2,regularScale:4.6,monthlyFloor:38000,monthlyCeiling:288000,feeCeiling:93000000}
-  case 'asia':return {juniorScale:1.2,regularScale:4.1,monthlyFloor:23500,monthlyCeiling:355000,feeCeiling:116000000}
+  case 'brasil':return club.league==='Série B'?bands.brazilB:bands.brazilA
+  case 'mls':return dp?bands.mlsDP:bands.mls
+  case 'saudita':return bands.saudita
+  case 'catar':return bands.catar
+  case 'emirados':return bands.emirados
+  case 'asia':return bands.asia
   default:
-   if(club.league==='Premier League')return {juniorScale:2,regularScale:16,monthlyFloor:90000,monthlyCeiling:2900000,feeCeiling:910000000}
-   if(club.league==='Eredivisie')return {juniorScale:2,regularScale:7.8,monthlyFloor:33000,monthlyCeiling:680000,feeCeiling:290000000}
-   if(club.league==='Liga Portugal')return {juniorScale:1.6,regularScale:7,monthlyFloor:26000,monthlyCeiling:700000,feeCeiling:320000000}
-   return club.country==='Argentina'
-   ? {juniorScale:1.5,regularScale:5,monthlyFloor:11000,monthlyCeiling:185000,feeCeiling:89000000}
-   : {juniorScale:1.25,regularScale:club.tier>=5?10.2:7.6,monthlyFloor:26000,monthlyCeiling:1700000,feeCeiling:900000000}
+   if(club.league==='Premier League')return bands.england
+   if(club.league==='Eredivisie')return bands.netherlands
+   if(club.league==='Liga Portugal')return bands.portugal
+   if(club.country==='Argentina')return bands.argentina
+   return club.tier>=5?{...bands.europe,regularScale:bands.europeEliteScale}:bands.europe
  }
 }
 const europeanAccess=new Set(['Alemanha','Áustria','Bélgica','Bulgária','Chipre','Croácia','Dinamarca','Eslováquia',
@@ -88,7 +121,35 @@ export function professionalOfferFloor(club:Club,profile:MarketPlayerProfile):nu
 }
 const bound=(n:number,min:number,max:number)=>Math.max(min,Math.min(max,n))
 const toMoney=(n:number,unit:number)=>Math.round(n/unit)*unit
+export const salaryScaledPrice=(salary:number,months:number)=>Math.max(1_000,toMoney(salary*months,1_000))
 const roleFactor=(role:TransferQuoteInput['role'])=>role==='Para o time titular'?1.10:role==='Opção de elenco'?.88:1
+
+function premiumForPotential(p:MarketPlayerProfile){
+ return p.age<=markets.scouting.youngUntil?1+bound((p.potential??p.overall)-p.overall,0,28)*.006:1
+}
+export function arrivalTrust(p:MarketPlayerProfile,originTier:number,club:Pick<Club,'tier'>,role:TransferQuoteInput['role'],foreign=false){
+ const range=role==='Para o time titular'?markets.trust.starter:role==='Opção de elenco'?markets.trust.reserve:markets.trust.rotation
+ const engagement=bound(((p.trust??45)-45)*.11,-4,5)+Math.min(5,minutesOf(p)/440)
+ const expectation=bound((originTier-club.tier)*1.6,-4,4)+(foreign?-markets.trust.foreignAdjustment:0)
+ return Math.round(bound((range[0]+range[1])/2+engagement+expectation,range[0],range[1]))
+}
+export function seasonFameGain(input:{
+ overall:number;level:number;age:number;matches:number;minutes?:number;goals:number;assists:number;
+ expectedContribution:number;titles:number;calledUp:boolean
+}){
+ const involvement=bound((input.minutes??input.matches*60)/1900,0,1)
+ if(!input.matches||input.age<17)return 0
+ const productivity=bound((input.goals+input.assists)-input.expectedContribution*Math.min(input.matches,24),
+ 0,markets.exposure.contributionCap/markets.exposure.productionWeight)*markets.exposure.productionWeight*involvement
+ const stage=bound((input.overall-56)/18,0,1)
+ const competitive=bound(.36+input.level*.12,.48,1.08)
+ const trophies=Math.min(markets.exposure.trophyCap,input.titles*markets.exposure.trophyWeight)*involvement
+ return Math.round(bound((stage*involvement*2.6+productivity+trophies)*competitive+(input.calledUp?3.5:0),0,markets.exposure.maxEarnedPerSeason))
+}
+export function earnedFameCeiling(overall:number,tier:number,caps:number){
+ if(overall>=markets.exposure.minimumWorldStar&&tier>=4&&(caps>=3||overall>=86))return markets.exposure.maxRaw
+ return bound(Math.round(31+(overall-50)*2.45+Math.max(0,tier-2)*6+Math.min(caps,10)*2),25,134)
+}
 
 export interface TransferQuoteInput {
  club:Club
@@ -100,7 +161,7 @@ export interface TransferQuoteInput {
  dp?:boolean
  role?:'Para o time titular'|'Disputa por vaga'|'Opção de elenco'
 }
-export interface TransferTerms { salary:number; bonus:number; fee:number }
+export interface TransferTerms { salary:number; bonus:number; fee:number; releaseClause:number }
 
 /** Salário mensal, luvas brutas do atleta e taxa entre clubes são valores separados, em BRL. */
 export function quoteTransferTerms(input:TransferQuoteInput,rng:()=>number):TransferTerms {
@@ -114,7 +175,8 @@ export function quoteTransferTerms(input:TransferQuoteInput,rng:()=>number):Tran
  const initial=band.monthlyFloor*.55+club.salary*(junior?band.juniorScale:band.regularScale)
  const performance=bound(.60+strength/195+profile.form*.013+Math.min(30,profile.matches)*.004,.74,1.78)
  const lateCareer=profile.age>=34&&!recruiting.featured?Math.max(.67,1-(profile.age-33)*.062):1
- const wagesForLevel=junior?1:bound(.78+(profile.overall-61)*.026+Math.min(10,profile.caps)*.014,.72,1.92)
+ const upside=premiumForPotential(profile)
+ const wagesForLevel=junior?upside:bound(.78+(profile.overall-61)*.026+Math.min(10,profile.caps)*.014,.72,1.92)*upside
  const marketFloor=professionalOfferFloor(club,profile)
  // Um grande clube não oferece salário de estrela para contratar uma
  // opção de elenco em desenvolvimento. Não confundir com o orçamento de
@@ -135,7 +197,10 @@ export function quoteTransferTerms(input:TransferQuoteInput,rng:()=>number):Tran
  const feePressure=.65+bound(remaining,0,5)*.17+rng()*.29
  const destinationBudget=bound(.32+club.tier*.16+band.monthlyCeiling/800000,.55,1.8)
  const fee=remaining<=0?0:toMoney(Math.min(1000000000,band.feeCeiling*(.45+club.tier*.11),Math.max(0,valuation)*feePressure*destinationBudget),1000)
- return {salary,bonus,fee}
+ const contractYears=profile.age>=markets.contracts.veteranAge?2:profile.age<markets.contracts.seniorAge?2:4
+ const releaseClause=toMoney(bound(Math.max(fee*1.2,valuation*(1.12+.11*club.tier)*upside,salary*12*contractYears),
+  markets.contracts.minimumClause,markets.contracts.maximumClause),1000)
+ return {salary,bonus,fee,releaseClause}
 }
 
 // Renovar é uma proposta nova. Um grande contrato salvo nunca vira um corte silencioso.

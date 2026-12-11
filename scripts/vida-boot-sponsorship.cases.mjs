@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { createCareer } from '../src/vida-de-craque/engine.ts'
+import { applyCareerSideDecision, createCareer } from '../src/vida-de-craque/engine.ts'
 import {
  BOOT_SPONSORSHIP_EVENT_ID, bootChoiceUpdate, bootDuration, bootOfferDetails, bootSeasonBonus,
  bootSponsorByName, bootSponsorshipEvent, validBootSponsorship,
@@ -62,4 +62,12 @@ test('chuteiras: janela estável e renovável só após prazo; recusa não alter
  assert.equal(bootSponsorshipEvent({...closing,age:39,year:23}),undefined)
  assert.equal(bootSponsorshipEvent({...first,completed:true}),undefined)
  assert.ok(!validBootSponsorship({...signed,bootContract:{...signed.bootContract,untilYear:26}}))
+})
+
+test('manchete da chuteira preserva a grafia da marca escolhida',()=>{
+ const c={...createCareer('Caio','Centroavante','carreira',55),pendingRoleDecision:false}
+ const option={label:'Adirra por 1 temporada',description:'A marca financia seu material.',effects:{}}
+ const event={id:BOOT_SPONSORSHIP_EVENT_ID,title:'Patrocínio de chuteiras',desc:'Compare as propostas',choices:[option]}
+ const result=applyCareerSideDecision(c,event,0,1)
+ assert.match(result.pendingNews.summary,/optou por Adirra por 1 temporada/)
 })

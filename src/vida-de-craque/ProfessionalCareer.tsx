@@ -1,3 +1,7 @@
+import { CareerCondition } from './OverallProgress'
+import { careerUiSeason } from './career-chronology'
+import MarketBoard from './MarketBoard'
+import type { ContractPriority, NegotiationRequest } from './contract-negotiation'
 import { bootBrandLabel } from './boot-sponsorship'
 import { useCareerTabVisible } from './use-career-tab-visible'
 import PressLanguagePreference from './PressLanguagePreference'
@@ -17,6 +21,7 @@ import { COUNTRIES, clubById, starterClubs, starterLeagueForCountry } from './cl
 import CareerPhoto from './CareerPhoto'
 import BaseOffers from './BaseOffers'
 import CareerMomentHero from './CareerMomentHero'
+import { careerClub } from './brazil-divisions'
 import { ArenaPlayerPortrait, ClubOverview, MarketValueIndicator } from './CareerConsole'
 import { ArenaFinances, ArenaRail, ArenaSeason, ArenaTopNav, type ArenaDestination } from './ArenaNavigation'
 import ArenaRightRail from './ArenaRightRail'
@@ -34,6 +39,7 @@ import { currentEditorialStory } from './press-pacing'
 import WorldPressDesk from './WorldPressDesk'
 import { lifeStateOf } from "./variety-life"
 import QuickDecision from './QuickDecision'
+import SeasonLeagueTable from './SeasonLeagueTable'
 import SponsorOffers from './SponsorOffers'
 import SponsorshipDesk from './SponsorshipDesk'
 import { advanceAbsentProfessionalMatch, applyProfessionalChoice, createProfessionalCareer, professionalDecision, PROFESSIONAL_SEASON_TARGET, validProfessionalSave, type ProfessionalSave } from './professional-career'
@@ -96,6 +102,7 @@ export default function ProfessionalCareer({draft,onBack,onChooseMode,onAccountH
  const visible=useCareerTabVisible()
  const cloud=useProfessionalSave<ProfessionalSave>(validProfessionalSave)
  const [login,setLogin]=useState<'login'|'register'|'reset'>('login')
+ const [negotiationPriority,setNegotiationPriority]=useState<ContractPriority|undefined>(draft?.negotiationPriority)
  const [setupAgent,setSetupAgent]=useState<SelectableAgent>(draft?.agent==='renomado'?'renomado':draft?.agent==='familia'?'familia':'independente')
  const [setupAgentId,setSetupAgentId]=useState<RenownedAgentId|undefined>(draft?.renownedAgentId)
  const [tab,setTab]=useState<ArenaDestination>('inicio')
@@ -165,11 +172,11 @@ export default function ProfessionalCareer({draft,onBack,onChooseMode,onAccountH
   if(!name.trim()||!startingClub||cloud.status!=='ready'||(setupAgent==='renomado'&&!setupAgentId))return
   const useDraft=draft&&name.trim()===draft.name&&position===draft.position&&nationality===draft.nationality&&startingClub.id===draft.clubId&&startAge===(draft.startAge??16)&&setupAgent===draft.agent&&(setupAgent!=='renomado'||setupAgentId===draft.renownedAgentId)
   const source=useDraft?draft:activateStoryPack(createCareer(name.trim(),position,'lenda',seed,draft?.shirtName??name.trim(),draft?.dominantFoot??'Direita',draft?.shirtNumber??10,startingClub.id,nationality,startAge,setupAgent,draft?.lifestyle,setupAgentId))
-  void run(()=>cloud.commit(createProfessionalCareer({...source,pressLanguage},true),'setup'),'Carreira criada. Seu progresso fica separado do modo sem conta.')
+  void run(()=>cloud.commit(createProfessionalCareer({...source,pressLanguage,negotiationPriority},true),'setup'),'Carreira criada. Seu progresso fica separado do modo sem conta.')
  }
- const pick=(id:string)=>{
+ const pick=(id:string,request?:NegotiationRequest)=>{
   if(!decision||!state||busy||cloud.status!=='ready')return Promise.resolve(false)
-  return run(()=>cloud.commit(applyProfessionalChoice(state,id,true),'progress'))
+  return run(()=>cloud.commit(applyProfessionalChoice(state,id,true,request),'progress'))
  }
  const chooseAuth=(m:typeof login)=>{setLogin(m);setFeedback(null)}
  const onCareer=tab==='inicio'||tab==='carreira'
@@ -215,7 +222,7 @@ export default function ProfessionalCareer({draft,onBack,onChooseMode,onAccountH
  const focusMoment=decision?.id.endsWith(':estadio')?'rookie':decision?.id.endsWith(':primeiro-contrato')?'contract':decision?.id.endsWith(':memoria-da-estreia')?'debut':undefined
  const categoryName=decision?({treino:'Treino',elenco:'Elenco',saude:'Saúde','vida-pessoal':'Vida pessoal',imprensa:'Imprensa',clube:'Clube',mercado:'Mercado',carreira:'Carreira'} as Record<string,string>)[decision.category]??decision.category:null
 
- const season=career?Math.max(1,career.pendingMarket?.season??decision?.match?.season??career.year+Number(!career.completed)):1
+ const season=career?Math.max(1,decision?.match?.season??careerUiSeason(career)):1
  const progress=state?Math.min(state.seasonProgress,PROFESSIONAL_SEASON_TARGET):0
  const blockOfSeason=Math.min(10,1+Math.floor(progress*10/PROFESSIONAL_SEASON_TARGET))
  const progressPct=Math.round(progress/PROFESSIONAL_SEASON_TARGET*100)
@@ -288,7 +295,7 @@ export default function ProfessionalCareer({draft,onBack,onChooseMode,onAccountH
       rotateClubs={()=>{setClubId('');setClubDraw(n=>n+1)}} selectStarterClub={setClubId} setStartAge={setStartAge}/>
     </div>
     <section className="vc-pro-agent-picker" aria-label="Quem vai representar o atleta"><h3>Quem vai representar seu atleta?</h3>
-     <AgentPicker agent={setupAgent} onAgent={setSetupAgent} profile={setupAgentId} onProfile={setSetupAgentId}/>
+     <AgentPicker agent={setupAgent} onAgent={setSetupAgent} profile={setupAgentId} onProfile={setSetupAgentId} priority={negotiationPriority} onPriority={setNegotiationPriority}/>
     </section>
     <PressLanguagePreference value={pressLanguage} onChange={setPressLanguage}/>
     <button type="submit" className="vc-pro-primary" disabled={busy||!startingClub||!name.trim()||setupAgent==='renomado'&&!setupAgentId}>Começar carreira online <ArrowRight size={17}/></button>
@@ -302,10 +309,11 @@ export default function ProfessionalCareer({draft,onBack,onChooseMode,onAccountH
    </details>
    <aside className="vc-pro-status" aria-label="Resumo da carreira">
     <ArenaPlayerPortrait career={career} onClub={()=>onTab('calendario')}/>
+    <CareerCondition career={career}/>
     <dl className="vc-pro-stats">
      <div className="vc-pro-stat-ovr"><dt>Overall</dt><dd>{playerOverall(career)}</dd></div>
      <div className="vc-pro-stat-fame"><dt>Fama</dt><dd>{fameRating(career)}/10</dd></div>
-     <MarketValueIndicator className="vc-pro-stat-market" value={career.marketValue}/>
+     <MarketValueIndicator className="vc-pro-stat-market" value={career.marketValue} country={careerClub(career)?.country}/>
     </dl>
     {career.coachTrust!==undefined&&<div className="vc-pro-broadcast-trust">
      <div><span>Confiança do técnico</span><strong>{career.coachTrust}/100</strong></div>
@@ -352,6 +360,9 @@ export default function ProfessionalCareer({draft,onBack,onChooseMode,onAccountH
       decision.match?<ProfessionalMatchBoard key={decision.id} match={decision.match} title={decision.title}
        detail={decision.context} choices={decision.choices} selected={selected} onSelect={setSelected}
        disabled={busy||cloud.status!=='ready'} onConfirm={()=>{if(selected)void pick(selected)}}/>:
+      career.pendingMarket&&decision.id.includes(':mercado-')?<MarketBoard career={career} disabled={busy||cloud.status!=='ready'}
+       onAccept={(id,request)=>void pick(decision.id+':'+id,request)} onAthlete={()=>onTab('desempenho')} onJournal={()=>onTab('midia')}
+       onRetire={()=>void pick(decision.id+':aposentar')}/>:
       decision.event?.quick?<QuickDecision key={decision.id} disabled={busy||cloud.status!=='ready'} event={decision.event}
        onSelect={index=>pick(decision.choices[index].id)}/>:
       decision.event?<section aria-labelledby="vc-pro-decision-title"><span className="vc-pro-tag">{categoryName}</span>
@@ -394,6 +405,7 @@ export default function ProfessionalCareer({draft,onBack,onChooseMode,onAccountH
        <p>Seu primeiro placar aparecerá depois da partida simulada.</p>}
       {reports.length>0&&<><h3>Participação por temporada</h3><SeasonParticipation reports={reports}/></>}
      </section>
+     <SeasonLeagueTable career={career}/>
      <ClubOverview career={career}/>
      <CareerDashboard career={career}/>
     </div>}

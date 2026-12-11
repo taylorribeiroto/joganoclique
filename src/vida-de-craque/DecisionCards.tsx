@@ -1,3 +1,4 @@
+import { offPitchChoice } from './career-evolution'
 import { medicalLockerChoice } from './locker-medicine'
 import { HABIT_KEYS, HABITS, habitPreview } from './training-habits'
 import type { Choice, Event, Stat } from './engine'
@@ -11,10 +12,11 @@ import { choicePhoto, type PhotoScene } from './career-visuals'
 const labels:Record<Stat,string>={talento:'Técnica',fisico:'Físico',mental:'Mental',reputacao:'Imagem',familia:'Família',disciplina:'Disciplina'}
 type Effect={key:string;label:string;tone:'positive'|'negative'|'risk'|'neutral';strength:number;icon?:LucideIcon}
 
-function effectsFor(choice:Choice):Effect[]{
+function effectsFor(choice:Choice,event:Event):Effect[]{
+ const names=offPitchChoice(event)?{...labels,talento:'Forma',fisico:'Condição física',mental:'Moral',disciplina:'Confiança no clube'}:labels
  const effects:Effect[]=[]
  for(const [key,value] of Object.entries(choice.effects) as [Stat,number][])
-  if(value)effects.push({key,label:labels[key],tone:value>0?'positive':'negative',strength:Math.abs(value)})
+  if(value)effects.push({key,label:names[key],tone:value>0?'positive':'negative',strength:Math.abs(value)})
  if(choice.fame)effects.push({key:'fame',label:'Exposição',tone:choice.fame>0?'positive':'negative',strength:Math.abs(choice.fame),icon:BarChart3})
  if(choice.readiness)effects.push({key:'readiness',label:'Preparação',tone:choice.readiness>0?'positive':'negative',strength:Math.abs(choice.readiness)})
  if(choice.money)effects.push({key:'money',label:choice.money>0?'Bônus':'Custo',tone:choice.money>0?'positive':'negative',strength:1,icon:Banknote})
@@ -52,7 +54,7 @@ export function DecisionPhoto({scene}:{scene:Scene}){
 }
 export default function DecisionCards({event,onSelect,choiceHint}:{event:Event;onSelect:(index:number)=>void;choiceHint?:string}){
  if(event.id==='patrocinio'||event.id===BOOT_SPONSORSHIP_EVENT_ID)return <SponsorOffers event={event} onSelect={onSelect}/>
- const options=event.choices.map((choice,i)=>({choice,effects:effectsFor(choice),scene:choicePhoto(event,choice,i)}))
+ const options=event.choices.map((choice,i)=>({choice,effects:effectsFor(choice,event),scene:choicePhoto(event,choice,i)}))
  return <div className="vc-decision-deck">
   <div className={'vc-story-choices'+(event.quick?' vc-quick-actions':'')} role="group" aria-label="Escolha como agir">
    {options.map(({choice,effects,scene},i)=>{

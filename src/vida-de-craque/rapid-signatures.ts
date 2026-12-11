@@ -2,6 +2,8 @@ import type { Career,Choice,Event } from './engine.ts'
 import { varietyHash } from './career-variety.ts'
 import { canGetCelebrityInvite } from './contextual-events.ts'
 import { clubById,clubByName } from './clubs.ts'
+import { MARKET_BALANCE } from './market-balance.ts'
+import { salaryScaledPrice } from './transfer-markets.ts'
 import { transferMoney } from './transfer-currency.ts'
 
 export const RAPID_LUXURY='rapido-marco-luxo'
@@ -10,11 +12,12 @@ const variation=(c:Career,tag:string)=>varietyHash(c.seed+'|rapido-marcos|'+tag)
 export const dueRapidDistance=(c:Career)=>!c.rapidSignatures?.distance&&c.year>=1+variation(c,'chute')%5
 
 export function rapidLuxuryQuote(c:Career){
- const house=variation(c,'bem')%2===0&&(c.monthlySalary??0)>=25000
+ const {houseMinSalary,houseMonths,carMonths,entryCashShare}=MARKET_BALANCE.lifestyle
+ const house=variation(c,'bem')%2===0&&(c.monthlySalary??0)>=houseMinSalary
  const club=clubById(c.clubId??'')??clubByName(c.club)
  const wage=Math.max(1500,c.monthlySalary??2500)
- const price=house?Math.max(520000,Math.round(wage*7/1000)*1000):Math.max(98000,Math.round(wage*4/1000)*1000)
- const entry=Math.min(price,Math.max(0,Math.floor(c.money*.63)))
+ const price=salaryScaledPrice(wage,house?houseMonths:carMonths)
+ const entry=Math.min(price,Math.max(0,Math.floor(c.money*entryCashShare)))
  return {house,wage,price,entry,balance:price-entry,money:(value:number)=>transferMoney(value,club?.country)}
 }
 
