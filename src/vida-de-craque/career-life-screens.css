@@ -74,3 +74,10 @@
  border:1px solid #2c425d;border-radius:6px;background:#0d192a;padding:.55rem;color:var(--life-soft);font-size:.84rem}
 .vc-life-ledger-lines>li span{min-width:0;overflow-wrap:anywhere}
 .vc-life-ledger-lines>li strong{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--life-ink)}
+
+.vc-investment-products{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,142px),1fr));gap:.45rem}
+.vc-investment-products .vc-life-action{display:grid;width:100%;height:100%;gap:.25rem;padding:.65rem .45rem;overflow-wrap:anywhere}
+.vc-investment-products small{color:#c7d6e9;font-size:.78rem}
+.vc-investment-order label{display:grid;width:min(100%,12.5rem);gap:.3rem;color:var(--life-soft);font-weight:700}
+.vc-investment-order input{min-width:0;min-height:44px;padding:.42rem .6rem;color:var(--life-ink);background:#0a1628;border:1px solid #4d6684;border-radius:6px;color-scheme:dark}
+.vc-investment-order input:focus-visible{outline:2px solid var(--life-accent);outline-offset:3px}

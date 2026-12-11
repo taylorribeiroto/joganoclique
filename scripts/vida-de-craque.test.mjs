@@ -1,3 +1,6 @@
+import './vida-investment-portfolio.test.mjs'
+import './vida-romance-legacy.test.mjs'
+import './vida-personality-growth.test.mjs'
 import './vida-career-headlines.test.mjs'
 import './vida-decision-receipt.test.mjs'
 import './vida-conduct.test.mjs'

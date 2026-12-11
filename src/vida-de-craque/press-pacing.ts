@@ -20,7 +20,7 @@ const amount=(n?:number)=>Number.isFinite(n)?n!:0
 const uniqueNews=(c:Career)=>[...new Map([...(c.newsArchive??[]),...(c.pendingNews?[c.pendingNews]:[]),...(c.newsQueue??[])].map(n=>[n.id,n])).values()]
 
 export function editorialNewsScore(news:NewsOutcome,fact:PressFact):number{
- if(fact.editorial==='doping'||fact.editorial==='antidopingInvestigacao'||fact.editorial==='expulsao')return 96
+ if(fact.editorial==='doping'||fact.editorial==='antidopingInvestigacao'||fact.editorial==='antidopingMedicacao'||fact.editorial==='expulsao')return 96
  if(fact.editorial==='transferencia')return 92
  if(fact.editorial==='aposentadoria')return 100
  if(fact.editorial==='lesao')return 84
@@ -56,6 +56,7 @@ export function editorialNewsScore(news:NewsOutcome,fact:PressFact):number{
 }
 
 function generatedScore(fact:PressFact):number{
+ if(fact.editorial==='investimentoQuebra')return 75
  switch(fact.kind){
   case 'retirement':return 100
   case 'selection':return 95
@@ -92,7 +93,7 @@ const priority=(fact:PressFact)=>fact.archived?72:fact.news?editorialNewsScore(f
 /** Reserve unsolicited editions for actual milestones and material results, not every archive story. */
 export function opensEditorialStoryAutomatically(fact:PressFact):boolean{
  if(!priority(fact))return false
- if(fact.editorial&&['doping','antidopingInvestigacao','antidopingInocente','golDecisivo','expulsao'].includes(fact.editorial))return true
+ if(fact.editorial&&['doping','antidopingInvestigacao','antidopingInocente','antidopingMedicacao','golDecisivo','expulsao','investimentoQuebra'].includes(fact.editorial))return true
  if(fact.news?.eventId===POST_MATCH_PRESS)return true
  if(matchFact(fact))return !!fact.details?.score
  if(fact.kind==='sponsor')return amount(fact.details?.bonus)>=50_000
@@ -165,7 +166,7 @@ function turnCandidates(before:Career,after:Career):PressFact[]{
  const oldMatchIds=newMatchRecords?new Set(collectPressFacts(before).filter(matchFact).map(f=>f.id)):new Set<string>()
  const generated=collectPressFacts(after).filter(n=>!n.news&&(
   (newMatchRecords&&matchFact(n)&&!oldMatchIds.has(n.id))||
-  (seasonClosed&&n.season===after.year&&(['title','relegation','debut','strong-form','weak-form','market-value','selection','award'].includes(n.kind)||
+  (seasonClosed&&n.season===after.year&&(n.editorial==='investimentoQuebra'||['title','relegation','debut','strong-form','weak-form','market-value','selection','award'].includes(n.kind)||
    (n.kind==='first-goal'&&before.goals===0&&after.goals>0)))||
   (newRetirement&&n.kind==='retirement')))
  return [...fresh,...generated]
@@ -183,7 +184,8 @@ export function stampDecisionPresentation(before:Career,raw:Career,confirmedProf
  const pending=after.pendingNews
  const candidates=turnCandidates(before,after)
  const teamTitles=newTeamTitles(before,after)
- if(!teamTitles.length&&!confirmedProfessional&&(!pending||pending.id===before.pendingNews?.id)&&!candidates.some(matchFact))return after
+ if(!teamTitles.length&&!confirmedProfessional&&(!pending||pending.id===before.pendingNews?.id)&&
+  !candidates.some(f=>matchFact(f)||f.editorial==='investimentoQuebra'))return after
  const previous=before.decisionPresentation
  const at=(previous?.at??0)+1
  const previousPress=previous?.lastAt??-2

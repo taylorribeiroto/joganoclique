@@ -119,9 +119,18 @@ test('escolhas da rodada também aparecem no calendário veterano',()=>{
   evolution:c.evolution?{...c.evolution,potential:Math.max(82,c.evolution.potential),seasonOverall:82}:undefined,
   squadRole:'titular',coachTrust:92,stats:{...c.stats,talento:82,fisico:83,disciplina:83,mental:84}}}
  assert.ok(validProfessionalSave(s))
- const d=decision(s)
+ let d=decision(s)
+ if(d.id.includes(':conduta-antidoping-exame')){
+  s=choose(s,d.choices[0].id)
+  d=decision(s)
+ }
  s=choose(s,d.choices[0].id)
  assert.equal(s.pendingMatch?.stage,'veteran')
+ const old={...s,career:{...s.career,conduct:undefined}}
+ assert.ok(validProfessionalSave(old))
+ assert.equal(decision(old).match?.season,19,'o novo exame espera a resolução da partida já salva')
+ assert.equal(old.career.conduct,undefined)
+
  assert.equal(decision(s).match?.season,19)
  s={...s,pendingMatch:{...s.pendingMatch,featuredChoices:undefined}}
  s=choose(s,tactic(s,'equilibrar'))

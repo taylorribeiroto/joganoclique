@@ -48,10 +48,17 @@ export function validMatchView(value:unknown):value is ProfessionalMatchView{
   x.status==='full'?x.line.at(-1)?.minute===90:(x.status==='pre'||x.status==='week'&&!!x.derby)&&x.line.length===0
 }
 
+export class SavedPreparationUnavailable extends Error{}
+
 export function replaySeasonChoice(c:Career,plan:PendingProfessionalMatch,settings:SeasonFixtureControl):Career {
- const event=plan.stage==='central'?currentEvent(c):veteranEvent(c)
- if(event?.id!==plan.event||!event.choices[plan.index])throw Error('A escolha que preparou esta partida não está mais disponível')
- const control={...settings,derbyPrep:plan.derbyPrep}
+ const find=(skipConduct=false,replayId?:string)=>plan.stage==='central'?currentEvent(c,skipConduct,replayId):veteranEvent(c,skipConduct)
+ let event=find()
+ // A rodada já iniciada guarda a decisão do atleta. Um novo exame ou uma
+ // consulta de rotina não deve substituir essa pauta ao carregar um save antigo.
+ if(event?.id!==plan.event&&/^conduta-antidoping-(exame|remedio)$/.test(event?.id??''))event=find(true)
+ if(event?.id!==plan.event)event=find(true,plan.event)
+ if(event?.id!==plan.event||!event.choices[plan.index])throw new SavedPreparationUnavailable('A escolha que preparou esta partida não está mais disponível')
+ const control={...settings,derbyPrep:plan.derbyPrep,eventOverride:event}
  return plan.stage==='central'?decide(c,plan.index,control):decideVeteran(c,plan.index,control)
 }
 export function previewSeasonChoice(c:Career,plan:PendingProfessionalMatch):Career {

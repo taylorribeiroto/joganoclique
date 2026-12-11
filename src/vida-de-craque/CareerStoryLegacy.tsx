@@ -6,13 +6,20 @@ import {fieldSummary} from './field-career'
 import {conductSummary} from './conduct-events'
 import {familyHome,familyStatus} from './life-career'
 import {publicCareerTotals} from './celebrity-world'
+import {careerRomanceHistory,type RomanceRecord} from './romance-history'
 import './career-legacy-stories.css'
 
 const n=(value:number)=>value.toLocaleString('pt-BR')
+const romanceStages=(r:RomanceRecord)=>{
+ const life=r.status==='encerrado'?'Encerrado':r.status==='conhecendo'?'Conhecendo-se':r.status==='noivado'?'Noivado':r.status==='casado'?'Casamento':'Namoro'
+ const marks=[r.datingSeason?('Namoro na T'+r.datingSeason):'',r.engagementSeason?('Noivado na T'+r.engagementSeason):'',r.marriageSeason?('Casamento na T'+r.marriageSeason):''].filter(Boolean)
+ return [life,...marks].join(' · ')
+}
 
 export default function CareerStoryLegacy({career}:{career:Career}){
  if(!career.completed)return null
  const publicHistory=publicCareerTotals(career)
+ const romanceRows=careerRomanceHistory(career)
  const field=fieldSummary(career),conduct=conductSummary(career)
  const controversies=publicHistory.scandals+field.incidents+conduct.suspensions
  const stories=collectCareerHeadlines(career)
@@ -38,11 +45,20 @@ export default function CareerStoryLegacy({career}:{career:Career}){
    <div><dt>Festas</dt><dd>{n(publicHistory.parties)}</dd></div>
    <div><dt>Romances</dt><dd>{n(publicHistory.romances)}</dd></div>
    <div><dt>Polêmicas</dt><dd>{n(controversies)}</dd></div>
-   {conduct.suspensions>0&&<div><dt>Sanções por doping</dt><dd>{n(conduct.suspensions)} · {n(conduct.suspensionGames)} jogos cumpridos{conduct.pendingGames>0?' · '+n(conduct.pendingGames)+' pendentes ao encerrar':''}</dd></div>}
+   {conduct.suspensions>0&&<div><dt>Sanções antidoping</dt><dd>{n(conduct.suspensions)} ({n(conduct.intentionalCases)} por uso deliberado · {n(conduct.medicineCases)} por medicação sem orientação) · {n(conduct.suspensionGames)} jogos cumpridos{conduct.pendingGames>0?' · '+n(conduct.pendingGames)+' pendentes ao encerrar':''}</dd></div>}
+   {conduct.tests>0&&<div><dt>Exames antidoping</dt><dd>{n(conduct.tests)} · {n(conduct.negativeTests)} negativos</dd></div>}
    {conduct.exonerations>0&&<div><dt>Antidoping</dt><dd>Inocentado após análise independente</dd></div>}
    {conduct.political>0&&<div><dt>Envolvimento político</dt><dd>{n(conduct.political)} {conduct.political===1?'participação':'participações'}</dd></div>}
    {field.kicker&&<div><dt>Cobrador oficial</dt><dd>{n(field.penaltiesScored)} pênaltis convertidos · {n(field.penaltiesMissed)} perdidos</dd></div>}
   </dl>
+  {!!romanceRows.length&&<details className="vc-legacy-headlines">
+   <summary>Histórico de romances e namoros</summary>
+   <ul className="vc-life-list">{[...romanceRows].reverse().map(r=><li key={r.id}>
+    <small>{r.startSeason?'Temporada '+n(r.startSeason):'Temporada inicial não registrada'}
+     {r.endSeason&&r.endSeason!==r.startSeason?' a '+n(r.endSeason):''} · {r.kind==='celebridade'?'Celebridade':'Fora dos holofotes'}</small>
+    <strong>{r.name}</strong><span>{romanceStages(r)} · {r.intent==='leve'?'Romance sem compromisso':'Relação séria'}</span>
+   </li>)}</ul>
+  </details>}
   <CareerTraitList career={career}/>
   {top.length>0&&<details className="vc-legacy-headlines"><summary>Principais manchetes</summary>
    <ul className="vc-life-list">{top.map(f=>{

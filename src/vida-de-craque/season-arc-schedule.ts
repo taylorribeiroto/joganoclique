@@ -1,5 +1,5 @@
 import {CAREER_ARC_BALANCE as B} from './career-balance.ts'
-import {celebrityEventFor,publicArcCounts} from './celebrity-world.ts'
+import {celebrityEventFor,lateCelebrityRomanceAvailable,publicArcCounts} from './celebrity-world.ts'
 import {familyEventFor,familyEventStage,professionalMilestoneFor} from './life-career.ts'
 import {professionalMilestoneKind} from './professional-arc-events.ts'
 import {financeStoryFor} from './life-finance.ts'
@@ -52,7 +52,7 @@ export function seasonArcEvent(c:Career,mode:'rapid'|'long'):Event|undefined{
  for(const track of targets){
   const policy=B.arcs[track]
   const count=actualCounts(track)
-  if(season<policy.first||(count>=policy.min&&track!=='family'))continue
+  if(season<policy.first||(count>=policy.min&&track!=='family'&&!(track==='romance'&&lateCelebrityRomanceAvailable(c))))continue
   const lastSeason=played.filter(x=>x.track===track).at(-1)?.season??0
   const minimumGap=season>=B.compressedMinimumFromSeason&&count<policy.min&&track==='scandal'?1:policy.interval
   if(lastSeason&&season-lastSeason<minimumGap)continue
@@ -64,7 +64,7 @@ export function seasonArcEvent(c:Career,mode:'rapid'|'long'):Event|undefined{
    const event=familyEventFor(c,key,'arc')
    const stage=familyEventStage(event)
    // Marcos já habilitados disputam o slot existente, não um evento a mais no Rápido.
-   const milestone=stage==='engagement'||stage==='wedding'||stage==='planning'||stage==='crisis'
+   const milestone=stage==='engagement'||stage==='wedding'||stage==='planning'||stage==='crisis'||stage==='casual'
    offer(event,'family',stage==='birth'?B.followupPriority+3:milestone?Math.max(urgency,B.followupPriority-.6):
     count>=policy.min?Math.min(2.8,urgency):urgency)
   }

@@ -1,3 +1,5 @@
+import {activeRomance,careerRomanceHistory,careerRomanceTotal,writeRomance} from './romance-history.ts'
+import {FAMILY_BALANCE as FAMILY} from './family-balance.ts'
 import type { Career,Choice,Event,SeasonSummary } from './engine.ts'
 import {CELEBRITY_BALANCE as B,PARTY_BALANCE as P} from './celebrity-balance.ts'
 import {celebrityInfo,CONTROVERSY_EVENTS,FICTIONAL_CELEBRITIES,PUBLIC_EVENTS,PARTY_INVITATIONS,PARTY_FOLLOWUPS,NEW_ROMANCE_INVITES,NEW_SCANDALS,PUBLIC_CRISIS_FOLLOWUPS,NEW_ROMANCE_FOLLOWUPS,type CelebrityId,type PublicEvent,type PublicChoice,type PublicTag} from './celebrity-events.ts'
@@ -52,7 +54,7 @@ export const publicTraits=(p:CelebrityWorld)=>traits.filter(([k])=>hasTrait(p,k)
  (k!=='example'||p.image>=64)).map(([,name])=>name)
 export function publicCareerTotals(c:Career){
  const p=publicOf(c)
- return {romances:knownPartners(p).length,scandals:traitCount(p,'controversy'),
+ return {romances:careerRomanceTotal(c),scandals:traitCount(p,'controversy'),
   parties:p.partyStats?.attended??p.tags.party??0,drank:p.partyStats?.drank??0}
 }
 export type PublicDraftKind='scandal'|'romance-invite'|'follow-up'
@@ -124,6 +126,12 @@ function incidentFits(c:Career,p:CelebrityWorld,incident:PublicEvent['incident']
   case 'training':return (p.partyStats?.scandals??0)>0||(p.tags.party??0)>0||c.nightlife==='farra'||c.history.slice(-6).some(x=>/chegar.*tarde|atraso|madrugada/i.test(x.choice))
  }
 }
+export function lateCelebrityRomanceAvailable(c:Career){
+ if(c.age<=FAMILY.romance.middleThrough||committed(c)||activeRomance(c)||c.fame<B.firstFame)return false
+ const p=publicOf(c)
+ return publicArcCounts(c).romanceInvites<B.schedule.romanceInvites.max&&
+  !p.stories.some(story=>story.age>FAMILY.romance.middleThrough&&lookup.get(story.id.replace(/-\d+$/,''))?.arc==='romance-invite')
+}
 function optionsFor(c:Career,p:CelebrityWorld,e:PublicEvent,forced=false){
  if(e.arc==='party-follow-up'){
   const pending=p.pendingParty
@@ -140,12 +148,15 @@ function optionsFor(c:Career,p:CelebrityWorld,e:PublicEvent,forced=false){
   (forced&&e.kind==='polemica'&&!e.incident?2:0)||!priority&&p.heat+(forced?B.cadence.forcedHeatSlack:0)<(e.heat??0)||
   e.family&&!committed(c)||e.needs&&!hasTrait(p,e.needs)||e.avoids&&hasTrait(p,e.avoids)||!incidentFits(c,p,e.incident)||
   e.kind==='publi'&&(p.deal?.season??0)>=c.year+1||showOptions(c,p,e).length<2)return []
+ if(c.age<(e.minAge??0))return []
  const counts=publicArcCounts(c)
+ const casual=activeRomance(c)?.status==='conhecendo'?activeRomance(c):undefined
  if(e.arc==='crisis')return p.crisis?[p.crisis]:[]
  if(e.kind==='polemica'&&counts.scandals>=B.schedule.scandals.max)return []
  if(e.id==='flagra-confirmado')return p.affair&&c.year+1>(p.affairSince??0)?[p.affair]:[]
  if(e.arc==='romance-invite'){
-  if(counts.romanceInvites>=B.schedule.romanceInvites.max||p.affair||p.crisis&&committed(c))return []
+  const cap=B.schedule.romanceInvites.max-Number(c.age<=FAMILY.romance.middleThrough)
+  if(counts.romanceInvites>=cap||casual&&!e.family||p.affair||p.crisis&&committed(c))return []
   if(committed(c)!==!!e.family)return []
   if(!e.family&&Object.values(p.contacts).some(x=>x.romance==='flertando'))return []
  }
@@ -156,6 +167,7 @@ function optionsFor(c:Career,p:CelebrityWorld,e:PublicEvent,forced=false){
   if(e.id==='ex-na-rede'&&contact?.romance!=='encerrado')return false
   if(e.host&&!e.host.test(celebrityInfo(id)?.[2]??''))return false
   if(e.relationship&&contact?.romance!==e.relationship)return false
+  if(e.relationship==='flertando'&&casual&&casual.name!==celebrityInfo(id)?.[1])return false
   if((e.relationship==='privado'||e.relationship==='publico')&&
      (!committed(c)||c.life?.people.partner.name!==celebrityInfo(id)?.[1]))return false
   if(e.contact&&(contact?.affinity??0)<e.contact)return false
@@ -237,10 +249,11 @@ export function celebrityEventFor(c:Career,slot:string,force=false,kind?:PublicD
  const crises=candidates.filter(x=>x.e.kind==='polemica'&&(!lastScandal||c.year+1-lastScandal>=B.cadence.scandalCooldown))
  const romanticInvites=(!lastRomance||c.year+1-lastRomance>=B.cadence.romanceCooldown)?
   candidates.filter(x=>x.e.arc==='romance-invite'):[]
+ const veteranInvites=romanticInvites.filter(x=>x.e.minAge!==undefined)
  const linked=followups.find(x=>x.e.arc==='crisis'||isLeak(x.e,p))
  const branch=uniform(k+'|tipo')
  const pool=kind==='scandal'?(linked&&isLeak(linked.e,p)?[linked]:crises):
-  kind==='romance-invite'?romanticInvites:kind==='follow-up'?(linked?[linked]:followups):
+  kind==='romance-invite'?(veteranInvites.length?veteranInvites:romanticInvites):kind==='follow-up'?(linked?[linked]:followups):
   linked?[linked]:followups.length&&branch<.63?followups:
    crises.length&&uniform(k+'|pressao')<scandal?crises:brands.length&&branch>.74?brands:
    romanticInvites.length&&branch<.54?romanticInvites:romances.length&&branch<.58?romances.filter(x=>x.e.arc!=='romance-invite'):
@@ -365,16 +378,26 @@ export function commitCelebrityChoice(before:Career,after:Career,event:Event,cho
    joined.partyStats={...p.partyStats,drank:p.partyStats.drank+1,scandals:p.partyStats.scandals+Number(nightScandal)}
   }
  }
- if(x.action==='private'||x.action==='announce')joined.romanticPartners=[...new Set([...knownPartners(p),selection.star])]
- if(x.action==='flirt'||x.action==='private'||x.action==='announce'||x.action==='split'){
-  newContact.romance=x.action==='flirt'?'flertando':x.action==='private'?'privado':x.action==='announce'?'publico':'encerrado'
+ if(x.action==='private'||x.action==='announce'||x.action==='casual')joined.romanticPartners=[...new Set([...knownPartners(p),selection.star])]
+ if(x.action==='flirt'||x.action==='casual'||x.action==='private'||x.action==='announce'||x.action==='split'){
+  newContact.romance=x.action==='flirt'||x.action==='casual'?'flertando':x.action==='private'?'privado':x.action==='announce'?'publico':'encerrado'
   if(c.life&&x.action!=='flirt'){
    const old=c.life.family,name=celebrityInfo(selection.star)![1],same=c.life.people.partner.name===name
    if(x.action!=='split'||same){
-    const marital=x.action==='split'?'separado':same&&old.marital==='casado'?'casado':'namorando'
+    const casual=x.action==='casual'
+    const continuing=old.marital==='namorando'||old.marital==='casado'
+    const marital=x.action==='split'?'separado':casual?old.marital:same&&old.marital==='casado'?'casado':'namorando'
     c.life={...c.life,family:{...old,marital,engaged:same&&marital!=='separado'?old.engaged:undefined,
-     togetherSince:same?old.togetherSince:c.year,home:marital==='separado'?'sozinho':old.home},
+     togetherSince:marital==='separado'||!casual&&!(same&&continuing)?before.year:old.togetherSince,
+     home:marital==='separado'&&old.home==='parceiro'?'sozinho':old.home},
      people:{...c.life.people,partner:{name,level:newContact.affinity,last:fill(x.detail,before,selection.star)}}}
+    if(x.action==='split'&&same){
+     c.life=writeRomance(before,c.life,{type:'end'})
+     if(old.marital==='casado')Object.assign(c,settleFamilyDivorceFinances(before,c))
+    }else if(x.action!=='split'){
+     c.life=writeRomance(before,c.life,{type:'start',name,kind:'celebridade',stage:casual?'conhecendo':
+      marital==='casado'?'casado':old.engaged&&same?'noivado':'namorando'})
+    }
     c.relationship=marital==='separado'?'solteiro':marital
    }
   }
@@ -397,6 +420,7 @@ export function commitCelebrityChoice(before:Career,after:Career,event:Event,cho
    const prior=c.life.family,spouse=Object.entries(joined.contacts).find(([id])=>celebrityInfo(id)?.[1]===c.life?.people.partner.name)
    c.life={...c.life,family:{...prior,marital:'separado',engaged:undefined,togetherSince:undefined,home:prior.home==='parceiro'?'sozinho':prior.home}}
    c.relationship='solteiro'
+   c.life=writeRomance(before,c.life,{type:'end'})
    if(spouse)joined.contacts={...joined.contacts,[spouse[0]]:{...spouse[1],romance:'encerrado'}}
    if(prior.marital==='casado')Object.assign(c,settleFamilyDivorceFinances(before,c))
   }
@@ -469,7 +493,17 @@ export function settlePublicSeason(before:Career,after:Career,s:SeasonSummary):C
  const gain=(s.minutes??0)*f.perMinute+s.goals*f.perGoal+Math.max(0,after.fame-before.fame)*f.perFame+(s.champion?f.champion:0)
  const slide=Math.round((p.image-(after.life?.metrics.image??64))*B.imageSeasonDrift)
  const contacts={...p.contacts}
+ const history=careerRomanceHistory(after),current=activeRomance(after)
  for(const [id,contact] of Object.entries(contacts)){
+  const name=celebrityInfo(id)?.[1]
+  if(contact.romance==='flertando'&&current?.name===name&&committed(after)){
+   contacts[id as CelebrityId]={...contact,romance:'privado',last:'Vocês decidiram começar a namorar.',season:s.season}
+   continue
+  }
+  if(contact.romance==='flertando'&&current?.name!==name&&history.some(r=>r.name===name&&r.status==='encerrado'&&(r.endSeason??0)>=contact.season)){
+   contacts[id as CelebrityId]={...contact,romance:'encerrado',last:'O romance chegou ao fim.',season:s.season}
+   continue
+  }
   if((contact.romance==='privado'||contact.romance==='publico')&&(!committed(after)||after.life?.people.partner.name!==celebrityInfo(id)?.[1]))
    contacts[id as CelebrityId]={...contact,romance:'encerrado',last:'A relação chegou ao fim.',season:s.season}
  }

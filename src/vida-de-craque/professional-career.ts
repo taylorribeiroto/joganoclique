@@ -1,3 +1,4 @@
+import {personalityTransition} from './personality-growth.ts'
 import {conductEventFor,conductFollowUpEvent} from './conduct-events.ts'
 import { pendingCelebrityPartyEvent } from './celebrity-world.ts'
 import {seasonArcEvent} from './season-arc-schedule.ts'
@@ -32,7 +33,7 @@ import {
  retireCareer,rivalWindowFor,ROLE_CHOICES,totalSteps,validCareer,veteranEvent,
  type Career,type Event,type FeaturedParticipation,type NewsOutcome,type Offer,type RoleChoice,
 } from './engine.ts'
-import { finalMatchReport, fullMatchView, offersLateChance,professionalFieldScene, offersSetPiece, prepareMatchView, previewSeasonChoice, professionalTactics, replaySeasonChoice, validMatchView, validPendingMatch,
+import { SavedPreparationUnavailable, finalMatchReport, fullMatchView, offersLateChance,professionalFieldScene, offersSetPiece, prepareMatchView, previewSeasonChoice, professionalTactics, replaySeasonChoice, validMatchView, validPendingMatch,
  type PendingProfessionalMatch,type ProfessionalMatchView } from './professional-matches.ts'
 import { derbyPreparations, isDerbyPreparation, lateChanceOptions, setPieceOptions, type MatchAction,type MatchChoice,type SetPieceChoice } from './matches.ts'
 import { applyGoalCelebration, celebrationOptions, goalMomentFor, goalMomentStory, goalMomentTitle, validGoalMoment, type GoalMoment } from './goal-moments.ts'
@@ -70,7 +71,7 @@ export type ProfessionalSave={
  routineQualityVersion?:1; benchConversationVersion?:1; matchChoicesVersion?:1; pendingMatch?:PendingProfessionalMatch;pendingCelebration?:GoalMoment;
 }
 
-type ActionKind='side'|'routine'|'role'|'market'|'foreign'|'rival'|'national'|'central'|'veteran'|'retire'|'match'|'debut-memory'|'national-moment'|'celebration'|'post-match-press'
+type ActionKind='side'|'routine'|'role'|'market'|'foreign'|'rival'|'national'|'central'|'veteran'|'retire'|'match'|'debut-memory'|'national-moment'|'celebration'|'post-match-press'|'recover-preview'
 type Action={key:string;label:string;description:string;kind:ActionKind;target?:string|number;impact?:RoutineImpact;cost?:number;photo?:PhotoScene}
 type Internal={key:string;category:ProfessionalCategory;title:string;context:string;actions:Action[];event?:Event;match?:ProfessionalMatchView;celebration?:GoalMoment;automaticMatch?:true}
 type Prepared={career:Career;headlines:NewsOutcome[]}
@@ -351,7 +352,14 @@ function fromEvent(chosen:Event,kind:'central'|'veteran'|'side'|'debut-memory'|'
 }
 
 function matchDecision(s:ProfessionalSave,plan:PendingProfessionalMatch):Internal {
- const prepared=previewSeasonChoice(s.career,plan)
+ let prepared:Career
+ try{prepared=previewSeasonChoice(s.career,plan)}
+ catch(error){
+  if(!(error instanceof SavedPreparationUnavailable))throw error
+  return {key:'recuperar-previa-'+plan.season,category:'clube',title:'Retomar a preparação da partida',
+   context:'A escolha de preparação veio de uma versão anterior. Você pode refazer só a preparação desta partida. As temporadas concluídas e os resultados já gravados não mudam.',
+   actions:[option('recover-preview','preparar','Preparar a partida novamente','Descarta apenas a prévia que ainda não tinha sido gravada no calendário.','preparar')]}
+ }
  const match=prepareMatchView(s.career,prepared,plan)
  const participation=featuredMatchParticipation(prepared,prepared.pendingFixture!)
  if(participation!=='on-field')return {key:'partida-'+match.season+'-automatico',category:'clube',
@@ -497,6 +505,7 @@ function applyChoice(s:ProfessionalSave,id:string,enhanced:boolean,automatic:boo
  let routineResult:string|undefined,sideGrowth=s.sideGrowth,matchResult:ProfessionalMatchView|undefined
  let absence:Exclude<FeaturedParticipation,'on-field'>|undefined
  const matchChoicesVersion=(enhanced||s.matchChoicesVersion===1)?1:undefined
+ if(action.kind==='recover-preview')return {...s,pendingMatch:undefined,lastOutcome:undefined}
  if(action.kind==='celebration'&&s.pendingCelebration){
   const {career:celebrated,summary}=applyGoalCelebration(career,s.pendingCelebration,String(action.target))
   const decisionCount=s.decisionCount+1
@@ -583,7 +592,10 @@ function applyChoice(s:ProfessionalSave,id:string,enhanced:boolean,automatic:boo
    const choice={label:action.label,description:action.description,effects:{
     disciplina:(career.evolution?.training??50)-(s.career.evolution?.training??50), mental:0,
    },readiness:(career.nextMatchReadiness??0)-(s.career.nextMatchReadiness??0)}
-   career=applyLinkedChoice(s.career,career,e,choice)
+   const personal=personalityTransition(s.career,applyLinkedChoice(s.career,career,e,choice),
+    {label:action.label,event:e.id,public:d.category==='imprensa'})
+   career=personal.career
+   routineResult=(routineResult??'')+personal.detail
   }
   seasonRoutine=[...s.seasonRoutine,sceneId]
   recentRoutine=[...s.recentRoutine.filter(id=>id!==sceneId),sceneId].slice(-RECENT_LIMIT)

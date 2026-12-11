@@ -1,3 +1,4 @@
+import {personalityTransition} from './personality-growth.ts'
 import type { Career, Event, NewsOutcome } from './engine.ts'
 import type { MatchLine, Result } from './matches.ts'
 import { clubByName } from './clubs.ts'
@@ -104,5 +105,10 @@ export function applyPostMatchPress(c:Career,index:number):{career:Career;news:N
   ...(choice.fame?{fame:c.fame+choice.fame}:{}),
   ...(choice.reputation?{stats:{...c.stats,reputacao:cap(c.stats.reputacao+choice.reputation)}}:{}),
   history:[...c.history,{age,title:'Coletiva pós-jogo',choice:choice.label,outcome:news.summary}].slice(-120)}
- return {career,news}
+ const progress=personalityTransition(c,career,{label:choice.label,event:POST_MATCH_PRESS,public:true})
+ if(progress.detail){
+  news.summary=(news.summary+progress.detail).slice(0,649)
+  progress.career.history=progress.career.history.map((h,i,a)=>i===a.length-1?{...h,outcome:news.summary}:h)
+ }
+ return {career:progress.career,news}
 }

@@ -9,7 +9,7 @@ export function editionsForFact(fact:PressFact):PressEdition[]{
  const primary=pressBrandForCountry(fact.country)
  // Use fame as of the story. Older saves have no trustworthy historic fame.
  const fame=Number.isFinite(fact.fame)?Math.max(0,fact.fame!):0
- const sanction=fact.editorial==='doping'||fact.editorial==='antidopingInvestigacao'||fact.editorial==='antidopingInocente'
+ const sanction=fact.editorial==='doping'||fact.editorial==='antidopingInvestigacao'||fact.editorial==='antidopingMedicacao'||fact.editorial==='antidopingInocente'
  if(fame<45&&!sanction)return [{brand:primary,reach:'local'}]
  const domestic:PressEdition={brand:primary,reach:'nacional'}
  if(!sanction&&(fame<105||!(globalKinds.has(fact.kind)||fact.urgent)))return [domestic]

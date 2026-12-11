@@ -23,7 +23,7 @@ export type LifeChoice={
  id:string; label:string; detail:string; impacts:LifeEffects; relation?:number; tags?:LifeTag[]; news?:string
  office?:OfficeEffect
  marital?:LifeMarital; children?:number; home?:LifeHome; cashMonths?:number; action?:LifeAction; engaged?:boolean; coachCourses?:number; medicalReview?:'integral'|'adiantada'|'controlada'
- planChild?:boolean; familyDeclined?:boolean; property?:boolean; splitProperty?:boolean; followers?:number; childRelation?:number
+ planChild?:boolean; familyDeclined?:boolean; property?:boolean; splitProperty?:boolean; followers?:number; childRelation?:number; romance?:'leve'|'encerrar'
 }
 export type LifeEvent={
  id:string; title:string; description:string; set?:'marcos'; kind:'pessoal'|'profissional'|'misto'; person?:LifePerson

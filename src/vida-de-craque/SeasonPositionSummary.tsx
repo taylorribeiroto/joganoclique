@@ -5,14 +5,14 @@ import { nationalTeamName } from './national-teams'
 import './season-league-table.css'
 
 /** The calendar displays only the club's recorded final position, not a full table. */
-export default function SeasonLeagueTable({career}:{career:Pick<Career,'seasonReports'|'club'>}){
+export default function SeasonPositionSummary({career}:{career:Pick<Career,'seasonReports'|'club'>}){
  const report=(career.seasonReports??[]).slice().reverse().find(row=>row.club===career.club&&row.leagueTable)
- const table=report?.leagueTable
- if(!report||!table)return null
- const rows=leagueStandings(table)
+ const snapshot=report?.leagueTable
+ if(!report||!snapshot)return null
+ const rows=leagueStandings(snapshot)
  const position=rows.findIndex(row=>row.club===career.club)+1
  if(position<1)return null
- return <p className="vc-season-verdict">{career.club} em <strong>{position}º de {rows.length}</strong> na {table.league} · Temporada {report.season}</p>
+ return <p className="vc-season-verdict">{career.club} em <strong>{position}º de {rows.length}</strong> na {snapshot.league} · Temporada {report.season}</p>
 }
 
 /** The selection archive remains accessible from the club screen, separate from league placement. */

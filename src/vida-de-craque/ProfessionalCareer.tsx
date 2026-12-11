@@ -3,7 +3,7 @@ import CareerTraitNotice from './CareerTraitNotice'
 import { professionalResultKey } from './decision-result'
 import { alreadyReadHeadline, rememberHeadline } from './headline-receipt'
 import CareerLifeLegacy from './CareerLifeLegacy'
-import {takeLifeFinance} from './life-finance'
+import {takeCareerInvestment,takeLifeFinance} from './life-finance'
 import {choosePostCareer} from './progression'
 import LegacyCard from './LegacyCard'
 import CareerFinishActions from './CareerFinishActions'
@@ -48,7 +48,7 @@ import { activeClubArrival } from './club-arrival'
 import { currentEditorialStory } from './press-pacing'
 import CareerMediaDesk,{PublicLifeLegacy} from './CelebrityPortal'
 import QuickDecision from './QuickDecision'
-import SeasonLeagueTable, { NationalCampaignArchive } from './SeasonLeagueTable'
+import SeasonPositionSummary, { NationalCampaignArchive } from './SeasonPositionSummary'
 import SponsorOffers from './SponsorOffers'
 import SponsorshipDesk from './SponsorshipDesk'
 import ContractDesk from './ContractDesk'
@@ -467,7 +467,7 @@ export default function ProfessionalCareer({draft,onBack,onBackToCover,onChooseM
        <p>Seu primeiro placar aparecerá depois da partida simulada.</p>}
       {reports.length>0&&<><h3>Participação por temporada</h3><SeasonParticipation reports={reports}/></>}
      </section>
-     <SeasonLeagueTable career={career}/>
+     <SeasonPositionSummary career={career}/>
      <ClubOverview career={career}/>
      <CareerDashboard career={career}/>
     </div>}
@@ -483,6 +483,7 @@ export default function ProfessionalCareer({draft,onBack,onBackToCover,onChooseM
     {tab==='financas'&&<FinanceScreen career={career} season={season} headingId="vc-pro-active-life-screen" onBack={()=>onTab('inicio')}
      financeBusy={busy||cloud.status!=='ready'||!!(state.pendingMatch||state.pendingCelebration||career.pendingPostMatchPress||career.pendingMarket)}
      onFinance={index=>{const next=updateProfessionalCareerLife(state,c=>takeLifeFinance(c,index));if(next!==state)void run(()=>cloud.commit(next,'progress'))}}
+     onInvest={order=>{const next=updateProfessionalCareerLife(state,c=>takeCareerInvestment(c,order));if(next!==state)void run(()=>cloud.commit(next,'progress'))}}
      onPendingChoice={career.pendingMarket||decision?.event?.id==='vida-financas-planejamento'?()=>onTab('carreira'):undefined}
      details={<SponsorshipDesk career={career} event={decision?.event??null}/>}/>}
     {tab==='contratos'&&<div className="vc-pro-broadcast-stack">
