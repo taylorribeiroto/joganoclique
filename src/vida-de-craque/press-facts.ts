@@ -1,3 +1,4 @@
+import {isOffPitchMedia,offPitchPublicSummary} from './off-pitch-media.ts'
 import {isPrivateSocialDecision,isPrivateSocialDiary,SOCIAL_PUBLIC_RUMOR} from './private-social-event.ts'
 import type {PublicEncounter} from './press-encounters.ts'
 import { validCalendarScore } from './scoring-match.ts'
@@ -231,7 +232,8 @@ const sponsorStoryOf=(news:NewsOutcome):SponsorStory|undefined=>{
  return validSponsorStory(value)?value:undefined
 }
 export function publishablePressNews(c:Career,n:NewsOutcome):boolean{
- if(isPrivateSocialDecision(n.eventId))return false
+ if(n.eventId==='vida-balanco-privado'||isPrivateSocialDecision(n.eventId))return false
+ if(isOffPitchMedia(n.eventId))return !!offPitchPublicSummary(n.eventId,n.choice,n.editorial)
  if(sponsorStoryOf(n))return true
  if(/^(?:comercial-|patrocinio-pessoal-)/.test(n.eventId))return false
  if(n.injury)return true
@@ -244,6 +246,8 @@ function classify(n:NewsOutcome,topic?:HeadlineTopic):[PressKind,PressCategory]{
  if(topic==='camisa10'||topic==='capitania')return ['coach','Bastidores']
  if(topic==='renovacao'||topic==='aumento'||topic==='transferencia')return ['transfer','Mercado']
  if(topic==='golDecisivo'||topic==='erroDecisivo'||topic==='penalti'||topic==='falta'||topic==='expulsao')return ['choice','Partidas']
+ if(topic==='midiaPolemica')return ['controversy','Polêmicas']
+ if(topic==='projetoSocial'||topic==='debatePublico'||topic==='midiaEsportiva')return ['choice','Vida pessoal']
  if(topic==='doping'||topic==='antidopingInvestigacao'||topic==='antidopingMedicacao'||topic==='antidopingInocente'||topic==='politica'||topic==='politicaNeutro'||topic==='polemica')return ['controversy','Polêmicas']
  if(topic==='noivado'||topic==='casamento'||topic==='filho'||topic==='separacao'||topic==='romance')return ['relationship','Vida pessoal']
  if(topic==='festa')return ['choice','Vida pessoal']
@@ -288,13 +292,15 @@ export function pressFactForNews(c:Career,n:NewsOutcome,seq=0):PressFact{
  const [kind,category]=classify(n,editorial)
  const st=(n as PressNews).press
  const privateFamily=editorial==='casamento'||editorial==='noivado'||editorial==='filho'||editorial==='separacao'
- const exact=privateFamily?[]:knownImpacts(st?.impacts)
+ const offPitch=offPitchPublicSummary(n.eventId,n.choice,n.editorial)
+ const exact=privateFamily?[]:knownImpacts(st?.impacts).filter(i=>!offPitch||!['cash','fitness','preparation','investment','debt','wage','coach','mental'].includes(i.key))
  const safeFamilyCopy=editorial==='casamento'?'O atleta se casou. A família manteve os detalhes da cerimônia em particular.':
   editorial==='noivado'?'O atleta confirmou o noivado. Os detalhes ficam com a família.':
   editorial==='filho'?'O atleta confirmou o nascimento de um filho. A família pediu privacidade.':
   editorial==='separacao'?'O atleta confirmou a separação. Os detalhes do acordo permanecem privados.':undefined
- const summary=safeFamilyCopy??pressCopy(n.summary)
- const extra=privateFamily?'':/^A preparação (?:sobe|cai) /i.test(n.future)?'':n.future.trim()
+ const summary=safeFamilyCopy??offPitch??pressCopy(n.summary)
+ const publicNews=offPitch?{...n,summary,future:'',press:st?{...st,impacts:exact}:undefined}:n
+ const extra=privateFamily||offPitch?'':/^A preparação (?:sobe|cai) /i.test(n.future)?'':n.future.trim()
  const sponsorStory=sponsorStoryOf(n)
  const sponsor=kind==='sponsor'&&n.eventId==='patrocinio'&&n.edition==='mercado'?sponsorshipByName(n.choice):undefined
  const bonus=n.sponsorBonus??sponsor?.money
@@ -323,7 +329,7 @@ export function pressFactForNews(c:Career,n:NewsOutcome,seq=0):PressFact{
   body:[summary+sponsorBonus,extra].filter(Boolean).join(' '),
   age:n.age,season:knownSeason(c,n),club,country,opponent:markedMatch?.opponent,phase:st?.phase,round:st?.round,fame:st?.fame,urgent,tone:n.tone,visual:newsPhoto(n),
   art:valuableTransfer?'vida-de-craque-media/imprensa-apresentacao.webp':undefined,
-  news:n,impacts:exact,scope:st?.scope,seq,details,editorial,radar}
+  news:publicNews,impacts:exact,scope:st?.scope,seq,details,editorial,radar}
 }
 function clubFact(x:Omit<PressFact,'impacts'>&{impacts?:PressImpact[]}):PressFact{
  return {...x,country:x.country??clubByName(x.club)?.country,impacts:x.impacts??[]}

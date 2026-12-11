@@ -142,10 +142,11 @@ export function DecisionConsequence({career,title,detail,choice,tone,impacts,sto
 export default function ConsequenceNews({career,news,onContinue,onOpenJournal}:{career:Career;news:NewsOutcome;onContinue:()=>void;onOpenJournal?:()=>void}){
  const presentation=career.decisionPresentation
  const arrival=activeClubArrival(career,news.clubArrival)
- const privateReceipt=isPrivateSocialDecision(news.eventId)
+ const financeReceipt=news.eventId==='vida-balanco-privado'
+ const privateReceipt=financeReceipt||isPrivateSocialDecision(news.eventId)
  // Older presentation metadata must never turn a private diary into a newspaper story.
- const story=!privateReceipt||presentation?.resultId===news.id?currentEditorialStory(career,news):undefined
- if(isSecondaryEdition(career)){
+ const story=!financeReceipt&&(!privateReceipt||presentation?.resultId===news.id)?currentEditorialStory(career,news):undefined
+ if(!financeReceipt&&isSecondaryEdition(career)){
   if(arrival&&!alreadyReadHeadline('offline',career,'club-arrival:'+news.id)){
    return <section className="vc-result-sheet vc-arrival-result" aria-label="Anúncio oficial da transferência">
     <ClubArrivalScreen career={career} arrival={arrival}/>

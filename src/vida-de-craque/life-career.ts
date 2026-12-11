@@ -1,9 +1,11 @@
+import {personalTeamEffects,syncPersonalAgent} from './personal-team.ts'
 import {recordLifeHistory,type LifeHistoryEntry} from './life-history.ts'
 import {activeRomance,careerRomanceHistory,trackFamilyRomance,validRomanceLog,writeRomance,type RomanceLog} from './romance-history.ts'
 import {conductSummary} from './conduct-events.ts'
 import {renownedAgentById} from './renowned-agents.ts'
 import {careerInvestmentLegacy,financeAcquireAsset,financeDebt,financeMovement} from './life-finance.ts'
-import {roleFromTrust,type Career,type Choice,type Event,type SeasonSummary} from './engine.ts'
+import {divideWealthHome} from './wealth-life-model.ts'
+import {earnedFame,roleFromTrust,type Career,type Choice,type Event,type SeasonSummary} from './engine.ts'
 import {clubById,clubByName} from './clubs.ts'
 import {LIFE_BALANCE as B} from './life-balance.ts'
 import {FAMILY_BALANCE as F} from './family-balance.ts'
@@ -100,20 +102,21 @@ export function validCareerLife(x:unknown):x is CareerLife{
 const labels:Partial<Record<LifeMetric,string>>={morale:'Moral',mental:'Saúde mental',condition:'Condição',discipline:'Disciplina',adaptation:'Adaptação'}
 export function lifeMatchModifiers(c:Career){
  const m=c.life?.metrics
- if(!m)return {rating:0,injury:1,trust:0,offer:0,reasons:[] as string[]}
+ const support=personalTeamEffects(c)
+ if(!m)return {...support,trust:0}
  const d=(k:LifeMetric)=>m[k]-bases[k]
  const w=B.performance
  const contributions={morale:d('morale')*w.moral,mental:d('mental')*w.mental,
   condition:d('condition')*w.condition,discipline:d('discipline')*w.discipline,adaptation:d('adaptation')*w.adaptation}
- const raw=Object.values(contributions).reduce((a,b)=>a+b,0)
+ const raw=Object.values(contributions).reduce((a,b)=>a+b,support.rating)
  const rating=Number(clamp(raw,-w.max,w.max).toFixed(1))
  const reasons=Object.entries(contributions).filter(([,v])=>Math.abs(v)>=.10)
-  .map(([k,v])=>labels[k as LifeMetric]+': '+(v>0?'+':'')+v.toFixed(1).replace('.',',')+' no cálculo da nota')
+  .map(([k,v])=>labels[k as LifeMetric]+': '+(v>0?'+':'')+v.toFixed(1).replace('.',',')+' no cálculo da nota').concat(support.reasons)
  const i=B.injury,t=B.trust,o=B.offers
- const injury=clamp(1-d('mental')*i.mental-d('condition')*i.condition-d('discipline')*i.discipline,i.min,i.max)
+ const injury=clamp(1-d('mental')*i.mental-d('condition')*i.condition-d('discipline')*i.discipline,i.min,i.max)*support.injury
  const trust=Math.round(clamp(d('mental')*t.mental+d('condition')*t.condition+d('discipline')*t.discipline,-t.max,t.max))
  const offer=Math.round(clamp(d('discipline')*o.discipline+d('adaptation')*o.adaptation+
-  ((c.life?.people.agent.level??55)-55)*o.agent-(financeDebt(c.finance,c.rapidLuxuryDebt)>c.money*.35?o.debtorLeverage:0),-o.max,o.max))
+  ((c.life?.people.agent.level??55)-55)*o.agent+support.offer-(financeDebt(c.finance,c.rapidLuxuryDebt)>c.money*.35?o.debtorLeverage:0),-o.max,o.max))
  return {rating,injury,trust,offer,reasons}
 }
 const append=(life:CareerLife,c:Career,title:string,choice:string,eventId?:string):CareerLife=>({...life,
@@ -166,6 +169,7 @@ export function settleFamilyDivorceFinances(before:Career,after:Career,prepaidCa
   const ventureLoss=Math.min(f.venture?.amount??0,venture)
   const remainder=f.portfolio-portfolioLoss
   next={...next,finance:{...f,assets:f.assets-propertyLoss,propertyAssets:Math.max(0,(f.propertyAssets??0)-propertyLoss),
+   ...(f.wealth?{wealth:divideWealthHome(f.wealth,f.propertyAssets??0,Math.max(0,(f.propertyAssets??0)-propertyLoss))}:{}),
    portfolio:remainder,riskPortfolio:f.portfolio&&f.riskPortfolio!==undefined?Math.floor(f.riskPortfolio*remainder/f.portfolio):undefined,
    venture:f.venture?{...f.venture,amount:f.venture.amount-ventureLoss}:undefined}}
   // As duas linhas de caixa são separadas dos saldos de bens/aplicações no painel.
@@ -508,6 +512,7 @@ export function applyLinkedChoice(before:Career,after:Career,event:Event,choice:
  return {...after,life:append(next,before,event.title,choice.label,event.id)}
 }
 export function recordLifeTransfer(before:Career,after:Career):Career{
+ after=syncPersonalAgent(before,after)
  if(!before.life||before.club===after.club)return after
  const start=after.life??before.life
  if(start.history.at(-1)?.title==='Novo clube: '+after.club&&start.history.at(-1)?.season===before.year+1)return after
@@ -560,7 +565,20 @@ export function settleLifeSeason(before:Career,after:Career,s:SeasonSummary):Car
  next={...next,family:{...next.family,seasonPartyTotal:party,seasonScandalTotal:after.publicLife?.counts?.scandals??0}}
  // Completing a season only records captaincy already earned by a real choice.
  if(after.captainClub&&!next.hasCaptained)next={...next,hasCaptained:true}
- return {...after,relationship:next.family.marital==='separado'?'solteiro':next.family.marital,
+ const spending=after.finance?.history.at(-1)?.season===s.season?after.finance.history.at(-1)?.wealthReceipt:undefined
+ let fame=after.fame
+ if(spending?.unpaid){
+  next=change(next,{mental:-3})
+  next=append(next,before,'Manutenção em atraso','Uma parte da manutenção virou dívida. A preocupação com as contas afetou o mental.')
+ }else if(spending?.lifestyle&&spending.style==='confortavel'){
+  next=change(next,{mental:2,condition:1})
+  next=append(next,before,'Estilo de vida confortável','O atleta pagou por mais conforto e lazer. Descanso e bem-estar melhoraram.')
+ }else if(spending?.lifestyle&&spending.style==='vida-publica'){
+  fame=earnedFame(after,after.fame+2)
+  next=change(next,{fame:fame>after.fame?2:0,condition:-2})
+  next=append(next,before,'Agenda social cheia','A agenda pública custou descanso.'+(fame>after.fame?' O atleta ganhou exposição.':' A exposição já estava no limite do seu momento esportivo.'))
+ }
+ return {...after,fame,relationship:next.family.marital==='separado'?'solteiro':next.family.marital,
   life:{...next,people:{...next.people,coach:{...next.people.coach,level:after.coachTrust??50}},
    seasonRatings:{...next.seasonRatings,[s.season]:{overall,rating,injuries:Math.max(0,after.injuries-before.injuries)}}}}
 }

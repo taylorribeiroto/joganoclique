@@ -1,3 +1,5 @@
+import {offPitchMediaOutcome,isOffPitchMedia} from './off-pitch-media.ts'
+import {adjustCommercialRelationship,commercialActiveContracts} from './commercial-sponsorship.ts'
 import {recordLifeHistory} from './life-history.ts'
 import {activeRomance,careerRomanceHistory,careerRomanceTotal,writeRomance} from './romance-history.ts'
 import {FAMILY_BALANCE as FAMILY} from './family-balance.ts'
@@ -22,7 +24,7 @@ export type CelebrityWorld={
  version:1;followers:number;engagement:number;image:number;directors:number;heat:number;
  tags:Partial<Record<PublicTag,number>>;contacts:Partial<Record<CelebrityId,Contact>>;stories:PublicStory[];
  seen:string[];deal?:PublicDeal;season?:number;affair?:CelebrityId;affairSince?:number;crisis?:CelebrityId;
- counts?:{scandals:number;romanceInvites:number};publicPartners?:CelebrityId[];publicReplies?:number;
+ counts?:{scandals:number;romanceInvites:number};publicPartners?:CelebrityId[];publicReplies?:number;offPitchControversies?:number;offPitchSeen?:string[];offPitchWindow?:{season:number;early?:true;late?:true};
  romanticPartners?:CelebrityId[];pendingParty?:PartyInvite;partyStats?:PartyRecord;partyWeek?:PartyWeek
 }
 export type PublicSelection={id:string;option:string;star:CelebrityId}
@@ -44,7 +46,7 @@ const priorPublicReplies=(p:CelebrityWorld)=>p.publicReplies??p.stories
  .filter(s=>s.kind==='polemica'&&/^(Rebater|Responder|Usar a repercussão|Dar entrevista)/.test(s.choice)).length
 const scandalCount=(p:CelebrityWorld)=>p.counts?.scandals??p.seen.filter(id=>lookup.get(id)?.kind==='polemica').length
 const traitCount=(p:CelebrityWorld,k:PublicTag)=>k==='romance'?knownPartners(p).length:
- k==='controversy'?Math.max(scandalCount(p)+(p.partyStats?.scandals??0),priorPublicReplies(p)):(p.tags[k]??0)
+ k==='controversy'?Math.max(scandalCount(p)+(p.partyStats?.scandals??0)+(p.offPitchControversies??0),priorPublicReplies(p)):(p.tags[k]??0)
 const hasTrait=(p:CelebrityWorld,k:PublicTag)=>{
  if(k==='discretion'&&(traitCount(p,'controversy')>0||announcedPartners(p).length>=2))return false
  // Keep legacy traits for pre-expansion saves, then require both attendance and drinks on new party arcs.
@@ -88,6 +90,12 @@ export function validCelebrityWorld(x:unknown):x is CelebrityWorld{
   (p.affairSince===undefined||int(p.affairSince,32))&&(p.crisis===undefined||!!celebrityInfo(p.crisis))&&
   (p.counts===undefined||!!p.counts&&int(p.counts.scandals,allEvents.length)&&int(p.counts.romanceInvites,allEvents.length))&&
   (p.publicReplies===undefined||int(p.publicReplies,100))&&
+  (p.offPitchSeen===undefined||(Array.isArray(p.offPitchSeen)&&p.offPitchSeen.every(isOffPitchMedia)&&
+   new Set(p.offPitchSeen).size===p.offPitchSeen.length))&&
+  (p.offPitchWindow===undefined||(!!p.offPitchWindow&&int(p.offPitchWindow.season,32)&&p.offPitchWindow.season>=1&&
+   (p.offPitchWindow.early===undefined||p.offPitchWindow.early===true)&&
+   (p.offPitchWindow.late===undefined||p.offPitchWindow.late===true)&&!!(p.offPitchWindow.early||p.offPitchWindow.late)))&&
+  (p.offPitchControversies===undefined||int(p.offPitchControversies,p.offPitchSeen?.length??0))&&
   (p.publicPartners===undefined||Array.isArray(p.publicPartners)&&p.publicPartners.length<=FICTIONAL_CELEBRITIES.length&&
    new Set(p.publicPartners).size===p.publicPartners.length&&p.publicPartners.every(x=>!!celebrityInfo(x)))&&
   (p.romanticPartners===undefined||Array.isArray(p.romanticPartners)&&p.romanticPartners.length<=FICTIONAL_CELEBRITIES.length&&
@@ -314,8 +322,51 @@ function committedPartyChoice(event:Event,choice:Choice){
   /^(ficar|virar|ir).*(fim|final|até|madrugada|balada)|^aproveitar.*(festa|noite)|^aceitar.*(festa|balada)/i.test(choice.label)
 }
 
+function commitOffPitchMedia(before:Career,after:Career,event:Event,choice:Choice):Career{
+ const result=offPitchMediaOutcome(event,choice)
+ if(!result||!before.life||!after.life||before.mode==='rapido'||
+  before.publicLife?.offPitchSeen?.includes(event.id))return after
+ const p=publicOf(after),d=result.terms
+ let commercial=after.commercial
+ const activated=commercialActiveContracts(after,before.year+1)
+ const sponsors:string[]=[]
+ for(const contract of activated){
+  // Um contrato com cláusulas de imagem reage mais à polêmica, mas continua
+  // ativo até sua avaliação contratual normal; não há rescisão inventada.
+  const relation=d.sponsor+(contract.terms.strict&&result.viral?-3:0)
+  if(!relation)continue
+  const next=adjustCommercialRelationship(commercial,contract.brandId,relation,before.year+1)
+  const change=(next.relationships[contract.brandId]??50)-contract.relationship
+  if(change)sponsors.push((change>0?'+':'')+change)
+  commercial=next
+ }
+ const tags={...p.tags}
+ if(result.kind==='social'&&result.action==='public')tags.example=cap((p.tags.example??0)+1)
+ if(result.action==='cooperative'&&result.kind==='debate')tags.example=cap((p.tags.example??0)+1)
+ const season=before.year+1
+ const window=p.offPitchWindow?.season===season?p.offPitchWindow:{season}
+ const pub:CelebrityWorld={...p,tags,offPitchSeen:[...(p.offPitchSeen??[]),event.id],
+  offPitchWindow:{...window,[result.slot]:true},followers:cap(p.followers+d.followers,B.followerCap),image:cap(p.image+d.image),
+  heat:cap(p.heat+d.heat),engagement:cap(p.engagement+d.engagement),directors:cap(p.directors+d.directors),
+  ...(result.viral?{offPitchControversies:cap((p.offPitchControversies??0)+1)}:{})}
+ const newest=after.life.history.at(-1)
+ const life={...after.life,history:newest?.eventId===event.id&&newest.season===before.year+1?after.life.history:
+  recordLifeHistory(after.life.history,{season:before.year+1,age:before.age,title:event.title,choice:choice.label,eventId:event.id})}
+ const pending=after.pendingNews
+ if(!pending||pending.eventId!==event.id)return {...after,life,publicLife:pub,commercial}
+ const actual=publicImpacts(p,pub).filter(x=>x.label==='Imagem pública'||x.label==='Seguidores')
+  .map(x=>x.label+': '+x.before.toLocaleString('pt-BR')+' → '+x.after.toLocaleString('pt-BR'))
+ const recap=[...actual,...(sponsors.length?['Relação com patrocinador(es): '+sponsors.join(' / ')]:[])].join(' · ')
+ const summary=(pending.summary+(recap?' '+recap+'.':'')).slice(0,649)
+ const news:NewsOutcomeForMedia={...pending,summary, tone:pending.injury?pending.tone:result.viral?'ruim':result.action==='decline'?'mista':pending.tone}
+ const history=after.history.map((h,i)=>i===after.history.length-1&&h.title===event.title?{...h,outcome:summary}:h)
+ return {...after,history,life,publicLife:pub,commercial,pendingNews:news,newsArchive:after.newsArchive?.map(n=>n.id===pending.id?news:n)}
+}
+type NewsOutcomeForMedia=NonNullable<Career['pendingNews']>
+
 export function commitCelebrityChoice(before:Career,after:Career,event:Event,choice:Choice):Career{
  if(!before.life)return after
+ if(isOffPitchMedia(event.id))return commitOffPitchMedia(before,after,event,choice)
  if(!choice.publicSelection){
   if(!committedPartyChoice(event,choice))return after
   const prior=publicOf(after)

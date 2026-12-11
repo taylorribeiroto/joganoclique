@@ -1,3 +1,4 @@
+import { OFF_PITCH_TOPICS,localizedOffPitchTitle } from './press-off-pitch.ts'
 import {HEADLINE_TOPICS,type HeadlineTopic} from './career-news-topics.ts'
 import type {PressLanguage} from './press-ui-data.ts'
 
@@ -24,11 +25,12 @@ const investmentFailure:Record<PressLanguage,string>={
  'de-DE':'Ein Investment verliert seinen gesamten Wert','nl-NL':'Een investering verliest al haar waarde',
  ar:'استثمار يفقد قيمته بالكامل','ja-JP':'投資先の価値がゼロに','ko-KR':'투자 자산 가치 전액 손실',
 }
-const baseTopics=HEADLINE_TOPICS.filter(id=>id!=='investimentoQuebra')
+const baseTopics=HEADLINE_TOPICS.filter(id=>id!=='investimentoQuebra'&&!(OFF_PITCH_TOPICS as readonly HeadlineTopic[]).includes(id))
 const dictionary=Object.fromEntries(Object.entries(labels).map(([lang,line])=>{
  const parts=line.split('|')
  if(parts.length!==baseTopics.length)throw new Error('Manchetes da carreira incompletas: '+lang)
- return [lang,{...Object.fromEntries(baseTopics.map((id,i)=>[id,parts[i]])),investimentoQuebra:investmentFailure[lang as PressLanguage]}]
+ return [lang,{...Object.fromEntries(baseTopics.map((id,i)=>[id,parts[i]])),investimentoQuebra:investmentFailure[lang as PressLanguage],
+  ...Object.fromEntries(OFF_PITCH_TOPICS.map(topic=>[topic,localizedOffPitchTitle(lang as PressLanguage,topic)]))}]
 })) as Record<PressLanguage,Record<HeadlineTopic,string>>
 
 export const localizedCareerTopic=(locale:PressLanguage,topic:HeadlineTopic)=>dictionary[locale][topic]

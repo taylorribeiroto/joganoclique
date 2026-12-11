@@ -1,3 +1,5 @@
+import {offPitchMediaEvent} from './off-pitch-media.ts'
+import {activateSeasonFinance,seasonFinanceReview,resolveSeasonFinanceReview,SEASON_FINANCE_REVIEW} from './season-finance-review.ts'
 import { enableCareerCommercial,progressCareerCommercial,takeCareerCommercialAction,takeCareerCommercialCampaign } from './career-commercial.ts'
 import type { CommercialAction } from './commercial-sponsorship.ts'
 import {privateSocialFollowUp,privateSocialInvite} from './private-social-event.ts'
@@ -114,7 +116,7 @@ export function createProfessionalCareer(career:Career,enhanced=false,commercial
   career.nationality,career.startAge,career.agent,career.lifestyle,career.renownedAgentId),
   ...(career.pressLanguage!==undefined?{pressLanguage:career.pressLanguage}:{}),negotiationPriority:career.negotiationPriority}
  const started=activateStoryPack(activateDilemmas(enhanced?activateCelebrityWorld(activateCareerLife(activateCareerEvolution(activateCareerChronology(activateCareerVariety(independent))))):independent))
- return {version:1,routineQualityVersion:1,benchConversationVersion:1,career:commercial?enableCareerCommercial(started):started,decisionCount:0,
+ return {version:1,routineQualityVersion:1,benchConversationVersion:1,career:commercial?activateSeasonFinance(enableCareerCommercial(started)):started,decisionCount:0,
   seasonProgress:0,routine:fresh(),recentRoutine:[],seasonRoutine:[],...(enhanced?{matchChoicesVersion:1}:{})}
 }
 
@@ -280,6 +282,7 @@ function routineDecision(s:ProfessionalSave):Internal|undefined{
 }
 
 function eventCategory(e:Event):ProfessionalCategory{
+ if(e.id===SEASON_FINANCE_REVIEW)return 'mercado'
  if(e.id.startsWith('vida-var-')&&e.choices.some(option=>option.money!==undefined))return 'mercado'
  if(e.id.startsWith('podcast-'))return 'imprensa'
  if(e.injuryKind||lockerMedicineId(e.id)||/lesao|volta-medica|recupera/.test(e.id))return 'saude'
@@ -305,6 +308,10 @@ function sideScene(s:ProfessionalSave):Event|undefined {
  if(c.healthStoryVersion===1){
   const locker=lockerMedicineEvent(c,progress,progress>=4&&progress<=15)
   if(locker)return locker
+ }
+ if(progress>=6){
+  const review=seasonFinanceReview(c)
+  if(review)return review
  }
  if(c.varietyVersion!==1)return
  const reply=podcastReplyFor(c)
@@ -339,6 +346,11 @@ function sideScene(s:ProfessionalSave):Event|undefined {
  if(finance)return finance
  const publicEvent=(progress===10||progress===26||progress===34)?celebrityEventFor(c,'profissional-'+progress):undefined
  if(publicEvent)return publicEvent
+ if(c.financeReviewVersion===1){
+  const extra=progress>=11&&progress<=13?offPitchMediaEvent(c,'profissional','early'):
+   progress>=28&&progress<=32?offPitchMediaEvent(c,'profissional','late'):undefined
+  if(extra)return extra
+ }
  const social=progress>=19&&progress<=21?privateSocialInvite(c):undefined
  if(social)return social
  const slot=progress%8
@@ -620,7 +632,8 @@ function applyChoice(s:ProfessionalSave,id:string,enhanced:boolean,automatic:boo
     const event=sideScene(s)
     if(!event)throw Error('Evento adicional indisponível')
     const remaining=Object.fromEntries(athleticStats.map(k=>[k,SIDE_GROWTH_CAP-(sideGrowth?.[k]??0)]))
-    career=event.id===BENCH_CONVERSATION_ID?resolveBenchConversation(career,Number(action.target),s.decisionCount,remaining):
+    career=event.id===SEASON_FINANCE_REVIEW?resolveSeasonFinanceReview(career,Number(action.target)):
+     event.id===BENCH_CONVERSATION_ID?resolveBenchConversation(career,Number(action.target),s.decisionCount,remaining):
      applyCareerSideDecision(career,event,Number(action.target),s.decisionCount,remaining)
     sideGrowth={...sideGrowth}
     for(const k of athleticStats)sideGrowth[k]=(sideGrowth[k]??0)+Math.max(0,career.stats[k]-s.career.stats[k])
@@ -633,7 +646,7 @@ function applyChoice(s:ProfessionalSave,id:string,enhanced:boolean,automatic:boo
    case 'rival':career=resolveRivalWindow(career,action.target as 'accept'|'decline'|'counter');break
    case 'central':career=decide(career,Number(action.target));break
    case 'veteran':career=decideVeteran(career,Number(action.target));break
-   case 'retire':career=retireCareer(career);break
+   case 'retire':career=retireCareer(career,Math.floor(s.seasonProgress*12/PROFESSIONAL_SEASON_TARGET));break
   }
  }
  if(career===s.career)throw new Error('Não foi possível aplicar a decisão profissional')
@@ -717,7 +730,7 @@ export function applyProfessionalSponsorship(s:ProfessionalSave,action:Commercia
 /** Activate already-started careers without replaying their current decision. */
 export function attachProfessionalCommercial(s:ProfessionalSave):ProfessionalSave{
  if(s.pendingMatch||s.pendingCelebration)return s
- const career=enableCareerCommercial(s.career)
+ const career=activateSeasonFinance(enableCareerCommercial(s.career))
  return career===s.career?s:{...s,career}
 }
 

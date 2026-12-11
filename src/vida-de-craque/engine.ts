@@ -1,3 +1,4 @@
+import {retirePersonalTeam,seasonRepresentativeCommission,settlePersonalTeam,validPersonalTeam,type PersonalTeam} from './personal-team.ts'
 import {rapidFinanceEvent} from './rapid-finance-flow.ts'
 import {validCommercialSceneHistory,type CommercialSceneHistory} from './commercial-event-stories.ts'
 import { commercialAfterMarket,commercialAfterSeason,sponsorCommercialWindow } from './career-commercial.ts'
@@ -165,7 +166,7 @@ export type Career = {
   fieldCareer?:FieldCareer;
   medicalForecastSeason?:number;
   medicalLastKind?:InjuryKind;
-  life?:CareerLife; finance?:LifeFinance;
+  life?:CareerLife; finance?:LifeFinance; personalTeam?:PersonalTeam;
   evolution?:CareerEvolution;
   chronologyVersion?:1; professionalContractSeason?:number;
   negotiationPriority?:ContractPriority; releaseClause?:number; loanBuyOption?:LoanBuyOption;
@@ -175,6 +176,7 @@ export type Career = {
   pressLanguage?:PressLanguage;
   rapidPersonalSeason?:number;
   rapidFinanceVersion?:1; rapidFinanceSeason?:number;
+  financeReviewVersion?:1; financeReviewSeason?:number;
   /** Compatibilidade de leitura com o Rápido de cinco temporadas publicado no #97. */
   rapidSprint?:1;
   rapidSignatures?:{luxury?:true;vip?:true;distance?:true};
@@ -203,8 +205,8 @@ export type Career = {
 }
 export const MODES: { id: Mode; name: string; detail: string; steps: number }[] = [
   { id: 'rapido', name: 'Rápido', detail: 'Um momento pessoal e um lance decisivo por temporada', steps: 17 },
-  { id: 'carreira', name: 'Intermediário', detail: 'Mais histórias e decisões pessoais sorteadas', steps: 19 },
-  { id: 'lenda', name: 'Lenda', detail: 'Uma saga completa em menos de 30 decisões', steps: 22 },
+  { id: 'carreira', name: 'Intermediário', detail: 'Mais escolhas no futebol, nas finanças e fora de campo', steps: 19 },
+  { id: 'lenda', name: 'Lenda', detail: 'Uma trajetória completa, dos primeiros contratos ao legado', steps: 22 },
 ]
 const stats: Stat[] = ['talento', 'fisico', 'mental', 'reputacao', 'familia', 'disciplina']
 const clamp = (n: number, min = 0, max = 100) => Math.min(max, Math.max(min, Math.round(n)))
@@ -416,7 +418,8 @@ function recordCareer(before:Career,next:Career,conduct?:Choice['effects']):Care
   Object.assign(updated,queueCareerNews(updated,[article]))
  }
  const debut=recordDebutMemory(before,updated)
- return commercialAfterMarket(before,commercialAfterSeason(before,debut&&debut!==updated.debutMemory?{...updated,debutMemory:debut}:updated))
+ const priced=commercialAfterMarket(before,commercialAfterSeason(before,debut&&debut!==updated.debutMemory?{...updated,debutMemory:debut}:updated))
+ return priced.year>before.year?settlePersonalTeam(priced):priced
 }
 export function mediaReaction(news:NewsOutcome):string {
  const positive=news.impacts.filter(x=>x.direction==='up').length
@@ -1770,9 +1773,9 @@ function concludeCareer(c:Career,forced:boolean):Career{
  const next={...c,age,completed:true,veteranPreparationYear:undefined,pendingMarket:undefined,pendingNews:undefined,pendingGoalMoment:undefined,pendingPostMatchPress:undefined,newsQueue:undefined,newsArchive:[...(c.newsArchive||[]),news].slice(-NEWS_LIMIT),history,retirementReason:forced?'Limite de idade':'Decisão do jogador'}
  return recordCareer(c,{...next,legacy:outcome(next)})
 }
-export function retireCareer(c:Career):Career{
+export function retireCareer(c:Career,elapsed?:number):Career{
  if(!canRetireCareer(c))throw Error('Aposentadoria disponível a partir dos '+MIN_RETIREMENT_AGE+' anos, entre temporadas')
- return concludeCareer(c,c.age>=MAX_RETIREMENT_AGE)
+ return retirePersonalTeam(concludeCareer(c,c.age>=MAX_RETIREMENT_AGE),elapsed)
 }
 export function updateMarketValue(c:Career,summary:SeasonSummary,leagueStatus?:string):Career{
  const current=Math.max(5000,careerMarketValue(c))
@@ -2024,7 +2027,7 @@ function playVeteranSeason(c:Career,selection?:{event:Event;choice:Choice;index:
   choiceExpenseLabel(selection.event.id,selection.choice.label,directChange),directChange,{season,atClosing:true}):c.finance
  const financial=c.life?settleSeasonFinances(selectedFinance,{season,age,club:c.club,country:careerClub(c)?.country,cash:c.money,
   grossSalary:summary.salary,sponsors:bootBonus+sponsorReceipt+publicSponsorRevenue(c,season),choiceChange:directChange,debt:c.rapidLuxuryDebt,preset:c.nightlife,marketSeed:c.seed,family:c.life.family,
-  fame:fameRating(c),commission:representativeCommission(c.agent,c.renownedAgentId)*.44}):undefined
+  fame:fameRating(c),commission:seasonRepresentativeCommission(c)}):undefined
  const exposure=earnedFame(c,c.fame+(choice?(choice.fame??Math.round((ratings.reputacao-c.stats.reputacao)*.35)):0))
  let next:Career={...c,...boot,evolution,seenVariety:markVariety(c,selection?.event),...(selection?{lockerMedicine:applyLockerMedicine(c,selection.event,selection.choice),lifeState:applyLifeState(c,selection.event,selection.choice),podcast:applyPodcastChoice(c,selection.event,selection.choice)}:{}),sportingState,veteranForm:development.form,trainingHabits:adjustTrainingHabits(c,selection?.event,choice?.habitShift),year:season,age:age+1,stats:ratings,previousOverall:playerOverall(c),goals:c.goals+goals,assists:c.assists+assists,
     finance:financial?.finance??c.finance,rapidLuxuryDebt:financial?(c.rapidLuxuryDebt??0)-financial.debtPaid||undefined:c.rapidLuxuryDebt,
@@ -2238,7 +2241,7 @@ export function decide(c: Career, index: number,featured?:SeasonFixtureControl):
   const financial=c.life&&crossed?settleSeasonFinances(closingFinance,{season:newYear,age:c.age,club:c.club,
    country:careerClub(c)?.country,cash:c.money,grossSalary:salary,sponsors:bootBonus+choiceSponsor+publicSponsorRevenue(c,newYear),withheldSalary:delayed,
    recoveredSalary:settlement,choiceChange:directChange,debt:c.rapidLuxuryDebt,preset:lifestyle,marketSeed:c.seed,family:c.life.family,
-   fame:fameRating(c),commission:representativeCommission(c.agent,c.renownedAgentId)*.44}):undefined
+   fame:fameRating(c),commission:seasonRepresentativeCommission(c)}):undefined
   const money=financial?.cash??Math.max(0,c.money+(choice.money??0)+salary+bootBonus-delayed+settlement)
   const trophyCount=c.trophies+(won?1:0)
   const level=c.level
@@ -2701,6 +2704,7 @@ export function validCareer(v: unknown): v is Career {
     (c.medicalForecastSeason===undefined||(Number.isInteger(c.medicalForecastSeason)&&c.medicalForecastSeason>0&&c.medicalForecastSeason<=MAX_SEASONS))&&
     (c.medicalLastKind===undefined||injuryKinds.includes(c.medicalLastKind))&&
     (c.finance===undefined||validLifeFinance(c.finance))&&
+    (c.personalTeam===undefined||(validPersonalTeam(c.personalTeam)&&c.personalTeam.season<=(c.year??0)+1))&&
     (c.podcast===undefined||validPodcastState(c.podcast))&&
     (c.appearance===undefined||(c.mode==='lenda'&&validAthleteAppearance(c.appearance)))&&
     (c.seenVariety===undefined||(Array.isArray(c.seenVariety)&&c.seenVariety.length<=1200&&
@@ -2731,6 +2735,8 @@ export function validCareer(v: unknown): v is Career {
     (c.rapidLuxuryDebt===undefined||(c.mode==='rapido'&&Number.isInteger(c.rapidLuxuryDebt)&&c.rapidLuxuryDebt>=0&&c.rapidLuxuryDebt<=100000000))&&
     (c.rapidSignatures===undefined||(c.mode==='rapido'&&!!c.rapidSignatures&&typeof c.rapidSignatures==='object'&&!Array.isArray(c.rapidSignatures)&&
       Object.entries(c.rapidSignatures).every(([k,v])=>['luxury','vip','distance'].includes(k)&&v===true)))&&
+    (c.financeReviewVersion===undefined||c.financeReviewVersion===1)&&
+    (c.financeReviewSeason===undefined||(c.financeReviewVersion===1&&Number.isInteger(c.financeReviewSeason)&&c.financeReviewSeason>=1&&c.financeReviewSeason<=(c.year??0)+1))&&
     (c.rapidFinanceVersion===undefined||c.rapidFinanceVersion===1)&&
     (c.rapidFinanceSeason===undefined||(c.rapidFinanceVersion===1&&Number.isInteger(c.rapidFinanceSeason)&&c.rapidFinanceSeason>=2&&c.rapidFinanceSeason<=(c.year??0)+1))&&
     (c.rapidPersonalSeason===undefined||(c.mode==='rapido'&&Number.isInteger(c.rapidPersonalSeason)&&c.rapidPersonalSeason>=1&&c.rapidPersonalSeason<=c.year!+1))&&

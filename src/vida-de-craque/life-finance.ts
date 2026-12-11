@@ -5,6 +5,7 @@ import { transferMoney } from './transfer-currency.ts'
 import { FINANCE_STORIES,type FinanceStoryAction,type VentureKind } from './finance-stories.ts'
 import { INVESTMENT_BALANCE } from './investment-balance.ts'
 import { FAMILY_BALANCE } from './family-balance.ts'
+import {allocateWealthCosts,revalueWealthLife,validWealthLife,validWealthStatement,type WealthLife,type WealthStatement} from './wealth-life-model.ts'
 import type {LifeHome} from './life-events.ts'
 import {commitInvestment,investmentBook,investmentCategory,investmentLegacy,investmentQuote,settleInvestments,
  validInvestmentPortfolio,validInvestmentReceipts,type InvestmentCategory,type InvestmentOrder,type InvestmentPortfolio,type InvestmentReceipt} from './investment-portfolio.ts'
@@ -13,13 +14,13 @@ export type FinanceCostBreakdown={housing:number;transport:number;staff:number;t
 export type FinanceEntry={
  season:number; club:string; country?:string; grossSalary:number; sponsors:number; withheldSalary:number; recoveredSalary:number;
  openingCash?:number; tax:number; costs:number; familyCosts?:number; debtPaid:number; investmentGain:number; choiceChange:number; closingCash:number;
- commercialGross?:number;commercialTax?:number;commercialTaxDebt?:number;
+ commercialGross?:number;commercialTax?:number;commercialTaxDebt?:number; wealthReceipt?:WealthStatement;
  recurring?:FinanceCostBreakdown; personalDebtPaid?:number; interest?:number; ventureChange?:number;ventureKind?:VentureKind;riskChange?:number;
  investments?:InvestmentReceipt[]; netWorth?:number;
 }
 export type FinanceMovement={season:number;label:string;amount:number;country?:string;atClosing?:true}
 export type LifeFinance={
- movements?:FinanceMovement[]; riskPortfolio?:number; propertyAssets?:number;
+ movements?:FinanceMovement[]; riskPortfolio?:number; propertyAssets?:number; wealth?:WealthLife;
  personalDebt?:number; venture?:{amount:number;agentTrust:number;season:number;kind?:VentureKind;reviewed?:true}; lastStorySeason?:number; seenStories?:string[];
  investments?:InvestmentPortfolio;
  companyExpansion?:{season:number;credit:number;ended?:true}; refinancedSeason?:number;
@@ -99,10 +100,12 @@ export function settleSeasonFinances(previous:LifeFinance|undefined,input:Financ
  const recurringBudget=Math.min(usable,safe(taxable*B.maxIncomeCosts+opening*.03))
  const home=input.family?.home??'familia'
  const housing=home==='propria'||home==='mansao'?FAMILY_BALANCE.housing[home]:B.housing[home]??B.housing.familia
- const desired=taxable*livingRate+
-  taxable*luxury*(input.preset==='farra'?L.partyFameShare:input.preset==='disciplinada'?L.fameShare/2:L.fameShare)+
-  B.annualLivingFloor*location*housing+L.fameFloor*luxury*location+
-  (f.propertyAssets??0)*B.annualPropertyMaintenanceWeight
+ const thrift=f.wealth?.style==='economico'
+ const trackedHome=f.wealth?.home?.value??0
+ const desired=taxable*livingRate*(thrift?.82:1)+
+  taxable*luxury*(input.preset==='farra'?L.partyFameShare:input.preset==='disciplinada'?L.fameShare/2:L.fameShare)*(thrift?.35:1)+
+  B.annualLivingFloor*location*housing+L.fameFloor*luxury*location*(thrift?.35:1)+
+  Math.max(0,(f.propertyAssets??0)-trackedHome)*B.annualPropertyMaintenanceWeight
  const commission=Math.min(recurringBudget,safe((grossSalary-withheldSalary+recoveredSalary)*between(input.commission??0,0,L.wageCommission)))
  const living=Math.min(recurringBudget-commission,safe(Math.min(taxable*B.maxLivingShare+opening*.01,desired)))
  const costs=commission+living
@@ -117,11 +120,13 @@ export function settleSeasonFinances(previous:LifeFinance|undefined,input:Financ
   (children*dependants.childFloor+partner*dependants.partnerFloor)*location+
    taxable*(children*dependants.childShare+partner*dependants.partnerShare),
   taxable*dependants.maxIncomeShare+opening*.02)))
+ const wealthCosts=allocateWealthCosts(f.wealth,Math.max(0,usable-costs-familyCosts),taxable,input.fame??0,location)
+ const wealthPaid=wealthCosts.car+wealthCosts.home+wealthCosts.lifestyle
  const debtBudget=safe((grossSalary-withheldSalary)*B.debtPaymentShare)
- const debtPaid=Math.min(safe(input.debt??0),Math.max(0,usable-costs-familyCosts),debtBudget)
+ const debtPaid=Math.min(safe(input.debt??0),Math.max(0,usable-costs-familyCosts-wealthPaid),debtBudget)
  const interest=safe((f.personalDebt??0)*(f.refinancedSeason?G.renegotiatedInterest:L.overdraftInterest))
- const personalDebtPaid=Math.min(safe((f.personalDebt??0)+interest),Math.max(0,usable-costs-familyCosts-debtPaid),debtBudget-debtPaid)
- const personalDebt=safe((f.personalDebt??0)+interest-personalDebtPaid)
+ const personalDebtPaid=Math.min(safe((f.personalDebt??0)+interest),Math.max(0,usable-costs-familyCosts-wealthPaid-debtPaid),debtBudget-debtPaid)
+ const personalDebt=safe((f.personalDebt??0)+interest-personalDebtPaid+wealthCosts.unpaid)
  const variable=between(f.riskPortfolio??0,0,f.portfolio)
  const seed=input.marketSeed??0
  const newRisk=safe(variable*(1+annualReturn(seed^0x719, input.season,B.investment.variable)))
@@ -142,14 +147,18 @@ export function settleSeasonFinances(previous:LifeFinance|undefined,input:Financ
  const companyExpansion=expansion&&!expansion.ended&&closed?{...expansion,ended:true as const}:expansion
  const investmentGain=signed(portfolio-f.portfolio-(matured&&venture?venture.amount:0)+investments.change)
  const openingProperty=Math.min(f.assets,f.propertyAssets??0)
- const property=safe(openingProperty*(1-B.annualPropertyMaintenanceWeight))
- const assets=safe(property+(f.assets-openingProperty)*(1-B.annualAssetDepreciation))
- const closingCash=safe(usable-costs-familyCosts-debtPaid-personalDebtPaid)
+ const appraised=revalueWealthLife(f.wealth,input.season,seed)
+ const trackedCar=f.wealth?.car?.value??0
+ const property=safe((openingProperty-trackedHome)*(1-B.annualPropertyMaintenanceWeight)+(appraised.wealth?.home?.value??0))
+ const assets=safe(property+(f.assets-openingProperty-trackedCar)*(1-B.annualAssetDepreciation)+(appraised.wealth?.car?.value??0))
+ const closingCash=safe(usable-costs-familyCosts-wealthPaid-debtPaid-personalDebtPaid)
  const finance:LifeFinance={...f,portfolio,riskPortfolio:newRisk||undefined,propertyAssets:property||undefined,assets,
+  ...(appraised.wealth?{wealth:appraised.wealth}:{}),
   personalDebt:personalDebt||undefined,venture:matured?undefined:venture,investments:investments.portfolio,companyExpansion,
   refinancedSeason:personalDebt?f.refinancedSeason:undefined}
  const statement:FinanceEntry={season:input.season,club:input.club,country:input.country,openingCash:opening,grossSalary,sponsors,withheldSalary,recoveredSalary,
   tax,costs,familyCosts,debtPaid,investmentGain,choiceChange,closingCash,recurring,personalDebtPaid:personalDebtPaid||undefined,
+  ...(f.wealth?{wealthReceipt:{...wealthCosts,valuation:appraised.deltaHome+appraised.deltaCar}}:{}),
   interest:interest||undefined,ventureChange:matured?ventureChange:undefined,ventureKind:matured?venture?.kind:undefined,
   riskChange:variable?newRisk-variable:undefined,investments:investments.receipts.length?investments.receipts:undefined,
   netWorth:financeNetWorth(finance,closingCash,Math.max(0,(input.debt??0)-debtPaid))}
@@ -178,6 +187,7 @@ export function validLifeFinance(v:unknown):v is LifeFinance{
  if(f.version!==1||!amount(f.portfolio)||!amount(f.assets)||!amount(f.familySupport)||!amount(f.lastDecisionSeason,-1)||
     !Array.isArray(f.history)||f.history.length>B.historyLimit)return false
  if(f.propertyAssets!==undefined&&(!amount(f.propertyAssets)||f.propertyAssets>f.assets))return false
+ if(f.wealth!==undefined&&!validWealthLife(f.wealth,f.assets,f.propertyAssets??0))return false
  if(f.riskPortfolio!==undefined&&(!amount(f.riskPortfolio)||f.riskPortfolio>f.portfolio))return false
  if(f.personalDebt!==undefined&&!amount(f.personalDebt))return false
  if(f.investments!==undefined&&!validInvestmentPortfolio(f.investments))return false
@@ -204,6 +214,7 @@ export function validLifeFinance(v:unknown):v is LifeFinance{
    (entry.commercialTaxDebt===undefined||amount(entry.commercialTaxDebt))&&
    (r===undefined||!!r&&['housing','transport','staff','travel','commission'].every(k=>amount(r[k as keyof typeof r]))&&
    r.housing+r.transport+r.staff+r.travel+r.commission===entry.costs)&&
+   (entry.wealthReceipt===undefined||validWealthStatement(entry.wealthReceipt))&&
    (entry.personalDebtPaid===undefined||amount(entry.personalDebtPaid))&&(entry.interest===undefined||amount(entry.interest))&&
    (entry.ventureChange===undefined||amount(entry.ventureChange,-B.maxValue))&&
    (entry.ventureKind===undefined||entry.ventureChange!==undefined&&Object.hasOwn(VENTURE_LABELS,entry.ventureKind))&&

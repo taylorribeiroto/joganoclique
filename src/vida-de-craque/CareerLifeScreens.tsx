@@ -1,3 +1,4 @@
+import {SeasonMoneyDashboard} from './SeasonMoneyDashboard'
 import {commercialGiftRows} from './commercial-event-stories'
 import {LIFE_CAST} from './life-events'
 import {financeDebt,financeDecisionFor,financeInvestments,takeLifeFinance,VENTURE_LABELS,ventureExplanation,type FinanceEntry,type FinanceMovement} from './life-finance'
@@ -114,7 +115,7 @@ export function TrainingScreen({career,onPendingChoice,onTraining,trainingBusy=f
  </Screen>
 }
 
-export function FinanceScreen({career,onPendingChoice,onFinance,onInvest,financeBusy=false,details,...screen}:ScreenProps&{onPendingChoice?:()=>void;onFinance?:(index:number)=>unknown;onInvest?:(order:InvestmentOrder)=>void;financeBusy?:boolean;details?:ReactNode}){
+export function FinanceScreen({career,onPendingChoice,onFinance,onInvest,financeBusy=false,onSponsors,management,details,...screen}:ScreenProps&{onPendingChoice?:()=>void;onFinance?:(index:number)=>unknown;onInvest?:(order:InvestmentOrder)=>void;financeBusy?:boolean;onSponsors?:()=>void;management?:ReactNode;details?:ReactNode}){
  const financeActions=onFinance?financeDecisionFor(career):undefined
  const status=financeCareerStatus(career)
  const [seasonFilter,setSeasonFilter]=useState<number>()
@@ -124,14 +125,15 @@ export function FinanceScreen({career,onPendingChoice,onFinance,onInvest,finance
  const shown=fiscalSeasons.includes(seasonFilter??-1)?seasonFilter:fiscalSeasons[0]
  const entry=career.finance?.history.find(e=>e.season===shown)
  const movements=career.finance?.movements?.filter(m=>m.season===shown)??[]
- return <Screen {...screen} name="Finanças" kind="finance" Icon={Coins} subtitle="Consulte seu saldo, seus contratos e o que aconteceu com seu valor de mercado.">
-  <ArenaFinances career={career}/>
+ return <Screen {...screen} name="Finanças" kind="finance" Icon={Coins} subtitle="Acompanhe o dinheiro da temporada, tome decisões e veja o que fica no seu patrimônio.">
+  {career.mode==='rapido'?<ArenaFinances career={career}/>:<SeasonMoneyDashboard career={career} onSponsors={onSponsors}/>}
+  {management}
   <p>Todos os valores pessoais e do extrato são exibidos em reais (R$).</p>
   <Box title="Vínculo atual" Icon={Shield}>
    <Metrics items={[{label:'Clube',value:career.club},{label:'Contrato até',value:career.contractUntilSeason===undefined?'Não registrado':'Temporada '+career.contractUntilSeason},
     {label:'Multa rescisória',value:career.releaseClause===undefined?'Não registrada':compactTransferMoney(career.releaseClause)},
     ...(career.loanUntilSeason===undefined?[]:[{label:'Fim do empréstimo',value:'Temporada '+career.loanUntilSeason}])]}/>
-   <PendingChoice title="Ver proposta pendente" onClick={onPendingChoice}/>
+   <PendingChoice title="Voltar à decisão pendente" onClick={onPendingChoice}/>
   </Box>
   <Box title="Patrimônio" Icon={Coins}>
    <Metrics items={[
@@ -178,7 +180,7 @@ export function FinanceScreen({career,onPendingChoice,onFinance,onInvest,finance
 
 function FinanceStatement({entry,movements}:{entry?:FinanceEntry;movements:FinanceMovement[]}){
  const money=(n:number)=>transferMoney(n)
- const r=entry?.recurring
+ const r=entry?.recurring,w=entry?.wealthReceipt
  const items:MetricItem[]=entry?[
   ...(entry.openingCash===undefined?[]:[{label:'Caixa antes do fechamento',value:money(entry.openingCash)}]),
   {label:'Salários brutos',value:money(entry.grossSalary)},{label:'Chuteiras e patrocínios anteriores',value:money(entry.sponsors)},
@@ -189,9 +191,14 @@ function FinanceStatement({entry,movements}:{entry?:FinanceEntry;movements:Finan
   ...(entry.recoveredSalary?[{label:'Salário recuperado',value:money(entry.recoveredSalary)}]:[]),
   {label:'Imposto sobre salário e patrocínios (simulado)',value:money(-entry.tax)},
   ...(r?[{label:'Moradia e manutenção',value:money(-r.housing)},{label:'Carros e transporte',value:money(-r.transport)},
-   {label:'Equipe pessoal',value:money(-r.staff)},{label:'Viagens e estilo de vida',value:money(-r.travel)},
+   {label:'Serviços gerais da rotina',value:money(-r.staff)},{label:'Viagens e estilo de vida',value:money(-r.travel)},
    ...(r.commission?[{label:'Comissão anual do representante',value:money(-r.commission)}]:[])]:
    [{label:'Custo de vida',value:money(-entry.costs)}]),
+  ...(w?.car?[{label:'Manutenção do carro próprio',value:money(-w.car)}]:[]),
+  ...(w?.home?[{label:'Manutenção do imóvel próprio',value:money(-w.home)}]:[]),
+  ...(w?.lifestyle?[{label:'Gastos extras do estilo de vida',value:money(-w.lifestyle)}]:[]),
+  ...(w?.unpaid?[{label:'Manutenção não paga · acrescentada à dívida',value:money(w.unpaid)}]:[]),
+  ...(w?.valuation?[{label:'Variação de valor dos bens · não é caixa',value:money(w.valuation)}]:[]),
   ...(entry.familyCosts?[{label:'Despesas fixas com a família',value:money(-entry.familyCosts)}]:[]),
   ...(entry.debtPaid?[{label:'Parcelas pagas',value:money(-entry.debtPaid)}]:[]),
   ...(entry.personalDebtPaid?[{label:'Dívidas pessoais pagas',value:money(-entry.personalDebtPaid)}]:[]),
