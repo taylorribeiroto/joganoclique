@@ -33,6 +33,7 @@ jobs:
           VITE_SITE_URL: https://joganoclique.top
       - name: Verificar página indexável
         run: |
+          node --test scripts/vida-career-route.test.mjs
           test -f dist/vida-de-craque/index.html
           grep -q 'Vida de Craque' dist/vida-de-craque/index.html
           grep -q 'vida-de-craque/' dist/sitemap.xml || grep -q 'sitemap-' dist/sitemap.xml

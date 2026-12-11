@@ -7,7 +7,6 @@ import {
   Sparkles, SquareParking, BookOpen, Star, Swords, Target, Tent, Tractor, Trophy, Truck, Users, Volleyball, X, Zap, Award, CalendarCheck, ChefHat, CircleDot, Feather, Keyboard, Layers3, Paintbrush, type LucideIcon,
 } from 'lucide-react'
 import { byEditorRank, categories, categoryAnchor, categoryLabel, categoryMeta, curatedFirst, FAMOUS_SLUGS, gamesIn, guideGames, guides, guidesForCategories, guidesForCategory, isAllowedEmbed, loadCatalogDetails, loadCatalogIndex, PRIORITY_CATEGORIES, relatedCategories, relatedGuides, SEARCH_ALIASES, SITE_URL, type Game, type GameDetail, type GameLight } from './catalog'
-import VidaDeCraque from './vida-de-craque'
 const FullCareer = lazy(() => import('./vida-de-craque/CareerEntry'))
 import { achievements, bestStreak, currentStreak, dayKey, formatDuration, formatWhen, loadProfile, normalizeProfile, recordPlayDay, saveProfile, totalPlays, totalSeconds, weeklyChallenge, type PlayerProfile } from './player'
 
@@ -453,7 +452,7 @@ export default function App() {
   const catMatch = path.match(/^\/categoria\/([\w-]+)\/?$/)
   const guideMatch = path.match(/^\/guias\/([\w-]+)\/?$/)
   if (path === '/admin') page = <Admin {...ctx} />
-  else if (path === '/jogo/vida-de-craque') page = <VidaCraquePage {...ctx} />
+  else if (path === '/jogo/vida-de-craque') page = <CareerRedirect />
   else if (gameMatch) page = <GamePage slug={gameMatch[1]} {...ctx} />
   else if (catMatch) page = <CategoryPage slug={catMatch[1]} {...ctx} />
   else if (path === '/guias') page = <GuidesIndexPage {...ctx} />
@@ -963,7 +962,7 @@ function Home(ctx: Ctx) {
         ))}
       </div>
       {['vida','craque','carreira','simulador','jogador','atleta','estrela','virtual'].some(w => norm(ctx.query).includes(w)) && (
-        <Link to="/jogo/vida-de-craque" onClick={() => ctx.setQuery('')} className="block mb-4 rounded-[22px] border border-[#22E6A0]/40 bg-[#0b3d24] p-4 font-extrabold">Vida de Craque — simulador de carreira de jogador, jogo original do Joga no Clique. Jogar grátis →</Link>
+        <Link to="/vida-de-craque" onClick={() => ctx.setQuery('')} className="block mb-4 rounded-[22px] border border-[#22E6A0]/40 bg-[#0b3d24] p-4 font-extrabold">Vida de Craque — simulador de carreira de jogador, jogo original do Joga no Clique. Jogar grátis →</Link>
       )}
       {searched.length
         ? <div className={GRID}>{searched.filter(g => device==='todos' || (device==='celular' ? g.mobile : g.light)).slice(0, 120).map(g => <Card key={g.slug} g={g} favs={ctx.favs} toggleFav={ctx.toggleFav} />)}</div>
@@ -1046,9 +1045,8 @@ function Home(ctx: Ctx) {
       <section className="mb-7 relative overflow-hidden rounded-[22px] border border-[#22E6A0]/40 bg-gradient-to-r from-[#0b3d24] to-[#141B2D] p-5 sm:p-6" aria-label="Vida de Craque, jogo original">
         <p className="text-xs font-extrabold uppercase tracking-wider text-[#22E6A0]">Jogo original do Joga no Clique</p>
         <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight mt-1">Vida de Craque: simulador de carreira de jogador</h2>
-        <p className="text-slate-300 mt-1.5 max-w-xl">Viva a vida de jogador de futebol: comece na várzea, suba de fase e chegue à final do campeonato. Jogo de futebol de carreira online grátis, sem baixar, com recorde salvo no seu aparelho.</p>
-        <Link to="/jogo/vida-de-craque" className="inline-flex items-center gap-2 mt-4 rounded-full bg-[#22E6A0] text-black font-extrabold px-5 py-2.5 hover:brightness-110 transition"><Play className="w-5 h-5 fill-black" /> Jogar Vida de Craque grátis</Link>
-        <Link to="/vida-de-craque" className="inline-flex items-center gap-2 mt-4 ml-2 rounded-full border border-[#22E6A0]/50 text-[#22E6A0] font-extrabold px-5 py-2.5 hover:bg-[#22E6A0]/10 transition-colors"><Trophy className="w-5 h-5" /> Conhecer o Vida de Craque</Link>
+        <p className="text-slate-300 mt-1.5 max-w-xl">Crie seu atleta, negocie contratos e tome decisões dentro e fora de campo até a aposentadoria. Jogue a carreira grátis no navegador, sem baixar.</p>
+        <Link to="/vida-de-craque" className="inline-flex items-center gap-2 mt-4 rounded-full bg-[#22E6A0] text-black font-extrabold px-5 py-2.5 hover:brightness-110 transition"><Play className="w-5 h-5 fill-black" /> Jogar Vida de Craque grátis</Link>
         <Link to="/guias/simulador-de-carreira-de-jogador-online" className="inline-flex items-center gap-2 mt-4 ml-2 rounded-full bg-white/[.06] border border-white/15 font-extrabold px-5 py-2.5 hover:border-[#22E6A0]/60 transition">Guia: simulador de carreira</Link>
       </section>
       <section className="mb-7" aria-label="Categorias populares">
@@ -1258,6 +1256,7 @@ function CategoryPage({ slug, ...ctx }: Ctx) {
           <p className="text-slate-300 mt-1.5 max-w-xl text-[15px]">{cat.intro}</p>
         </div>
       </header>
+      {slug === 'futebol' && <Link to="/vida-de-craque" className="inline-flex items-center gap-2 mb-4 rounded-full bg-[#22E6A0] text-black font-extrabold px-5 py-2.5"><Play className="w-5 h-5 fill-black" /> Jogar a carreira completa no Vida de Craque</Link>}
       {cat.collection && <p className="text-sm text-slate-400 -mt-2 mb-4">Coleção do <strong className="text-slate-200">Joga no Clique</strong> com {all.length} jogos reais do catálogo. Clicou, jogou, se divertiu.</p>}
       {ctx.catalogState === 'loading' && <p className="text-slate-400 font-semibold" aria-live="polite">Carregando jogos…</p>}
       {all.length > 0 && (
@@ -1667,108 +1666,10 @@ function GamePage({ slug, ...ctx }: Ctx) {
 }
 
 
-function VidaCraquePage(ctx: Ctx) {
-  useEffect(() => {
-    setMeta('Vida de Craque: Simulador de Carreira de Jogador Online Grátis | Joga no Clique',
-      'Jogue Vida de Craque online grátis: simulador de carreira, vida de jogador e jogo de atleta de futebol — da várzea à final. Futebol virtual sem baixar, no celular ou PC.', '/jogo/vida-de-craque')
-    const ld = document.createElement('script')
-    ld.type = 'application/ld+json'; ld.id = 'vida-craque-jsonld'
-    ld.textContent = JSON.stringify({ '@context': 'https://schema.org', '@graph': [
-      { '@type': 'VideoGame', name: 'Vida de Craque', alternateName: ['Simulador de carreira de jogador', 'Vida de jogador de futebol', 'Jogo de futebol de carreira', 'Jogo de vida de jogador', 'Simulador de vida de jogador', 'Carreira de jogador de futebol', 'Jogo de atleta de futebol', 'Futebol virtual de carreira', 'Vida de atleta', 'Jogo de estrela do futebol'],
-        url: SITE_URL + '/jogo/vida-de-craque/', image: SITE_URL + '/icon-512.png',
-        description: 'Simulador de carreira de jogador de futebol online grátis: da várzea à final do campeonato, jogo original do Joga no Clique.',
-        genre: ['Futebol', 'Simulador de carreira', 'Esporte', 'Futebol virtual', 'Vida de atleta'], gamePlatform: ['Web browser', 'Mobile'], inLanguage: 'pt-BR',
-        author: { '@type': 'Organization', name: 'Joga no Clique', url: SITE_URL + '/' },
-        publisher: { '@type': 'Organization', name: 'Joga no Clique', url: SITE_URL + '/' },
-        offers: { '@type': 'Offer', price: '0', priceCurrency: 'BRL', availability: 'https://schema.org/InStock' } },
-    ] })
-    document.head.appendChild(ld)
-    return () => { ld.remove() }
-  }, [])
-  const related = curatedFirst(gamesIn('futebol', ctx.visible as GameLight[])).slice(0, 10)
-  const faq = [
-    ['O que é o Vida de Craque?', 'É o jogo original do Joga no Clique: um simulador de carreira de jogador de futebol em que você vive a jornada da várzea até a final do campeonato, fase a fase.'],
-    ['Vida de Craque é grátis?', 'Sim. É gratuito, sem baixar e sem cadastro, direto no navegador do celular ou do computador.'],
-    ['Como funciona a carreira no jogo?', 'Você começa no terrão da várzea e avança de fase fazendo gols: com 3 ou mais gols em 5 chutes, sobe para a próxima etapa rumo à final.'],
-    ['Como avanço de fase?', 'Faça pelo menos 3 gols em 5 chutes para subir da várzea até a final do campeonato.'],
-    ['Funciona no celular?', 'Sim, toque na tela para chutar. No computador, clique ou pressione Espaço.'],
-    ['Precisa baixar ou fazer cadastro?', 'Não. É só abrir a página e jogar; o recorde fica salvo neste aparelho.'],
-    ['É um jogo de vida de jogador?', 'Sim. Você vive a trajetória de um atleta de futebol: começa na várzea, decide nos pênaltis e avança fase a fase até a final do campeonato.'],
-    ['É um jogo de futebol virtual?', 'Sim, é futebol virtual direto no navegador: sem baixar, sem instalar e sem cadastro, no celular ou no computador.'],
-    ['Dá para virar estrela do futebol no jogo?', 'É esse o caminho da carreira: vencer as fases, superar o goleiro e chegar à final para se consagrar craque.'],
-    ['Serve para quem procura jogo de atleta ou carreira profissional?', 'Sim. Quem busca jogo de atleta, carreira de jogador profissional ou simulador de vida de atleta encontra aqui a jornada completa em partidas rápidas.'],
-  ]
-  const buscas: [string, string][] = [
-    ['Simulador de carreira de jogador', '/guias/simulador-de-carreira-de-jogador-online'],
-    ['Vida de jogador de futebol online', '/guias/vida-de-jogador-de-futebol-online'],
-    ['Jogo de futebol virtual e de atleta', '/guias/jogo-de-futebol-virtual'],
-    ['Jogos de futebol online grátis', '/categoria/futebol'],
-    ['Jogos de pênaltis', '/categoria/penaltis'],
-    ['Guia de jogos de futebol', '/guias/jogos-de-futebol-online-gratis'],
-    ['Jogos de esporte', '/categoria/esportes'],
-    ['Futebol para dois jogadores', '/categoria/jogos-de-futebol-2-jogadores'],
-  ]
-  return (
-    <article>
-      <nav className="flex items-center gap-1.5 text-sm font-semibold text-slate-400 mb-3" aria-label="Trilha">
-        <Link to="/" className="hover:text-[#22E6A0]">Início</Link><ChevronRight className="w-4 h-4" />
-        <Link to="/categoria/futebol" className="hover:text-[#22E6A0]">Jogos de Futebol</Link><ChevronRight className="w-4 h-4" />
-        <span className="text-slate-200">Vida de Craque</span>
-      </nav>
-      <p className="text-xs font-extrabold uppercase tracking-wider text-[#22E6A0]">Jogo original do Joga no Clique • Simulador de carreira • Vida de jogador</p>
-      <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight mt-1 mb-2">Vida de Craque: simulador de carreira de jogador</h1>
-      <p className="text-slate-300 max-w-3xl mb-5 leading-relaxed">
-        Já imaginou viver a <strong className="text-slate-100">vida de um jogador de futebol profissional</strong>? No <strong className="text-slate-100">Vida de Craque</strong>, o
-        jogo de futebol de carreira original do Joga no Clique, você começa no terrão da várzea e só para na final do campeonato.
-        Em cada fase são 5 cobranças: mire no alvo verde, trave a força dentro da zona verde e fuja das mãos do goleiro.
-        É um simulador de vida de jogador direto ao ponto — grátis, sem baixar e sem cadastro, no celular ou no computador.
-      </p>
-      <VidaDeCraque />
-      <div className="grid md:grid-cols-2 gap-4 mt-7">
-        <section className="rounded-[24px] bg-[#141B2D] border border-white/[.08] p-5 sm:p-6">
-          <h2 className="text-lg font-extrabold mb-2.5">Como jogar o simulador de carreira</h2>
-          <ol className="list-decimal pl-5 space-y-1.5 text-slate-300 leading-relaxed">
-            <li>Observe o alvo verde no gol e o goleiro se mexendo.</li>
-            <li>Toque na tela (ou Espaço) quando a barra de força estiver na zona verde.</li>
-            <li>Força fraca ou forte demais erra; se o goleiro estiver no alvo, ele defende.</li>
-            <li>3 ou mais gols em 5 chutes sobem você de fase, da várzea rumo à final.</li>
-          </ol>
-          <div className="flex flex-wrap gap-2 mt-4">{['Simulador de carreira','Vida de jogador','Jogo de atleta','Futebol virtual','Carreira profissional','Estrela do futebol','Pênaltis','Jogo original','Para celular','Sem baixar'].map(t => <span key={t} className="rounded-full bg-violet-500/12 border border-violet-400/25 px-3 py-1 text-xs font-bold text-violet-200">{t}</span>)}</div>
-        </section>
-        <section className="rounded-[24px] bg-[#141B2D] border border-white/[.08] p-5 sm:p-6">
-          <h2 className="text-lg font-extrabold mb-2.5">A jornada: da várzea à final</h2>
-          <p className="text-slate-300 leading-relaxed">
-            Todo craque começa em algum lugar — e aqui o começo é a várzea, com a torcida colada no alambrado.
-            A cada fase vencida, a pressão aumenta: goleiro mais esperto, alvo mais disputado e a final do campeonato cada vez mais perto.
-            Quem procura um <strong className="text-slate-100">jogo de vida de jogador</strong> ou um <strong className="text-slate-100">simulador de futebol de carreira</strong> para
-            jogar rapidinho no navegador encontra no Vida de Craque a emoção da decisão sem instalar nada.
-            Seu recorde fica salvo neste aparelho: volte e tente superar a própria carreira.
-          </p>
-          <p className="text-slate-300 leading-relaxed mt-3">
-            Também é para quem procura <strong className="text-slate-100">jogo de atleta</strong>, <strong className="text-slate-100">futebol virtual</strong> ou
-            o caminho até virar <strong className="text-slate-100">estrela do futebol</strong>: a vida de atleta em cobranças decisivas,
-            sem download e em partidas rápidas que cabem em qualquer pausa.
-          </p>
-          <button onClick={() => ctx.toggleFav('vida-de-craque')} className="inline-flex items-center gap-2 mt-4 rounded-full bg-white/[.06] border border-white/10 px-4 py-2.5 font-bold text-sm">
-            <Heart className={`w-4 h-4 ${ctx.favs.includes('vida-de-craque') ? 'text-pink-400 fill-pink-400' : ''}`} /> Favoritar Vida de Craque
-          </button>
-        </section>
-      </div>
-      <section className="rounded-[24px] bg-[#141B2D] border border-white/[.08] p-5 sm:p-6 mt-4 max-w-4xl">
-        <h2 className="text-lg font-extrabold mb-3">Perguntas frequentes sobre o Vida de Craque</h2>
-        {faq.map(([q,a]) => <div key={q} className="mb-3.5"><h3 className="font-bold">{q}</h3><p className="text-slate-300 mt-0.5 leading-relaxed">{a}</p></div>)}
-      </section>
-      <nav className="mt-7" aria-label="Buscas relacionadas">
-        <h2 className="text-lg font-extrabold mb-3">Quem procura também joga</h2>
-        <div className="flex flex-wrap gap-2">
-          {buscas.map(([label, to]) => (
-            <Link key={to + label} to={to} className="rounded-full bg-white/[.06] border border-white/10 px-3.5 py-2 min-h-11 inline-flex items-center text-sm font-bold hover:border-[#22E6A0]/60 transition-colors">{label}</Link>
-          ))}
-        </div>
-      </nav>
-      <div className="mt-10"><Section title="Mais jogos de futebol" icon={Trophy} games={related} ctx={ctx} link="/categoria/futebol" /></div>
-    </article>
-  )
+function CareerRedirect() {
+  const target = BASE + '/vida-de-craque/' + location.search + location.hash
+  useEffect(() => { location.replace(target) }, [target])
+  return <p role="status"><a href={target}>Abrir o modo carreira do Vida de Craque</a></p>
 }
 
 function ProfilePage(ctx: Ctx) {
@@ -2074,12 +1975,12 @@ function GuidePage({ slug, ...ctx }: Ctx) {
       </nav>
       <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight mb-4">{guide.title}</h1>
       <p className="text-slate-300 leading-relaxed text-[17px] max-w-3xl">{guide.intro}</p>
-      {guide.slug === 'simulador-de-carreira-de-jogador-online' && (
+      {['simulador-de-carreira-de-jogador-online','vida-de-jogador-de-futebol-online','jogo-de-futebol-virtual'].includes(guide.slug) && (
         <section className="mt-6 rounded-[22px] border border-[#22E6A0]/40 bg-gradient-to-r from-[#0b3d24] to-[#141B2D] p-5 sm:p-6" aria-label="Vida de Craque">
           <p className="text-xs font-extrabold uppercase tracking-wider text-[#22E6A0]">Jogo original do Joga no Clique</p>
           <h2 className="text-2xl font-extrabold tracking-tight mt-1">Vida de Craque: viva a carreira de jogador</h2>
-          <p className="text-slate-300 mt-1.5 max-w-2xl leading-relaxed">Da várzea à final do campeonato, sem baixar e sem cadastro. É o nosso simulador de vida de jogador de futebol — entre e comece sua carreira agora.</p>
-          <Link to="/jogo/vida-de-craque" className="inline-flex items-center gap-2 mt-4 rounded-full bg-[#22E6A0] text-black font-extrabold px-5 py-2.5 hover:brightness-110 transition"><Play className="w-5 h-5 fill-black" /> Jogar Vida de Craque grátis</Link>
+          <p className="text-slate-300 mt-1.5 max-w-2xl leading-relaxed">Crie seu atleta e acompanhe suas decisões dentro e fora de campo até a aposentadoria. Jogue grátis, sem baixar.</p>
+          <Link to="/vida-de-craque" className="inline-flex items-center gap-2 mt-4 rounded-full bg-[#22E6A0] text-black font-extrabold px-5 py-2.5 hover:brightness-110 transition"><Play className="w-5 h-5 fill-black" /> Jogar Vida de Craque grátis</Link>
         </section>
       )}
       <h2 className="text-2xl font-extrabold tracking-tight mt-9 mb-3">Jogos recomendados</h2>
