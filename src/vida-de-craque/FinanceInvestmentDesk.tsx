@@ -11,12 +11,13 @@ export default function FinanceInvestmentDesk({career,onOrder,busy}:{career:Care
  const disclosure=useId()
  const quote=quoteCareerInvestment(career,category)
  const growth=quoteCareerExpansion(career)
+ const ownGrowth=quoteCareerExpansion(career,'proprio')
  const finances=financeCareerStatus(career)
  const product=investmentProduct(category)
  const limit=Number(amount)
  const canBuy=!!onOrder&&!busy&&Number.isSafeInteger(limit)&&limit>=quote.minimum&&limit<=quote.max
  const send=(action:InvestmentOrder['action'])=>{
-  const order:InvestmentOrder={category:action==='expandir'||action==='renegociar'?'empresa-propria':category,action,amount:action==='investir'?limit:0}
+  const order:InvestmentOrder={category:action==='expandir'||action==='expandir-proprio'||action==='renegociar'?'empresa-propria':category,action,amount:action==='investir'?limit:0}
   const next=takeCareerInvestment(career,order)
   if(next===career)return
   setReceipt({before:career.money,after:next.money,holding:next.finance?.investments?.[order.category]?.value??0,order,season:career.year+1})
@@ -68,14 +69,17 @@ export default function FinanceInvestmentDesk({career,onOrder,busy}:{career:Care
   {category==='empresa-propria'&&!career.completed&&<section className="vc-life-preview" aria-label="Expandir a empresa">
    <strong>Expansão internacional · Risco muito alto</strong>
    <p>Com dois balanços lucrativos, a empresa pode disputar mercados maiores. Se fechar, você perde o capital e continua devendo o crédito. Nada aqui é dinheiro real ou retorno garantido.</p>
-   {growth.active?<p>Expansão em andamento. Confira a avaliação da empresa e o saldo da dívida no próximo extrato.</p>:
-    growth.previouslyExpanded?<p>A operação ampliada já foi encerrada.</p>:growth.available?
-    <><p>Aporte do seu caixa: <b>{transferMoney(growth.contribution)}</b>. Novo crédito: <b>{transferMoney(growth.credit)}</b>.</p>
+   {growth.active?<p>Expansão em andamento. Confira o valor da empresa e as dívidas no próximo extrato.</p>:
+    growth.previouslyExpanded?<p>A operação ampliada já foi encerrada.</p>:<>
+    {growth.available?<><p>Com crédito: <b>{transferMoney(growth.contribution)}</b> do caixa e <b>{transferMoney(growth.credit)}</b> de dívida.</p>
      <button type="button" className="vc-life-action" disabled={!onOrder||busy} onClick={()=>send('expandir')}>Expandir com financiamento</button></>:
-    <p>{growth.reason}</p>}
+     <p>{growth.reason}</p>}
+    {ownGrowth.available&&<><p>Sem crédito: <b>{transferMoney(ownGrowth.contribution)}</b> do caixa. Menor risco de fechamento e menor potencial de crescimento.</p>
+     <button type="button" className="vc-life-action" disabled={!onOrder||busy} onClick={()=>send('expandir-proprio')}>Expandir com capital próprio</button></>}
+    </>}
   </section>}
   {committed&&<p role="status">{receipt.order.action==='renegociar'?'Dívida pessoal renegociada. O valor devido não foi apagado.':
-   <>{receipt.order.action==='investir'?'Aporte registrado':receipt.order.action==='expandir'?'Expansão registrada':'Resgate registrado'} em {investmentProduct(receipt.order.category).title}.
+   <>{receipt.order.action==='investir'?'Aporte registrado':receipt.order.action.startsWith('expandir')?'Expansão registrada':'Resgate registrado'} em {investmentProduct(receipt.order.category).title}.
     Caixa: {transferMoney(receipt.before)} → {transferMoney(receipt.after)}. Posição: {transferMoney(receipt.holding)}.</>}</p>}
  </>
 }

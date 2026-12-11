@@ -2,14 +2,17 @@ export const WEALTH_BUYS={
  'carro-usado':{slot:'car',title:'Carro usado',cost:36_000,annualRate:.075,fee:.07,detail:'Transporte próprio sem comprometer tanto o orçamento.'},
  'carro-sedan':{slot:'car',title:'Sedã executivo',cost:165_000,annualRate:.085,fee:.075,detail:'Mais conforto. Seguro, documentação e revisão custam mais.'},
  'carro-esportivo':{slot:'car',title:'Carro esportivo',cost:890_000,annualRate:.10,minimumUpkeep:.65,fee:.10,detail:'Seguro e revisão continuam caros mesmo quando o carro desvaloriza.'},
+ 'supercarro':{slot:'car',title:'Supercarro de coleção',cost:3_600_000,annualRate:.12,minimumUpkeep:.65,fee:.12,detail:'Seguro especial, garagem e revisão cara. A exposição depende da rotina que você escolher.'},
  apartamento:{slot:'home',title:'Apartamento',cost:245_000,annualRate:.021,fee:.06,detail:'Um imóvel próprio com taxas e manutenção previstas no balanço.'},
  casa:{slot:'home',title:'Casa com espaço para a família',cost:890_000,annualRate:.025,fee:.07,detail:'Mais espaço e privacidade, com manutenção maior.'},
  mansao:{slot:'home',title:'Mansão',cost:4_800_000,annualRate:.042,fee:.09,detail:'Privacidade e conforto de alto padrão. A manutenção não cai quando o salário diminui.'},
+ cobertura:{slot:'home',title:'Cobertura de luxo',cost:12_000_000,annualRate:.045,fee:.09,detail:'Endereço de alto padrão com portaria e custos fixos de condomínio e manutenção.'},
 } as const
 export const WEALTH_STYLES={
  economico:{title:'Econômico',detail:'Limita gastos de rotina e reduz o efeito da fama no orçamento. Não traz exposição adicional.'},
  confortavel:{title:'Confortável',detail:'Paga por mais descanso e lazer fora do clube. Se couber no orçamento, ajuda o bem-estar.'},
  'vida-publica':{title:'Vida pública',detail:'Mais viagens e eventos sociais. Custa mais, aumenta a exposição de quem já é conhecido e pode atrapalhar o descanso.'},
+ ostentacao:{title:'Ostentação · Perfil playboy',detail:'Viagens VIP e eventos públicos. Se pagar a agenda, pode ganhar exposição, mas perde mais descanso. Não garante fama nem bons contratos.'},
 } as const
 export type WealthAssetId=keyof typeof WEALTH_BUYS
 export type WealthStyle=keyof typeof WEALTH_STYLES
@@ -57,11 +60,12 @@ export function quoteWealthStyle(style:WealthStyle|undefined,{wages,commercial=0
  const status=Math.max(0,Math.min(10,fame))
  // One-off bonuses, asset sales and savings don't commit the athlete to a more expensive routine.
  const recurring=Math.max(0,wages)+Math.max(0,commercial)
- const normal=style==='confortavel'?(7_800+wages*.037+status*1_200):
+ const showy=style==='ostentacao'
+ const normal=showy?(185_000+wages*.14+status*14_000):style==='confortavel'?(7_800+wages*.037+status*1_200):
   style==='vida-publica'?(21_600+wages*.10+status*5_500):0
- const rate=style==='economico'?0:style==='vida-publica'?.21:style==='confortavel'?.09:.085*Math.max(0,(status-3)/7)
+ const rate=style==='economico'?0:showy?.31:style==='vida-publica'?.21:style==='confortavel'?.09:.085*Math.max(0,(status-3)/7)
  const extra=Math.max(0,Math.min(recurring,2_000_000)-360_000)*rate*.5+Math.max(0,recurring-2_000_000)*rate
- return checked(Math.min(maxStyleFee,normal*location)+extra*location*(quick?.5:1))
+ return checked(Math.min(showy?1_750_000:maxStyleFee,normal*location)*(showy&&quick?.65:1)+extra*location*(quick?.5:1))
 }
 export function allocateWealthCosts(w:WealthLife|undefined,cash:number,budget:LifestyleBudget){
  const desiredHome=annualWealthAssetCost(w?.home),desiredCar=annualWealthAssetCost(w?.car)
@@ -76,7 +80,7 @@ export function revalueWealthLife(w:WealthLife|undefined,season:number,seed:numb
  if(!w)return {wealth:undefined,deltaHome:0,deltaCar:0}
  const shock=((Math.imul(seed^(season+77),0x45d9f3b)>>>0)%11-4)/100
  const home=w.home?{...w.home,value:checked(w.home.value*(1+shock))}:undefined
- const car=w.car?{...w.car,value:checked(w.car.value*(w.car.id==='carro-esportivo'?.87:w.car.id==='carro-sedan'?.89:.92))}:undefined
+ const car=w.car?{...w.car,value:checked(w.car.value*(w.car.id==='supercarro'?.84:w.car.id==='carro-esportivo'?.87:w.car.id==='carro-sedan'?.89:.92))}:undefined
  return {wealth:{...w,home,car},deltaHome:(home?.value??0)-(w.home?.value??0),deltaCar:(car?.value??0)-(w.car?.value??0)}
 }
 export function divideWealthHome(w:WealthLife|undefined,original:number,remaining:number):WealthLife|undefined{

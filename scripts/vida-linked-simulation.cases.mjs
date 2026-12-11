@@ -110,3 +110,15 @@ test('cirurgia de lesão moderada tem custo, mais jogos iniciais e menor chance 
  assert.ok(initial('cirurgia')>initial('conservadora'))
  assert.equal(medicalReturnEvent({...c,recovery:{...base,kind:'concussion'}}).choices.some(x=>x.recoveryApproach==='cirurgia'),false)
 })
+
+test('potencial inicial acima de 94 é raro, persistente e não aumenta o overall de estreia',()=>{
+ const initial=Array.from({length:1000},(_,seed)=>{
+  const c=activateCareerEvolution(E.createCareer('Estreante','Centroavante','lenda',seed,'','Direita',19,'avai','Brasil',16))
+  assert.equal(E.playerOverall(c),E.playerOverall(activateCareerEvolution({...c,evolution:undefined})))
+  return c
+ })
+ const rare=initial.filter(c=>c.evolution.potential>=95)
+ assert.ok(rare.length>10&&rare.length<50,rare.length)
+ const p=rare[0].evolution
+ assert.equal(activateCareerEvolution({...rare[0],seed:0}).evolution,p)
+})

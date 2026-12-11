@@ -573,10 +573,13 @@ export function settleLifeSeason(before:Career,after:Career,s:SeasonSummary):Car
  }else if(spending?.lifestyle&&spending.style==='confortavel'){
   next=change(next,{mental:2,condition:1})
   next=append(next,before,'Estilo de vida confortável','O atleta pagou por mais conforto e lazer. Descanso e bem-estar melhoraram.')
- }else if(spending?.lifestyle&&spending.style==='vida-publica'){
-  fame=earnedFame(after,after.fame+2)
-  next=change(next,{fame:fame>after.fame?2:0,condition:-2})
-  next=append(next,before,'Agenda social cheia','A agenda pública custou descanso.'+(fame>after.fame?' O atleta ganhou exposição.':' A exposição já estava no limite do seu momento esportivo.'))
+ }else if(spending?.lifestyle&&(spending.style==='vida-publica'||spending.style==='ostentacao')){
+  const ostentation=spending.style==='ostentacao',requested=ostentation?4:2
+  fame=earnedFame(after,after.fame+requested)
+  next=change(next,{fame:fame-after.fame,condition:ostentation?(after.mode==='rapido'?-3:-5):-2})
+  next=append(next,before,ostentation?'Rotina de ostentação':'Agenda social cheia',
+   (ostentation?'Viagens VIP e eventos públicos pesaram no orçamento e reduziram o descanso.':'A agenda pública custou descanso.')+
+   (fame>after.fame?' O atleta ganhou exposição.':' A exposição já estava no limite do seu momento esportivo.'))
  }
  return {...after,fame,relationship:next.family.marital==='separado'?'solteiro':next.family.marital,
   life:{...next,people:{...next.people,coach:{...next.people.coach,level:after.coachTrust??50}},
