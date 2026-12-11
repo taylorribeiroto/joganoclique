@@ -1,105 +1,103 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { activateCareerVariety,activateStoryPack,acknowledgeNews,createCareer,startRapidSprint,resolveRoleDecision,
- earlyForeignOfferFor,resolveEarlyForeignOffer,rivalWindowFor,resolveRivalWindow,resolveMarket,rapidSeasonOffice,resolveRapidSeasonOffice,
- rapidSeasonMatch,resolveRapidSeasonMatch,resolveRapidSeasonPersonal,validCareer } from '../src/vida-de-craque/engine.ts'
-import { RAPID_SPRINT_SEASONS,rapidSeasonPersonal } from '../src/vida-de-craque/rapid-season.ts'
-import { RAPID_LUXURY,RAPID_VIP } from '../src/vida-de-craque/rapid-signatures.ts'
-import { queueOfflineGoalMoment,resolveOfflineGoalMoment } from '../src/vida-de-craque/goal-moments.ts'
-import { queuePostMatchPress } from '../src/vida-de-craque/post-match-press.ts'
-import { resolvePostMatchPress } from '../src/vida-de-craque/press-pacing.ts'
+import { activateCareerVariety,activateStoryPack,acknowledgeNews,createCareer,restoreRapidFormat,
+ resolveRoleDecision,earlyForeignOfferFor,resolveEarlyForeignOffer,rivalWindowFor,resolveRivalWindow,resolveMarket,
+ advanceAbsentRapidMatch,rapidSeasonOffice,resolveRapidSeasonOffice,rapidSeasonMatch,resolveRapidSeasonMatch,
+ resolveRapidSeasonPersonal,outcome,canRetireCareer,retireCareer,validCareer } from '../src/vida-de-craque/engine.ts'
+import { rapidSeasonPersonal } from '../src/vida-de-craque/rapid-season.ts'
 import { collectPressFacts } from '../src/vida-de-craque/press-facts.ts'
 import { buildLegacy,legacyShareText } from '../src/vida-de-craque/legacy-data.ts'
-const turn=(c)=>JSON.parse(JSON.stringify(c))
-const clear=c=>{
- while(c.pendingGoalMoment||c.pendingPostMatchPress||c.pendingNews||c.pendingMarket){
-  if(c.pendingGoalMoment)c=resolveOfflineGoalMoment(c,'grupo')
-  else if(c.pendingPostMatchPress)c=resolvePostMatchPress(c,0).career
-  else if(c.pendingNews)c=acknowledgeNews(c,true)
-  else c=resolveMarket(c,c.pendingMarket.dismissal?c.pendingMarket.offers[0].id:'stay')
+const persisted=c=>JSON.parse(JSON.stringify(c))
+function clear(c){
+ for(let i=0;i<16;i++){
+  if(c.pendingNews)c=acknowledgeNews(c,true)
+  else if(c.pendingMarket)c=resolveMarket(c,c.pendingMarket.dismissal?c.pendingMarket.offers[0].id:'stay')
+  else return c
  }
- return c
+ throw new Error('Fila excessiva')
 }
-test('Rápido novo termina em cinco temporadas reais e apenas no fim oferece o resumo',()=>{
- const luxury=new Set(),vip=new Set()
- let played=0,unplayed=0
- for(let seed=10;seed<74;seed++){
-  const age=seed%2===0?16:17
-  const start=seed%3===0?'flamengo':seed%3===1?'criciuma':'botafogo'
-  const draft=createCareer('Júlia',seed%4===0?'Goleiro':'Centroavante','rapido',seed,'','Direita',9,start,'Brasil',age)
-  let c=startRapidSprint(activateStoryPack(activateCareerVariety(draft)))
-  assert.equal(c.rapidSprint,1)
-  assert.ok(validCareer(turn(c)))
-  c=clear(resolveRoleDecision(c,'disputar'))
-  let onField=0
-  for(let season=1;season<=RAPID_SPRINT_SEASONS;season++){
-   assert.equal(c.completed,false)
-   if(earlyForeignOfferFor(c))c=clear(resolveEarlyForeignOffer(c,'decline'))
-   if(rivalWindowFor(c))c=clear(resolveRivalWindow(c,'decline'))
-   const personal=rapidSeasonPersonal(c)
-   assert.ok(personal)
-   if(personal.id===RAPID_LUXURY)luxury.add(season)
-   if(personal.id===RAPID_VIP)vip.add(season)
-   c=clear(resolveRapidSeasonPersonal(c,seed%personal.choices.length))
-   assert.equal(c.rapidPersonalSeason,season)
-   assert.equal(c.year,season-1)
-   const office=rapidSeasonOffice(c)
-   if(office)c=clear(resolveRapidSeasonOffice(c,office.choices.length-1))
-   const match=rapidSeasonMatch(c);assert.ok(match)
-   const firstParticipation=match.kind==='play'&&onField++===0
-   if(firstParticipation){
-    assert.equal(match.fixture.distanceScenario,true)
-    assert.ok(match.options.some(o=>o.id==='chutar-de-longe'))
-    assert.ok(match.options.some(o=>o.id==='tocar-na-infiltracao'))
-    played++
-   }
-   if(match.kind==='automatic'){
-    assert.equal(match.fixture.distanceScenario,undefined)
-    assert.equal(resolveRapidSeasonMatch(c,'chutar-de-longe'),c)
-    unplayed++
-   }
-   const after=resolveRapidSeasonMatch(c,match.kind==='play'?match.options[0].id:'automatico')
-   assert.equal(after.pendingNews.eventId,'rapido-jogo-decisivo')
-   assert.ok(after.pendingNews.summary.includes(after.matchHistory.at(-1).scoreUs+' × '+after.matchHistory.at(-1).scoreThem))
-   c=queuePostMatchPress(c,queueOfflineGoalMoment(c,after))
-   assert.equal(c.year,season)
-   assert.equal(c.phase,season)
-   assert.equal(c.age,age+season)
-   assert.equal(c.seasonReports.length,season)
-   assert.ok(validCareer(turn(c)),String(seed)+'/'+season)
-   c=clear(turn(c))
-  }
-  assert.equal(c.completed,true)
-  assert.equal(c.rapidSignatures.luxury,true)
-  assert.equal(c.rapidSignatures.vip,true)
-  assert.equal(c.rapidSignatures.distance===true,onField>0)
-  assert.equal(c.retirementReason,undefined)
-  assert.equal(c.pendingMarket,undefined)
-  assert.equal(rapidSeasonPersonal(c),undefined)
-  assert.equal(rapidSeasonMatch(c),undefined)
-  assert.ok(!collectPressFacts(c).some(x=>x.kind==='retirement'))
-  const summary=buildLegacy(c)
-  assert.equal(summary.seasonCount,5)
-  assert.equal(summary.goals,c.seasonHistory.reduce((sum,s)=>sum+s.goals,0))
-  assert.equal(summary.assists,c.seasonHistory.reduce((sum,s)=>sum+s.assists,0))
-  assert.match(legacyShareText(summary),/https:\/\/joganoclique\.top\/vida-de-craque\//)
+const create=(seed,mode='rapido')=>clear(resolveRoleDecision(activateCareerVariety(activateStoryPack(
+ createCareer('Luca','Centroavante',mode,seed,'','Direita',9,seed%2?'flamengo':'botafogo','Brasil',16))),'disputar'))
+function season(c){
+ if(earlyForeignOfferFor(c))c=clear(resolveEarlyForeignOffer(c,'decline'))
+ if(rivalWindowFor(c))c=clear(resolveRivalWindow(c,'decline'))
+ assert.ok(rapidSeasonPersonal(c))
+ c=clear(resolveRapidSeasonPersonal(c,0))
+ if(rapidSeasonOffice(c))c=clear(resolveRapidSeasonOffice(c,0))
+ const match=rapidSeasonMatch(c)
+ assert.ok(match)
+ const result=match.kind==='play'?resolveRapidSeasonMatch(c,match.options[0].id):advanceAbsentRapidMatch(c)
+ assert.equal(result.year,c.year+1)
+ assert.equal(result.seasonReports.at(-1).season,result.year)
+ if(match.kind==='automatic'){
+  assert.equal(result.matchHistory.at(-1).playerGoals+result.matchHistory.at(-1).playerAssists,0)
+  assert.equal(result.pressMatches.at(-1).participated,false)
  }
- assert.deepEqual([...luxury].sort(),[2,3])
- assert.deepEqual([...vip].sort(),[4,5])
- assert.ok(played>10&&unplayed>10)
-})
-test('o opt-in preserva carreiras antigas, outros modos e não ativa no meio de um save',()=>{
- for(const mode of ['rapido','carreira','lenda']){
-  const c=createCareer('Rafa','Centroavante',mode,12)
+ return {result:clear(result),automatic:match.kind==='automatic'}
+}
+test('Rápido volta à duração original, preserva lance e escolha pessoal depois de cinco temporadas e só aposenta a partir de 34',()=>{
+ let skipped=0
+ for(let seed=1;seed<=9;seed++){
+  let c=create(seed)
   assert.equal(c.rapidSprint,undefined)
-  if(mode!=='rapido'){assert.equal(startRapidSprint(c),c);continue}
-  const old={...c,year:5,phase:5,age:21,pendingRoleDecision:undefined}
-  assert.ok(validCareer(old))
-  assert.equal(startRapidSprint(old),old)
-  assert.ok(rapidSeasonPersonal(old))
-  const sprint=startRapidSprint(c)
-  assert.equal(validCareer({...sprint,mode:'carreira'}),false)
-  assert.equal(validCareer({...sprint,age:34}),false)
-  assert.equal(validCareer({...sprint,completed:true}),false)
+  while(c.year<18){
+   const {result,automatic}=season(c)
+   if(automatic)skipped++
+   c=result
+   assert.equal(c.completed,false)
+   assert.ok(validCareer(persisted(c)))
+   assert.equal(c.seasonReports.length,c.year)
+  }
+  assert.equal(c.age,34)
+  assert.equal(canRetireCareer(c),true)
+  assert.equal(retireCareer(c).age,34)
+  assert.equal(retireCareer(c).completed,true)
+  assert.ok(rapidSeasonPersonal(c),'o jogador também pode continuar')
+ }
+ assert.ok(skipped>0)
+})
+
+test('salvo aberto de cinco temporadas retoma sem perder o placar, as dívidas, as escolhas ou o progresso',()=>{
+ let c=create(11)
+ while(c.year<4)c=season(c).result
+ c=resolveRapidSeasonPersonal(c,0)
+ const legacy=persisted({...c,rapidSprint:1})
+ assert.ok(validCareer(legacy))
+ const restored=restoreRapidFormat(legacy)
+ const {rapidSprint,...expected}=legacy
+ assert.equal(rapidSprint,1)
+ assert.deepEqual(restored,expected)
+ assert.ok(validCareer(persisted(restored)))
+ assert.strictEqual(restoreRapidFormat(restored),restored)
+ // The original fifth season is not skipped, duplicated, or turned back into a beginning.
+ c=clear(restored)
+ if(rapidSeasonOffice(c))c=clear(resolveRapidSeasonOffice(c,0))
+ const match=rapidSeasonMatch(c)
+ assert.ok(match)
+ c=clear(resolveRapidSeasonMatch(c,match.kind==='automatic'?'automatico':match.options[0].id))
+ assert.equal(c.year,5)
+ assert.equal(c.completed,false)
+ assert.deepEqual(c.seasonHistory.slice(0,4),legacy.seasonHistory)
+ assert.equal(season(c).result.year,6)
+})
+
+test('cartinha de cinco temporadas já concluída continua legível e não vira aposentadoria precoce',()=>{
+ let c=create(4)
+ while(c.year<5)c=season(c).result
+ const oldFinal=persisted({...c,rapidSprint:1,completed:true,pendingMarket:undefined,legacy:outcome(c)})
+ assert.ok(validCareer(oldFinal))
+ assert.strictEqual(restoreRapidFormat(oldFinal),oldFinal)
+ assert.equal(rapidSeasonPersonal(oldFinal),undefined)
+ assert.equal(rapidSeasonMatch(oldFinal),undefined)
+ assert.equal(collectPressFacts(oldFinal).some(f=>f.kind==='retirement'),false)
+ const stats=buildLegacy(oldFinal)
+ assert.equal(stats.seasonCount,5)
+ assert.match(legacyShareText(stats,true),/modo Rápido.*5 temporadas/)
+ assert.match(legacyShareText(stats,true),/https:\/\/joganoclique\.top\/vida-de-craque\//)
+ assert.equal(validCareer({...oldFinal,mode:'carreira'}),false)
+ assert.equal(validCareer({...oldFinal,age:34}),false)
+ for(const mode of ['carreira','lenda']){
+  const draft=create(5,mode)
+  assert.strictEqual(restoreRapidFormat(draft),draft)
  }
 })

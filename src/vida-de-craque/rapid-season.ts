@@ -6,9 +6,7 @@ import { rapidSignaturePersonal } from './rapid-signatures.ts'
 import { distanceOptions,lateChanceOptions,setPieceOptions,type Fixture } from './matches.ts'
 import { rapidPlayScene,rapidPlayVariant } from './rapid-play-actions.ts'
 
-export const RAPID_SPRINT_SEASONS=5
-export const rapidSeasonActive=(c:Career)=>c.mode==='rapido'&&c.decisionLimit===17&&!c.completed&&c.age<40&&
- (!c.rapidSprint||c.year<RAPID_SPRINT_SEASONS)
+export const rapidSeasonActive=(c:Career)=>c.mode==='rapido'&&c.decisionLimit===17&&!c.completed&&c.age<40
 export const rapidSeasonReady=(c:Career)=>rapidSeasonActive(c)&&!c.pendingNews&&!c.pendingRoleDecision&&
  !c.pendingMarket&&!c.pendingFixture&&!c.pendingGoalMoment
 

@@ -1,3 +1,4 @@
+import './vida-express-career.test.mjs'
 import './vida-bench-conversation.cases.mjs'
 import './vida-post-match-press.test.mjs'
 import './vida-offline-audit.cases.mjs'

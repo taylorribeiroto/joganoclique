@@ -1,7 +1,7 @@
 import { BENCH_CONVERSATION_ID, benchConversationEvent, benchConversationReceipt, validBenchConversation, type BenchConversation } from './bench-conversation.ts'
 import { dismissalReasonText, rapidDismissalReason, validRapidDismissal, type RapidDismissal } from './rapid-dismissal.ts'
 import { dueRapidDistance,rapidLuxuryQuote,RAPID_LUXURY,RAPID_VIP } from './rapid-signatures.ts'
-import { RAPID_SPRINT_SEASONS,rapidMatchMoment,rapidPersonalDone,rapidSeasonPersonal,rapidSeasonReady } from './rapid-season.ts'
+import { rapidMatchMoment,rapidPersonalDone,rapidSeasonPersonal,rapidSeasonReady } from './rapid-season.ts'
 import { rapidCompetition } from './rapid-competition.ts'
 import { rapidOpeningLife } from './rapid-life-opening.ts'
 import { validPressLanguage,type PressLanguage } from './press-language.ts'
@@ -136,6 +136,7 @@ export type Career = {
   healthStoryVersion?:1; lockerMedicine?:LockerMedicineStory;
   pressLanguage?:PressLanguage;
   rapidPersonalSeason?:number;
+  /** Compatibilidade de leitura com o Rápido de cinco temporadas publicado no #97. */
   rapidSprint?:1;
   rapidSignatures?:{luxury?:true;vip?:true;distance?:true};
   rapidLuxuryDebt?:number;
@@ -162,7 +163,7 @@ export type Career = {
   fame: number; prestigePoints?:number; peakOverall?:number; peakOverallPartial?:boolean; peakMarketValue?:number; clubPath?:string[]; completed: boolean; legacy: string; history: Log[]; decisionLimit?: number; sponsor?: string; nightlife?: 'equilibrada'|'farra'|'disciplinada'; injurySeasons?: number; recovery?:Recovery; pendingNews?:NewsOutcome; newsArchive?:NewsOutcome[]; relationship?:Relationship; nextMatchReadiness?:number; momentum?:number; marketValue?:number; previousOverall?:number; valueHistory?:MarketValuePoint[]; loanParentClub?:string; loanParentClubId?:string; loanParentSalary?:number; contractUntilSeason?:number; loanUntilSeason?:number; veteranExtension?:boolean; retirementReason?:string; agent?:AgentType; renownedAgentId?:RenownedAgentId; agentTrust?:number; agentConflicts?:number
 }
 export const MODES: { id: Mode; name: string; detail: string; steps: number }[] = [
-  { id: 'rapido', name: 'Rápido', detail: 'Cinco temporadas em destaque com cartinha no final', steps: 17 },
+  { id: 'rapido', name: 'Rápido', detail: 'Um momento pessoal e um lance decisivo por temporada', steps: 17 },
   { id: 'carreira', name: 'Intermediário', detail: 'Mais histórias e decisões pessoais sorteadas', steps: 19 },
   { id: 'lenda', name: 'Lenda', detail: 'Uma saga completa em menos de 30 decisões', steps: 22 },
 ]
@@ -511,9 +512,15 @@ export function createCareer(name: string, position: string, mode: Mode, seed = 
     fame: 0, fanAffinity:50, prestigePoints:0, peakOverall:52, peakOverallPartial:false, peakMarketValue:valuation, clubPath:[starter.name], completed: false, legacy: '', history: [],
   }
 }
-// Only brand-new local careers opt into the sprint. Never migrate an existing path.
-export const startRapidSprint=(c:Career):Career=>c.mode==='rapido'&&c.decisionLimit===17&&c.year===0&&
- c.phase===0&&c.pendingRoleDecision&&c.history.length===0&&!c.completed?{...c,rapidSprint:1}:c
+// The five-season campaign was temporary. Open saves resume the original format;
+// keep completed cards and all their season/decision records exactly as saved.
+const LEGACY_RAPID_SPRINT_SEASONS=5
+export function restoreRapidFormat(c:Career):Career{
+ if(!c.rapidSprint||c.completed)return c
+ const restored={...c}
+ delete restored.rapidSprint
+ return restored
+}
 // Salvos antigos, sem decisionLimit, continuam com o tamanho de carreira original.
 export const activateStoryPack=(c:Career):Career=>
  c.completed||c.storyPackVersion===1||c.decisionLimit===undefined?c:{...c,storyPackVersion:1}
@@ -2134,16 +2141,10 @@ export function resolveRapidSeasonMatch(c:Career,id:RapidSeasonMatchAction):Care
   summary:n.injury||next.completed?(summary+' '+n.summary).slice(0,649):summary,
   future:n.injury||next.completed?n.future:match.kind==='automatic'?'O placar fica registrado no histórico do clube.':'O placar e a sua participação ficam registrados no histórico.',
  }:n
- const recorded:Career={...next,...(distanceScenario?{rapidSignatures:{...c.rapidSignatures,distance:true}}:{}),
+ return resolveRapidDismissal({...next,...(distanceScenario?{rapidSignatures:{...c.rapidSignatures,distance:true}}:{}),
   ...(paid?{money:next.money-paid,rapidLuxuryDebt:balance||undefined}:{}),
   pendingNews:next.pendingNews?stamp(next.pendingNews):undefined,newsArchive:next.newsArchive?.map(stamp),
-  pressMatches:next.pressMatches?.map(row=>match.kind==='play'&&row.season===last.season&&row.opponent===last.opponent?{...row,featured:true}:row)}
- if(recorded.rapidSprint&&recorded.year===RAPID_SPRINT_SEASONS&&recorded.seasonReports?.at(-1)?.season===recorded.year){
-  // No fabricated seasons or early retirement: finish this campaign, not the athlete's life.
-  // Keep the last match, awards and pending coverage before displaying the regular share card.
-  return {...recorded,completed:true,pendingMarket:undefined,legacy:outcome(recorded)}
- }
- return resolveRapidDismissal(recorded)
+  pressMatches:next.pressMatches?.map(row=>match.kind==='play'&&row.season===last.season&&row.opponent===last.opponent?{...row,featured:true}:row)})
 }
 
 /** Settles the DNP round without turning the score notice into an extra prompt. */
@@ -2237,8 +2238,8 @@ export function validCareer(v: unknown): v is Career {
     (c.lifestyle===undefined||validLifestyle(c.lifestyle))&&
     (c.pressLanguage===undefined||validPressLanguage(c.pressLanguage))&&
     (c.rapidSprint===undefined||(c.rapidSprint===1&&c.mode==='rapido'&&c.decisionLimit===17&&
-      (c.startAge===16||c.startAge===17)&&Number.isInteger(c.year)&&c.year!>=0&&c.year!<=RAPID_SPRINT_SEASONS&&
-      c.phase===c.year&&c.age===c.startAge+c.year!&&c.completed===(c.year===RAPID_SPRINT_SEASONS)&&
+      (c.startAge===16||c.startAge===17)&&Number.isInteger(c.year)&&c.year!>=0&&c.year!<=LEGACY_RAPID_SPRINT_SEASONS&&
+      c.phase===c.year&&c.age===c.startAge+c.year!&&c.completed===(c.year===LEGACY_RAPID_SPRINT_SEASONS)&&
       (!c.completed||!c.pendingMarket&&!c.pendingFixture)))&&
     (c.rapidLuxuryDebt===undefined||(c.mode==='rapido'&&Number.isInteger(c.rapidLuxuryDebt)&&c.rapidLuxuryDebt>=0&&c.rapidLuxuryDebt<=100000000))&&
     (c.rapidSignatures===undefined||(c.mode==='rapido'&&!!c.rapidSignatures&&typeof c.rapidSignatures==='object'&&!Array.isArray(c.rapidSignatures)&&
