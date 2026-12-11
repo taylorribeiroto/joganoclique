@@ -1,0 +1,131 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import {createCareer,validCareer} from '../src/vida-de-craque/engine.ts'
+import {activateCareerLife,settleFamilyDivorceFinances,settleLifeSeason} from '../src/vida-de-craque/life-career.ts'
+import {financeNetWorth,settleSeasonFinances,validLifeFinance} from '../src/vida-de-craque/life-finance.ts'
+import {quoteWealthOrder,takeWealthOrder,wealthSummary} from '../src/vida-de-craque/life-wealth.ts'
+import {createProfessionalCareer,updateProfessionalCareerLife,validProfessionalSave} from '../src/vida-de-craque/professional-career.ts'
+
+const base=(mode='rapido',age=19)=>({...activateCareerLife(createCareer('Nilo','Meia central',mode,922,'','Direita',19,'avai','Brasil',17)),age,year:age-17,money:3_000_000,monthlySalary:12_000,pendingRoleDecision:false})
+const settled=(c,overrides={})=>settleSeasonFinances(c.finance,{season:c.year+1,age:c.age,club:c.club,country:'Brasil',cash:c.money,grossSalary:c.monthlySalary*12,sponsors:0,marketSeed:c.seed,family:c.life.family,fame:5,...overrides})
+const nextSeason=(c,result=settled(c))=>({...c,year:c.year+1,age:c.age+1,money:result.cash,finance:result.finance})
+const buyCar={action:'comprar',id:'carro-esportivo'}
+const buyHome={action:'comprar',id:'apartamento'}
+const sellCar={action:'vender',slot:'car'}
+const sellHome={action:'vender',slot:'home'}
+const style=id=>({action:'estilo',id})
+const load=state=>JSON.parse(JSON.stringify(state))
+
+test('compra e vende carro e imóvel à vista, sem aumentar o patrimônio na compra nem duplicar caixa na venda',()=>{
+ for(const mode of ['rapido','carreira','lenda']){
+  const c=base(mode)
+  assert.ok(validCareer(c))
+  const a=takeWealthOrder(c,buyCar)
+  assert.equal(a.money,c.money-890_000,mode)
+  const b=takeWealthOrder(a,buyHome)
+  assert.equal(b.finance.propertyAssets,245_000)
+  assert.equal(b.finance.assets,1_135_000)
+  assert.equal(financeNetWorth(b.finance,b.money),financeNetWorth(c.finance,c.money))
+  assert.equal(b.phase,c.phase)
+  assert.equal(b.year,c.year)
+  assert.equal(takeWealthOrder(b,buyCar),b)
+  assert.equal(takeWealthOrder(b,sellHome),b)
+  assert.equal(b.finance.movements.at(-1).amount,-245_000)
+  assert.ok(validCareer(load(b)))
+  const after=nextSeason(load(b))
+  const sale=quoteWealthOrder(after,sellCar)
+  const sold=takeWealthOrder(after,sellCar)
+  assert.equal(sold.money,after.money+sale.amount)
+  assert.equal(sold.finance.assets,after.finance.assets-after.finance.wealth.car.value)
+  assert.equal(sold.finance.movements.at(-1).amount,sale.amount)
+  assert.equal(takeWealthOrder(sold,sellCar),sold)
+  assert.equal(takeWealthOrder(sold,buyCar),sold)
+  const all=takeWealthOrder(sold,sellHome)
+  assert.equal(all.finance.propertyAssets,0)
+  assert.equal(all.finance.assets,0)
+  assert.equal(wealthSummary(all).upkeep,0)
+  assert.ok(validCareer(load(all)))
+ }
+})
+test('manutenção, consumo e avaliação no balanço são separados e nunca duplicados',()=>{
+ const c=base(),a=takeWealthOrder(takeWealthOrder(c,buyHome),buyCar)
+ const result=settled(a), row=result.finance.history.at(-1)
+ assert.equal(row.wealthReceipt.car,89_000)
+ assert.equal(row.wealthReceipt.home,5_145)
+ assert.equal(row.wealthReceipt.lifestyle,0)
+ assert.equal(row.wealthReceipt.unpaid,0)
+ assert.equal(row.wealthReceipt.valuation,result.finance.assets-a.finance.assets)
+ assert.equal(row.closingCash,a.money+row.grossSalary-row.tax-row.costs-row.familyCosts-89_000-5_145)
+ assert.equal(result.finance.wealth.car.value,774_300)
+ assert.equal(result.finance.propertyAssets,result.finance.wealth.home.value)
+ assert.ok(validLifeFinance(load(result.finance)))
+ const replay=settled({...a,finance:result.finance,money:result.cash})
+ assert.equal(replay.cash,result.cash)
+ assert.deepEqual(replay.finance,result.finance)
+})
+test('sem caixa, manutenção vira dívida e a agenda social não cobra nem concede benefícios',()=>{
+ const a=takeWealthOrder(takeWealthOrder({...base(),fame:55},buyCar),style('vida-publica'))
+ const result=settled(a,{cash:0,grossSalary:0})
+ const row=result.finance.history.at(-1)
+ assert.equal(result.cash,0)
+ assert.equal(row.wealthReceipt.car,0)
+ assert.equal(row.wealthReceipt.lifestyle,0)
+ assert.equal(row.wealthReceipt.unpaid,89_000)
+ assert.equal(result.finance.personalDebt,89_000)
+ const after=nextSeason(a,result)
+ const summary={season:after.year,matches:0,goals:0,assists:0,champion:false}
+ const life=settleLifeSeason(a,after,summary)
+ const control=settleLifeSeason(a,{...after,finance:undefined},summary)
+ assert.ok(life.life.history.some(entry=>entry.title==='Manutenção em atraso'))
+ assert.equal(life.fame,after.fame)
+ assert.equal(life.life.metrics.mental,control.life.metrics.mental-3)
+})
+test('os três estilos têm custos e efeitos distintos; uma escolha por temporada',()=>{
+ const c={...base(),fame:60}
+ const frugal=takeWealthOrder(c,style('economico'))
+ const comfort=takeWealthOrder(c,style('confortavel'))
+ const publicity=takeWealthOrder(c,style('vida-publica'))
+ assert.equal(takeWealthOrder(frugal,style('vida-publica')),frugal)
+ const f=settled(frugal),a=settled(comfort),p=settled(publicity),original=settled(c)
+ assert.equal(f.finance.history[0].wealthReceipt.lifestyle,0)
+ assert.ok(f.cash>original.cash&&original.cash>a.cash&&a.cash>p.cash)
+ const after=nextSeason(comfort,a)
+ const withRest=settleLifeSeason(comfort,after,{season:after.year,matches:0,goals:0,assists:0,champion:false})
+ assert.ok(withRest.life.metrics.mental>after.life.metrics.mental)
+ assert.ok(withRest.life.metrics.condition>after.life.metrics.condition)
+ const afterP=nextSeason(publicity,p)
+ const withPress=settleLifeSeason(publicity,afterP,{season:afterP.year,matches:0,goals:0,assists:0,champion:false})
+ assert.ok(withPress.life.metrics.condition<afterP.life.metrics.condition)
+ assert.ok(withPress.fame>=afterP.fame)
+ assert.notEqual(takeWealthOrder(withRest,style('economico')),withRest)
+})
+test('carreiras antigas, menores, dívida, operações bloqueadas e partilha preservam os saldos',()=>{
+ const c=base()
+ const old=load(c)
+ assert.ok(validCareer(old))
+ assert.equal(old.finance?.wealth,undefined)
+ for(const guarded of [{...c,age:17},{...c,money:36_001},{...c,completed:true},{...c,pendingFixture:{}},{...c,pendingMarket:{offers:[]}}]){
+  assert.equal(takeWealthOrder(guarded,{action:'comprar',id:'carro-usado'}),guarded)
+ }
+ const noFame={...c,fame:1}
+ assert.equal(takeWealthOrder(noFame,style('vida-publica')),noFame)
+ const a=takeWealthOrder(c,buyHome)
+ const married={...a,life:{...a.life,family:{...a.life.family,marital:'casado'}}}
+ const settlement=settleFamilyDivorceFinances(married,married)
+ assert.ok(validLifeFinance(load(settlement.finance)))
+ assert.equal(settlement.finance.propertyAssets,settlement.finance.wealth.home.value)
+ assert.ok(settlement.finance.propertyAssets<a.finance.propertyAssets)
+ const insolventSale={...nextSeason(settlement),money:0,finance:{...nextSeason(settlement).finance,personalDebt:9_000_000}}
+ assert.notEqual(takeWealthOrder(insolventSale,sellHome),insolventSale)
+ assert.ok(!validLifeFinance({...a.finance,wealth:{...a.finance.wealth,home:{id:'carro-esportivo',value:1}}}))
+ assert.ok(!validLifeFinance({...a.finance,wealth:{...a.finance.wealth,home:{id:'apartamento',value:900_000}}}))
+})
+test('o próprio salvamento do Profissional aceita os bens e mantém a contagem de decisões na operação',()=>{
+ const save=createProfessionalCareer(base('rapido',18),true)
+ const prepared={...save,career:{...save.career,age:18,year:1,money:100_000,pendingRoleDecision:false}}
+ const next=updateProfessionalCareerLife(prepared,c=>takeWealthOrder(c,{action:'comprar',id:'carro-usado'}))
+ assert.notEqual(next,prepared)
+ assert.equal(next.decisionCount,prepared.decisionCount)
+ assert.equal(next.career.finance.wealth.car.id,'carro-usado')
+ assert.ok(validProfessionalSave(load(next)))
+})

@@ -1,3 +1,8 @@
+import './vida-off-pitch-media.test.mjs'
+import './vida-wealth-lifestyle.test.mjs'
+import './vida-personal-team.test.mjs'
+import './vida-season-finance-review.test.mjs'
+import './vida-season-money.test.mjs'
 import './vida-private-social.test.mjs'
 import './vida-investment-portfolio.test.mjs'
 import './vida-romance-legacy.test.mjs'

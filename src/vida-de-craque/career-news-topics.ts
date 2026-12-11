@@ -4,7 +4,7 @@ export const HEADLINE_TOPICS=[
  'penalti','falta','expulsao','lesao','polemica','romance','festa',
  'doping','antidopingInocente','antidopingInvestigacao','antidopingMedicacao','politica','politicaNeutro',
  'noivado','casamento','filho','separacao','aposentadoria',
- 'investimentoQuebra',
+ 'investimentoQuebra','projetoSocial','debatePublico','midiaPolemica','midiaEsportiva',
 ] as const
 export type HeadlineTopic=typeof HEADLINE_TOPICS[number]
 export const isHeadlineTopic=(v:unknown):v is HeadlineTopic=>

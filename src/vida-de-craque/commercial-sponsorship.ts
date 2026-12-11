@@ -46,12 +46,20 @@ const rate=(s:string)=>{
 const stageNames:CommercialStage[]=['Iniciante','Promessa','Consolidado','Estrela internacional','Lenda']
 const weight:Record<CommercialGrade,number>={'Muito baixo':0,'Baixo':1,'Médio':2,'Alto':3,'Muito alto':4,'Elite':5}
 const exposure=(c:CommercialCareer)=>c.publicLife?.followers??Math.round(180+c.fame*63)
-const scandals=(c:CommercialCareer)=>c.publicLife?.counts?.scandals??0
+const scandals=(c:CommercialCareer)=>(c.publicLife?.counts?.scandals??0)+Math.min(4,c.publicLife?.offPitchControversies??0)
 const price=(c:CommercialCareer)=>c.marketValue??0
 const latestReport=(c:CommercialCareer)=>c.seasonReports?.at(-1)
 const latestSeason=(c:CommercialCareer)=>c.seasonHistory?.at(-1)
 const ovr=(c:CommercialCareer)=>c.evolution?.seasonOverall??Math.round(c.stats.talento*.5+c.stats.fisico*.28+c.stats.mental*.22)
 const country=(c:CommercialCareer)=>(clubById(c.clubId??'')??clubByName(c.club))?.country
+/** Repeated first-team exposure can interest major brands even before a national call. */
+function sustainedSpotlight(c:CommercialCareer){
+ const current=clock(c),audience=exposure(c)
+ const recent=(c.seasonReports??[]).filter(report=>report.season>=current-3&&report.season<current&&
+  (report.stage==='Profissional'||report.stage==='Veterano')&&report.minutes>=1250&&report.averageRating>=6.8)
+ return c.age>=23&&c.level>=4&&ovr(c)>=76&&c.fame>=80&&(c.publicLife?.image??c.stats.reputacao)>=62&&
+  (c.publicLife?.heat??0)<65&&audience>=14_000&&new Set(recent.map(report=>report.season)).size>=2
+}
 export function commercialStage(c:CommercialCareer):CommercialStage{
  const fame=c.fame, followers=exposure(c), overall=ovr(c), reputation=c.publicLife?.image??c.stats.reputacao
  const summary=latestSeason(c), report=latestReport(c)
@@ -65,7 +73,7 @@ export function commercialStage(c:CommercialCareer):CommercialStage{
   Math.min(10,c.injuries*.35+scandals(c)*.65)-Math.min(5,(c.publicLife?.heat??0)*.045)-
   (academy?7:/Série B|Segunda|Championship|2\. Bundesliga/i.test(league)?3:0)+(c.age>=27?2:0)+(c.stats.disciplina>=77?2:0)
  if(c.age>=28&&stage>=104&&followers>=200_000&&(c.nationalCaps??0)>=2&&c.trophies>=5)return 'Lenda'
- if(c.age>=22&&stage>=81&&fame>=72&&(followers>=55_000||(c.nationalCaps??0)>=2))return 'Estrela internacional'
+ if(c.age>=22&&((stage>=81&&fame>=72&&(followers>=55_000||(c.nationalCaps??0)>=2))||stage>=74&&sustainedSpotlight(c)))return 'Estrela internacional'
  if(c.age>=19&&stage>=58)return 'Consolidado'
  if(stage>=42)return 'Promessa'
  return 'Iniciante'
@@ -109,7 +117,9 @@ export function adjustCommercialRelationship(state:CommercialState|undefined,bra
 function quote(c:CommercialCareer,brand:CommercialBrand,slot:CommercialSlot,season:number,stage:number,relationship:number):CommercialTerms{
  const base=[.055,.16,.47,1.0,1.34][stage]
  const form=latestReport(c)?.averageRating??6.7
- const market=clamp((form-6.6)*.06+(relationship-50)*.0022,-.23,.21)
+ const track=sustainedSpotlight(c)
+ const audienceLift=stage>=2&&track?clamp(Math.log10(Math.max(1,exposure(c)/14_000))*.046+.04,0,.12):0
+ const market=clamp((form-6.6)*.06+(relationship-50)*.0022+audienceLift,-.23,.26)
  const rand=rate([c.seed,season,brand.id,'condicoes'].join('|'))
  const annual=brand.annual===0?0:Math.max(2_400,fixed(brand.annual*base*(.81+rand*.38+market)*(slot==='principal'?1:.49),1200))
  const workload=weight[brand.workload],risk=weight[brand.risk]
@@ -137,10 +147,11 @@ function openWindow(c:CommercialCareer,s:CommercialState,season:number,cadence?:
  const starter=cadence==='welcome'&&c.age<=20&&c.professionalContractSeason!==undefined&&season-c.professionalContractSeason<=1
  const idx=stageNames.indexOf(commercialStage(c)),draw=rate(c.seed+'|'+season+'|janela-comercial')
  const score=latestReport(c)?.averageRating??6.7
+ const spotlight=idx>=3&&sustainedSpotlight(c)
  const quota=cadence==='welcome'||cadence==='return'?2:
   cadence==='regular'?
    // Not a standing seasonal obligation: sporting form helps and quiet years are intentional.
-   draw<clamp([.19,.25,.31,.40,.47][idx]+(score-6.6)*.12-(scandals(c)>2?.1:0),.09,.68)?(draw<.12?3:2):0:
+   draw<clamp([.19,.25,.31,.40,.47][idx]+(spotlight?.16:0)+(score-6.6)*.12-(scandals(c)>2?.1:0),.09,.68)?(draw<.12||spotlight&&draw<.28?3:2):0:
    draw<clamp([.31,.57,.75,.88,.94][idx]+(score-6.6)*.08-(scandals(c)>2?.12:0),.10,.98)?(draw<.26?4:3):0
  const free=slots.filter(slot=>!active(s[slot],season)&&(slot!=='principal'||!legacyPrimary(c,season)))
  const extended=slots.flatMap((slot)=>{
@@ -159,7 +170,7 @@ function openWindow(c:CommercialCareer,s:CommercialState,season:number,cadence?:
   (c.age>=17||basic.has(brand.id))&&(!brand.strict||(c.publicLife?.heat??0)<65))
   .filter(brand=>free.some(slot=>!commercialConflict(brand.id,s[otherSlot(slot)]&&active(s[otherSlot(slot)],season)?s[otherSlot(slot)]!.brandId:undefined)))
   .map(brand=>({brand,order:rate([c.seed,season,c.club,brand.id,'mercado'].join('|'))+
-   (minimumStage(brand)===idx?.14:0)+(s.history.some(e=>e.season===season-1&&e.brandId===brand.id)?-.27:0)+(currentRelation(s,brand.id)-50)*.002}))
+   (minimumStage(brand)===idx?.14:0)+(spotlight&&weight[brand.prestige]>=4?.17:0)+(s.history.some(e=>e.season===season-1&&e.brandId===brand.id)?-.27:0)+(currentRelation(s,brand.id)-50)*.002}))
   .sort((a,b)=>b.order-a.order)
  const offers:CommercialOffer[]=[...extended]
  if(free.length&&quota>offers.length)for(const {brand} of pool){

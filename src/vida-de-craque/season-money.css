@@ -1,0 +1,23 @@
+.vc-season-money {
+ display:grid; gap:.75rem; min-width:0; padding:clamp(.75rem,3vw,1.05rem); margin:0; color:#ecf4f6;
+ background:linear-gradient(124deg,#102d29,#101c2b 74%); border:1px solid #345b54; border-radius:1rem;
+}
+.vc-season-money header { display:grid; gap:.25rem; }
+.vc-season-money header span { display:flex; align-items:center; gap:.35rem; color:#abefce; font-size:.77rem; font-weight:700; }
+.vc-season-money h3,.vc-season-money p { margin:0; }
+.vc-season-money h3 { color:#fff; font-size:1.17rem; }
+.vc-season-money p { color:#d4e4e9; font-size:.82rem; line-height:1.45; }
+.vc-season-money .vc-season-money-totals { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.4rem; margin:0; }
+.vc-season-money-totals>div { background:#14253b; padding:.45rem .5rem; border-radius:.55rem; min-width:0; }
+.vc-season-money dt { color:#c2dbe1; font-size:.76rem; line-height:1.32; }
+.vc-season-money dd { margin:0; color:#fff; font-size:.85rem; font-weight:750; overflow-wrap:anywhere; }
+.vc-season-money dd.is-shortage { color:#ffc7a7; }
+.vc-season-money details { border-top:1px solid #365a59; padding:.45rem 0 0; min-width:0; }
+.vc-season-money summary { cursor:pointer; color:#c4ffda; font-weight:700; font-size:.82rem; }
+.vc-season-money summary:focus-visible { outline:2px solid #c4ffda; outline-offset:3px; }
+.vc-season-money details p { margin-top:.38rem; }
+.vc-season-money .vc-season-money-lines { display:grid; gap:.35rem; margin:.55rem 0 0; }
+.vc-season-money-lines>div { display:grid; grid-template-columns:1.45fr 1fr; gap:.35rem; min-width:0; }
+.vc-season-money-lines dd { text-align:right; }
+.vc-season-money-contracts { margin:.55rem 0 0; padding-inline-start:1rem; font-size:.78rem; }
+.vc-season-money>button { justify-self:start; }

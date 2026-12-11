@@ -1,0 +1,13 @@
+.vc-wealth-desk{min-width:0;display:grid;gap:.65rem}
+.vc-wealth-desk h3,.vc-wealth-desk p{margin:0}
+.vc-wealth-summary,.vc-wealth-tabs{display:grid;gap:.4rem}
+.vc-wealth-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+.vc-wealth-summary span{display:grid;padding:.5rem .55rem;font-size:.75rem;min-width:0;border-radius:.55rem;border:1px solid #64748b55;overflow-wrap:anywhere}
+.vc-wealth-summary strong{margin-top:.25rem;font-size:.9rem}
+.vc-wealth-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+.vc-wealth-tabs button{min-width:0;padding:.45rem .25rem;justify-content:center;text-align:center;overflow-wrap:anywhere}
+.vc-wealth-tabs [aria-pressed=true]{border-color:#34d399;background:#09554788}
+.vc-wealth-item{display:grid;gap:.55rem;min-width:0}
+.vc-wealth-pager{display:flex;gap:.5rem;align-items:center;justify-content:space-between}
+.vc-wealth-pager button{min-width:2.75rem;justify-content:center}
+.vc-wealth-item>.vc-life-action{justify-self:start}

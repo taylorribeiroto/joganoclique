@@ -1,3 +1,5 @@
+import {isOffPitchMedia} from './off-pitch-media.ts'
+import {localizedOffPitchCopy} from './press-off-pitch.ts'
 import {localizedEncounterCopy,publishedEncounter} from './press-encounters.ts'
 import { localizedSponsorPress, validSponsorStory } from './sponsor-press.ts'
 import { PRESS_LANGUAGES, PRESS_UI_KEYS, PRESS_UI_DATA, PRESS_SECTION_KEYS, PRESS_SECTION_DATA, type PressLanguage, type PressUIKey } from './press-ui-data.ts'
@@ -233,6 +235,11 @@ export function localizedPressStory(fact:PressFact,brand:PressBrand,athleteName?
  if(locale.group==='pt-BR'){
   const source=cleanup(fact.body===fact.summary?'':fact.body.startsWith(fact.summary)?fact.body.slice(fact.summary.length):fact.body)
   return {headline:fact.headline,deck:fact.summary,body:source,source:''}
+ }
+ if(fact.news&&fact.editorial&&isOffPitchMedia(fact.news.eventId)){
+  const offPitch=localizedOffPitchCopy(locale.group,fact.editorial)
+  if(offPitch)return {headline:offPitch.headline+' · '+data.athlete,deck:offPitch.deck,
+   body:pressLocalizedDate(brand,fact),source:fact.body}
  }
  const encounter=publishedEncounter(fact)
  if(encounter){

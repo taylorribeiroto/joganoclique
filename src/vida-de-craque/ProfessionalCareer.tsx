@@ -1,3 +1,7 @@
+import FinanceManagement from './FinanceManagement'
+import {takeWealthOrder} from './life-wealth'
+import {takePersonalTeamAction} from './personal-team'
+import RapidMoneyCard from './RapidMoneyCard'
 import {careerCommercialCampaign,hideCareerCommercialWelcome} from './career-commercial'
 import CommercialInvitation from './CommercialInvitation'
 import {sponsorshipPanelView} from './commercial-sponsorship'
@@ -379,6 +383,7 @@ export default function ProfessionalCareer({draft,onBack,onBackToCover,onChooseM
    <aside className="vc-pro-status" aria-label="Resumo da carreira">
     <ArenaPlayerPortrait career={career} onClub={()=>onTab('calendario')}/>
     <CareerCondition career={career}/>
+    {!career.completed&&<RapidMoneyCard career={career} onFinance={()=>onTab('financas')}/>}
     <dl className="vc-pro-stats">
      <div className="vc-pro-stat-ovr"><dt>Overall</dt><dd>{playerOverall(career)}</dd></div>
      <div className="vc-pro-stat-fame"><dt>Fama</dt><dd>{fameRating(career)}/10</dd></div>
@@ -502,6 +507,17 @@ export default function ProfessionalCareer({draft,onBack,onBackToCover,onChooseM
      financeBusy={busy||cloud.status!=='ready'||!!(state.pendingMatch||state.pendingCelebration||career.pendingPostMatchPress||career.pendingMarket)}
      onFinance={index=>{const next=updateProfessionalCareerLife(state,c=>takeLifeFinance(c,index));if(next!==state)void run(()=>cloud.commit(attachProfessionalCommercial(next),'progress'))}}
      onInvest={order=>{const next=updateProfessionalCareerLife(state,c=>takeCareerInvestment(c,order));if(next!==state)void run(()=>cloud.commit(attachProfessionalCommercial(next),'progress'))}}
+     management={<FinanceManagement career={career} elapsed={Math.floor(state.seasonProgress*12/PROFESSIONAL_SEASON_TARGET)}
+      busy={busy||cloud.status!=='ready'||!!(state.pendingMatch||state.pendingCelebration||career.pendingPostMatchPress||career.pendingMarket)}
+      onWealth={order=>{
+       const next=updateProfessionalCareerLife(state,c=>takeWealthOrder(c,order))
+       if(next!==state)void run(()=>cloud.commit(attachProfessionalCommercial(next),'progress'))
+      }}
+      onTeam={action=>{
+       const next=updateProfessionalCareerLife(state,c=>takePersonalTeamAction(c,action,Math.floor(state.seasonProgress*12/PROFESSIONAL_SEASON_TARGET)))
+       return next===state?false:run(()=>cloud.commit(attachProfessionalCommercial(next),'progress'))
+      }}/>}
+     onSponsors={()=>onTab('patrocinios')}
      onPendingChoice={career.pendingMarket||decision?.event?.id==='vida-financas-planejamento'?()=>onTab('carreira'):undefined}
      details={<SponsorshipDesk career={career} event={decision?.event??null}/>}/>}
     {tab==='patrocinios'&&<div id="vc-pro-active-life-screen" tabIndex={-1}>
