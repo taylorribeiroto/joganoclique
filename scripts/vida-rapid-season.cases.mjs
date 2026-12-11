@@ -10,8 +10,8 @@ const create=(seed,mode='rapido')=>acknowledgeNews(resolveRoleDecision(
 const clearNews=(c)=>{while(c.pendingNews)c=acknowledgeNews(c);return c}
 const clean=(c)=>{while(c.pendingNews||c.pendingMarket)c=c.pendingNews?acknowledgeNews(c):resolveMarket(c,'stay');return c}
 
-test('Rápido tem uma decisão pessoal e uma rodada real por temporada; só permite tática com participação',()=>{
- let checked=0,winners=0,timed=0,different=0,automatic=0
+test('Rápido tem uma rodada real por temporada e pula somente as cenas pessoais de rotina em intervalos fixos',()=>{
+ let checked=0,winners=0,timed=0,different=0,automatic=0,skipped=0
  for(let seed=1;seed<=18;seed++){
   let c=create(seed)
   for(let season=1;season<=23&&!c.completed;season++){
@@ -19,15 +19,21 @@ test('Rápido tem uma decisão pessoal e uma rodada real por temporada; só perm
    if(earlyForeignOfferFor(c))c=clean(resolveEarlyForeignOffer(c,'decline'))
    if(rivalWindowFor(c))c=clean(resolveRivalWindow(c,'decline'))
    const personal=rapidSeasonPersonal(c)
-   assert.ok(personal,[seed,season])
-   if(personal.quick)timed++
-   const update=resolveRapidSeasonPersonal(c,seed%personal.choices.length)
-   assert.ok(validCareer(JSON.parse(JSON.stringify(update))))
-   assert.equal(update.year,c.year)
-   assert.equal(update.phase,c.phase)
-   assert.equal(update.rapidPersonalSeason,season)
-   assert.equal(rapidSeasonPersonal(clean(update)),undefined)
-   c=clean(update)
+   if([8,12,16,20].includes(season)){
+    assert.equal(personal,undefined)
+    assert.equal(resolveRapidSeasonPersonal(c,0),c,'não inventa decisão para preencher o intervalo')
+    skipped++
+   }else{
+    assert.ok(personal,[seed,season])
+    if(personal.quick)timed++
+    const update=resolveRapidSeasonPersonal(c,seed%personal.choices.length)
+    assert.ok(validCareer(JSON.parse(JSON.stringify(update))))
+    assert.equal(update.year,c.year)
+    assert.equal(update.phase,c.phase)
+    assert.equal(update.rapidPersonalSeason,season)
+    assert.equal(rapidSeasonPersonal(clean(update)),undefined)
+    c=clean(update)
+   }
    const office=rapidSeasonOffice(c)
    if(office)c=clean(resolveRapidSeasonOffice(c,office.choices.length-1))
    const match=rapidSeasonMatch(c)
@@ -69,9 +75,25 @@ test('Rápido tem uma decisão pessoal e uma rodada real por temporada; só perm
   }
  }
  assert.ok(checked>=400&&timed>0&&different>0&&winners>0&&automatic>0,JSON.stringify({checked,timed,different,winners}))
+ assert.equal(skipped,18*4)
  const medium=create(3,'carreira')
  assert.equal(rapidSeasonPersonal(medium),undefined)
  assert.equal(rapidSeasonMatch(medium),undefined)
+})
+
+
+test('marco pessoal atrasado tem prioridade sobre a pausa, inclusive depois de recarregar o save',()=>{
+ const base=create(4)
+ const queued={...base,phase:7,year:7,age:24,rapidSignatures:{luxury:true}}
+ assert.equal(rapidSeasonPersonal(JSON.parse(JSON.stringify(queued)))?.id,'rapido-marco-convite')
+ assert.equal(rapidSeasonMatch(queued),undefined,'não passa por cima do marco pendente')
+ const after=resolveRapidSeasonPersonal(queued,0)
+ assert.equal(after.rapidSignatures.vip,true)
+ assert.ok(after.pendingNews)
+ const resumed=JSON.parse(JSON.stringify(clean(after)))
+ assert.equal(rapidSeasonPersonal(resumed),undefined,'não repete marco confirmado em um save')
+ const office=rapidSeasonOffice(resumed)
+ assert.ok(rapidSeasonMatch(office?clean(resolveRapidSeasonOffice(resumed,0)):resumed))
 })
 
 test('um save que já jogou a escolha publicada no #88 continua direto para o futebol',()=>{

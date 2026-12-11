@@ -13,7 +13,10 @@ export const rapidSeasonReady=(c:Career)=>rapidSeasonActive(c)&&!c.pendingNews&&
 export function rapidPersonalDone(c:Career):boolean{
  if(c.rapidPersonalSeason===c.year+1)return true
  // Uma carreira que já viu o prólogo publicado no #88 não precisa refazê-lo.
- return c.year<=1&&c.history.some(log=>log.age===c.age&&RAPID_LIFE_OPENERS.some(e=>e.title===log.title))
+ if(c.year<=1&&c.history.some(log=>log.age===c.age&&RAPID_LIFE_OPENERS.some(e=>e.title===log.title)))return true
+ // A partir da 8ª temporada, a cada quatro temporadas pule só a cena pessoal de rotina.
+ // Não simula uma escolha nem altera o save. Os marcos adiados sempre têm prioridade.
+ return rapidSeasonActive(c)&&c.year>=7&&c.year%4===3&&!rapidSignaturePersonal(c)
 }
 
 export function rapidSeasonPersonal(c:Career):Event|undefined{

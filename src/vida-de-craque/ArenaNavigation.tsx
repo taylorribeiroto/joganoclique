@@ -47,7 +47,7 @@ export function ArenaFooterGuide({onHelp}:{onHelp:()=>void}){
   <button type="button" onClick={onHelp}><CircleHelp size={17} aria-hidden="true"/> Ajuda</button>
  </nav>
 }
-export function ArenaOptions({onClose,onExit,onProfessional,onChooseMode,online=false}:{onClose:()=>void;onExit:()=>void;onProfessional?:()=>void;onChooseMode?:()=>void;online?:boolean}){
+export function ArenaOptions({onClose,onExit,onProfessional,onChooseMode,onAccountHistory,online=false}:{onClose:()=>void;onExit:()=>void;onProfessional?:()=>void;onChooseMode?:()=>void;onAccountHistory?:()=>void;online?:boolean}){
  const dialog=useRef<HTMLDialogElement>(null),close=useRef<HTMLButtonElement>(null),title=useId()
  const [help,setHelp]=useState(false)
  useEffect(()=>{
@@ -60,6 +60,7 @@ export function ArenaOptions({onClose,onExit,onProfessional,onChooseMode,online=
    <header><h2 id={title}>Opções da carreira</h2><button ref={close} type="button" aria-label="Fechar opções" onClick={()=>dialog.current?.close()}><X size={22}/></button></header>
    <button type="button" className="vc-broadcast-option" aria-expanded={help} onClick={()=>setHelp(!help)}><CircleHelp size={20}/> Como jogar</button>
    {help&&<p>Escolha como agir e confira a consequência. Veja os termos antes de assinar um contrato. {online?'O modo Profissional salva o progresso na sua conta.':'O modo curto salva o progresso neste navegador.'}</p>}
+   {onAccountHistory&&<button type="button" className="vc-broadcast-option" onClick={()=>{onClose();onAccountHistory()}}><Activity size={20}/> Meu histórico</button>}
    {onChooseMode&&<button type="button" className="vc-broadcast-option" onClick={()=>{onClose();onChooseMode()}}><Activity size={20}/> Escolher modo</button>}
    {onProfessional&&<button type="button" className="vc-broadcast-option" onClick={()=>{onClose();onProfessional()}}><Activity size={20}/> Abrir modo Profissional</button>}
    <button type="button" className="vc-broadcast-option" onClick={()=>{onClose();onExit()}}><ArrowLeft size={20}/> Voltar ao portal</button>

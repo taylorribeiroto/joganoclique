@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import type { AccountReturn } from './account-service'
 import type { usePlayerAccount } from './use-player-account'
 
 type Mode = 'login' | 'register' | 'reset' | 'remove'
@@ -14,7 +15,7 @@ const knownErrors: Record<string, string> = {
   'account/sync-pending': 'Aguarde a sincronização antes de sair ou excluir a conta.',
   'account/profile-exists': 'Essa conta já tem dados salvos. Não substituí os dados da conta.',
 }
-export default function AccountPanel({ account }: { account: ReturnType<typeof usePlayerAccount> }) {
+export default function AccountPanel({ account, target }: { account: ReturnType<typeof usePlayerAccount>; target?:AccountReturn }) {
   const [mode, setMode] = useState<Mode>('login')
   const [status, setStatus] = useState('')
   const [busy, setBusy] = useState(false)
@@ -39,10 +40,10 @@ export default function AccountPanel({ account }: { account: ReturnType<typeof u
     if (mode === 'remove') {
       void run(async () => { await account.deleteAccount(password); setMode('login') }, 'Conta excluída.')
     } else if (service && mode === 'register') {
-      void run(() => service.register(email, password), 'Enviamos um link de confirmação. Confira seu e-mail.')
+      void run(() => service.register(email, password, target), 'Enviamos um link de confirmação. Confira seu e-mail.')
     } else if (service && mode === 'reset') {
       void run(async () => {
-        try { await service.resetPassword(email) }
+        try { await service.resetPassword(email, target) }
         catch (err) { if ((err as { code?: string }).code !== 'auth/user-not-found') throw err }
       }, 'Se houver uma conta com esse e-mail, você receberá o link para redefinir a senha.')
     } else if (service) void run(() => service.logIn(email, password))
@@ -50,7 +51,7 @@ export default function AccountPanel({ account }: { account: ReturnType<typeof u
   return (
     <section className="rounded-[22px] bg-[#141B2D] border border-violet-400/25 p-5 mb-5 max-w-2xl" aria-labelledby="player-account">
       <h2 id="player-account" className="text-lg font-extrabold">Conta do jogador</h2>
-      <p className="text-sm text-slate-300 mt-1 mb-3">Jogue sem cadastro. A conta é só para guardar seu apelido, favoritos, jogos recentes e estatísticas em outros aparelhos.</p>
+      <p className="text-sm text-slate-300 mt-1 mb-3">Jogue sem cadastro. {target==='history'?'Use a mesma conta do Profissional para consultar seu histórico em outros aparelhos.':'A conta guarda seu apelido, favoritos, jogos recentes e estatísticas em outros aparelhos.'}</p>
       {!service && (
         <p role="status" className="text-sm text-slate-400">{account.sync === 'error'
           ? 'Conta temporariamente indisponível. Você pode continuar jogando sem entrar.' : 'Carregando conta…'}</p>
@@ -76,7 +77,7 @@ export default function AccountPanel({ account }: { account: ReturnType<typeof u
           <>
             <p className="text-sm text-slate-300 mb-2">Confirme seu e-mail para começar a salvar na conta.</p>
             <div className="flex flex-wrap gap-3">
-              <button className={link} disabled={busy} onClick={() => run(() => service.emailAgain(user), 'Link de confirmação reenviado.')}>Reenviar confirmação</button>
+              <button className={link} disabled={busy} onClick={() => run(() => service.emailAgain(user, target), 'Link de confirmação reenviado.')}>Reenviar confirmação</button>
               <button className={link} disabled={busy} onClick={() => run(async () => {
                 if (!await service.refreshAccount(user)) setStatus('Esse e-mail ainda não foi confirmado.')
               })}>Já confirmei</button>
