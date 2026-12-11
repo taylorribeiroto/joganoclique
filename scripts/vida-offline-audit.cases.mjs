@@ -30,29 +30,37 @@ const resolveExtras=(state,seed)=>{
  }
 }
 
-test('Rápido: uma decisão pessoal e uma rodada real por temporada até os 40; lances ativos só em campo',t=>{
+test('Rápido: carreira inteira, rodadas reais até os 40 e menos cenas pessoais de rotina; lances ativos só em campo',t=>{
  const teams=['flamengo','criciuma','vitoria','palmeiras','operario-pr','brasil-b4']
  const positions=['Centroavante','Meia central','Goleiro','Zagueiro','Lateral direito','Ponta direita']
- const tally={seasons:0,personal:0,field:0,automatic:0,distinctMatchScore:0,completed:0,forcedMoves:0}
+ const tally={seasons:0,personal:0,divergentPersonal:0,skipped:0,field:0,automatic:0,distinctMatchScore:0,completed:0,forcedMoves:0}
  for(let seed=1;seed<=36;seed++){
   let c=create(teams[seed%teams.length],positions[seed%positions.length],seed,seed%2===0?16:17)
   for(let turn=0;turn<26&&!c.completed;turn++){
    c=resolveExtras(c,seed)
    if(c.completed)break
    const event=rapidSeasonPersonal(c)
-   assert.ok(event,[seed,turn,c.age])
-   const choices=event.choices.map((_,i)=>resolveRapidSeasonPersonal(c,i))
-   const state=x=>JSON.stringify([x.stats,x.money,x.fame,x.nextMatchReadiness,x.relationship,x.lifeState,x.coachTrust])
-   assert.ok(new Set(choices.map(state)).size>1,[seed,event.id])
-   for(const branch of choices){
-    assert.equal(branch.year,c.year)
-    assert.equal(branch.age,c.age)
-    assert.ok(validCareer(JSON.parse(JSON.stringify(branch))),[seed,turn,event.id])
-    for(const effect of branch.pendingNews.impacts){
-     assert.equal(effect.direction,branch.stats[effect.stat]>c.stats[effect.stat]?'up':'down')
+   let ready=c
+   if(event){
+    const choices=event.choices.map((_,i)=>resolveRapidSeasonPersonal(c,i))
+    const state=x=>JSON.stringify([x.stats,x.money,x.fame,x.nextMatchReadiness,x.relationship,x.lifeState,x.coachTrust])
+    if(new Set(choices.map(state)).size>1)tally.divergentPersonal++
+    // Already capped attributes can converge, but distinct actions still have distinct receipts.
+    assert.equal(new Set(choices.map(branch=>branch.pendingNews.choice)).size,event.choices.length,[seed,event.id])
+    for(const branch of choices){
+     assert.equal(branch.year,c.year)
+     assert.equal(branch.age,c.age)
+     assert.ok(validCareer(JSON.parse(JSON.stringify(branch))),[seed,turn,event.id])
+     for(const effect of branch.pendingNews.impacts){
+      assert.equal(effect.direction,branch.stats[effect.stat]>c.stats[effect.stat]?'up':'down')
+     }
     }
+    ready=news(choices[(seed+turn)%choices.length]);tally.personal++
+   }else{
+    assert.ok([8,12,16,20,24].includes(c.year+1),[seed,turn,c.age])
+    assert.equal(resolveRapidSeasonPersonal(c,0),c)
+    tally.skipped++
    }
-   let ready=news(choices[(seed+turn)%choices.length]);tally.personal++
    const office=rapidSeasonOffice(ready)
    if(office)ready=news(resolveRapidSeasonOffice(ready,office.choices.length-1))
    const match=rapidSeasonMatch(ready)
@@ -89,7 +97,9 @@ test('Rápido: uma decisão pessoal e uma rodada real por temporada até os 40; 
   tally.completed++
  }
  assert.equal(tally.completed,36)
- assert.equal(tally.personal,tally.field+tally.automatic)
+ assert.equal(tally.skipped,18*4+18*5)
+ assert.equal(tally.personal+tally.skipped,tally.field+tally.automatic)
+ assert.ok(tally.divergentPersonal>=tally.personal*.99)
  assert.ok(tally.automatic>0)
  assert.ok(tally.distinctMatchScore>tally.field/2,JSON.stringify(tally))
  t.diagnostic(JSON.stringify(tally))

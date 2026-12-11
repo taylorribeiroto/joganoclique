@@ -1,0 +1,16 @@
+.vida-craque-shell.vc-account-history{max-width:920px;margin:0 auto;padding:clamp(12px,3vw,25px);min-height:100dvh}
+.vc-account-history :is(.vc-history-toolbar,.vc-history-list-heading,.vc-history-candidate){display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.vc-account-history .vc-history-toolbar>span{display:flex;gap:6px;align-items:center;font-size:.8rem;color:#c4dfd9}
+.vc-account-history .vc-history-hero{display:flex;gap:12px;align-items:flex-start;margin:14px 0;padding:clamp(15px,3vw,30px);border-radius:15px;border:1px solid #94dca569;background:linear-gradient(125deg,#174434,#141a32 85%);color:#f6fafc}
+.vc-history-hero>svg{flex:none;color:#c4f384}.vc-history-hero h1{margin:3px 0;font-size:clamp(1.8rem,6vw,3rem);line-height:1.03;font-weight:900}.vc-history-hero p{margin:8px 0 0;color:#d5e3ed}
+.vc-account-history .vc-history-account{margin:0 0 12px;border:1px solid #63869b5c;padding:9px 12px;border-radius:12px;background:#142334}
+.vc-account-history summary{cursor:pointer;font-weight:750;min-height:38px;align-content:center}
+.vc-account-history .vc-history-candidate{padding:10px;margin:10px 0;background:#1742346b;border:1px solid #79d8a659;border-radius:10px}
+.vc-history-candidate small,.vc-history-card-heading small,.vc-history-seasons small{display:block;color:#c4d9e7;overflow-wrap:anywhere}
+.vc-history-cards{list-style:none;padding:0;display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.vc-history-cards>li{min-width:0;padding:12px;border:1px solid #65899b80;border-radius:12px;background:#132a3b}
+.vc-history-card-heading{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:7px}.vc-history-card-heading h3{font-size:1.06rem;margin:2px 0;overflow-wrap:anywhere}
+.vc-history-card-heading>strong{text-align:center;color:#d0ffa5;font-size:1.4rem;line-height:1.1}.vc-history-card-heading>strong small{font-size:.65rem}.vc-history-card-heading .vc-country-art{display:inline-block;width:18px;height:13px;vertical-align:middle}
+.vc-history-card-heading>div>span,.vc-history-limit{font-size:.8rem;color:#bcdbeb}.vc-history-seasons{padding:0;margin:0;list-style:none}.vc-history-seasons li{border-top:1px solid #ffffff26;padding:6px 0}
+.vc-history-delete,.vc-history-remove button{color:#ffced2;min-height:44px}.vc-history-delete,.vc-history-remove{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.vc-history-remove button{border:1px solid #ffced26b;padding:5px 8px;border-radius:8px}
+@media(max-width:620px){.vc-history-cards{grid-template-columns:minmax(0,1fr)}}

@@ -21,8 +21,9 @@ const create=(seed,mode='rapido')=>clear(resolveRoleDecision(activateCareerVarie
 function season(c){
  if(earlyForeignOfferFor(c))c=clear(resolveEarlyForeignOffer(c,'decline'))
  if(rivalWindowFor(c))c=clear(resolveRivalWindow(c,'decline'))
- assert.ok(rapidSeasonPersonal(c))
- c=clear(resolveRapidSeasonPersonal(c,0))
+ const personal=rapidSeasonPersonal(c)
+ if(personal)c=clear(resolveRapidSeasonPersonal(c,0))
+ else assert.ok([8,12,16,20,24].includes(c.year+1))
  if(rapidSeasonOffice(c))c=clear(resolveRapidSeasonOffice(c,0))
  const match=rapidSeasonMatch(c)
  assert.ok(match)
@@ -33,21 +34,24 @@ function season(c){
   assert.equal(result.matchHistory.at(-1).playerGoals+result.matchHistory.at(-1).playerAssists,0)
   assert.equal(result.pressMatches.at(-1).participated,false)
  }
- return {result:clear(result),automatic:match.kind==='automatic'}
+ return {result:clear(result),automatic:match.kind==='automatic',personal:!!personal}
 }
 test('Rápido volta à duração original, preserva lance e escolha pessoal depois de cinco temporadas e só aposenta a partir de 34',()=>{
  let skipped=0
  for(let seed=1;seed<=9;seed++){
   let c=create(seed)
   assert.equal(c.rapidSprint,undefined)
+  let personalCount=0
   while(c.year<18){
-   const {result,automatic}=season(c)
+   const {result,automatic,personal}=season(c)
+   if(personal)personalCount++
    if(automatic)skipped++
    c=result
    assert.equal(c.completed,false)
    assert.ok(validCareer(persisted(c)))
    assert.equal(c.seasonReports.length,c.year)
   }
+  assert.equal(personalCount,15)
   assert.equal(c.age,34)
   assert.equal(canRetireCareer(c),true)
   assert.equal(retireCareer(c).age,34)

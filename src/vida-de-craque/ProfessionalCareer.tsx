@@ -92,7 +92,7 @@ function SeasonParticipation({reports,performance=false}:{reports:readonly Seaso
  </ol>
 }
 
-export default function ProfessionalCareer({draft,onBack,onChooseMode}:{draft?:Career;onBack:()=>void;onChooseMode?:()=>void}){
+export default function ProfessionalCareer({draft,onBack,onChooseMode,onAccountHistory}:{draft?:Career;onBack:()=>void;onChooseMode?:()=>void;onAccountHistory?:()=>void}){
  const visible=useCareerTabVisible()
  const cloud=useProfessionalSave<ProfessionalSave>(validProfessionalSave)
  const [login,setLogin]=useState<'login'|'register'|'reset'>('login')
@@ -344,7 +344,7 @@ export default function ProfessionalCareer({draft,onBack,onChooseMode}:{draft?:C
         feature={displayOutcome.match?<ProfessionalMatchBoard match={displayOutcome.match} title={displayOutcome.title} detail={displayOutcome.summary}/>:undefined}
         story={resultStory} onContinue={()=>setDismissed(resultKey)} onOpenJournal={()=>onTab('midia')}/>}
      </div>:null}
-     {!showingResult&&(!decision?<><h2>Seu legado ficou registrado</h2><p>Confira as temporadas e as notícias que marcaram sua carreira.</p></>:
+     {!showingResult&&(!decision?<><h2>Seu legado ficou registrado</h2><p>Confira as temporadas e as notícias que marcaram sua carreira.</p>{onAccountHistory&&<button className="vc-pro-primary" type="button" disabled={busy} onClick={onAccountHistory}>Guardar carreira no meu histórico</button>}</>:
       decision.celebration?<GoalCelebration key={decision.id} moment={decision.celebration} title={decision.title}
        context={decision.context} choices={decision.choices} selected={selected} onSelect={setSelected}
        disabled={busy||cloud.status!=='ready'} onConfirm={id=>void pick(id)}/>:
@@ -449,6 +449,7 @@ export default function ProfessionalCareer({draft,onBack,onChooseMode}:{draft?:C
      <h2>Opções da carreira</h2><p>O Profissional salva suas escolhas na sua conta, separadas da carreira sem cadastro.</p>
      <div className="vc-pro-rows">
       <button type="button" className="vc-pro-secondary" onClick={onChooseMode??onBack} disabled={busy}><ArrowLeft size={17} aria-hidden="true"/> Escolher modo</button>
+      {onAccountHistory&&<button type="button" className="vc-pro-secondary" onClick={onAccountHistory} disabled={busy}>Meu histórico</button>}
       <button type="button" className="vc-pro-secondary" onClick={()=>void run(cloud.refresh)} disabled={busy}>Atualizar progresso</button>
       {cloud.user?.emailVerified&&<button type="button" className="vc-pro-secondary" onClick={()=>void run(cloud.signOut)} disabled={busy}>Sair da conta</button>}
      </div>

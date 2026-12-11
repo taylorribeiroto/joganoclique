@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowLeft, Crown, Gamepad2, GitBranch, House, Layers, Play, Star, Target, Trophy } from 'lucide-react'
+import { Archive, ArrowLeft, Crown, Gamepad2, GitBranch, House, Layers, Play, Star, Target, Trophy } from 'lucide-react'
 
 export const gameCoverPath='vida-de-craque-media/estadio-carreira.webp'
 export const gameSharePath='vida-de-craque-media/cover-social.jpg'
@@ -16,7 +16,7 @@ const sections={
  career:{title:'Sua carreira',copy:'Dispute espaço no elenco, mude de clube e monte seu legado. Seu progresso fica salvo neste navegador.'},
 }
 
-export default function GameCover({challenge,hasSave,onPlay,onExit,onProfessional,onChooseMode}:{challenge?:number;hasSave:boolean;onPlay:()=>void;onExit:()=>void;onProfessional?:()=>void;onChooseMode?:()=>void}){
+export default function GameCover({challenge,hasSave,onPlay,onExit,onProfessional,onChooseMode,onAccountHistory}:{challenge?:number;hasSave:boolean;onPlay:()=>void;onExit:()=>void;onProfessional?:()=>void;onChooseMode?:()=>void;onAccountHistory?:()=>void}){
  const [panel,setPanel]=useState<Panel>('home')
  const action=hasSave?'Continuar minha carreira':challenge!==undefined?'Jogar o desafio':'Jogar agora'
  const activePanel=panel==='home'?null:sections[panel]
@@ -51,6 +51,7 @@ export default function GameCover({challenge,hasSave,onPlay,onExit,onProfessiona
     </ul>
    </>}
    <button type="button" onClick={onPlay} className="vc-arcade-cta vc-title-play"><Play size={25} fill="currentColor" aria-hidden="true"/><span>{action}</span></button>
+   {onAccountHistory&&<button type="button" className="vc-title-pro" onClick={onAccountHistory}><Archive size={18} aria-hidden="true"/> Meu histórico</button>}
    {onChooseMode&&<button type="button" className="vc-title-pro" onClick={onChooseMode}><Layers size={18} aria-hidden="true"/> Escolher modo</button>}
    {onProfessional&&<button type="button" className="vc-title-pro" onClick={onProfessional}><Trophy size={18} aria-hidden="true"/> Modo Profissional</button>}
   </div>

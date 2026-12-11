@@ -42,6 +42,18 @@ service cloud.firestore {
           || (resource.data.payload is string && recentLogin()));
       // Retain only the version/timestamp of an erased save, never its gameplay.
     }
+    function validCareerHistory() {
+      let d = request.resource.data;
+      return d.keys().hasAll(['version', 'payload', 'updatedAt'])
+        && d.keys().hasOnly(['version', 'payload', 'updatedAt'])
+        && d.version == 1 && d.payload is string
+        && d.payload.size() > 0 && d.payload.size() <= 200000
+        && d.updatedAt == request.time;
+    }
+    match /careerHistories/{uid} {
+      allow get, delete: if owner(uid);
+      allow create, update: if owner(uid) && validCareerHistory();
+    }
     match /playerProfiles/{uid} {
       allow get, delete: if owner(uid);
       allow create, update: if owner(uid) && validProfile();
