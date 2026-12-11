@@ -1,3 +1,4 @@
+import {recordLifeHistory,type LifeHistoryEntry} from './life-history.ts'
 import {activeRomance,careerRomanceHistory,trackFamilyRomance,validRomanceLog,writeRomance,type RomanceLog} from './romance-history.ts'
 import {conductSummary} from './conduct-events.ts'
 import {renownedAgentById} from './renowned-agents.ts'
@@ -23,10 +24,9 @@ type Family={
  childExpectedSince?:number;childOtherParent?:string;declinedChildren?:boolean;childrenRecords?:Child[];
  lastFamilyEventSeason?:number;lastFamilyReason?:string;seasonPartyTotal?:number;seasonScandalTotal?:number;legacyWaitSeason?:number;
 }
-type Entry={season:number;age:number;title:string;choice:string}
 type Snapshot={overall:number;rating:number;injuries:number}
 export type CareerLife={version:1;metrics:Metrics;people:Record<LifePerson,Person>;traits:string[];tags:Partial<Record<LifeTag,number>>;
- family:Family;history:Entry[];seen:string[];romances?:RomanceLog;
+ family:Family;history:LifeHistoryEntry[];seen:string[];romances?:RomanceLog;
  focus?:TrainingAction;trainingUsed?:TrainingAction;trainingSeason?:number;trainingCount?:number;
  seasonRatings:Record<number,Snapshot>;contractPreference?:'requestRaise'|'refuseRenewal';
  coachCourses?:number;hasCaptained?:boolean;declinedCaptainClub?:string;medicalReviewSeason?:number;office?:CareerOffice}
@@ -89,7 +89,8 @@ export function validCareerLife(x:unknown):x is CareerLife{
   (s.coachCourses===undefined||(meter(s.coachCourses)&&s.coachCourses<=B.coachCareer.courses))&&
   (s.hasCaptained===undefined||typeof s.hasCaptained==='boolean')&&(s.declinedCaptainClub===undefined||boundedText(s.declinedCaptainClub,80))&&
   (s.medicalReviewSeason===undefined||meter(s.medicalReviewSeason))&&
-  Array.isArray(s.history)&&s.history.length<=B.maxHistory&&s.history.every(h=>!!h&&meter(h.season)&&meter(h.age)&&boundedText(h.title,160)&&boundedText(h.choice,300))&&
+  Array.isArray(s.history)&&s.history.length<=B.maxHistory&&s.history.every(h=>!!h&&meter(h.season)&&meter(h.age)&&boundedText(h.title,160)&&boundedText(h.choice,300)&&
+   (h.eventId===undefined||(boundedText(h.eventId,200)&&h.eventId.length>0)))&&
   Array.isArray(s.seen)&&s.seen.length<=B.maxEventHistory&&s.seen.every(id=>boundedText(id,100))&&
   (s.focus===undefined||Object.hasOwn(B.training,s.focus))&&(s.trainingUsed===undefined||Object.hasOwn(B.training,s.trainingUsed))&&
   (s.trainingSeason===undefined||meter(s.trainingSeason))&&(s.trainingCount===undefined||(meter(s.trainingCount)&&s.trainingCount<=B.maxTrainingPerSeason))&&
@@ -115,8 +116,8 @@ export function lifeMatchModifiers(c:Career){
   ((c.life?.people.agent.level??55)-55)*o.agent-(financeDebt(c.finance,c.rapidLuxuryDebt)>c.money*.35?o.debtorLeverage:0),-o.max,o.max))
  return {rating,injury,trust,offer,reasons}
 }
-const append=(life:CareerLife,c:Career,title:string,choice:string):CareerLife=>({...life,
- history:[...life.history,{season:c.year+1,age:c.age,title:title.slice(0,160),choice:choice.slice(0,300)}].slice(-B.maxHistory)})
+const append=(life:CareerLife,c:Career,title:string,choice:string,eventId?:string):CareerLife=>({...life,
+ history:recordLifeHistory(life.history,{season:c.year+1,age:c.age,title,choice,...(eventId?{eventId}:{})})})
 function change(life:CareerLife,effects:Partial<Record<LifeMetric,number>>,tags:readonly LifeTag[]=[]):CareerLife{
  const next={...life,metrics:{...life.metrics},tags:{...life.tags}}
  for(const key of Object.keys(bases) as LifeMetric[])next.metrics[key]=score(next.metrics[key]+(effects[key]??0))
@@ -451,7 +452,7 @@ export function applyLinkedChoice(before:Career,after:Career,event:Event,choice:
   if(x.romance==='leve')updated=writeRomance(before,updated,{type:'start',name,kind:open?.name===name?open.kind:'comum',stage:'conhecendo'})
   else if(x.romance==='encerrar')updated=writeRomance(before,updated,{type:'end'})
   else updated=trackFamilyRomance(before,updated)
-  updated=append(updated,before,event.title,choice.label)
+  updated=append(updated,before,event.title,choice.label,event.id)
   if(x.property&&choice.money&&choice.money<0)after={...after,finance:financeAcquireAsset(after,-choice.money,'imovel')}
   if(splitsProperty(before,x))after=settleFamilyDivorceFinances(before,after,Math.max(0,-(choice.money??0)))
   if(x.followers!==undefined||x.marital==='casado'||x.splitProperty){
@@ -499,12 +500,12 @@ export function applyLinkedChoice(before:Career,after:Career,event:Event,choice:
    home:choice.relationship==='casado'&&l.family.home!=='propria'&&l.family.home!=='mansao'?'parceiro':l.family.home,lastFamilyReason:choice.description.slice(0,300)}
   if(choice.relationship==='namorando')next.people={...next.people,partner:{...next.people.partner,
    level:Math.max(next.people.partner.level,F.minimumRelation.engagement),last:choice.description.slice(0,300)}}
-  return {...after,life:append(trackFamilyRomance(before,next),before,event.title,choice.label)}
+  return {...after,life:append(trackFamilyRomance(before,next),before,event.title,choice.label,event.id)}
  }
  if(!Object.values(update).some(Boolean)&&!tags.length)return after
  let next=change(l,update,tags)
  if(next.metrics.family!==l.metrics.family)next={...next,family:{...next.family,lastFamilyReason:choice.description.slice(0,300)}}
- return {...after,life:append(next,before,event.title,choice.label)}
+ return {...after,life:append(next,before,event.title,choice.label,event.id)}
 }
 export function recordLifeTransfer(before:Career,after:Career):Career{
  if(!before.life||before.club===after.club)return after
@@ -574,7 +575,7 @@ export function lifeTrainingQuote(c:Career,action:TrainingAction){
 export function takeLifeTraining(c:Career,action:TrainingAction):Career{
  const q=lifeTrainingQuote(c,action);if(!q.available)return c
  const l=lifeOf(c), n=l.trainingSeason===c.year+1?l.trainingCount??0:0
- let updated=append(change(l,q.effects,action==='extra'||action==='tatico'?['professional']:[]),c,'Plano de treino',action)
+ let updated=append(change(l,q.effects,action==='extra'||action==='tatico'?['professional']:[]),c,'Plano de treino',action,'plano-de-treino:'+(n+1))
  if(updated.metrics.family!==l.metrics.family)updated={...updated,family:{...updated.family,
   lastFamilyReason:'O treino extra ocupou parte do tempo que você poderia passar com a família.'}}
  return impact({...c,money:c.money-q.cost,finance:financeMovement(c,'Preparação · '+action,-q.cost)},l,{...updated,trainingUsed:action,trainingCount:n+1,trainingSeason:c.year+1,

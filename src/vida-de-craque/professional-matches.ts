@@ -1,6 +1,6 @@
 import { canTakeFeaturedFreeKick, featuredMatchParticipation, currentEvent, decide, decideVeteran, previewFixtureMoment, veteranEvent, type Career, type SeasonFixtureControl } from './engine.ts'
 import { derbyFeedback, isDerbyPreparation, isLateChance, isSetPieceChoice, matchChoices, matchMoments, type DerbyPreparation, type Fixture, type MatchChoice, type SetPieceChoice, type MatchLine, type Result } from './matches.ts'
-import { fieldMatchScene, isFieldMatchAction, isOfficialKicker, type FieldMatchAction } from './field-career.ts'
+import { fieldMatchScene, isFieldMatchAction, isOfficialKicker, scheduledOfficialSetPiece, type FieldMatchAction } from './field-career.ts'
 import { featuredMatchRivals } from './rival-transfers.ts'
 
 export type PendingProfessionalMatch = {
@@ -101,9 +101,10 @@ export function offersLateChance(prepared:Career,plan:PendingProfessionalMatch):
   (f.scoreUs===0&&f.scoreThem===0||fieldMatchScene(prepared,f)?.kind==='decisive')
 }
 export function offersSetPiece(prepared:Career,plan:PendingProfessionalMatch):boolean {
- const f=prepared.pendingFixture
- return !!f&&!!plan.goalMoments&&!!plan.opening&&!plan.during&&canTakeFeaturedFreeKick(prepared,f)&&
-  f.seed%4<(prepared.sportingState?.freeKicks!==undefined||isOfficialKicker(prepared)?2:1)
+ if(!plan.goalMoments||!plan.opening||plan.during)return false
+ const f=liveFixture(prepared,plan)
+ return !!f&&canTakeFeaturedFreeKick(prepared,f)&&
+  (scheduledOfficialSetPiece(prepared,f)==='bater-falta'||f.seed%4<(prepared.sportingState?.freeKicks!==undefined||isOfficialKicker(prepared)?2:1))
 }
 export function finalMatchReport(match:ProfessionalMatchView,automatic:boolean,prep?:DerbyPreparation):string {
  const result=match.finalWinner?(match.finalWinner==='athlete-club'?'Título':'Vice-campeonato')+(match.scoreUs===match.scoreThem?' após pênaltis':''):match.scoreUs>match.scoreThem?'Vitória':match.scoreUs<match.scoreThem?'Derrota':'Empate'
@@ -114,6 +115,6 @@ export function finalMatchReport(match:ProfessionalMatchView,automatic:boolean,p
  const extra=during?.fieldAction?during.text+' ':undefined
  const late=match.line.find(l=>l.lateChance||l.minute===81&&l.fieldAction)
  const prepText=derbyFeedback(prep,match.scoreUs,match.scoreThem)?.text
- return (automatic?'A comissão simulou os lances. ':extra??setPiece??(goal?'Sua decisão aos 57 minutos gerou gol para o time. ':'A decisão aos 57 minutos não terminou em gol para o time. '))+
+ return (automatic?'A comissão simulou os lances. '+(extra??setPiece??''):extra??setPiece??(goal?'Sua decisão aos 57 minutos gerou gol para o time. ':'A decisão aos 57 minutos não terminou em gol para o time. '))+
   (late?'Aos 81′: '+late.text+' ':'')+result+': '+match.club+' '+match.scoreUs+' × '+match.scoreThem+' '+match.opponent+'.'+(prepText?' '+prepText:'')
 }

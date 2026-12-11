@@ -1,3 +1,4 @@
+import { startingShirtNumber } from './field-career'
 import CareerStoryLegacy from './CareerStoryLegacy'
 import CareerTraitNotice from './CareerTraitNotice'
 import { professionalResultKey } from './decision-result'
@@ -203,7 +204,7 @@ export default function ProfessionalCareer({draft,onBack,onBackToCover,onChooseM
   if(!name.trim()||!startingClub||cloud.status!=='ready'||(setupAgent==='renomado'&&!setupAgentId))return
   if(previousCareer&&!previousCareer.completed&&!window.confirm('Iniciar uma nova carreira no Profissional vai substituir o progresso atual da sua conta. Quer continuar?'))return
   const useDraft=setupDraft&&name.trim()===setupDraft.name&&position===setupDraft.position&&nationality===setupDraft.nationality&&startingClub.id===setupDraft.clubId&&startAge===(setupDraft.startAge??16)&&setupAgent===setupDraft.agent&&(setupAgent!=='renomado'||setupAgentId===setupDraft.renownedAgentId)
-  const source=useDraft?setupDraft:activateStoryPack(createCareer(name.trim(),position,'lenda',seed,setupDraft?.shirtName??name.trim(),setupDraft?.dominantFoot??'Direita',setupDraft?.shirtNumber??10,startingClub.id,nationality,startAge,setupAgent,setupDraft?.lifestyle,setupAgentId))
+  const source=useDraft?setupDraft:activateStoryPack(createCareer(name.trim(),position,'lenda',seed,setupDraft?.shirtName??name.trim(),setupDraft?.dominantFoot??'Direita',startingShirtNumber(setupDraft?.shirtNumber),startingClub.id,nationality,startAge,setupAgent,setupDraft?.lifestyle,setupAgentId))
   // The rendered record's revision still protects an explicit replacement.
   // Do not delete the existing save before the new one is committed.
   void run(()=>cloud.commit(createProfessionalCareer({...source,pressLanguage,negotiationPriority},true),record?'progress':'setup'),'Carreira criada. Seu progresso fica separado do modo sem conta.')
@@ -347,7 +348,7 @@ export default function ProfessionalCareer({draft,onBack,onBackToCover,onChooseM
     <label>Nacionalidade<select value={nationality} onChange={e=>{setNationality(e.target.value);selectClubCountry(e.target.value)}}>{COUNTRIES.map(country=><option key={country}>{country}</option>)}</select></label>
     <label>Posição<select value={position} onChange={e=>setPosition(e.target.value)}>{POSITIONS.map(p=><option key={p.name}>{p.name}</option>)}</select></label>
     <div className="vc-pro-base-offers">
-     <BaseOffers name={name.trim()||'Seu craque'} position={position} shirtNumber={setupDraft?.shirtNumber??10} nationality={nationality}
+     <BaseOffers name={name.trim()||'Seu craque'} position={position} shirtNumber={startingShirtNumber(setupDraft?.shirtNumber)} nationality={nationality}
       startAge={startAge} overall={playerOverall(createCareer(name.trim()||'Seu craque',position,'lenda',seed,'',setupDraft?.dominantFoot??'Direita',10,startingClub?.id,nationality,startAge))}
       country={clubCountry} league={clubLeague} clubOptions={clubs} starterClubId={startingClub?.id??''}
       selectCountry={selectClubCountry} selectLeague={league=>{setClubLeague(league);setClubId('');setClubDraw(0)}}

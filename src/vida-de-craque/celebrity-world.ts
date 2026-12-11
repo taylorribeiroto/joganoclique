@@ -1,3 +1,4 @@
+import {recordLifeHistory} from './life-history.ts'
 import {activeRomance,careerRomanceHistory,careerRomanceTotal,writeRomance} from './romance-history.ts'
 import {FAMILY_BALANCE as FAMILY} from './family-balance.ts'
 import type { Career,Choice,Event,SeasonSummary } from './engine.ts'
@@ -433,7 +434,7 @@ export function commitCelebrityChoice(before:Career,after:Career,event:Event,cho
    fans:cap(m.fans+(d.fans??0))},people:{...life.people,...(d.family||leaked?{partner:{...partner,
     level:cap(partner.level+(d.family??0)-(leaked?l.discoveredPartnerLoss:0)),
     last:leaked?'A relação perdeu confiança porque o encontro escondido veio a público.':fill(x.detail,before,selection.star)}}:{})},
-   history:[...life.history,{age:before.age,season:before.year+1,title:event.title,choice:x.label}].slice(-72)}
+   history:recordLifeHistory(life.history,{age:before.age,season:before.year+1,title:event.title,choice:x.label,eventId:event.id})}
  }
  if(c.evolution)c.evolution={...c.evolution,morale:cap(c.evolution.morale+(d.mental??0)*.65),condition:cap(c.evolution.condition+Math.min(0,(d.focus??0)/2)),
   form:e.arc==='party-follow-up'?cap(c.evolution.form+(d.focus??0)):c.evolution.form}

@@ -1,4 +1,6 @@
 import type {Career} from './engine'
+import {uniqueLifeHistory} from './life-history'
+import {peopleInLegacy} from './legacy-people'
 import {familyChildren,legacyLifePaths,lifeOf} from './life-career'
 import {careerInvestmentLegacy,financeNetWorth} from './life-finance'
 import {transferMoney} from './transfer-currency'
@@ -8,7 +10,7 @@ export default function CareerLifeLegacy({career,onChoose,busy=false}:{career:Ca
  if(!career.completed||!career.life)return null
  const l=lifeOf(career),amount=(n:number)=>transferMoney(n)
  const close=(value:number)=>value+'/100'
- const names=Object.values(l.people).filter(p=>p.last).sort((a,b)=>b.level-a.level).slice(0,4)
+ const people=peopleInLegacy(career),choices=uniqueLifeHistory(l.history)
  const children=familyChildren(career)
  const investments=careerInvestmentLegacy(career)
  return <section className="vc-life-box vc-life-legacy" aria-label="Legado além do campo">
@@ -26,9 +28,13 @@ export default function CareerLifeLegacy({career,onChoose,busy=false}:{career:Ca
    <div><dt>Família</dt><dd>{l.family.engaged?'noivado':l.family.marital} · {l.family.children} {l.family.children===1?'filho':'filhos'}</dd></div>
    {!!children.length&&<div><dt>Filhos na trajetória</dt><dd>{children.map(x=>x.name).join(', ')}</dd></div>}
   </dl>
-  {!!names.length&&<details><summary>Pessoas que marcaram a carreira</summary><ul>{names.map(p=><li key={p.name}><b>{p.name}</b> · {close(p.level)} · {p.last}</li>)}</ul></details>}
-  {!!l.history.length&&<details><summary>Escolhas que marcaram a trajetória</summary>
-   <ol className="vc-life-list">{l.history.map((h,i)=><li key={i}>Temporada {h.season} · <b>{h.title}</b>: {h.choice}</li>)}</ol>
+  {!!people.length&&<details><summary>Pessoas que marcaram a carreira</summary>
+   <ul className="vc-life-list vc-legacy-people">{people.map(p=><li key={p.name}>
+    <strong>{p.name}</strong><small>{p.role}</small><span>{p.relationship}</span>
+   </li>)}</ul>
+  </details>}
+  {!!choices.length&&<details><summary>Escolhas que marcaram a trajetória</summary>
+   <ol className="vc-life-list">{choices.map(({key,entry:h})=><li key={key}>Temporada {h.season} · <b>{h.title}</b>: {h.choice}</li>)}</ol>
   </details>}
   {career.postCareer?<p><b>Novo capítulo:</b> {career.postCareer}</p>:<div className="vc-life-training-grid vc-life-paths">
    {legacyLifePaths(career).map(p=><article key={p.id} className="vc-life-path">

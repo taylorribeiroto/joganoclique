@@ -6,16 +6,19 @@ import { publicOf } from './celebrity-world.ts'
 import { CELEBRITY_BALANCE } from './celebrity-balance.ts'
 import { financeMovement } from './life-finance.ts'
 import { transferMoney } from './transfer-currency.ts'
+import { recordedRivalryName } from './rival-transfers.ts'
+import { decisiveKeyGoals, isDecisiveFixture, matchWinningGoal } from './decisive-trait.ts'
 
 export const FIELD_BALANCE = {
  shirtOverall:64, shirtTrust:63, salaryFine:.12, rivalFine:.06,
  shirtValue:1.035, scorerValue:1.016, marketCap:1e12,
- decisiveTrait:3, idolGoals:2, idolFans:78, leaderActs:3, controversialActs:3,
+ decisiveTrait:2, idolGoals:2, idolFans:78, leaderActs:3, controversialActs:3,
  impactCap:100, followersCap:CELEBRITY_BALANCE.followerCap,
 } as const
 export type FieldCareer = {
  shirtClub?:string; kickerClub?:string; shirtEver?:true; kickerEver?:true;
- decisiveGoals?:number; decisiveAssists?:number; penaltiesScored?:number; penaltiesMissed?:number;
+ decisiveGoals?:number; decisiveAssists?:number; keyMatchWinningGoals?:number;
+ penaltiesScored?:number; penaltiesMissed?:number; freeKicksScored?:number; freeKicksMissed?:number;
  dismissals?:number; incidents?:number; leadership?:number; captainSeasons?:number;
  suspension?: {season:number;games:number};
 }
@@ -25,19 +28,24 @@ export function validFieldCareer(value:unknown,year:number):value is FieldCareer
  const x=value as FieldCareer
  return [x.shirtClub,x.kickerClub].every(k=>k===undefined||typeof k==='string'&&k.length>0&&k.length<=80)&&
  [x.shirtEver,x.kickerEver].every(k=>k===undefined||k===true)&&
- [x.decisiveGoals,x.decisiveAssists,x.penaltiesScored,x.penaltiesMissed,x.dismissals,x.incidents,x.leadership,x.captainSeasons].every(k=>k===undefined||whole(k,100))&&
+ [x.decisiveGoals,x.decisiveAssists,x.keyMatchWinningGoals,x.penaltiesScored,x.penaltiesMissed,x.freeKicksScored,x.freeKicksMissed,x.dismissals,x.incidents,x.leadership,x.captainSeasons].every(k=>k===undefined||whole(k,100))&&
  (x.suspension===undefined||!!x.suspension&&whole(x.suspension.season,year+1)&&x.suspension.season>0&&
    whole(x.suspension.games,6)&&x.suspension.games>0)
 }
 const roleActive=(c:Career)=>marketOpenForProfessional(c)&&!!c.monthlySalary
 export const wearsTen=(c:Career)=>roleActive(c)&&c.fieldCareer?.shirtClub===c.club
-export const careerShirtNumber=(c:Career)=>wearsTen(c)?10:c.shirtNumber??10
-export const isOfficialKicker=(c:Career)=>roleActive(c)&&c.fieldCareer?.kickerClub===c.club&&(c.coachTrust??0)>=42
+export const DEFAULT_STARTING_SHIRT=19
+export function startingShirtNumber(value=DEFAULT_STARTING_SHIRT){
+ const number=Math.min(99,Math.max(1,Math.round(value)||DEFAULT_STARTING_SHIRT))
+ return number===10?DEFAULT_STARTING_SHIRT:number
+}
+export const careerShirtNumber=(c:Career)=>wearsTen(c)?10:c.completed?(c.shirtNumber??10):startingShirtNumber(c.shirtNumber)
+export const isOfficialKicker=(c:Career)=>roleActive(c)&&c.fieldCareer?.kickerClub===c.club
 export const fieldSuspendedGames=(c:Career,season:number)=>c.fieldCareer?.suspension?.season===season?c.fieldCareer.suspension.games:0
 export function fieldTraits(c:Career):string[]{
  const x=c.fieldCareer??{}
  return [
-  ((x.decisiveGoals??0)+(x.decisiveAssists??0)>=FIELD_BALANCE.decisiveTrait)&&'Decisivo',
+  (decisiveKeyGoals(c)>=FIELD_BALANCE.decisiveTrait)&&'Decisivo',
   ((x.decisiveGoals??0)>=FIELD_BALANCE.idolGoals&&(c.fanAffinity??0)>=FIELD_BALANCE.idolFans)&&'Ídolo da torcida',
   (c.captainClub||c.life?.hasCaptained||(x.leadership??0)>=FIELD_BALANCE.leaderActs)&&'Líder',
   (c.completed?x.kickerEver:isOfficialKicker(c))&&'Cobrador oficial',
@@ -48,6 +56,7 @@ export function fieldSummary(c:Career){
  const x=c.fieldCareer
  return {shirtTen:!!x?.shirtEver,kicker:!!x?.kickerEver,decisiveGoals:x?.decisiveGoals??0,
   decisiveAssists:x?.decisiveAssists??0,penaltiesScored:x?.penaltiesScored??0,penaltiesMissed:x?.penaltiesMissed??0,
+  freeKicksScored:x?.freeKicksScored??0,freeKicksMissed:x?.freeKicksMissed??0,
   dismissals:x?.dismissals??0,incidents:x?.incidents??0,captainSeasons:x?.captainSeasons??0,
   currentShirtTen:wearsTen(c),currentKicker:isOfficialKicker(c),suspendedGames:fieldSuspendedGames(c,c.year+1)}
 }
@@ -76,12 +85,19 @@ export type FieldSceneKind=keyof typeof choices
 export type FieldMatchAction=(typeof choices)[FieldSceneKind][number]['id']
 const sceneOf=(a:FieldMatchAction):FieldSceneKind=>a.startsWith('penalti')?'penalty':a.startsWith('decisivo')?'decisive':a.startsWith('arbitro')?'referee':'rival'
 export const isFieldMatchAction=(v:unknown):v is FieldMatchAction=>Object.values(choices).some(rows=>rows.some(o=>o.id===v))
+const refereeContext=(f:Fixture)=>f.competition==='cup'?'final':recordedRivalryName(f.club,f.opponent)?'clássico':undefined
 const textByScene={
  penalty:['Pênalti para seu time','Falta dentro da área. Quem vai assumir a cobrança?'],
  decisive:['A chance que pode decidir o jogo','O placar está apertado e o jogo entra na reta final. Você pode assumir o risco ou dividir a jogada.'],
  referee:['O árbitro dá sequência ao lance','O juiz viu o contato, mas não marcou a falta. A arquibancada protesta enquanto a bola volta a rolar.'],
  rival:['A arquibancada do rival provoca você','A torcida rival tenta tirar você do jogo. Sua resposta pode incendiar a arquibancada ou recolocar o foco na partida.'],
 } as const
+
+// One set piece in the featured fixture, without adding a match or forging stats.
+export function scheduledOfficialSetPiece(c:Career,f:Fixture):'penalti-assumir'|'bater-falta'|undefined{
+ if(f.moment!==1||c.position==='Goleiro'||!isOfficialKicker(c)||f.line.some(l=>l.card==='vermelho'))return
+ return f.season%2===0?'penalti-assumir':'bater-falta'
+}
 
 export function fieldMatchScene(c:Career,f:Fixture){
  if(!c.life||!marketOpenForProfessional(c)||f.distanceScenario||f.moment<1||f.moment>2)return
@@ -91,17 +107,24 @@ export function fieldMatchScene(c:Career,f:Fixture){
  let kind:FieldSceneKind|undefined
  if(f.moment===1){
   if(c.position!=='Goleiro'&&(variance===2||variance===8||isOfficialKicker(c)&&variance%3===0))kind='penalty'
-  else if(variance===3||variance===9)kind='referee'
+  else if(close&&(variance===3||variance===9||!!refereeContext(f)&&variance===4))kind='referee'
   else if((variance===5||variance===11)&&close)kind='rival'
+  else if(scheduledOfficialSetPiece(c,f)==='penalti-assumir')kind='penalty'
  }else if(close&&c.position!=='Goleiro'&&(variance%4!==0||wearsTen(c)||c.captainClub===c.club))kind='decisive'
  if(!kind)return
- return {kind,minute:f.moment===1?57:81,title:textByScene[kind][0],story:textByScene[kind][1],options:choices[kind]}
+ const context=kind==='referee'?refereeContext(f):undefined
+ const story=context==='final'?'A final está apertada. O árbitro viu o contato, mas mandou o jogo seguir. O banco e a arquibancada pedem a falta.':
+  context==='clássico'?'O clássico está tenso. O árbitro não marca a falta e manda seguir. A torcida protesta enquanto você decide como reagir.':
+  textByScene[kind][1]
+ return {kind,minute:f.moment===1?57:81,title:textByScene[kind][0],story,options:choices[kind]}
 }
 
 export function fieldAttempt(choice:FieldMatchAction,f:Fixture,talent:number,mental:number,physical:number,official:boolean,rng:()=>number) {
  const k=sceneOf(choice)
  const cardRoll=rng()
- const card:MatchLine['card']=choice==='arbitro-discutir'?(cardRoll<.32?'vermelho':cardRoll<.86?'amarelo':undefined):
+ // Pressão e baixa compostura aumentam a chance de uma discussão acabar em expulsão.
+ const red=Math.max(.12,Math.min(.40,.21+(65-mental)*.0025+(refereeContext(f) ? .06 : 0)))
+ const card:MatchLine['card']=choice==='arbitro-discutir'?(cardRoll<red?'vermelho':cardRoll<.86?'amarelo':undefined):
   choice==='rival-provocar'&&cardRoll<.32?'amarelo':undefined
  const attack=choice==='penalti-assumir'?.60+(talent-50)*.0024+(mental-50)*.002+(physical-55)*.001+(official?.045:0)-f.opponentTier*.012:
   choice==='penalti-ceder'?.70-f.opponentTier*.01:
@@ -132,14 +155,12 @@ export function fieldMatchLine(choice:FieldMatchAction,minute:number,attack:bool
 type FieldPublication={id:string;topic:'golDecisivo'|'erroDecisivo'|'penalti'|'falta'|'expulsao'|'polemica';headline:string;summary:string;tone:'boa'|'ruim'|'mista'}
 const score=(x:number,m=100)=>Math.round(Math.max(0,Math.min(m,x)))
 const fieldLance=(l:MatchLine)=>l.fieldAction!==undefined||l.setPiece==='bater-falta'||l.lateChance!==undefined||l.distanceChance!==undefined||l.rapidPlay!==undefined
-const isWinner=(f:Fixture,l:MatchLine)=>{
- if(l.kind!=='goal'||l.scorer==='opponent'||f.scoreUs<=f.scoreThem)return false
- const ours=f.line.filter(x=>x.kind==='goal'&&x.scorer!=='opponent')
- return ours[f.scoreThem]===l
-}
-export function recordFieldMatch(c:Career,f:Fixture,participated:boolean):{career:Career;stories:FieldPublication[];details:string}{
- if(!c.life||!participated)return {career:c,stories:[],details:''}
- const x:FieldCareer={...c.fieldCareer}
+export function recordFieldMatch(c:Career,f:Fixture,participated:boolean,previous?:Career):{career:Career;stories:FieldPublication[];details:string}{
+ const migrate=decisiveKeyGoals(previous??c,previous?undefined:f)
+ const x:FieldCareer={...c.fieldCareer,...(migrate?{keyMatchWinningGoals:migrate}:{})}
+ const backfilled=migrate>0&&c.fieldCareer?.keyMatchWinningGoals===undefined
+ const unchanged=()=>({career:backfilled?{...c,fieldCareer:x}:c,stories:[],details:''})
+ if(!c.life||!participated)return unchanged()
  const stories:FieldPublication[]=[]
  let trust=0,form=0,morale=0,fans=0,directors=0,followers=0,image=0,fine=0,discipline=0,value=0
  const details:string[]=[]
@@ -147,8 +168,10 @@ export function recordFieldMatch(c:Career,f:Fixture,participated:boolean):{caree
  const publish=(id:string,topic:FieldPublication['topic'],headline:string,summary:string,tone:FieldPublication['tone'])=>{
   stories.push({id,topic,headline,summary:'Aos '+summary+' Placar: '+base+'.',tone})
  }
+ const winningGoal=matchWinningGoal(f)
+ const keyMatch=isDecisiveFixture(f)
  for(const l of f.line){
-  if(!fieldLance(l)&&!(l.minute>=57&&(l.scorer==='athlete'||l.assisted)&&isWinner(f,l)))continue
+  if(!fieldLance(l)&&!((l.minute>=57||keyMatch&&l.scorer==='athlete')&&(l.scorer==='athlete'||l.assisted)&&winningGoal===l))continue
   const line=l.minute+'′: '+l.text
   if(l.fieldAction==='penalti-assumir'){
    const success=l.scorer==='athlete'
@@ -161,13 +184,17 @@ export function recordFieldMatch(c:Career,f:Fixture,participated:boolean):{caree
    publish('penalti-colega','penalti',l.kind==='goal'?'Companheiro converte o pênalti':'Companheiro não converte o pênalti',line,'mista')
   }
   if(l.setPiece==='bater-falta'){
-   const success=l.kind==='goal'
+   const success=l.kind==='goal'&&l.scorer==='athlete'
+   if(success)x.freeKicksScored=(x.freeKicksScored??0)+1
+   else x.freeKicksMissed=(x.freeKicksMissed??0)+1
    fans+=success?3:-2;form+=success?3:-2
    publish(success?'falta-gol':'falta-perdida','falta',success?'Atleta marca de falta':'Cobrança direta não entra',line,success?'boa':'mista')
   }else if(l.setPiece==='ceder-falta'||l.setPiece==='ensaiar-falta'){form+=l.kind==='goal'?2:-1}
-  if(isWinner(f,l)&&(l.scorer==='athlete'||l.assisted)){
-   if(l.scorer==='athlete')x.decisiveGoals=(x.decisiveGoals??0)+1
-   else x.decisiveAssists=(x.decisiveAssists??0)+1
+  if(winningGoal===l&&(l.scorer==='athlete'||l.assisted)){
+   if(l.scorer==='athlete'){
+    x.decisiveGoals=(x.decisiveGoals??0)+1
+    if(keyMatch)x.keyMatchWinningGoals=Math.min(100,(x.keyMatchWinningGoals??0)+1)
+   }else x.decisiveAssists=(x.decisiveAssists??0)+1
    fans+=6; morale+=5; followers+=1800; value+=FIELD_BALANCE.scorerValue-1
    publish(l.scorer==='athlete'?'gol-decisivo':'assistencia-decisiva','golDecisivo',
     l.scorer==='athlete'?'Seu gol dá a vitória ao '+f.club:'Sua assistência decide o jogo para o '+f.club,line,'boa')
@@ -184,8 +211,15 @@ export function recordFieldMatch(c:Career,f:Fixture,participated:boolean):{caree
     trust-=9;discipline-=6;fans-=5;image-=7;directors-=8;form-=4;fine+=FIELD_BALANCE.salaryFine
     details.push('Expulsão: '+games+' jogos de suspensão e multa no extrato.')
     publish('expulsao','expulsao','Atleta é expulso e recebe suspensão',line+' Suspensão de '+games+' jogos e multa interna.','ruim')
+   }else if(l.card==='amarelo'){
+    trust-=5;discipline-=4;image-=4;fans+=1
+    if(x.incidents>=2)fine+=FIELD_BALANCE.rivalFine
+    details.push('Amarelo por reclamação; sem suspensão.'+(x.incidents>=2?' A reincidência gerou multa interna.':''))
+    publish('arbitragem-amarelo','polemica','Discussão com o árbitro termina em amarelo',line,'ruim')
    }else{
-    trust-=4;discipline-=3;image-=3;fans+=1
+    trust-=3;discipline-=2;image-=2;fans+=1
+    details.push('Advertência verbal por reclamação; sem cartão nem suspensão.')
+    publish('arbitragem-advertencia','polemica','Reclamação rende advertência verbal',line,'mista')
    }
   }else if(l.fieldAction==='arbitro-dialogar'){trust+=3;discipline+=2;morale-=1}
   else if(l.fieldAction==='arbitro-voltar'){discipline+=3;form+=2;fans-=1}
@@ -204,7 +238,7 @@ export function recordFieldMatch(c:Career,f:Fixture,participated:boolean):{caree
   details.push(lost?'A derrota trouxe cobrança extra pela braçadeira.':'Como capitão, você responde pelo grupo na avaliação do jogo.')
  }
  if(wearsTen(c)&&(f.scoreUs<f.scoreThem||f.finalWinner==='opponent')){fans-=2;image-=2;details.push('A camisa 10 aumentou a cobrança após a derrota.')}
- if(![trust,form,morale,fans,directors,followers,image,fine,discipline,value].some(Boolean)&&!details.length&&!stories.length)return {career:c,stories,details:''}
+ if(![trust,form,morale,fans,directors,followers,image,fine,discipline,value].some(Boolean)&&!details.length&&!stories.length)return unchanged()
  const publicLife=publicOf(c)
  const availableFine=Math.min(c.money,Math.max(0,Math.round((c.monthlySalary??0)*fine)))
  if(availableFine)details.push('Multa debitada: '+transferMoney(availableFine,'Brasil')+'.')

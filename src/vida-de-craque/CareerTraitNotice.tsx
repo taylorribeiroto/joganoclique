@@ -8,23 +8,23 @@ export default function CareerTraitNotice({career}:{career:Career}){
  const key=[career.mode,career.seed,career.name].join(':')
  const traits=careerTraits(career).join('|')
  const prior=useRef({key,traits})
- const [notice,setNotice]=useState<string[]>([])
+ const [notice,setNotice]=useState<{key:string;traits:string[]}>()
  useEffect(()=>{
   const previous=prior.current
   prior.current={key,traits}
-  if(previous.key!==key){setNotice([]);return}
+  if(previous.key!==key){setNotice(undefined);return}
   const added=gainedTraits(previous.traits?previous.traits.split('|'):[],traits?traits.split('|'):[])
-  if(added.length)setNotice(added)
+  if(added.length)setNotice(current=>({key,traits:[...new Set([...(current?.key===key?current.traits:[]),...added])]}))
  },[key,traits])
  useEffect(()=>{
-  if(!notice.length)return
-  const timer=window.setTimeout(()=>setNotice([]),8500)
+  if(!notice)return
+  const timer=window.setTimeout(()=>setNotice(undefined),11000)
   return ()=>window.clearTimeout(timer)
  },[notice])
  return <div className="vc-trait-notices" role="status" aria-live="polite" aria-atomic="true">
-  {!!notice.length&&<div className="vc-trait-notice"><Award aria-hidden="true" size={21}/>
-   <span><strong>{notice.length===1?'Novo traço':'Novos traços'}</strong>{notice.join(' · ')}</span>
-   <button type="button" onClick={()=>setNotice([])} aria-label="Fechar aviso de traços">×</button></div>}
+  {notice?.key===key&&<div className="vc-trait-notice"><Award aria-hidden="true" size={21}/>
+   <span><strong>{notice.traits.length===1?'Novo traço':'Novos traços'}</strong>{notice.traits.join(' · ')}</span>
+   <button type="button" onClick={()=>setNotice(undefined)} aria-label="Fechar aviso de traços">×</button></div>}
  </div>
 }
 

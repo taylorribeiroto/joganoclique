@@ -1,3 +1,4 @@
+import { DEFAULT_STARTING_SHIRT } from './field-career'
 import {rapidShowcaseParty} from './rapid-season'
 import CareerStoryLegacy from './CareerStoryLegacy'
 import CareerTraitNotice from './CareerTraitNotice'
@@ -196,7 +197,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  const [startAge,setStartAge]=useState<16|17>(16)
  const [nationality,setNationality]=useState('Brasil')
  const [shirtName,setShirtName]=useState('')
- const [shirtNumber,setShirtNumber]=useState(10)
+ const [shirtNumber,setShirtNumber]=useState(DEFAULT_STARTING_SHIRT)
  const [foot,setFoot]=useState<Foot>('Direita')
  const [mode,setMode]=useState<SetupMode>(()=>career?.mode??'rapido')
  const [pressLanguage,setPressLanguage]=useState<PressLanguage>(DEFAULT_PRESS_LANGUAGE)
@@ -323,7 +324,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  const start=()=>startAs(mode)
  const startRapid=()=>startAs('rapido',true)
  const clearSetup=()=>{
-   setName('');setShirtName('');setPosition('Centroavante');setShirtNumber(10);setFoot('Direita')
+   setName('');setShirtName('');setPosition('Centroavante');setShirtNumber(DEFAULT_STARTING_SHIRT);setFoot('Direita')
    setStartAge(16);setNationality('Brasil');selectCountry('Brasil');setMode(career?.mode??'rapido')
    setAppearance(DEFAULT_ATHLETE_APPEARANCE);setLifestyle(DEFAULT_LIFESTYLE);setAgent('familia')
    setNegotiationPriority(undefined);setRenownedAgentId(undefined);setPressLanguage(DEFAULT_PRESS_LANGUAGE)
