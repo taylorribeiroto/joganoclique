@@ -20,6 +20,9 @@ const amount=(n?:number)=>Number.isFinite(n)?n!:0
 const uniqueNews=(c:Career)=>[...new Map([...(c.newsArchive??[]),...(c.pendingNews?[c.pendingNews]:[]),...(c.newsQueue??[])].map(n=>[n.id,n])).values()]
 
 export function editorialNewsScore(news:NewsOutcome,fact:PressFact):number{
+ const commercial=fact.details?.sponsorStory
+ // The engine records only public commercial events; the diary retains private offers.
+ if(commercial)return {signed:70,renewed:63,ended:68,campaign:62,refused:59,crisis:72,renegotiated:63}[commercial.action]
  if(fact.editorial==='doping'||fact.editorial==='antidopingInvestigacao'||fact.editorial==='antidopingMedicacao'||fact.editorial==='expulsao')return 96
  if(fact.editorial==='transferencia')return 92
  if(fact.editorial==='aposentadoria')return 100
@@ -114,7 +117,7 @@ export function collectEditorialFacts(c:Career):PressFact[]{
   const owed=c.pendingPostMatchPress?.season??c.pendingGoalMoment?.season
   if(fact.season===owed&&(matchFact(fact)||fact.news?.eventId.startsWith('campo-marco-')||fact.kind==='first-goal'))return false
   if(!priority(fact))return false
-  const key=matchFact(fact)||fact.editorial||fact.radar?fact.id:[fact.kind,fact.season,fact.club,fact.headline.normalize('NFC').trim().toLowerCase()].join('|')
+  const key=matchFact(fact)||fact.editorial||fact.radar||fact.details?.sponsorStory?fact.id:[fact.kind,fact.season,fact.club,fact.headline.normalize('NFC').trim().toLowerCase()].join('|')
   if(used.has(key))return false
   used.add(key)
   return true

@@ -137,6 +137,14 @@ const VIDA_FAQ = [
   ['Dá para virar estrela do futebol no jogo?', 'É esse o caminho da carreira: vencer as fases, superar o goleiro e chegar à final para se consagrar craque.'],
   ['Serve para quem procura jogo de atleta ou carreira profissional?', 'Sim. Quem busca jogo de atleta, carreira de jogador profissional ou simulador de vida de atleta encontra aqui a jornada completa em partidas rápidas.'],
 ]
+page('/vida-de-craque/', 'Vida de Craque: Simulador de Carreira de Futebol',
+  'Crie seu atleta, negocie propostas de clubes brasileiros e estrangeiros e construa sua carreira de futebol. Grátis no celular, sem baixar.',
+  '<nav aria-label="Trilha"><a href="/">Início</a> &gt; Vida de Craque</nav><h1>Vida de Craque — Simulador de Carreira</h1><p>Crie seu jogador, treine, compare contratos e jogue até a aposentadoria. O progresso fica salvo no aparelho.</p><p><a href="/jogo/vida-de-craque/">Experimente também o minigame de pênaltis</a>.</p>',
+  { '@context': 'https://schema.org', '@graph': [
+    { '@type': 'VideoGame', name: 'Vida de Craque', url: SITE + '/vida-de-craque/', image: SITE + '/vida-de-craque-media/cover-social.jpg', description: 'Simulador gratuito de carreira de futebol e escolhas.', inLanguage: 'pt-BR', isAccessibleForFree: true, gamePlatform: ['Web browser','Mobile'], genre: ['Simulação','Esporte','Escolhas'] },
+    breadcrumb([['Início', '/'], ['Vida de Craque','/vida-de-craque/']]),
+  ] }, false, SITE + '/vida-de-craque-media/cover-social.jpg')
+
 page('/jogo/vida-de-craque/', 'Vida de Craque: Simulador de Carreira de Jogador Online Grátis | Joga no Clique',
   'Jogue Vida de Craque online grátis: simulador de carreira, vida de jogador e jogo de atleta de futebol — da várzea à final. Futebol virtual sem baixar, no celular ou PC.',
   `<nav aria-label="Trilha"><a href="/">Início</a> &gt; <a href="/categoria/futebol/">Jogos de Futebol</a> &gt; <span>Vida de Craque</span></nav>`

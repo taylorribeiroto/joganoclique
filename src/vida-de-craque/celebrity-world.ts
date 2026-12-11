@@ -198,14 +198,19 @@ const cashCost=(c:Career,e:PublicEvent,x:PublicChoice)=>{
 const makeEvent=(c:Career,p:CelebrityWorld,e:PublicEvent,star:CelebrityId):Event=>({
  id:'celebridade-'+e.id,title:fill(e.title,c,star),story:isLeak(e,p)?
   'Um registro do encontro escondido com '+celebrityInfo(star)![1]+' foi divulgado e sua parceira reconheceu o que aconteceu. Como você responde à repercussão?':
-  fill(e.story,c,star),
+  c.commercial&&e.kind==='publi'
+  ?'Seu agente reuniu duas campanhas avulsas com '+celebrityInfo(star)![1]+'. Nenhuma ocupa vaga em Patrocínios; são trabalhos de uma só vez.'
+  :fill(e.story,c,star),
  quick:e.timed||undefined,category:e.kind==='polemica'||e.kind==='publi'?'imagem':'pessoal',visual:e.kind==='polemica'?'career':e.kind==='romance'?'social':'fashion',
  // A variante não força a escolha de romance, briga ou campanha.
  choices:showOptions(c,p,e).map((x):Choice=>{
   const outcome=partyOutcome(c,p,e,x)
   const late=outcome?.late===true
   return {
-  label:x.label,description:fill(x.detail,c,star),effects:{},coachTrust:(x.changes.coach??0)-(isLeak(e,p)?B.affair.discoveredCoachLoss:0)-(late?4:0),
+  label:c.commercial&&e.kind==='publi'?x.label.replace('Assinar com','Participar da campanha da'):x.label,
+  description:c.commercial&&x.action==='familyDeal'?'Cachê único pela campanha e compromisso de preservar a imagem.':
+   c.commercial&&x.action==='viralDeal'?'Cachê único por gravação. A agenda toma parte do tempo livre de treino.':fill(x.detail,c,star),
+  effects:{},coachTrust:(x.changes.coach??0)-(isLeak(e,p)?B.affair.discoveredCoachLoss:0)-(late?4:0),
   fame:outcome?.leaked?P.exposureFame:x.changes.fame,readiness:x.changes.focus,fanImpact:x.changes.fans,
   money:-cashCost(c,e,x)||undefined,
   publicSelection:{id:e.id,option:x.id,star},
@@ -443,7 +448,11 @@ export function commitCelebrityChoice(before:Career,after:Career,event:Event,cho
  if(x.action==='familyDeal'||x.action==='viralDeal'){
   const family=x.action==='familyDeal'
   const amount=Math.round(Math.max(2500,before.monthlySalary??2500)*(family?B.traditional.stipend:B.viral.stipend))
-  joined.deal={name:family?'Quintal de Lua':'Fagulha Onda',kind:family?'familia':'alcance',season:before.year+1,amount}
+  if(before.commercial){
+   const name=family?'Quintal de Lua':'Fagulha Onda'
+   c.money+=amount
+   c.finance=financeMovement(c,'Cachê avulso · '+name,amount,{season:before.year+1})
+  }else joined.deal={name:family?'Quintal de Lua':'Fagulha Onda',kind:family?'familia':'alcance',season:before.year+1,amount}
  }
  let lost=''
  if(leaked||joined.image<B.traditional.lossImage||joined.heat>=B.traditional.lossHeat){
@@ -469,12 +478,12 @@ export function commitCelebrityChoice(before:Career,after:Career,event:Event,cho
  const nightDetail=(night?.late?' Depois da festa, você se atrasou para o treino. '+(finePaid>0?'A multa foi descontada do caixa.':'O clube registrou o atraso, mas não havia saldo para desconto.'):'')+
   (night?.leaked?' Um registro da noite vazou. A exposição trouxe seguidores, mas prejudicou sua imagem.':'')+
   (night?.conflict?' O episódio também abalou a relação em casa.':'')
- const detail=((leaked?'O encontro foi confirmado. ':'')+fill(x.detail,before,selection.star)+nightDetail+(lost?' '+lost+' suspendeu o contrato.':'')+(joined.deal&&joined.deal!==p.deal?
+ const detail=((leaked?'O encontro foi confirmado. ':'')+(before.commercial&&e.kind==='publi'?choice.description:fill(x.detail,before,selection.star))+nightDetail+(lost?' '+lost+' suspendeu o contrato.':'')+(before.commercial&&(x.action==='familyDeal'||x.action==='viralDeal')?' O cachê avulso entrou no caixa, sem criar contrato pessoal.':'')+(joined.deal&&joined.deal!==p.deal?
   ' O pagamento entra no fechamento da temporada se o contrato continuar ativo.':'')).slice(0,420)
  const editorial=publish?(nightScandal||e.kind==='polemica'?'polemica':
   e.arc==='party-invite'?'festa':e.kind==='romance'?'romance':undefined):undefined
  const story:PublicStory={id:e.id+'-'+before.year,kind:nightScandal?'polemica':e.kind,season:before.year+1,age:before.age,star:selection.star,headline:headline.slice(0,160),
-  choice:x.label,detail,published:publish,editorial,impacts:[...impacts,...contextual]}
+  choice:choice.label,detail,published:publish,editorial,impacts:[...impacts,...contextual]}
  c.publicLife={...joined,stories:[...p.stories,story].slice(-B.historyCount)}
  // Keep the existing sports journal separate; the personal result still shows the committed choice.
  if(c.pendingNews?.eventId===event.id){

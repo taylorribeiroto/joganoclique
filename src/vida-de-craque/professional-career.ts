@@ -1,3 +1,5 @@
+import { enableCareerCommercial,progressCareerCommercial,takeCareerCommercialAction,takeCareerCommercialCampaign } from './career-commercial.ts'
+import type { CommercialAction } from './commercial-sponsorship.ts'
 import {privateSocialFollowUp,privateSocialInvite} from './private-social-event.ts'
 import {personalityTransition} from './personality-growth.ts'
 import {conductEventFor,conductFollowUpEvent} from './conduct-events.ts'
@@ -103,7 +105,7 @@ function keepProfessionalArchive(before:Career,after:Career):Career{
  return preserveCareerHeadlines(before,{...after,newsArchive:combined.filter(n=>keep.has(n.id))})
 }
 
-export function createProfessionalCareer(career:Career,enhanced=false):ProfessionalSave{
+export function createProfessionalCareer(career:Career,enhanced=false,commercial=false):ProfessionalSave{
  if(!career||typeof career.name!=='string'||typeof career.position!=='string'||!Number.isInteger(career.seed))
   throw new Error('Dados do atleta profissional inválidos')
  // Nunca sobe carreira, atributos, caixa ou resultados do modo curto para o modo autenticado.
@@ -111,7 +113,8 @@ export function createProfessionalCareer(career:Career,enhanced=false):Professio
   career.shirtName,career.dominantFoot,career.shirtNumber,career.clubId,
   career.nationality,career.startAge,career.agent,career.lifestyle,career.renownedAgentId),
   ...(career.pressLanguage!==undefined?{pressLanguage:career.pressLanguage}:{}),negotiationPriority:career.negotiationPriority}
- return {version:1,routineQualityVersion:1,benchConversationVersion:1,career:activateStoryPack(activateDilemmas(enhanced?activateCelebrityWorld(activateCareerLife(activateCareerEvolution(activateCareerChronology(activateCareerVariety(independent))))):independent)),decisionCount:0,
+ const started=activateStoryPack(activateDilemmas(enhanced?activateCelebrityWorld(activateCareerLife(activateCareerEvolution(activateCareerChronology(activateCareerVariety(independent))))):independent))
+ return {version:1,routineQualityVersion:1,benchConversationVersion:1,career:commercial?enableCareerCommercial(started):started,decisionCount:0,
   seasonProgress:0,routine:fresh(),recentRoutine:[],seasonRoutine:[],...(enhanced?{matchChoicesVersion:1}:{})}
 }
 
@@ -635,6 +638,10 @@ function applyChoice(s:ProfessionalSave,id:string,enhanced:boolean,automatic:boo
  }
  if(career===s.career)throw new Error('Não foi possível aplicar a decisão profissional')
  const newSeason=career.year!==s.career.year
+ if(!newSeason&&career.commercial){
+  const elapsed=Math.min(11,Math.floor((s.seasonProgress+1)*12/PROFESSIONAL_SEASON_TARGET))
+  if(elapsed>0)career=progressCareerCommercial(career,career.year+1,undefined,elapsed)
+ }
  const settled=unpackNews(stampDecisionPresentation(s.career,finishAutomaticMatch(career),true))
  career=keepProfessionalArchive(s.career,enhanced?activateCelebrityWorld(activateCareerLife(activateCareerEvolution(activateCareerChronology(activateCareerVariety(settled.career))))):settled.career)
  const lastArticle=settled.headlines[0]??(career.completed&&career.newsArchive?.at(-1)?{
@@ -696,4 +703,28 @@ function recordProfessionalContract(s:ProfessionalSave,changed:Career,label:stri
  return {...s,decisionCount,career:keepProfessionalArchive(s.career,recorded.career),
   lastOutcome:{category:'mercado',title:label,choice:label,summary:receipt?.summary??fallback,
    tone:receipt?.tone,atDecision:decisionCount}}
+}
+
+/** The sponsorship desk is a saved side action, not a played round. */
+export function applyProfessionalSponsorship(s:ProfessionalSave,action:CommercialAction):ProfessionalSave{
+ if(s.pendingMatch||s.pendingCelebration||s.career.pendingPostMatchPress)return s
+ const elapsed=Math.min(11,Math.floor(s.seasonProgress*12/PROFESSIONAL_SEASON_TARGET))
+ const c=takeCareerCommercialAction(s.career,action,elapsed)
+ if(c===s.career)return s
+ const resolved=unpackNews(c)
+ return {...s,career:keepProfessionalArchive(s.career,resolved.career)}
+}
+/** Activate already-started careers without replaying their current decision. */
+export function attachProfessionalCommercial(s:ProfessionalSave):ProfessionalSave{
+ if(s.pendingMatch||s.pendingCelebration)return s
+ const career=enableCareerCommercial(s.career)
+ return career===s.career?s:{...s,career}
+}
+
+export function applyProfessionalSponsorshipCampaign(s:ProfessionalSave,sceneId:string,index:number):ProfessionalSave{
+ if(s.pendingMatch||s.pendingCelebration||s.career.pendingPostMatchPress)return s
+ const c=takeCareerCommercialCampaign(s.career,sceneId,index,s.seasonProgress)
+ if(c===s.career)return s
+ const resolved=unpackNews(c)
+ return {...s,career:keepProfessionalArchive(s.career,resolved.career)}
 }

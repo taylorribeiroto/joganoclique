@@ -1,3 +1,4 @@
+import {commercialGiftRows} from './commercial-event-stories'
 import {LIFE_CAST} from './life-events'
 import {financeDebt,financeDecisionFor,financeInvestments,takeLifeFinance,VENTURE_LABELS,ventureExplanation,type FinanceEntry,type FinanceMovement} from './life-finance'
 import FinanceInvestmentDesk from './FinanceInvestmentDesk'
@@ -118,7 +119,8 @@ export function FinanceScreen({career,onPendingChoice,onFinance,onInvest,finance
  const status=financeCareerStatus(career)
  const [seasonFilter,setSeasonFilter]=useState<number>()
  const [receipt,setReceipt]=useState<{season:number;label:string;before:number;after:number;oldInvest:number;invest:number}>()
- const fiscalSeasons=[...new Set([...(career.finance?.history.map(e=>e.season)??[]),...(career.finance?.movements?.map(m=>m.season)??[])])].sort((a,b)=>b-a)
+ const gifts=commercialGiftRows(career)
+ const fiscalSeasons=[...new Set([...gifts.map(g=>g.season),...(career.finance?.history.map(e=>e.season)??[]),...(career.finance?.movements?.map(m=>m.season)??[])])].sort((a,b)=>b-a)
  const shown=fiscalSeasons.includes(seasonFilter??-1)?seasonFilter:fiscalSeasons[0]
  const entry=career.finance?.history.find(e=>e.season===shown)
  const movements=career.finance?.movements?.filter(m=>m.season===shown)??[]
@@ -164,7 +166,10 @@ export function FinanceScreen({career,onPendingChoice,onFinance,onInvest,finance
    {shown!==undefined?<><label className="vc-life-select">Temporada do extrato
     <select value={shown} onChange={e=>setSeasonFilter(Number(e.currentTarget.value))}>{fiscalSeasons.map(s=>
      <option key={s} value={s}>Temporada {s}{s===career.year+1&&!career.completed?' · em andamento':''}</option>)}</select>
-   </label><FinanceStatement entry={entry} movements={movements}/></>:
+   </label><FinanceStatement entry={entry} movements={movements}/>
+   {gifts.some(g=>g.season===shown)&&<><h4 className="vc-life-ledger-heading">Presentes recebidos · não são dinheiro em caixa</h4>
+    <ul className="vc-life-ledger-lines">{gifts.filter(g=>g.season===shown).map(g=><li key={g.id}><span>{g.name} · {g.brand}</span>
+     <strong>{transferMoney(g.value)}</strong></li>)}</ul></>}</>:
     <p>O extrato começa no primeiro fechamento financeiro registrado. Saves antigos não recebem lançamentos retroativos.</p>}
   </Box>
   {details}
@@ -176,7 +181,10 @@ function FinanceStatement({entry,movements}:{entry?:FinanceEntry;movements:Finan
  const r=entry?.recurring
  const items:MetricItem[]=entry?[
   ...(entry.openingCash===undefined?[]:[{label:'Caixa antes do fechamento',value:money(entry.openingCash)}]),
-  {label:'Salários brutos',value:money(entry.grossSalary)},{label:'Patrocínios',value:money(entry.sponsors)},
+  {label:'Salários brutos',value:money(entry.grossSalary)},{label:'Chuteiras e patrocínios anteriores',value:money(entry.sponsors)},
+  ...(entry.commercialGross?[{label:'Receita bruta de patrocínios pessoais · detalhada abaixo',value:money(entry.commercialGross)},
+   {label:'Imposto sobre patrocínios pessoais',value:money(-Number(entry.commercialTax??0))}]:[]),
+  ...(entry.commercialTaxDebt?[{label:'Imposto comercial a pagar · somado à dívida',value:money(entry.commercialTaxDebt)}]:[]),
   ...(entry.withheldSalary?[{label:'Salário retido',value:money(-entry.withheldSalary)}]:[]),
   ...(entry.recoveredSalary?[{label:'Salário recuperado',value:money(entry.recoveredSalary)}]:[]),
   {label:'Imposto sobre salário e patrocínios (simulado)',value:money(-entry.tax)},

@@ -1,3 +1,4 @@
+import { localizedSponsorPress, validSponsorStory } from './sponsor-press.ts'
 import { PRESS_LANGUAGES, PRESS_UI_KEYS, PRESS_UI_DATA, PRESS_SECTION_KEYS, PRESS_SECTION_DATA, type PressLanguage, type PressUIKey } from './press-ui-data.ts'
 import { PRESS_HEADLINE_KEYS, PRESS_HEADLINE_DATA, type PressHeadlineKey } from './press-headline-data.ts'
 import { PRESS_DETAIL_KEYS, PRESS_DETAIL_DATA, type PressDetailKey } from './press-story-detail-data.ts'
@@ -216,6 +217,17 @@ export function localizedPressStory(fact:PressFact,brand:PressBrand,athleteName?
   athlete:athleteName||pressUI(brand,'playerDefault'),
   club:fact.club||pressUI(brand,'clubDefault'),opponent:fact.opponent??'',
   sponsor:detail?.sponsor??'',n:Number.isFinite(fact.age)?pressNumber(brand,fact.age):'',
+ }
+ const commercial=detail?.sponsorStory
+ if(validSponsorStory(commercial)){
+  const story=localizedSponsorPress(commercial,locale.group,data.athlete,
+   value=>pressLocalizedImpactValue(brand,value,'R$'),value=>pressNumber(brand,value))
+  const exactBonus=typeof detail?.bonus==='number'&&Number.isFinite(detail.bonus)&&detail.bonus>0?
+   fill(locale.details.bonus,{value:pressLocalizedImpactValue(brand,detail.bonus,'R$')}):''
+  const isOriginal=locale.group==='pt-BR'
+  const remainder=isOriginal&&fact.body!==fact.summary?cleanup(fact.body.startsWith(fact.summary)?fact.body.slice(fact.summary.length):fact.body):''
+  return {headline:isOriginal?fact.headline:story.headline,deck:isOriginal?fact.summary:story.deck,
+   body:[remainder,...story.details,exactBonus].filter(Boolean).join('\n\n'),source:isOriginal?'':fact.body.trim()||fact.summary.trim()}
  }
  if(locale.group==='pt-BR'){
   const source=cleanup(fact.body===fact.summary?'':fact.body.startsWith(fact.summary)?fact.body.slice(fact.summary.length):fact.body)

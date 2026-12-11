@@ -10,10 +10,11 @@ import { localizedPressStory, pressCategoryLabel, pressCountryLabel, pressList, 
 import WorldPressEdition, { type WorldPressStory } from './WorldPressEdition'
 import './world-press-desk.css'
 import { usesIllustrativeCelebration } from './press-stills'
+import { sponsorshipByName } from './sponsorship'
 import { pressFormatForStory, type PressFormat } from './press-formats'
 
 const normal=(s:string)=>s.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase()
-const frontMenu=['Todas','Mercado','Partidas','Temporada','Seleção','Bastidores'] as const
+const frontMenu=['Todas','Mercado','Partidas','Temporada','Seleção','Patrocínios','Bastidores'] as const
 const stylePhoto:Partial<Record<PressFact['kind'],string>>={
  'match-win':'jogo','match-draw':'jogo','match-loss':'derrota','debut':'estreia','retirement':'despedida',
 }
@@ -36,10 +37,14 @@ function presentation(fact:PressFact,brand:PressBrand,athlete:string,isOpen=fals
  const date=pressLocalizedDate(brand,fact)
  const copy=localizedPressStory(fact,brand,athlete)
  const br=pressLocaleForBrand(brand).group==='pt-BR'
+ const sponsorStory=fact.details?.sponsorStory
+ const legacySponsor=sponsorshipByName(fact.details?.sponsor)
+ const sponsor=sponsorStory?.name?{name:sponsorStory.name,action:sponsorStory.action}:
+  !sponsorStory&&legacySponsor?{name:legacySponsor.sponsor.name,sector:legacySponsor.sector}:undefined
  return {id:fact.id,headline:copy.headline,deck:copy.deck,section:pressCategoryLabel(brand,fact.category),date,
   place:fact.club||pressCountryLabel(brand,fact.country),scoreline:pressScoreline(brand,fact),celebration:usesIllustrativeCelebration(fact),urgent:fact.urgent,visual:fact.visual,kind:fact.kind,club:fact.club||undefined,
   art:fact.art??(art?'vida-de-craque-media/imprensa-'+art+'.webp':undefined),
-  body:isOpen?copy.body:undefined,original:isOpen?copy.source:undefined,
+  sponsor,body:isOpen?copy.body:undefined,original:isOpen?copy.source:undefined,
   photoContext:isRole?{club:fact.club||undefined,label:pressRoleLabel(brand,fact),choice:br?fact.news?.choice:undefined,date}:undefined,
   followUp:isRole&&br&&isOpen?fact.news?.future:undefined}
 }

@@ -13,6 +13,7 @@ export type FinanceCostBreakdown={housing:number;transport:number;staff:number;t
 export type FinanceEntry={
  season:number; club:string; country?:string; grossSalary:number; sponsors:number; withheldSalary:number; recoveredSalary:number;
  openingCash?:number; tax:number; costs:number; familyCosts?:number; debtPaid:number; investmentGain:number; choiceChange:number; closingCash:number;
+ commercialGross?:number;commercialTax?:number;commercialTaxDebt?:number;
  recurring?:FinanceCostBreakdown; personalDebtPaid?:number; interest?:number; ventureChange?:number;ventureKind?:VentureKind;riskChange?:number;
  investments?:InvestmentReceipt[]; netWorth?:number;
 }
@@ -198,7 +199,10 @@ export function validLifeFinance(v:unknown):v is LifeFinance{
   season=entry.season
   const unsigned=['grossSalary','sponsors','withheldSalary','recoveredSalary','tax','costs','debtPaid','closingCash'] as const
   const r=entry.recurring
-  return (r===undefined||!!r&&['housing','transport','staff','travel','commission'].every(k=>amount(r[k as keyof typeof r]))&&
+  return (entry.commercialGross===undefined||amount(entry.commercialGross))&&
+   (entry.commercialTax===undefined||amount(entry.commercialTax))&&
+   (entry.commercialTaxDebt===undefined||amount(entry.commercialTaxDebt))&&
+   (r===undefined||!!r&&['housing','transport','staff','travel','commission'].every(k=>amount(r[k as keyof typeof r]))&&
    r.housing+r.transport+r.staff+r.travel+r.commission===entry.costs)&&
    (entry.personalDebtPaid===undefined||amount(entry.personalDebtPaid))&&(entry.interest===undefined||amount(entry.interest))&&
    (entry.ventureChange===undefined||amount(entry.ventureChange,-B.maxValue))&&
@@ -401,7 +405,7 @@ export function financeMovement(c:FinanceCareer,label:string,n:number,meta?:{cou
  const prior=meta?.aggregate?f.movements?.find(m=>m.season===season&&m.label===label&&m.country===country):undefined
  const retained=prior?f.movements?.filter(m=>m!==prior):f.movements
  return {...f,movements:[...(retained??[]),{season,label:label.slice(0,100),amount:signed(n+(prior?.amount??0)),country,
-  ...(meta?.atClosing?{atClosing:true as const}:{})}].slice(-B.movementLimit)}
+  ...(meta?.atClosing&&(!prior||prior.atClosing)?{atClosing:true as const}:{})}].slice(-B.movementLimit)}
 }
 
 /** Classificação contábil por motivo preservando o texto exato da decisão. */

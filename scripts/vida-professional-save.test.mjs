@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { decodeProfessionalRecord,encodeProfessionalState,professionalCloudEnabled,professionalErrorCode } from '../src/vida-de-craque/professional-save.ts'
+import { decodeProfessionalRecord,decodeStoredProfessionalRecord,encodeProfessionalState,encodeStoredProfessionalState,professionalCloudEnabled,professionalErrorCode } from '../src/vida-de-craque/professional-save.ts'
 
 const validate=value=>!!value&&typeof value==='object'&&Number.isSafeInteger(value.decision)&&value.decision>=0
 const original={decision:0,notes:'Só nuvem, em português.'}
@@ -27,4 +27,15 @@ test('serialização usa limite real de bytes e despacha erros sem dados pessoai
  assert.throws(()=>encodeProfessionalState({decision:-1},validate),{code:'pro/invalid-state'})
  assert.throws(()=>encodeProfessionalState({decision:0,a:1n},validate),{code:'pro/invalid-state'})
  assert.equal(professionalErrorCode(new Error('erro interno')),'pro/unavailable')
+})
+
+test('save comercial longo restaura todos os fatos sem aumentar o limite do Firestore',async()=>{
+ const long={decision:1071,notes:'Temporada · Patrocínio · Decisão 🎯 '.repeat(18_000)}
+ const stored=await encodeStoredProfessionalState(long,validate)
+ assert.match(stored,/^gzip:v1:/)
+ assert.ok(stored.length<420_000)
+ assert.deepEqual((await decodeStoredProfessionalRecord({...doc,payload:stored},validate)).state,long)
+ assert.deepEqual((await decodeStoredProfessionalRecord(doc,validate)).state,original)
+ await assert.rejects(decodeStoredProfessionalRecord({...doc,payload:stored.slice(0,-16)},validate),{code:'pro/invalid-state'})
+ await assert.rejects(encodeStoredProfessionalState({decision:1,notes:'a'.repeat(1_401_000)},validate),{code:'pro/too-large'})
 })

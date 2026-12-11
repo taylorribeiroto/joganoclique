@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Baby, Bike, Box, Brain, Brush, Bus, Calculator, CalendarDays, Car, Check, ChevronRight, Clock, Compass, Construction, EllipsisVertical,
   Crosshair, Crown, Download, Flag, Flame, Footprints, Gamepad2, Ghost, Globe, GraduationCap, Hammer, Heart, History,
@@ -8,6 +8,7 @@ import {
 } from 'lucide-react'
 import { byEditorRank, categories, categoryAnchor, categoryLabel, categoryMeta, curatedFirst, FAMOUS_SLUGS, gamesIn, guideGames, guides, isAllowedEmbed, loadCatalogDetails, loadCatalogIndex, PRIORITY_CATEGORIES, relatedCategories, SEARCH_ALIASES, SITE_URL, type Game, type GameDetail, type GameLight } from './catalog'
 import VidaDeCraque from './vida-de-craque'
+const FullCareer = lazy(() => import('./vida-de-craque/VidaDeCraque'))
 import { achievements, bestStreak, currentStreak, dayKey, formatDuration, formatWhen, loadProfile, normalizeProfile, recordPlayDay, saveProfile, totalPlays, totalSeconds, weeklyChallenge, type PlayerProfile } from './player'
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, '')
@@ -275,6 +276,9 @@ export function jogoDoDiaSlug(list: GameLight[]): string | null {
 
 export default function App() {
   const [path, setPath] = useState(route())
+  const careerRoute = path === '/vida-de-craque'
+  const careerFrame = useRef<HTMLDivElement>(null)
+  const wasCareerRoute = useRef(careerRoute)
   const [query, setQuery] = useState('')
   const [menu, setMenu] = useState(false)
   const [searchFocus, setSearchFocus] = useState(0)
@@ -304,8 +308,18 @@ export default function App() {
   const [installDismissedAt, setInstallDismissedAt] = useLocal<number>('install-banner-dismissed-at', 0)
   const installPlatform = useMemo(detectInstallPlatform, [])
   useEffect(() => {
-    loadCatalogIndex().then(gs => { setCatalog(gs); setCatalogState('ready') }).catch(() => setCatalogState('error'))
-  }, [])
+    if (careerRoute) return
+    let active = true
+    loadCatalogIndex().then(gs => {
+      if (active) { setCatalog(gs); setCatalogState('ready') }
+    }).catch(() => { if (active) setCatalogState('error') })
+    return () => { active = false }
+  }, [careerRoute])
+  useEffect(() => {
+    // Ao navegar no teclado, o foco não fica solto no portal já removido.
+    if (careerRoute && !wasCareerRoute.current) careerFrame.current?.focus({ preventScroll: true })
+    wasCareerRoute.current = careerRoute
+  }, [careerRoute])
   useEffect(() => {
     const f = (e: Event) => { e.preventDefault(); setInstallPrompt(e) }
     const installed = () => { setStandalone(true); setInstallPrompt(null); setInstallModal(false) }
@@ -374,14 +388,14 @@ export default function App() {
   }, [path, consent])
   // evento de pesquisa (debounce, termo com 3+ caracteres)
   useEffect(() => {
-    if (query.trim().length < 3) return
+    if (careerRoute || query.trim().length < 3) return
     const t = setTimeout(() => {
       track('pesquisa', { search_term: query.trim() })
       updateProfile(p => ({ ...p, searches: [{ term: query.trim(), at: new Date().toISOString() },
         ...p.searches.filter(x => x.term.toLowerCase() !== query.trim().toLowerCase())].slice(0, 20) }))
     }, 800)
     return () => clearTimeout(t)
-  }, [query])
+  }, [query, careerRoute])
 
   const toggleFav = (slug: string) => {
     const adding = !favs.includes(slug)
@@ -409,6 +423,31 @@ export default function App() {
       return { ...p, stats: { ...p.stats, [slug]: { ...st, seconds: st.seconds + seconds } } }
     })
   }
+  const cookieNotice = !consent && (
+    <div role="region" aria-label="Consentimento de cookies" style={{ bottom: `calc(env(safe-area-inset-bottom, 0px) + ${careerRoute ? 12 : 76}px)` }} className="fixed lg:!bottom-3 inset-x-3 sm:left-auto sm:right-3 sm:max-w-md z-50 rounded-xl bg-[#141B2D]/97 border border-white/12 px-3.5 py-2.5 shadow-2xl shadow-black/60 rise">
+      <div className="flex items-center gap-3">
+        <p className="flex-1 text-[13px] leading-snug text-slate-200">Cookies para melhorar a experiência e, com seu consentimento, medir audiência.{' '}
+          <Link to="/cookies" className="underline text-[#22E6A0] font-semibold">Política de Cookies</Link></p>
+        <div className="flex shrink-0 gap-1.5">
+          <button className="rounded-full bg-[#22E6A0] text-black text-sm font-bold px-4 py-2 min-h-11 hover:brightness-110 transition" onClick={() => setConsent('accepted')}>Aceitar</button>
+          <button className="rounded-full bg-white/10 text-sm font-bold px-4 py-2 min-h-11 hover:bg-white/15 transition" onClick={() => setConsent('declined')}>Recusar</button>
+        </div>
+      </div>
+    </div>
+  )
+
+  // Carreira é um jogo independente: sem navegação, catálogo ou fundo do portal.
+  if (careerRoute) {
+    return (
+      <div ref={careerFrame} id="conteudo" tabIndex={-1} className="vc-standalone-route relative isolate min-h-dvh bg-[#060b15] pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)] pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)]">
+        <Suspense fallback={<p role="status" className="p-4 text-slate-300">Carregando sua carreira…</p>}>
+          <FullCareer goHome={() => go('/')} />
+        </Suspense>
+        {cookieNotice}
+      </div>
+    )
+  }
+
   const ctx = { visible, all, favs, toggleFav, recent, plays, onPlay, profile, updateProfile, addPlaySeconds, query, setQuery, disabled, setDisabled, featuredExtra, setFeaturedExtra, custom, setCustom, catOverrides, setCatOverrides, catalogState, details, ensureDetails, reports, setReports, surprise, openInstallGuide, standalone }
 
   let page: React.ReactNode
@@ -756,18 +795,7 @@ export default function App() {
           onInstall={runInstallPrompt} onClose={() => setInstallModal(false)} />
       )}
 
-      {!consent && (
-        <div style={{ bottom: 'calc(env(safe-area-inset-bottom, 0px) + 76px)' }} className="fixed lg:!bottom-3 inset-x-3 sm:left-auto sm:right-3 sm:max-w-md z-50 rounded-xl bg-[#141B2D]/97 border border-white/12 px-3.5 py-2.5 shadow-2xl shadow-black/60 rise">
-          <div className="flex items-center gap-3">
-            <p className="flex-1 text-[13px] leading-snug text-slate-200">Cookies para melhorar a experiência e, com seu consentimento, medir audiência.{' '}
-              <Link to="/cookies" className="underline text-[#22E6A0] font-semibold">Política de Cookies</Link></p>
-            <div className="flex shrink-0 gap-1.5">
-              <button className="rounded-full bg-[#22E6A0] text-black text-sm font-bold px-4 py-2 min-h-11 hover:brightness-110 transition" onClick={() => setConsent('accepted')}>Aceitar</button>
-              <button className="rounded-full bg-white/10 text-sm font-bold px-4 py-2 min-h-11 hover:bg-white/15 transition" onClick={() => setConsent('declined')}>Recusar</button>
-            </div>
-          </div>
-        </div>
-      )}
+      {cookieNotice}
     </div>
   )
 }
@@ -1022,6 +1050,7 @@ function Home(ctx: Ctx) {
         <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight mt-1">Vida de Craque: simulador de carreira de jogador</h2>
         <p className="text-slate-300 mt-1.5 max-w-xl">Viva a vida de jogador de futebol: comece na várzea, suba de fase e chegue à final do campeonato. Jogo de futebol de carreira online grátis, sem baixar, com recorde salvo no seu aparelho.</p>
         <Link to="/jogo/vida-de-craque" className="inline-flex items-center gap-2 mt-4 rounded-full bg-[#22E6A0] text-black font-extrabold px-5 py-2.5 hover:brightness-110 transition"><Play className="w-5 h-5 fill-black" /> Jogar Vida de Craque grátis</Link>
+        <Link to="/vida-de-craque" className="inline-flex items-center gap-2 mt-4 ml-2 rounded-full border border-white/15 font-extrabold px-5 py-2.5 hover:border-[#22E6A0]/60 transition">Jogar modo carreira completo</Link>
         <Link to="/guias/simulador-de-carreira-de-jogador-online" className="inline-flex items-center gap-2 mt-4 ml-2 rounded-full bg-white/[.06] border border-white/15 font-extrabold px-5 py-2.5 hover:border-[#22E6A0]/60 transition">Guia: simulador de carreira</Link>
       </section>
       <section className="mb-7" aria-label="Categorias populares">

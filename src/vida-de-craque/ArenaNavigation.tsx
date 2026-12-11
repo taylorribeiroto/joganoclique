@@ -8,20 +8,20 @@ import {
 import { representativeCommission, representativeLabel, type Career } from './engine'
 
 export type ArenaDestination='inicio'|'carreira'|'calendario'|'desempenho'|'financas'|'relacionamentos'|'historico'|
- 'treino'|'contratos'|'vida'|'midia'|'estatisticas'|'conquistas'|'opcoes'
+ 'treino'|'contratos'|'patrocinios'|'vida'|'midia'|'estatisticas'|'conquistas'|'opcoes'
 const top=[
  ['carreira','Carreira',BriefcaseBusiness],['calendario','Calendário',CalendarDays],['desempenho','Desempenho',ChartNoAxesColumnIncreasing],
  ['financas','Finanças',Coins],['relacionamentos','Relacionamentos',UsersRound],['historico','Histórico',Trophy],
 ] as const
 const rail=[
  ['inicio','Início',House],['carreira','Carreira',Shield],['treino','Treino',Dumbbell],['contratos','Contratos',ClipboardList],
- ['financas','Finanças',Coins],['relacionamentos','Relacionamentos',UsersRound],['vida','Vida pessoal',UsersRound],['midia','Mídia',Newspaper],['estatisticas','Estatísticas',BarChart3],['conquistas','Conquistas',Trophy],
+ ['patrocinios','Patrocínios',Handshake],['financas','Finanças',Coins],['relacionamentos','Relacionamentos',UsersRound],['vida','Vida pessoal',UsersRound],['midia','Mídia',Newspaper],['estatisticas','Estatísticas',BarChart3],['conquistas','Conquistas',Trophy],
  ['opcoes','Opções',Settings],
 ] as const
 type Navigation={active:ArenaDestination;go:(id:ArenaDestination)=>void}
 const selectedTop:Record<ArenaDestination,string>={inicio:'carreira',carreira:'carreira',calendario:'calendario',
  desempenho:'desempenho',financas:'financas',relacionamentos:'relacionamentos',historico:'historico',treino:'desempenho',
- contratos:'financas',vida:'relacionamentos',midia:'',estatisticas:'desempenho',conquistas:'historico',opcoes:''}
+ contratos:'financas',patrocinios:'financas',vida:'relacionamentos',midia:'',estatisticas:'desempenho',conquistas:'historico',opcoes:''}
 
 export function ArenaTopNav({active,go}:Navigation){
  return <nav className="vc-broadcast-top" aria-label="Navegação principal da carreira">
@@ -29,9 +29,9 @@ export function ArenaTopNav({active,go}:Navigation){
    onClick={()=>go(id)}><Icon size={17} aria-hidden="true"/><span>{label}</span></button>)}
  </nav>
 }
-export function ArenaRail({active,go}:Navigation){
+export function ArenaRail({active,go,showCommercial=true}:Navigation&{showCommercial?:boolean}){
  return <nav className="vc-broadcast-nav" aria-label="Seções da carreira">
-  {rail.map(([id,label,Icon])=><button type="button" key={id} aria-current={active===id?'page':undefined}
+  {rail.filter(([id])=>showCommercial||id!=='patrocinios').map(([id,label,Icon])=><button type="button" key={id} aria-current={active===id?'page':undefined}
    onClick={()=>go(id)}><Icon size={20} aria-hidden="true"/><span>{label}</span></button>)}
  </nav>
 }

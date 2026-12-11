@@ -7,6 +7,7 @@ import { withoutContractAmounts } from './career-copy.ts'
 import { newsPhoto, type PhotoScene } from './career-visuals.ts'
 import { nationalTeamName } from './national-teams.ts'
 import { sponsorshipByName } from './sponsorship.ts'
+import { validSponsorStory, type SponsorStory } from './sponsor-press.ts'
 import { activeFamilySponsor } from './celebrity-world.ts'
 import { recordedRivalryName } from './rival-transfers.ts'
 import { financeDebt,financeInvestments } from './life-finance.ts'
@@ -27,7 +28,7 @@ export type PressDetails={
  rivalry?:string;featured?:boolean
  playerGoals?:number;playerAssists?:number;minutes?:number;matches?:number;gamesMissed?:number;averageRating?:number
  prizes?:readonly string[];competitions?:readonly string[];nationalTeam?:string
- sponsor?:string;bonus?:number;transferType?:'transfer'|'loan';contractSeasons?:number
+ sponsor?:string;sponsorStory?:SponsorStory;bonus?:number;transferType?:'transfer'|'loan';contractSeasons?:number
 }
 export type PressFact={
  id:string;kind:PressKind;category:PressCategory;headline:string;summary:string;body:string;age:number;season:number;club:string
@@ -222,14 +223,22 @@ export function topicForNews(c:Career,n:NewsOutcome):HeadlineTopic|undefined {
  if(id==='convite-modelo'&&n.edition==='polemica')return 'romance'
  if(n.edition==='polemica'&&partyEvent.test(n.headline))return 'festa'
 }
+/** A validated, structured commercial development, never a pending offer or private decision. */
+const sponsorStoryOf=(news:NewsOutcome):SponsorStory|undefined=>{
+ const value=(news as NewsOutcome&{sponsorStory?:unknown}).sponsorStory
+ return validSponsorStory(value)?value:undefined
+}
 export function publishablePressNews(c:Career,n:NewsOutcome):boolean{
  if(isPrivateSocialDecision(n.eventId))return false
+ if(sponsorStoryOf(n))return true
+ if(/^(?:comercial-|patrocinio-pessoal-)/.test(n.eventId))return false
  if(n.injury)return true
  if(n.eventId.startsWith('celebridade-'))return publicStoryForNews(c,n)?.published===true
  return !!n.editorial||familyChoicePublic(n.eventId,n.choice)
 }
 
 function classify(n:NewsOutcome,topic?:HeadlineTopic):[PressKind,PressCategory]{
+ if(sponsorStoryOf(n))return ['sponsor','Patrocínios']
  if(topic==='camisa10'||topic==='capitania')return ['coach','Bastidores']
  if(topic==='renovacao'||topic==='aumento'||topic==='transferencia')return ['transfer','Mercado']
  if(topic==='golDecisivo'||topic==='erroDecisivo'||topic==='penalti'||topic==='falta'||topic==='expulsao')return ['choice','Partidas']
@@ -284,9 +293,12 @@ export function pressFactForNews(c:Career,n:NewsOutcome,seq=0):PressFact{
   editorial==='separacao'?'O atleta confirmou a separação. Os detalhes do acordo permanecem privados.':undefined
  const summary=safeFamilyCopy??pressCopy(n.summary)
  const extra=privateFamily?'':/^A preparação (?:sobe|cai) /i.test(n.future)?'':n.future.trim()
+ const sponsorStory=sponsorStoryOf(n)
  const sponsor=kind==='sponsor'&&n.eventId==='patrocinio'&&n.edition==='mercado'?sponsorshipByName(n.choice):undefined
  const bonus=n.sponsorBonus??sponsor?.money
- const sponsorBonus=kind==='sponsor'&&typeof bonus==='number'&&Number.isFinite(bonus)&&bonus>0?' Bônus anunciado no simulador: '+pressMoney(bonus)+'.':''
+ const paidCommercial=!!sponsorStory&&(['signed','renewed','renegotiated'].includes(sponsorStory.action)||
+  sponsorStory.action==='campaign'&&!['declined','rescheduled'].includes(sponsorStory.campaignStatus??''))
+ const sponsorBonus=!sponsorStory&&kind==='sponsor'&&typeof bonus==='number'&&Number.isFinite(bonus)&&bonus>0?' Bônus anunciado no simulador: '+pressMoney(bonus)+'.':''
  const club=n.club??historicClub(c,n.age)??''
  const country=st?.country??clubByName(club)?.country
  const valuableTransfer=kind==='transfer'&&/^Assinar com |^Ir por empréstimo/i.test(n.choice)
@@ -298,7 +310,7 @@ export function pressFactForNews(c:Career,n:NewsOutcome,seq=0):PressFact{
  const details:PressDetails|undefined=markedMatch?{score:{home:markedMatch.scoreUs,away:markedMatch.scoreThem},
   goalMinute:markedMatch.goalMinute,featured:true,playerGoals:markedMatch.playerGoals}:valuableTransfer?{
   transferType:/^Ir por empréstimo/i.test(n.choice)?'loan':'transfer',contractSeasons,
- }:kind==='sponsor'&&bonus&&Number.isFinite(bonus)&&bonus>0?{sponsor:sponsor?.sponsor.name??n.choice,bonus}:
+ }:sponsorStory?{sponsor:sponsorStory.name,sponsorStory,...(paidCommercial&&typeof bonus==='number'&&Number.isFinite(bonus)&&bonus>0?{bonus}:{})}:kind==='sponsor'&&bonus&&Number.isFinite(bonus)&&bonus>0?{sponsor:sponsor?.sponsor.name??n.choice,bonus}:
   kind==='selection'&&report?.nationalTeam?{nationalTeam:nationalTeamName(report.nationalTeam)}:
   kind==='award'&&(n.editionItems?.length||report?.awards?.length)?{prizes:n.editionItems??report?.awards?.filter(v=>v!=='Convocação para a seleção')}:undefined
  return {id:'news-'+newsKey(n),kind,category,headline:n.headline,summary,
