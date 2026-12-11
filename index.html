@@ -7,7 +7,13 @@
 <title>Jogos Online Grátis Sem Baixar — 5.000 Jogos | Joga no Clique</title>
 <meta name="description" content="5.000 jogos online grátis sem baixar e sem cadastro: corrida, futebol, ação, maquiagem, jogos para celular e PC fraco. Clicou, jogou, se divertiu."/>
 <link rel="preconnect" href="https://img.gamemonetize.com" crossorigin/>
+<!-- Embed só carrega após o clique em Jogar: dns-prefetch basta aqui;
+     páginas de jogo ganham preconnect no prerender. -->
 <link rel="dns-prefetch" href="https://html5.gamemonetize.co"/>
+<!-- Índice leve do catálogo: baixa em paralelo com o JS em vez de só
+     depois dele executar. Sem crossorigin: casa com o fetch() same-origin
+     de loadCatalogIndex() (com crossorigin viraria download duplicado). -->
+<link rel="preload" as="fetch" href="%BASE_URL%data/index.json"/>
 <link rel="icon" type="image/svg+xml" href="%BASE_URL%favicon.svg"/>
 <link rel="apple-touch-icon" href="%BASE_URL%icon-192.png"/>
 <link rel="manifest" href="%BASE_URL%manifest.webmanifest"/>
