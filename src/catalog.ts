@@ -24,7 +24,9 @@ export interface GameDetail {
   tipsPt?: string[]; faqPt?: { q: string; a: string }[]
 }
 
-export interface Category { slug: string; label: string; seo: string; intro: string; body?: string[]; collection?: boolean; metaTitle?: string; metaDescription?: string }
+// Onda 2: game-enrichment.json fundido no prerender, fora do bundle inicial.
+export interface GameEnrichment { version: number; target: number; count: number; distributionByMainCategory: Record<string, number>; games: Record<string, { tipsPt: string[]; faqPt: { q: string; a: string }[] }> }
+export interface Category { slug: string; label: string; seo: string; intro: string; body?: string[]; collection?: boolean; metaTitle?: string; metaDescription?: string; faq?: { q: string; a: string }[] }
 export const categories = rawCategories as Category[]
 
 // Curadoria editorial da secção "Jogos famosos" da página inicial:
@@ -54,8 +56,46 @@ export interface Guide {
   slug: string; title: string; metaTitle: string; description: string; intro: string
   categories: string[]; related: string[]; prefer: 'curated' | 'mobile' | 'light'
   sections: { h: string; p: string }[]; tips: string[]; faq: { q: string; a: string }[]
+  // Datas editoriais REAIS (ISO yyyy-mm-dd), só quando existirem de fato:
+  // o prerender só emite datePublished/dateModified/lastmod se presentes.
+  // Nunca preencher com a data do build.
+  publishedAt?: string; updatedAt?: string
 }
 export const guides = rawGuides as Guide[]
+// Guias relacionados por tema (não os primeiros da lista): categoria
+// principal em comum pesa mais que categoria relacionada em comum;
+// empate mantém a ordem editorial de guides.json. Espelhado em
+// scripts/prerender.mjs — manter os dois em sincronia.
+export const relatedGuides = (guide: Guide, n = 6): Guide[] => {
+  const mine = new Set([...guide.categories, ...guide.related])
+  return guides
+    .map((g, i) => ({
+      g, i,
+      score: g.categories.filter(c => guide.categories.includes(c)).length * 3
+        + [...g.categories, ...g.related].filter(c => mine.has(c)).length,
+    }))
+    .filter(x => x.g.slug !== guide.slug && x.score > 0)
+    .sort((a, b) => b.score - a.score || a.i - b.i)
+    .slice(0, n).map(x => x.g)
+}
+// Guias de uma categoria: primeiro os que têm a categoria como tema
+// principal, depois os que a citam como relacionada.
+export const guidesForCategory = (slug: string, n = 4): Guide[] =>
+  guides
+    .map((g, i) => ({ g, i, score: g.categories.includes(slug) ? 2 : g.related.includes(slug) ? 1 : 0 }))
+    .filter(x => x.score > 0)
+    .sort((a, b) => b.score - a.score || a.i - b.i)
+    .slice(0, n).map(x => x.g)
+// Guias para a página de um jogo, a partir das categorias dele.
+export const guidesForCategories = (slugs: string[], n = 3): Guide[] =>
+  guides
+    .map((g, i) => ({
+      g, i,
+      score: slugs.reduce((s, slug) => s + (g.categories.includes(slug) ? 2 : g.related.includes(slug) ? 1 : 0), 0),
+    }))
+    .filter(x => x.score > 0)
+    .sort((a, b) => b.score - a.score || a.i - b.i)
+    .slice(0, n).map(x => x.g)
 export const guideGames = (guide: Guide, list: GameLight[], n = 24): GameLight[] => {
   const pool = list.filter(g => g.categories.some(c => guide.categories.includes(c)))
   const preferred = guide.prefer === 'mobile' ? pool.filter(g => g.mobile)
