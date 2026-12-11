@@ -8,7 +8,7 @@ import {
 } from 'lucide-react'
 import { byEditorRank, categories, categoryAnchor, categoryLabel, categoryMeta, curatedFirst, FAMOUS_SLUGS, gamesIn, guideGames, guides, isAllowedEmbed, loadCatalogDetails, loadCatalogIndex, PRIORITY_CATEGORIES, relatedCategories, SEARCH_ALIASES, SITE_URL, type Game, type GameDetail, type GameLight } from './catalog'
 import VidaDeCraque from './vida-de-craque'
-const FullCareer = lazy(() => import('./vida-de-craque/VidaDeCraque'))
+const FullCareer = lazy(() => import('./vida-de-craque/CareerEntry'))
 import { achievements, bestStreak, currentStreak, dayKey, formatDuration, formatWhen, loadProfile, normalizeProfile, recordPlayDay, saveProfile, totalPlays, totalSeconds, weeklyChallenge, type PlayerProfile } from './player'
 
 const BASE = import.meta.env.BASE_URL.replace(/\/$/, '')

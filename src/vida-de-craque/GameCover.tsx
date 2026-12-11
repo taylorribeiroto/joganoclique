@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Archive, ArrowLeft, Crown, Gamepad2, GitBranch, House, Layers, Play, Star, Target, Trophy } from 'lucide-react'
 
 export const gameCoverPath='vida-de-craque-media/estadio-carreira.webp'
@@ -16,7 +16,7 @@ const sections={
  career:{title:'Sua carreira',copy:'Dispute espaço no elenco, mude de clube e monte seu legado. Seu progresso fica salvo neste navegador.'},
 }
 
-export default function GameCover({challenge,hasSave,onPlay,onExit,onProfessional,onChooseMode,onAccountHistory,onLastLegacy}:{challenge?:number;hasSave:boolean;onPlay:()=>void;onExit:()=>void;onProfessional?:()=>void;onChooseMode?:()=>void;onAccountHistory?:()=>void;onLastLegacy?:()=>void}){
+export default function GameCover({challenge,hasSave,onPlay,onExit,onProfessional,onChooseMode,onAccountHistory,onLastLegacy,onPrepare,entryLoading,entryFeedback}:{challenge?:number;hasSave:boolean;onPlay:()=>void;onExit:()=>void;onProfessional?:()=>void;onChooseMode?:()=>void;onAccountHistory?:()=>void;onLastLegacy?:()=>void;onPrepare?:()=>void;entryLoading?:boolean;entryFeedback?:ReactNode}){
  const [panel,setPanel]=useState<Panel>('home')
  const action=hasSave?'Continuar minha carreira':challenge!==undefined?'Jogar o desafio':'Jogar agora'
  const activePanel=panel==='home'?null:sections[panel]
@@ -31,7 +31,7 @@ export default function GameCover({challenge,hasSave,onPlay,onExit,onProfessiona
     {PANELS.map(({id,label,Icon})=><button type="button" key={id} aria-pressed={panel===id} className={panel===id?'is-active':''} onClick={()=>setPanel(id)}><Icon size={19} aria-hidden="true"/><span>{label}</span></button>)}
    </nav>
    <button type="button" className="vc-title-exit" onClick={onExit} aria-label="Voltar ao portal" title="Voltar ao portal"><ArrowLeft size={20} aria-hidden="true"/></button>
-   <button type="button" className="vc-title-enter" onClick={onPlay}>Entrar</button>
+   <button type="button" className="vc-title-enter" onClick={onPlay} onPointerEnter={e=>{if(e.pointerType==='mouse')onPrepare?.()}} onFocus={onPrepare} aria-disabled={entryLoading}>Entrar</button>
   </header>
   <div className="vc-cover-copy vc-title-copy">
    {challenge!==undefined&&<div className="vc-cover-challenge"><Target size={18} aria-hidden="true"/> <span>DESAFIO DE CARREIRA</span> <strong>{challenge} OVR</strong></div>}
@@ -50,10 +50,11 @@ export default function GameCover({challenge,hasSave,onPlay,onExit,onProfessiona
      <li><Star aria-hidden="true"/><span>Viva a vida<br/> de um craque</span></li>
     </ul>
    </>}
-   <button type="button" onClick={onPlay} className="vc-arcade-cta vc-title-play"><Play size={25} fill="currentColor" aria-hidden="true"/><span>{action}</span></button>
-   {onAccountHistory&&<button type="button" className="vc-title-pro" onClick={onAccountHistory}><Archive size={18} aria-hidden="true"/> Meu histórico</button>}
+   <button type="button" onClick={onPlay} onPointerEnter={e=>{if(e.pointerType==='mouse')onPrepare?.()}} onFocus={onPrepare} aria-disabled={entryLoading} className="vc-arcade-cta vc-title-play"><Play size={25} fill="currentColor" aria-hidden="true"/><span>{action}</span></button>
+   {onAccountHistory&&<button type="button" className="vc-title-pro" onClick={onAccountHistory} aria-disabled={entryLoading}><Archive size={18} aria-hidden="true"/> Meu histórico</button>}
    {onLastLegacy&&<button type="button" className="vc-title-pro" onClick={onLastLegacy}><Trophy size={18} aria-hidden="true"/> Ver último legado</button>}
    {onChooseMode&&<button type="button" className="vc-title-pro" onClick={onChooseMode}><Layers size={18} aria-hidden="true"/> Escolher modo</button>}
+   {entryFeedback&&<div className="vc-entry-feedback">{entryFeedback}</div>}
    {onProfessional&&<button type="button" className="vc-title-pro" onClick={onProfessional}><Trophy size={18} aria-hidden="true"/> Modo Profissional</button>}
   </div>
  </section>

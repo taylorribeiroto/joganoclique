@@ -15,6 +15,9 @@ const template = readFileSync('dist/index.html', 'utf8')
 const urls = []
 function page(path, title, desc, body, jsonld, noindex = false, ogImage = null, lastmod = null) {
   page.lastmod = lastmod
+  const preloadImage = path === '/vida-de-craque/'
+    ? (process.env.BASE_PATH || '/').replace(/\/?$/, '/') + 'vida-de-craque-media/estadio-carreira.webp'
+    : ogImage
   let html = template
     .replace(/<title>.*?<\/title>/, `<title>${esc(title)}</title>`)
     .replace(/<meta name="description" content="[^"]*"\s*\/?>/, `<meta name="description" content="${esc(desc)}"/>`)
@@ -24,7 +27,8 @@ function page(path, title, desc, body, jsonld, noindex = false, ogImage = null, 
       + `<meta property="og:site_name" content="Joga no Clique"/><meta property="og:locale" content="pt_BR"/>`
       + `<meta name="twitter:card" content="summary_large_image"/><meta name="twitter:title" content="${esc(title)}"/><meta name="twitter:description" content="${esc(desc)}"/>`
       + (ogImage ? `<meta name="twitter:image" content="${esc(ogImage)}"/>` : '')
-      + (ogImage ? `<meta property="og:image" content="${esc(ogImage)}"/><meta property="og:image:width" content="512"/><meta property="og:image:height" content="384"/><meta property="og:image:alt" content="${esc(title)}"/><link rel="preload" as="image" href="${esc(ogImage)}" fetchpriority="high"/>` : '')
+      + (ogImage ? `<meta property="og:image" content="${esc(ogImage)}"/><meta property="og:image:width" content="512"/><meta property="og:image:height" content="384"/><meta property="og:image:alt" content="${esc(title)}"/>` : '')
+      + (preloadImage ? `<link rel="preload" as="image" href="${esc(preloadImage)}" fetchpriority="high"/>` : '')
       + (noindex ? '<meta name="robots" content="noindex,nofollow"/>' : '<meta name="robots" content="index,follow"/>')
       + (jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld)}</script>` : '') + '</head>')
     .replace('<div id="root"></div>', `<div id="root">${body}</div>`)
