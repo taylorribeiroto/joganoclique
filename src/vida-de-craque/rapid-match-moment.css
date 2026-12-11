@@ -14,11 +14,3 @@
 @media (min-width:850px){
  .vida-craque-shell .vc-rapid-match .vc-story-choices{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
-
-.vc-rapid-match>.vc-rapid-auto {
- display:inline-flex;align-items:center;justify-content:center;justify-self:start;gap:.5rem;
- min-height:44px;padding:.55rem .9rem;border-radius:.55rem;border:1px solid #dbffa2;
- color:#142615;background:#c2f580;font-weight:850;
-}
-.vc-rapid-match>.vc-rapid-auto:hover {background:#deffab}
-.vc-rapid-match>.vc-rapid-auto:focus-visible {outline:2px solid #fff;outline-offset:3px}

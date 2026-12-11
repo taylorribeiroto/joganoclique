@@ -349,7 +349,7 @@ export function collectPressFacts(c:Career):PressFact[]{
    age:s?.age??c.age,season:a.stamp.season,club:s?.club??(a.stamp.season===c.pendingMarket?.season?c.club:''),urgent:false,
    tone:'mista',visual:'press-room',fame:a.stamp.fame,seq:82,offers:clubs,impacts:knownImpacts(a.stamp.impacts),scope:a.stamp.scope}))
  }
- if(c.completed&&!facts.some(f=>f.kind==='retirement')){
+ if(c.completed&&!c.rapidSprint&&!facts.some(f=>f.kind==='retirement')){
   const log=[...(c.history??[])].reverse().find(h=>h.title==='Aposentadoria')
   facts.push(newFact({id:'retirement',kind:'retirement',category:'Legado',headline:c.name+' encerra carreira no futebol',
    summary:log?.outcome??'A trajetória do atleta chegou ao fim. Os resultados da carreira seguem no cartão de legado.',

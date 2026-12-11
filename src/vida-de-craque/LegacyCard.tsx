@@ -76,7 +76,8 @@ function Moments({entries,empty}:{entries:LegacyMoment[];empty:string}){
 
 export default function LegacyCard({career}:{career:Career}){
  const summary=useMemo(()=>buildLegacy(career),[career])
- const shareText=useMemo(()=>legacyShareText(summary),[summary])
+ const rapid='rapidSprint' in career&&career.rapidSprint===1
+ const shareText=useMemo(()=>legacyShareText(summary,rapid),[summary,rapid])
  const [active,setActive]=useState(0)
  const [assets,setAssets]=useState<CardAssets|null>(null)
  const [portrait,setPortrait]=useState<CardAssets['portrait']>()

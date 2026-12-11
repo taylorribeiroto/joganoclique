@@ -7,6 +7,7 @@ import { HOBBIES, PERSONALITIES, type Lifestyle } from './lifestyle'
 import { useEffect, useMemo, useRef, useState, type Dispatch, type KeyboardEvent, type SetStateAction } from 'react'
 import { ArrowLeft, ArrowRight, Check, ChevronRight, Search, ShieldCheck, Sparkles, Trophy, BriefcaseBusiness, Crown, Gamepad2, Goal, Rocket, Scale, UserRound, IdCard, Shield, Users, Activity, CirclePlay, Globe2, Target, Pencil, X, Zap } from 'lucide-react'
 import { COUNTRIES, type Club } from './clubs'
+import { RAPID_SPRINT_SEASONS } from './rapid-season'
 import { FEET, MODES, POSITIONS, representativeLabel, initialPlayerStats, playerOverall, shirtLabel, type Foot, type Mode, type SelectableAgent } from './engine'
 import { CraqueCrest } from './CareerHub'
 import PlayerJersey from './PlayerJersey'
@@ -39,7 +40,7 @@ type Props = {
   mode:SetupMode;setMode:Dispatch<SetStateAction<SetupMode>>;professional?:boolean
   appearance?:AthleteAppearance;setAppearance?:Dispatch<SetStateAction<AthleteAppearance>>
   pressLanguage:PressLanguage;setPressLanguage:(value:PressLanguage)=>void
-  onStart:()=>void;onBackToCover:()=>void;onExit:()=>void
+  onStart:()=>void;onStartRapid:()=>void;onBackToCover:()=>void;onExit:()=>void
 }
 const FIELD_POSITIONS=[
   {id:'Ponta esquerda',short:'PE',x:19,y:20},
@@ -179,6 +180,12 @@ export default function CareerSetup(props:Props){
      <div className="vc-create-fields">
        <label htmlFor="vc-real-name">Nome do jogador</label>
        <input id="vc-real-name" maxLength={32} autoComplete="off" placeholder="Seu nome" value={props.name} onChange={e=>props.setName(e.target.value)}/>
+       <div className="vc-quick-entry">
+        <button type="button" className="vc-create-next" disabled={!validIdentity||!selectedClub} onClick={props.onStartRapid}>
+         <Rocket size={17} aria-hidden="true"/> Jogar o Rápido agora
+        </button>
+        <small>{RAPID_SPRINT_SEASONS} temporadas e cartinha no final. Ou continue para personalizar.</small>
+       </div>
        <div className="vc-fields-row">
         <div><label htmlFor="vc-shirt-name">Nome da camisa</label><input id="vc-shirt-name" maxLength={18} placeholder="Seu apelido" value={props.shirtName} onChange={e=>props.setShirtName(e.target.value)}/></div>
         <div><label htmlFor="vc-shirt-number">Número</label><input id="vc-shirt-number" type="number" min={1} max={99} value={props.shirtNumber} onChange={e=>props.setShirtNumber(Math.min(99,Math.max(1,Math.round(Number(e.target.value))||1)))}/></div>
@@ -258,7 +265,7 @@ export default function CareerSetup(props:Props){
          <span className="vc-mode-thumb"><CareerPhoto scene={m.id==='rapido'?'training-drill':m.id==='carreira'?'coach-talk':'trophy'}/></span>
          <span className="vc-signing-mode-select" aria-hidden="true">{selected&&<Check size={15}/>}</span>
          <span className="vc-signing-mode-copy"><Icon size={24} aria-hidden="true"/><span>
-          <strong>{m.name}</strong><span>{m.id==='rapido'?'Histórias mais curtas':m.id==='carreira'?'Mais histórias sorteadas':m.id==='profissional'?'Conta e carreira longa':'O maior banco offline'}</span>
+          <strong>{m.name}</strong><span>{m.id==='rapido'?RAPID_SPRINT_SEASONS+' temporadas + cartinha':m.id==='carreira'?'Mais histórias sorteadas':m.id==='profissional'?'Conta e carreira longa':'O maior banco offline'}</span>
          </span></span>
         </button>
        })}

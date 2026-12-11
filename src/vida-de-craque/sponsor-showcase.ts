@@ -42,6 +42,3 @@ const featured:readonly Entry[]=[
 export const SHOWCASE_SPONSORS=featured.map(entry=>entry.offer)
 const identities:Readonly<Record<string,Identity>>=Object.fromEntries(featured.map(entry=>[entry.offer[0],entry.identity]))
 export const sponsorIdentity=(name?:string)=>name&&Object.hasOwn(identities,name)?identities[name]:undefined
-export const bootDesignReferences:Readonly<Record<string,string>>={
- 'Raiz FG':'Mizuno','Ponta Ágil':'Nike','Trava Norte':'New Balance','Vértice 90':'Adidas','Faixa Pro':'Umbro','Giro de Campo':'Puma',
-}

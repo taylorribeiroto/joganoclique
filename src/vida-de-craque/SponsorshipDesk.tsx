@@ -1,7 +1,7 @@
 import { CheckCircle2, FileSignature, Footprints, PenLine, ShieldCheck } from 'lucide-react'
 import type { Career, Event } from './engine'
 import { sponsorshipByName } from './sponsorship'
-import { BOOT_SPONSORSHIP_EVENT_ID, bootSponsorByName, type BootSponsorshipState } from './boot-sponsorship'
+import { BOOT_SPONSORSHIP_EVENT_ID, bootBrandLabel, bootSponsorByName, type BootSponsorshipState } from './boot-sponsorship'
 import './sponsorship-desk.css'
 import CareerPhoto from './CareerPhoto'
 import { sponsorPhoto } from './career-visuals'
@@ -42,7 +42,7 @@ export default function SponsorshipDesk({career,event}:{career:Career&BootSponso
   <div className="vc-contract-paper">
    <div className="vc-contract-photo"><CareerPhoto scene={boot?bootSponsorByName(boot.brand)?.photo??'training':'training'}/></div>
    <p className="vc-contract-type">{boot?(boot.term==='short'?'CURTO · SEM EXCLUSIVIDADE':'LONGO · EXCLUSIVO'):'CONTRATO SEPARADO'}</p>
-   <h3>{boot?.brand??'Propostas de chuteiras'}</h3>
+   <h3>{boot ? bootBrandLabel(boot.brand) : 'Propostas de chuteiras'}</h3>
    {boot?<dl className="vc-boot-signed-money">
     <div><dt>Bônus na assinatura</dt><dd>{money.format(boot.signingBonus)}</dd></div>
     <div><dt>Por temporada concluída</dt><dd>{money.format(boot.seasonBonus)}</dd></div>
