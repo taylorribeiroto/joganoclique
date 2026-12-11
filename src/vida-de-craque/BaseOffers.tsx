@@ -10,7 +10,7 @@ type Props={
  name:string;position:string;shirtNumber:number;nationality:string;startAge:16|17;overall:number
  country:string;league:string;clubOptions:readonly Club[];starterClubId:string
  selectCountry:(value:string)=>void;selectLeague:(value:string)=>void;rotateClubs:()=>void
- selectStarterClub:(id:string)=>void;setStartAge:(age:16|17)=>void;fixedAge?:boolean
+ selectStarterClub:(id:string)=>void;setStartAge:(age:16|17)=>void
 }
 const difficultyLevel={Fácil:1,Intermediário:2,Difícil:3}
 const leagueLabel=(club:Club)=>club.country==='Brasil'&&club.league==='Brasileirão'?'Série A':club.league
@@ -18,7 +18,7 @@ const fieldKeys=['ArrowRight','ArrowDown','ArrowLeft','ArrowUp','Home','End']
 
 export default function BaseOffers({
  name,position,shirtNumber,nationality,startAge,overall,country,league,clubOptions,starterClubId,
- selectCountry,selectLeague,rotateClubs,selectStarterClub,setStartAge,fixedAge,
+ selectCountry,selectLeague,rotateClubs,selectStarterClub,setStartAge,
 }:Props){
  const group=useRef<HTMLDivElement>(null)
  const selected=clubOptions.find(c=>c.id===starterClubId)
@@ -56,9 +56,9 @@ export default function BaseOffers({
    <div className="vc-base-filters">
     <div className="vc-base-field"><label htmlFor="vc-start-country">País do clube</label><select id="vc-start-country" value={country} onChange={e=>selectCountry(e.target.value)}>{COUNTRIES.map(c=><option key={c}>{c}</option>)}</select></div>
     <div className="vc-base-field"><label htmlFor="vc-start-league">Liga</label><select id="vc-start-league" value={league} onChange={e=>selectLeague(e.target.value)}>{leaguesForCountry(country).map(l=><option key={l}>{l}</option>)}</select></div>
-    {!fixedAge&&<fieldset><legend>Idade inicial</legend><div className="vc-base-age">
+    <fieldset><legend>Idade inicial</legend><div className="vc-base-age">
      {([16,17] as const).map(age=><label key={age}><input type="radio" name="vc-base-age" checked={startAge===age} onChange={()=>setStartAge(age)}/><span>{age} anos</span></label>)}
-    </div></fieldset>}
+    </div></fieldset>
    </div>
    <p className="vc-base-filter-hint">A liga sugerida segue sua nacionalidade. Mude o país do clube para começar fora.</p>
    <div className="vc-base-pool">
