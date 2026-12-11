@@ -11,7 +11,7 @@ import { recordedRivalryName } from './rival-transfers.ts'
 export const PRESS_CATEGORIES=['Mercado','Partidas','Lesões','Polêmicas','Vida pessoal','Seleção','Prêmios','Temporada','Patrocínios','Bastidores','Legado'] as const
 export type PressCategory=typeof PRESS_CATEGORIES[number]
 export type PressKind='start'|'debut'|'first-goal'|'transfer'|'sponsor'|'injury'|'selection'|'national-match'|'naturalization'|'award'|'title'|'relegation'|'season'|'strong-form'|'weak-form'|'match-win'|'match-draw'|'match-loss'|'market-value'|'offers'|'controversy'|'relationship'|'coach'|'retirement'|'choice'
-type Metric='cash'|'friends'|'locker'|'fans'|'fame'|'exposure'|'reputation'|'mental'|'fitness'|'market'|'coach'|'recovery'|'rating'|'prestige'|'technique'|'discipline'|'family'|'preparation'|'offers'|'wellbeing'|'adaptation'
+type Metric='cash'|'friends'|'locker'|'fans'|'fame'|'exposure'|'reputation'|'mental'|'fitness'|'market'|'coach'|'recovery'|'rating'|'prestige'|'technique'|'discipline'|'family'|'preparation'|'offers'|'wellbeing'|'adaptation'|'followers'|'engagement'|'publicImage'|'directors'|'publicHeat'
 export type PressImpact={key:Metric;label:string;before:number;after:number;delta:number;unit:'pts'|'R$'|'jogos'|'clubes';direction:'up'|'down'}
 export type PressDetails={
  score?:{home:number;away:number}; goalMinute?:number
@@ -34,7 +34,7 @@ type Audit={key:string;stamp:PressStamp;clubs?:string[]}
 type AuditedCareer=Career&{pressAudit?:Audit[]}
 const PRESS_AUDIT_LIMIT=260
 const nonStayOffers=(c:Career)=>[...new Set((c.pendingMarket?.offers??[]).filter(x=>!x.isStay&&x.club!==c.club).map(x=>x.club))]
-const positiveWhenRises=(key:Metric)=>key!=='recovery'
+const positiveWhenRises=(key:Metric)=>key!=='recovery'&&key!=='publicHeat'
 function impact(key:Metric,label:string,before:number,after:number,unit:PressImpact['unit']='pts'):PressImpact|undefined{
  if(!Number.isFinite(before)||!Number.isFinite(after)||before===after)return
  return {key,label,before,after,delta:after-before,unit,direction:(after>before)===positiveWhenRises(key)?'up':'down'}
@@ -48,7 +48,15 @@ function knownImpacts(value:unknown):PressImpact[]{
 
 /** Reads committed model values, not the intended choice effects (clamps, injuries, seasons, and bonuses may change them). */
 export function capturePressChanges(before:Career,after:Career):PressImpact[]{
+ const pub=after.publicLife,was=before.publicLife
  const result=[
+  ...(pub&&was?[
+   impact('followers','Seguidores',was.followers,pub.followers),
+   impact('engagement','Engajamento',was.engagement,pub.engagement),
+   impact('publicImage','Imagem pública',was.image,pub.image),
+   impact('directors','Diretoria',was.directors,pub.directors),
+   impact('publicHeat','Pressão da imprensa',was.heat,pub.heat),
+  ]:[]),
   impact('fame','Fama',fameRating(before),fameRating(after)),
   impact('exposure','Exposição',before.fame,after.fame),
   impact('reputation','Reputação',before.stats.reputacao,after.stats.reputacao),

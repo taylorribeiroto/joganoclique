@@ -75,3 +75,8 @@
 .vida-craque-shell .vc-legacy-quick-actions .vc-legacy-share>a:first-child svg{flex:none}
 
 .vc-final-ratio{display:inline-block;white-space:nowrap;overflow-wrap:normal;word-break:normal}
+.vida-craque-shell .vc-legacy-wrap{min-width:0;max-width:100%;isolation:isolate}
+.vida-craque-shell .vc-legacy-wrap>div[role=tabpanel]{min-width:0;max-width:100%;position:relative}
+.vida-craque-shell .vc-legacy-image{height:auto}
+.vida-craque-shell .vc-legacy-actions .vc-legacy-share :is(a,button){min-width:0;overflow-wrap:break-word}
+.vida-craque-shell .vc-final-ratio{display:inline-block;white-space:nowrap;overflow-wrap:normal;word-break:keep-all;font-variant-numeric:tabular-nums}

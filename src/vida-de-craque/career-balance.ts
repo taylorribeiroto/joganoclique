@@ -5,19 +5,24 @@
  */
 export const CAREER_BALANCE={
  evolution:{
- curve:{youthUntil:23,peakUntil:29,declineFrom:31,youthMin:2,youthMax:5,peakMax:1,peakGain:.59,peakDrop:.31,declineMin:1,declineMax:3,latePhysicalLoss:5},
+ curve:{youthUntil:23,peakUntil:29,declineFrom:31,youthMin:2,youthMax:5,peakMax:1,peakGain:.55,peakDrop:.38,peakUncertainty:.30,peakConditionWeight:.002,peakFormWeight:.004,declineMin:1,declineMax:3,latePhysicalLoss:5},
  potential:{minimum:72,maximum:94,developUntil:26,baseSpread:6,gainThreshold:60,lossThreshold:37,carry:.72,carryLimit:1.65},
  production:{baselineOverall:55,baseGoalFactor:.54,goalSlope:.012,maximumGoalFactor:1.03,baseAssistFactor:.74,assistSlope:.007,maximumAssistFactor:1.05},
  state:{form:58,morale:62,condition:76,training:50,seasonCarry:.32},
  injury:{seasonBase:.035,choiceBase:.004,choiceRisk:.47,olderRiskPerYear:.085,lowConditionRisk:1.6,maxRisk:.34,gamesPerWeek:1.35,
-  forecastBase:.055,forecastAge:.0038,forecastCondition:.0019,forecastStarter:.014,forecastMax:.19,forecastGrave:.57,
-  maximumGames:24,maximumPenalty:12,
-  severity:{leve:{muscular:[2,2],ankle:[3,3],knee:[4,3]},moderada:{muscular:[5,4],ankle:[8,5],knee:[11,6]},grave:{muscular:[12,7],ankle:[14,8],knee:[17,9]}},
+  forecastBase:.145,forecastAge:.0045,forecastCondition:.0029,forecastStarter:.027,forecastMax:.39,
+  forecastRotation:.013,forecastStartAge:16,trainingLoadThreshold:67,forecastTraining:.0018,habitLoadWeight:3,
+  contactBase:.42,contactAggressive:.24,contactStrong:.06,contactReserveReduction:.09,
+  actionRiskMinimum:.09,actionContactBaseline:.07,
+  severityWeights:{muscular:[.66,.95],ankle:[.53,.94],knee:[.23,.71],fracture:[0,.58]},
+  maximumGames:30,maximumPenalty:12,
+  severity:{leve:{muscular:[2,2],ankle:[3,3],knee:[4,3],fracture:[7,4]},moderada:{muscular:[5,4],ankle:[8,5],knee:[11,6],fracture:[13,6]},grave:{muscular:[12,7],ankle:[14,8],knee:[17,9],fracture:[22,10]}},
   conservative:{baseRisk:.28,olderAdd:.08,lowFitnessAdd:.10,trainerReduction:.035,extraGames:5,extraPenalty:2},
   surgery:{extraGames:3,extraPenalty:1},
   muscular:{label:'Lesão muscular',games:4,overall:3,diagnosis:'Você sentiu a posterior da coxa numa arrancada.'},
-  ankle:{label:'Lesão no tornozelo',games:7,overall:5,diagnosis:'Você virou o tornozelo ao disputar a bola.'},
-  knee:{label:'Lesão no joelho',games:12,overall:7,diagnosis:'Você torceu o joelho ao mudar de direção.'},
+  ankle:{label:'Entorse no tornozelo',games:7,overall:5,diagnosis:'Você virou o tornozelo ao disputar a bola.'},
+  knee:{label:'Lesão ligamentar no joelho',games:12,overall:7,diagnosis:'Você torceu o joelho ao mudar de direção.'},
+  fracture:{label:'Fratura',games:13,overall:6,diagnosis:'Uma pancada forte em uma disputa de bola provocou uma fratura.'},
  },
 },
  market:{
@@ -93,4 +98,67 @@ export const CAREER_BALANCE={
  BRL:1, GBP:7, EUR:6, USD:5.25, CAD:3.8, ARS:.0037,
  SAR:1.4, QAR:1.44, AED:1.43, JPY:.035, KRW:.0036,
 },
+} as const
+
+/** Pesos simulados. Custos são frações de um mês de salário. */
+export const LIFE_BALANCE={
+ reserveSalary:2500, maxHistory:72, maxEventHistory:96, maxTrainingPerSeason:3,
+ starting:{mental:68,morale:62,condition:76,form:58,discipline:65,friendships:56,family:70,image:45,adaptation:76,coach:50,training:50,fans:50,fame:0},
+ traitGate:3, formCarry:.55, relationshipCarry:.9,
+ coachCareer:{discipline:62,leadership:3,minutes:14_400,courses:2},
+ performance:{moral:.021,mental:.014,condition:.017,discipline:.014,adaptation:.010,max:1.1},
+ trust:{mental:.07,discipline:.14,condition:.06,max:11},
+ injury:{mental:.005,discipline:.007,condition:.009,max:1.9,min:.65},
+ offers:{discipline:.08,adaptation:.035,agent:.065,debtorLeverage:3,max:9}, transfer:{adapt:19,mental:7,family:7,localAdapt:5,fame:2},
+ training:{
+  fisico:{cost:0,effects:{training:6,condition:-5,discipline:3}},
+  tecnico:{cost:0,effects:{training:5,form:3,friendships:-3}},
+  tatico:{cost:0,effects:{training:4,coach:4,condition:-3}},
+  mental:{cost:0,effects:{mental:6,morale:4,training:-2}},
+  descanso:{cost:0,effects:{condition:10,mental:3,training:-4,form:-2}},
+  extra:{cost:.035,effects:{training:9,condition:-8,family:-4,coach:4}},
+  fisioterapia:{cost:.06,effects:{condition:11,mental:3,training:-4}},
+  nutricionista:{cost:.045,effects:{condition:7,discipline:4,friendships:-2}},
+  psicologo:{cost:.04,effects:{mental:10,morale:5,training:-2}},
+ },
+} as const
+
+/** Valores de dinheiro em BRL interno. Impostos e custos são regras do jogo, não cálculo fiscal real. */
+export const LIFE_FINANCE_BALANCE={
+ opening:{portfolio:0,assets:0,familySupport:0,lastDecisionSeason:-1},
+ historyLimit:40,
+ maxValue:Number.MAX_SAFE_INTEGER, // limite de representação, não teto de riqueza do jogo
+ incomeBands:[{until:72_000,rate:0},{until:180_000,rate:.09},{until:540_000,rate:.16},{until:1_800_000,rate:.23},{until:Infinity,rate:.29}],
+ taxFactors:{'Brasil':.90,'Portugal':1.15,'Espanha':1.20,'Inglaterra':1.24,'Países Baixos':1.20,'Alemanha':1.20,'França':1.20,'Itália':1.12,
+  'Estados Unidos':1.05,'Canadá':1.04,'Argentina':.85,'Arábia Saudita':.10,'Catar':.10,'Emirados Árabes Unidos':.10,'Japão':1.02,'Coreia do Sul':.95},
+ livingFactors:{'Brasil':1,'Portugal':1.09,'Espanha':1.16,'Inglaterra':1.44,'Países Baixos':1.29,'Alemanha':1.28,'França':1.25,'Itália':1.15,
+  'Estados Unidos':1.32,'Canadá':1.34,'Argentina':.87,'Arábia Saudita':1.11,'Catar':1.20,'Emirados Árabes Unidos':1.24,'Japão':1.30,'Coreia do Sul':1.24},
+ annualLivingFloor:10_800,
+ annualLivingRate:{academy:.09,adult:.16,lavish:.24},
+ maxLivingShare:.42,
+ lowAge:18,
+ housing:{familia:.75,sozinho:1.28,parceiro:1.08},
+ dependants:{partnerFloor:4_800,childFloor:9_600,partnerShare:.03,childShare:.025,maxIncomeShare:.28},
+ maxIncomeCosts:.62,
+ annualAssetDepreciation:.14,
+ annualPropertyMaintenanceWeight:.012,
+ investment:{conservative:[-.04,-.025,.016,.035,.047,.056,.066,.078],variable:[-.19,-.12,-.055,.028,.085,.121,.179,.253]},
+
+ debtPaymentShare:.40,
+ event:{firstSeason:2,repeatAfter:3,reserveWages:1.2,investWages:2,aidWages:.65,depositCapShare:.36},
+ veteran:{start:31,primeOVR:78,lowOVR:66,decayPerYear:.069,maxDecay:.64,markedDemandDecay:.022,rolePenalty:.12},
+} as const
+
+/** Números da vida pública fictícia. Não são audiência, salários ou contratos reais. */
+export const CELEBRITY_BALANCE={
+ adultAge:18, firstAppearance:2, firstFame:6, exposureThreshold:18,
+ invitation:{base:.52,fame:.004,max:.86,rapidMaximum:1},
+ controversy:{base:.16,heat:.008,high:55,max:.83},
+ followerBase:180, followerCap:20_000_000, fameAmplifier:.013,
+ initial:{image:64,engagement:8,directors:65,heat:0},
+ organic:{perMinute:.06,perGoal:85,perFame:55,champion:420},
+ traditional:{minImage:62,minFollowers:1900,maxHeat:39,lossImage:38,lossHeat:73,stipend:.29},
+ viral:{minFollowers:3600,minHeat:30,stipend:.56},
+ transfer:{pressureHeat:58,minImage:48,noEliteHeat:78,pressurePenalty:8},
+ imageSeasonDrift:.10,seasonCooling:4,heatPeakCooling:7,historyCount:46,contactCount:18,traitMin:3,
 } as const

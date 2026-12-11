@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Clock3, RotateCcw, Zap } from 'lucide-react'
 import './quick-decision.css'
 
@@ -11,6 +11,9 @@ export default function TimedDecision<T>({story,renderChoices,onSelect,disabled=
 }){
  const [seconds,setSeconds]=useState(LIMIT)
  const [mode,setMode]=useState<TimerMode>('timed')
+ const [resetOpen,setResetOpen]=useState(false)
+ const dialog=useRef<HTMLDialogElement>(null)
+ const resetHeading=useId(),resetDescription=useId()
  const actionArea=useRef<HTMLFieldSetElement>(null)
  const restartButton=useRef<HTMLButtonElement>(null)
  const returnFocus=useRef(false)
@@ -19,7 +22,7 @@ export default function TimedDecision<T>({story,renderChoices,onSelect,disabled=
  const pick=useRef(onSelect)
  useEffect(()=>{pick.current=onSelect},[onSelect])
  useEffect(()=>{
-  if(mode!=='timed'||disabled)return
+  if(mode!=='timed'||disabled||resetOpen)return
   const actions=actionArea.current
   let visible=typeof IntersectionObserver==='undefined'
   let last=performance.now()
@@ -47,7 +50,7 @@ export default function TimedDecision<T>({story,renderChoices,onSelect,disabled=
    document.removeEventListener('visibilitychange',resetClock)
    window.clearInterval(timer)
   }
- },[mode,disabled])
+ },[mode,disabled,resetOpen])
  useEffect(()=>{
   if(returnFocus.current&&mode==='expired'){
    restartButton.current?.focus()
@@ -55,20 +58,38 @@ export default function TimedDecision<T>({story,renderChoices,onSelect,disabled=
   }
  },[mode])
  const choose=(i:T)=>{
-  if(disabled||resolved.current||mode==='expired'||(mode==='timed'&&remaining.current<=0))return
+  if(disabled||resetOpen||resolved.current||mode==='expired'||(mode==='timed'&&remaining.current<=0))return
   resolved.current=true
   const result=pick.current(i)
   // An unsuccessful cloud save leaves this choice available on the same screen.
   if(result)void result.then(ok=>{if(!ok)resolved.current=false},()=>{resolved.current=false})
  }
- const restart=()=>{remaining.current=LIMIT*1000;setSeconds(LIMIT);setMode('timed')}
+ const restart=()=>{
+  remaining.current=LIMIT*1000;setSeconds(LIMIT);setMode('timed')
+  dialog.current?.close()
+ }
+ const askReset=()=>{setResetOpen(true);dialog.current?.showModal()}
+ const leaveReset=()=>{setResetOpen(false);restartButton.current?.focus()}
+
  return <section className="vc-quick-event" aria-label="Decisão rápida com tempo limitado">
   <div className="vc-quick-top"><span><Zap size={15} aria-hidden="true"/> Momento relâmpago</span><span className="vc-quick-clock"><Clock3 size={15} aria-hidden="true"/> {mode==='untimed'?'Sem tempo limite':seconds+'s'}</span></div>
   {mode!=='untimed'&&<div className="vc-quick-timer" role="progressbar" aria-label="Tempo restante para escolher" aria-valuemin={0} aria-valuemax={LIMIT} aria-valuenow={seconds}><div style={{width:(seconds/LIMIT*100)+'%'}}/></div>}
+  {mode!=='untimed'&&<div className="vc-quick-timer-tools" aria-label="Controle do cronômetro">
+   <button ref={restartButton} type="button" disabled={disabled} onClick={askReset}><RotateCcw size={14} aria-hidden="true"/> Reiniciar {LIMIT}s</button>
+  </div>}
+  <dialog ref={dialog} className="vc-quick-confirm" aria-labelledby={resetHeading} aria-describedby={resetDescription} onClose={leaveReset}>
+   <div>
+    <strong id={resetHeading}>Reiniciar o cronômetro?</strong>
+    <p id={resetDescription}>Você terá {LIMIT} segundos de novo. Nenhuma resposta será enviada.</p>
+    <div className="vc-quick-confirm-actions">
+     <button type="button" autoFocus onClick={()=>dialog.current?.close()}>Cancelar</button>
+     <button type="button" onClick={restart}>Confirmar reinício</button>
+    </div>
+   </div>
+  </dialog>
   {story}
   {mode==='expired'?<div className="vc-quick-recovery">
    <p role="status">Tempo esgotado. Nenhuma opção foi escolhida por você.</p>
-   <button ref={restartButton} type="button" onClick={restart}><RotateCcw size={14} aria-hidden="true"/> Reiniciar {LIMIT}s</button>
    <button type="button" onClick={()=>setMode('untimed')}>Escolher sem cronômetro</button>
   </div>:<>
    <fieldset className="vc-quick-area vc-quick-options" disabled={disabled} ref={actionArea}>{renderChoices(choose)}</fieldset>

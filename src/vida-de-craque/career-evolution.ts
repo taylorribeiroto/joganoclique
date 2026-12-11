@@ -80,9 +80,17 @@ export function settleSeasonEvolution(before:Career,after:Career,season:SeasonSu
   trend-=nextPotential-e.potential
   potentialTrend=bound(Math.round(trend*1000)/1000,-cfg.carryLimit,cfg.carryLimit)
  }
- const peakQuality=development+(e.form-defaults.form)*.003+((before.life?.metrics.discipline??55)-55)*.002
+ // Year-to-year variance reflects form and health without changing the age curve or exceeding ±1.
+ let variance=(before.seed^Math.imul(season.season,0x9e3779b1))>>>0
+ variance=Math.imul(variance^(variance>>>16),0x85ebca6b)
+ variance=Math.imul(variance^(variance>>>13),0xc2b2ae35)
+ const swing=((((variance^(variance>>>16))>>>0)/4294967296)-.5)*curve.peakUncertainty
+ const modern=!!before.life||before.chronologyVersion===1
+ const peakQuality=development+(e.form-defaults.form)*curve.peakFormWeight+
+  (e.condition-defaults.condition)*curve.peakConditionWeight+(e.morale-defaults.morale)*.0015+
+  ((before.life?.metrics.discipline??before.stats.disciplina)-55)*.002+swing
  const delta=age<=curve.youthUntil?curve.youthMin+Math.round((curve.youthMax-curve.youthMin)*development):
-  age<=curve.peakUntil?(before.life?(peakQuality>=curve.peakGain?curve.peakMax:peakQuality<curve.peakDrop?-1:0):
+  age<=curve.peakUntil?(modern?(peakQuality>=curve.peakGain?curve.peakMax:peakQuality<curve.peakDrop?-1:0):
    development>=.53?curve.peakMax:0):age<curve.declineFrom?0:
   -Math.round(bound(1+Math.max(0,age-curve.declineFrom)*.17+(1-development)*.85,curve.declineMin,curve.declineMax))
  const target=bound(start.seasonOverall+delta,50,nextPotential)

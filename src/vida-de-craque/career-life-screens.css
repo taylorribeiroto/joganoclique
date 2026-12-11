@@ -62,3 +62,8 @@
 .vc-life-history li{display:grid;gap:2px;padding:5px 8px;border-left:2px solid var(--life-accent);font-size:.86rem}
 .vc-life-history li>span{color:var(--life-soft);font-size:.75rem}
 .vc-life-shortcuts{--life-ink:#f7faff;display:flex;flex-wrap:wrap;gap:5px;margin:0 0 9px}
+
+.vc-life-paths{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr));align-items:stretch}
+.vc-life-path{display:flex;flex-direction:column;gap:.48rem;min-width:0;border:1px solid #44516b;border-radius:.75rem;padding:.75rem;background:#1b2436;overflow-wrap:anywhere}
+.vc-life-path h4,.vc-life-path p,.vc-life-path ul{position:static;font-size:inherit;line-height:1.35;margin:0}
+.vc-life-path h4{font-weight:800}.vc-life-path ul{padding-left:1rem;font-size:.83rem}.vc-life-path button{margin-top:auto}

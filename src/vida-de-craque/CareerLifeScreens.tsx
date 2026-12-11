@@ -3,7 +3,6 @@ import {financeDecisionFor} from './life-finance'
 import { useId, useState, type ReactNode } from 'react'
 import { Activity, ArrowLeft, ArrowRight, BarChart3, Coins, Dumbbell, Heart, HeartPulse, Shield, UsersRound, type LucideIcon } from 'lucide-react'
 import { activeRecovery, injuryLabel, playerOverall, type Career } from './engine'
-import { careerClub } from './brazil-divisions'
 import { weeksForGames } from './career-evolution'
 import { compactTransferMoney, transferMoney } from './transfer-currency'
 import { ArenaFinances } from './ArenaNavigation'
@@ -68,7 +67,6 @@ export function TrainingScreen({career,onPendingChoice,onTraining,trainingBusy=f
  const recovery=activeRecovery(career)
  const {metrics,focus,trainingUsed}=lifeOf(career)
  const match=lifeMatchModifiers(career)
- const country=careerClub(career)?.country
  const [selected,setSelected]=useState<TrainingAction>()
  const [status,setStatus]=useState('')
  const selectedName=trainings.find(item=>item.id===selected)?.name
@@ -96,7 +94,7 @@ export function TrainingScreen({career,onPendingChoice,onTraining,trainingBusy=f
    <div className="vc-life-training-grid">{trainings.map(({id,name})=><button key={id} type="button" className="vc-life-action"
     disabled={trainingBusy} aria-pressed={id===selected} onClick={()=>{setStatus('');setSelected(id)}}>{name}</button>)}</div>
    {quote&&<div className="vc-life-preview" aria-live="polite">
-    <strong>{selectedName} · {quote.cost===0?'Gratuito':transferMoney(quote.cost,country)}</strong>
+    <strong>{selectedName} · {quote.cost===0?'Gratuito':transferMoney(quote.cost)}</strong>
     {quote.reason&&<p>{quote.reason}</p>}
     {!!Object.keys(quote.effects).length&&<ul>{Object.entries(quote.effects).flatMap(([key,value])=>typeof value==='number'?[<li key={key}>{metricLabels[key]??key}: {value>0?'+':''}{value}</li>]:[])}</ul>}
     <button type="button" className="vc-life-action is-primary" disabled={!quote.available||trainingBusy} onClick={()=>void confirm()}>Confirmar preparação</button>
@@ -114,21 +112,21 @@ export function TrainingScreen({career,onPendingChoice,onTraining,trainingBusy=f
 
 export function FinanceScreen({career,onPendingChoice,onFinance,financeBusy=false,details,...screen}:ScreenProps&{onPendingChoice?:()=>void;onFinance?:(index:number)=>unknown;financeBusy?:boolean;details?:ReactNode}){
  const financeActions=onFinance?financeDecisionFor(career):undefined
- const country=careerClub(career)?.country
  return <Screen {...screen} name="Finanças" kind="finance" Icon={Coins} subtitle="Consulte seu saldo, seus contratos e o que aconteceu com seu valor de mercado.">
   <ArenaFinances career={career}/>
+  <p>Todos os valores pessoais e do extrato são exibidos em reais (R$).</p>
   <Box title="Vínculo atual" Icon={Shield}>
    <Metrics items={[{label:'Clube',value:career.club},{label:'Contrato até',value:career.contractUntilSeason===undefined?'Não registrado':'Temporada '+career.contractUntilSeason},
-    {label:'Multa rescisória',value:career.releaseClause===undefined?'Não registrada':compactTransferMoney(career.releaseClause,country)},
+    {label:'Multa rescisória',value:career.releaseClause===undefined?'Não registrada':compactTransferMoney(career.releaseClause)},
     ...(career.loanUntilSeason===undefined?[]:[{label:'Fim do empréstimo',value:'Temporada '+career.loanUntilSeason}])]}/>
    <PendingChoice title="Ver proposta pendente" onClick={onPendingChoice}/>
   </Box>
   <Box title="Patrimônio" Icon={Coins}>
    <Metrics items={[
-    {label:'Patrimônio líquido',value:transferMoney(financeNetWorth(career.finance,career.money,career.rapidLuxuryDebt),country)},
-    {label:'Investimentos',value:transferMoney(career.finance?.portfolio??0,country)},{label:'Bens',value:transferMoney(career.finance?.assets??0,country)},
-    {label:'Ajuda à família',value:transferMoney(career.finance?.familySupport??0,country)},
-    {label:'Saldo devedor',value:transferMoney(career.rapidLuxuryDebt??0,country)}
+    {label:'Patrimônio líquido',value:transferMoney(financeNetWorth(career.finance,career.money,career.rapidLuxuryDebt))},
+    {label:'Investimentos',value:transferMoney(career.finance?.portfolio??0)},{label:'Bens',value:transferMoney(career.finance?.assets??0)},
+    {label:'Ajuda à família',value:transferMoney(career.finance?.familySupport??0)},
+    {label:'Saldo devedor',value:transferMoney(career.rapidLuxuryDebt??0)}
    ]}/>
    <p>O valor de mercado do passe é uma estimativa de transferência, não faz parte do patrimônio do atleta.</p>
   </Box>
@@ -138,21 +136,23 @@ export function FinanceScreen({career,onPendingChoice,onFinance,financeBusy=fals
   </Box>}
   <Box title="Extrato por temporada" Icon={Coins}>
    {career.finance?.history.length?<div className="vc-life-ledger">{[...career.finance.history].reverse().map(entry=>{
-    const money=(n:number)=>transferMoney(n,entry.country)
+    const money=(n:number)=>transferMoney(n)
     return <details key={entry.season}>
      <summary><span>Temporada {entry.season} · {entry.club}</span><strong>{money(entry.closingCash)}</strong></summary>
      <Metrics items={[
       {label:'Salários brutos',value:money(entry.grossSalary)},{label:'Patrocínios',value:money(entry.sponsors)},
       {label:'Salário retido',value:money(entry.withheldSalary)},{label:'Salário recuperado',value:money(entry.recoveredSalary)},
-      {label:'Impostos',value:money(entry.tax)},{label:'Custo de vida',value:money(entry.costs)},
-      {label:'Dívidas pagas',value:money(entry.debtPaid)},{label:'Rendimento de investimentos',value:money(entry.investmentGain)},
+      {label:'Impostos simulados',value:money(entry.tax)},{label:'Custo de vida',value:money(entry.costs)},
+      ...(entry.familyCosts===undefined?[]:[{label:'Despesas com a família',value:money(entry.familyCosts)}]),
+      ...(entry.openingCash===undefined?[]:[{label:'Caixa de abertura',value:money(entry.openingCash)}]),
+      {label:'Dívidas pagas',value:money(entry.debtPaid)},{label:entry.investmentGain<0?'Perda nos investimentos':'Rendimento de investimentos',value:money(entry.investmentGain)},
       {label:'Créditos e débitos do jogo',value:money(entry.choiceChange)},{label:'Caixa no encerramento',value:money(entry.closingCash)}
      ]}/>
     </details>
    })}</div>:<p>O extrato começa no primeiro fechamento financeiro registrado. Saves antigos não recebem lançamentos retroativos.</p>}
   </Box>
   {!!career.finance?.movements?.length&&<Box title="Entradas e saídas recentes" Icon={Coins}><ul className="vc-life-list">
-   {[...career.finance.movements].reverse().map((m,i)=><li key={i}>Temporada {m.season} · {m.label}: <strong>{m.amount>0?'+':''}{transferMoney(m.amount,m.country)}</strong></li>)}
+   {[...career.finance.movements].reverse().map((m,i)=><li key={i}>Temporada {m.season} · {m.label}: <strong>{m.amount>0?'+':''}{transferMoney(m.amount)}</strong></li>)}
   </ul></Box>}
   {details}
  </Screen>
@@ -169,7 +169,7 @@ export function RelationshipsScreen({career,name='Relacionamentos',onChooseLifes
    <Meters items={[{label:'Família',value:life.metrics.family},{label:'Amizades',value:life.metrics.friendships},{label:'Entrosamento com o elenco',value:career.lifeState?.lockerRoom},{label:'Torcida',value:life.metrics.fans},{label:'Representante',value:life.people.agent.level}]}/>
   </Box>
   <Box title="Fora de campo" Icon={Heart}>
-   <Metrics items={[{label:'Situação amorosa',value:life.family.marital?lifeDisplay(String(life.family.marital)):relationship},{label:'Filhos',value:life.family.children},{label:'Moradia',value:life.family.home?lifeDisplay(String(life.family.home)):'Não registrada'},...(career.lifeState?.car?[{label:'Carro',value:career.lifeState.car==='esportivo'?'Esportivo':'Usado'}]:[])]}/>
+   <Metrics items={[{label:'Situação amorosa',value:life.family.engaged?'Noivado':life.family.marital?lifeDisplay(String(life.family.marital)):relationship},{label:'Filhos',value:life.family.children},{label:'Moradia',value:life.family.home?lifeDisplay(String(life.family.home)):'Não registrada'},...(career.lifeState?.car?[{label:'Carro',value:career.lifeState.car==='esportivo'?'Esportivo':'Usado'}]:[])]}/>
    {!onChooseLifestyle&&career.lifestyle&&<LifestyleSummary value={career.lifestyle}/>}
    <PendingChoice title="Abrir decisão de vida pessoal" onClick={onPendingChoice}/>
   </Box>
@@ -234,7 +234,7 @@ export function StatisticsScreen({career,current,overallHistory,...screen}:Scree
     {label:'Jogos',value:amount(aggregate?total('matches'):selected.matches)},{label:'Gols',value:amount(aggregate?career.goals:selected.goals)},
     {label:'Assistências',value:amount(aggregate?career.assists:selected.assists)},{label:'Minutos',value:amount(aggregate?total('minutes'):selected.minutes)},
     {label:'Como titular',value:amount(aggregate?total('starts'):selected.starts)},{label:'Jogos perdidos por lesão',value:amount(aggregate?total('gamesMissed'):selected.gamesMissed)},
-    ...(selected?[{label:'Clube',value:selected.club},{label:'Geral',value:amount(selected.overall)},{label:'Lesões',value:amount(selected.injuries)},{label:'Valor de mercado',value:selected.marketValue===undefined?'—':compactTransferMoney(selected.marketValue,careerClub({club:selected.club})?.country)},{label:'Nota média',value:selected.averageRating===undefined?'—':decimal.format(selected.averageRating)}]:
+    ...(selected?[{label:'Clube',value:selected.club},{label:'Geral',value:amount(selected.overall)},{label:'Lesões',value:amount(selected.injuries)},{label:'Valor de mercado',value:selected.marketValue===undefined?'—':compactTransferMoney(selected.marketValue)},{label:'Nota média',value:selected.averageRating===undefined?'—':decimal.format(selected.averageRating)}]:
      [{label:'Partidas pela seleção',value:amount(career.nationalCaps??0)},{label:'Títulos',value:amount(career.trophies)},{label:'Lesões',value:amount(career.injuries)}])
    ]}/>
    {!statRows.length&&<p>Os números detalhados aparecem conforme os jogos e as temporadas são registrados.</p>}

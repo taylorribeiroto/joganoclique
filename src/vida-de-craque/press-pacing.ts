@@ -101,7 +101,7 @@ export function collectEditorialFacts(c:Career):PressFact[]{
  return collectPressFacts(c).filter(fact=>{
   // Enquanto o atleta ainda escolhe a comemoração, o jornal não antecipa a rodada recém-jogada.
   if(fact.season===(c.pendingPostMatchPress?.season??c.pendingGoalMoment?.season))return false
-  if(!priority(fact))return false
+  if(fact.news?.eventId.startsWith('celebridade-')||!priority(fact))return false
   const key=matchFact(fact)?fact.id:[fact.kind,fact.season,fact.club,fact.headline.normalize('NFC').trim().toLowerCase()].join('|')
   if(used.has(key))return false
   used.add(key)
@@ -114,7 +114,7 @@ const matchChanged=(before:Career,after:Career)=>before.pressMatches!==after.pre
 
 function turnCandidates(before:Career,after:Career):PressFact[]{
  const already=new Set(uniqueNews(before).map(n=>n.id))
- const fresh=uniqueNews(after).filter(n=>!already.has(n.id)).map(n=>pressFactForNews(after,n))
+ const fresh=uniqueNews(after).filter(n=>!already.has(n.id)&&!n.eventId.startsWith('celebridade-')).map(n=>pressFactForNews(after,n))
  const seasonClosed=after.year>before.year||!!(before.pendingFixture&&!after.pendingFixture&&after.year===before.year&&
   after.seasonReports?.some(r=>r.season===after.year)&&!before.seasonReports?.some(r=>r.season===after.year))
  const newRetirement=after.completed&&!before.completed
@@ -156,12 +156,14 @@ export function stampDecisionPresentation(before:Career,after:Career,confirmedPr
 export function queuedImportantHeadline(c:Career,news:NewsOutcome):boolean{
  // For secondary real editions, never drop a strong event merely because a different
  // headline won the main slot of that decision. Ordinary entries still stay in the archive.
+ if(news.eventId.startsWith('celebridade-'))return false
  if(news.eventId==='rapido-dispensa'&&c.pendingMarket?.dismissal?.club===news.club)return true
  const fact=pressFactForNews(c,news)
  return (fact.kind!=='transfer'||isCurrentClubArrival(c,news))&&opensEditorialStoryAutomatically(fact)
 }
 
 export function currentEditorialStory(c:Career,result?:NewsOutcome):PressFact|undefined{
+ if(result?.eventId.startsWith('celebridade-'))return
  const state=c.decisionPresentation
  if(state&&result&&state.resultId!==result.id){
   // A loan return can be promoted to pending only after dismissing the season result.

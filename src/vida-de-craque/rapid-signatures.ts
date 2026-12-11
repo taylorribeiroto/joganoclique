@@ -1,7 +1,6 @@
 import type { Career,Choice,Event } from './engine.ts'
 import { varietyHash } from './career-variety.ts'
 import { canGetCelebrityInvite } from './contextual-events.ts'
-import { clubById,clubByName } from './clubs.ts'
 import { MARKET_BALANCE } from './market-balance.ts'
 import { salaryScaledPrice } from './transfer-markets.ts'
 import { transferMoney } from './transfer-currency.ts'
@@ -14,11 +13,10 @@ export const dueRapidDistance=(c:Career)=>!c.rapidSignatures?.distance&&c.year>=
 export function rapidLuxuryQuote(c:Career){
  const {houseMinSalary,houseMonths,carMonths,entryCashShare}=MARKET_BALANCE.lifestyle
  const house=variation(c,'bem')%2===0&&(c.monthlySalary??0)>=houseMinSalary
- const club=clubById(c.clubId??'')??clubByName(c.club)
  const wage=Math.max(1500,c.monthlySalary??2500)
  const price=salaryScaledPrice(wage,house?houseMonths:carMonths)
  const entry=Math.min(price,Math.max(0,Math.floor(c.money*entryCashShare)))
- return {house,wage,price,entry,balance:price-entry,money:(value:number)=>transferMoney(value,club?.country)}
+ return {house,wage,price,entry,balance:price-entry,money:(value:number)=>transferMoney(value)}
 }
 
 function luxury(c:Career):Event{

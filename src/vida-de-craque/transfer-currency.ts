@@ -69,3 +69,8 @@ export function roundTransferQuote(amountInBrl:number,country?:string,kind:'mont
  const step=Math.max(first,Math.min(last,Math.round(amountInBrl/unit)))
  return Math.round(step*unit)
 }
+
+/** Valor principal sempre em reais. A moeda contratual é só uma referência. */
+export function localMoneyReference(amountInBrl:number,country?:string){
+ return transferCurrency(country)==='BRL'?undefined:'≈ '+transferMoney(amountInBrl,country)
+}

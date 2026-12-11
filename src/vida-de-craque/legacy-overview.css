@@ -38,3 +38,32 @@
 .vida-craque-shell .vc-legacy-story .vc-legacy-diary{margin-top:10px;padding:9px;border:1px solid #968ad862;border-radius:9px;background:#171833}
 .vida-craque-shell .vc-legacy-story .vc-legacy-diary summary{cursor:pointer;font-size:12px;font-weight:900;color:#e5dcff;min-height:35px;line-height:35px}
 .vida-craque-shell .vc-summary-clubs .vc-crest{filter:drop-shadow(0 0 1px #e9f5ffb5) drop-shadow(0 2px 2px #0008)}
+
+/* Cards use natural height and their own grid rows, even inside a narrow career rail. */
+.vida-craque-shell .vc-final-overview{min-width:0;max-width:100%;container:legacy-overview / inline-size}
+.vida-craque-shell .vc-final-overview header .vc-summary-meta{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 10px;margin:4px 0 0}
+.vida-craque-shell .vc-final-overview header .vc-final-ratio{font-size:.78rem;letter-spacing:0;white-space:nowrap;overflow-wrap:normal;word-break:keep-all;color:#e3f1ff}
+.vida-craque-shell .vc-final-overview .vc-summary-legacy-name{font-size:.83rem;line-height:1.3;overflow-wrap:break-word;margin:4px 0 0}
+.vida-craque-shell .vc-summary-hud{grid-template-columns:minmax(54px,.8fr) minmax(0,3.5fr);gap:6px}
+.vida-craque-shell .vc-summary-tags{gap:5px}
+.vida-craque-shell .vc-summary-tags>div{overflow:visible;padding:4px;min-height:38px}
+.vida-craque-shell .vc-summary-tags>div>span{font-size:.66rem;text-wrap:balance}
+.vida-craque-shell .vc-summary-tags strong{overflow-wrap:break-word}
+.vida-craque-shell .vc-summary-match>div{min-width:0;padding:5px 3px;overflow-wrap:break-word}
+.vida-craque-shell .vc-summary-match dd{font-variant-numeric:tabular-nums}
+.vida-craque-shell .vc-summary-section li{overflow-wrap:anywhere;font-size:.71rem}
+.vida-craque-shell .vc-summary-prize b{right:-5px;white-space:nowrap}
+.vida-craque-shell .vc-legacy-story .vc-legacy-diary summary{min-height:44px;line-height:1.4;align-content:center;padding:5px}
+@container legacy-overview (max-width:335px){
+ .vida-craque-shell .vc-summary-tags{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .vida-craque-shell .vc-summary-tags .vc-summary-market{grid-row:1;grid-column:2}
+ .vida-craque-shell .vc-summary-ovr{min-height:90px}
+ .vida-craque-shell .vc-summary-tags strong{font-size:clamp(.8rem,3.5vw,1rem)}
+ .vida-craque-shell .vc-summary-section :is(ul,ol){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));row-gap:10px}
+ .vida-craque-shell .vc-summary-section :is(ul,ol)>li{width:auto}
+}
+@container legacy-overview (max-width:225px){
+ .vida-craque-shell .vc-summary-hud{grid-template-columns:minmax(0,1fr)}
+ .vida-craque-shell .vc-summary-ovr{grid-row:auto;min-height:61px}
+ .vida-craque-shell .vc-summary-section :is(ul,ol){grid-template-columns:repeat(2,minmax(0,1fr))}
+}

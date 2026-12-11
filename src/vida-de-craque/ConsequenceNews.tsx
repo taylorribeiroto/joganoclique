@@ -14,7 +14,7 @@ import './consequence-news.css'
 import './decision-consequence.css'
 
 const toneLabels={boa:'Efeito positivo',ruim:'Efeito negativo',mista:'Ganhos e custos'}
-const topImpact=['rating','cash','preparation','coach','fitness','fame','friends','locker','mental','technique','reputation','family','fans','discipline']
+const topImpact=['rating','followers','publicImage','engagement','directors','publicHeat','cash','preparation','coach','fitness','fame','friends','locker','mental','technique','reputation','family','fans','discipline']
 function sortedImpacts(values:readonly PressImpact[]){
  const ordered=(key:string)=>topImpact.includes(key)?topImpact.indexOf(key):topImpact.length
  return [...values].sort((a,b)=>ordered(a.key)-ordered(b.key))

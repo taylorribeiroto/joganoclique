@@ -1,8 +1,9 @@
+import {activateCelebrityWorld} from './celebrity-world'
 import CareerLifeLegacy from './CareerLifeLegacy'
 import {takeLifeFinance} from './life-finance'
 import {activateCareerLife} from './life-career'
 import { CareerCondition } from './OverallProgress'
-import SeasonLeagueTable from './SeasonLeagueTable'
+import SeasonLeagueTable, { NationalCampaignArchive } from './SeasonLeagueTable'
 import { activateCareerEvolution,weeksForGames } from './career-evolution'
 import { activateCareerChronology,careerUiSeason,seasonSquadTrack } from './career-chronology'
 import type { ContractPriority } from './contract-negotiation'
@@ -59,7 +60,7 @@ import CurrentPlayerCard from './CurrentPlayerCard'
 import { queuedImportantHeadline, resolvePostMatchPress, stampDecisionPresentation } from './press-pacing'
 import LegacyCard from './LegacyCard'
 import SponsorshipDesk from './SponsorshipDesk'
-import WorldPressDesk from './WorldPressDesk'
+import CareerMediaDesk,{PublicLifeLegacy} from './CelebrityPortal'
 import PlayerProfile from './PlayerProfile'
 import { careerStage } from './progression'
 import { POST_CAREERS, choosePostCareer } from './progression'
@@ -80,7 +81,7 @@ const ProfessionalCareer=lazy(()=>import('./ProfessionalCareer'))
 function professionalRequested(){return typeof window!=='undefined'&&new URLSearchParams(window.location.search).get('modo')==='profissional'}
 const statNames: Record<Stat,string> = {talento:'Técnica',fisico:'Físico',mental:'Mental',reputacao:'Reputação',familia:'Família',disciplina:'Disciplina'}
 const colors: Record<Stat,string>={talento:'#22e6a0',fisico:'#38bdf8',mental:'#c084fc',reputacao:'#fbbf24',familia:'#fb7185',disciplina:'#a3e635'}
-function readSave(): Career|null { try {const raw=localStorage.getItem(SAVE_KEY); if(!raw)return null; const data:unknown=JSON.parse(raw);return validCareer(data)?activateCareerLife(activateCareerEvolution(activateCareerChronology(finishAutomaticMatch(activateDilemmas(restoreRapidFormat(data)))))):null}catch{return null} }
+function readSave(): Career|null { try {const raw=localStorage.getItem(SAVE_KEY); if(!raw)return null; const data:unknown=JSON.parse(raw);return validCareer(data)?activateCelebrityWorld(activateCareerLife(activateCareerEvolution(activateCareerChronology(finishAutomaticMatch(activateDilemmas(restoreRapidFormat(data))))))):null}catch{return null} }
 function StatCard({title,value,color}:{title:string;value:number;color:string}){return <div className="vc-stat rounded-xl bg-white/[.035] border border-white/10 p-3"><div className="flex items-center justify-between text-xs font-bold text-slate-200"><span>{title}</span><span>{value}</span></div><div className="mt-2 h-2 bg-white/10 rounded-full overflow-hidden"><div className="h-full rounded-full transition-all duration-300" style={{width:value+'%',backgroundColor:color}}/></div></div>}
 const newClubDraw=(country:string,league:string)=>({
  country,league,page:0,seed:Math.floor(Math.random()*4294967295),clubId:'',
@@ -284,7 +285,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
     return
    }
    setShowCover(false);setTab('central');setOpenedTabs(new Set(['central']))
-   const fresh=activateCareerLife(activateCareerEvolution(activateCareerChronology(activateCareerVariety(activateStoryPack(createCareer(name,position,modeChoice,undefined,shirtName,foot,shirtNumber,selectedClub.id,nationality,startAge,selectedAgent,lifestyle,renownedAgentId))))))
+   const fresh=activateCelebrityWorld(activateCareerLife(activateCareerEvolution(activateCareerChronology(activateCareerVariety(activateStoryPack(createCareer(name,position,modeChoice,undefined,shirtName,foot,shirtNumber,selectedClub.id,nationality,startAge,selectedAgent,lifestyle,renownedAgentId)))))))
    setCareer({...fresh,pressLanguage,negotiationPriority,...(modeChoice==='lenda'?{appearance}:{})});setConfirmReset(false)
  }
  const start=()=>startAs(mode)
@@ -425,7 +426,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
            :career.completed ? <div className="vc-legado-end">{career.rapidSprint&&<header className="vc-rapid-finish"><h2>Rápido concluído</h2>
   <p>Você completou {career.year} temporadas. Compartilhe sua cartinha e desafie os amigos.</p></header>}
   {accountsEnabled&&<button className="vc-pro-primary mb-3" type="button" onClick={onAccountHistory}>Guardar carreira no meu histórico</button>}
-  <LegacyCard career={career}/><CareerLifeLegacy career={career} onChoose={id=>setCareer(prev=>prev?choosePostCareer(prev,id):prev)}/>{!career.life&&!career.rapidSprint&&!career.postCareer&&<details className="vc-next-career">
+  <LegacyCard career={career}/><PublicLifeLegacy career={career}/><CareerLifeLegacy career={career} onChoose={id=>setCareer(prev=>prev?choosePostCareer(prev,id):prev)}/>{!career.life&&!career.rapidSprint&&!career.postCareer&&<details className="vc-next-career">
   <summary>E depois da aposentadoria?</summary>
   <p className="text-slate-300 text-sm mb-4">Sua história continua. Escolha o próximo capítulo para registrar seu legado.</p>
   <div className="grid sm:grid-cols-2 gap-3">
@@ -530,7 +531,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
         <div className="vc-console-section-title"><span>VESTIÁRIO E TEMPORADAS</span><h2>Meu clube</h2></div>
         <div className="vc-console-modules">
          <ClubOverview career={career}/>
-         <div id="vc-arena-history" tabIndex={-1}><CareerTimeline career={career}/></div>
+         <div id="vc-arena-history" tabIndex={-1}><CareerTimeline career={career}/><NationalCampaignArchive career={career}/></div>
          <div id="vc-arena-achievements" tabIndex={-1}><CareerDashboard key={arenaNav==='conquistas'?arenaJumpRevision:'temporadas'} career={career} preferredTab={arenaNav==='conquistas'?'trofeus':undefined}/></div>
          <div id="vc-arena-calendar" tabIndex={-1} className="vc-panel vc-broadcast-finances">
           <h3>Calendário da carreira</h3><p>Temporada {career.pendingMarket?.season??career.year+1} · {stage}</p>
@@ -543,7 +544,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
       <section id="vc-screen-jornal" role="tabpanel" aria-labelledby="vc-nav-jornal" hidden={tab!=='jornal'} tabIndex={0} className="vc-console-panel vc-console-detail">
        {openedTabs.has('jornal')&&<>
         <div className="sr-only"><h2>Central de notícias</h2></div>
-        <WorldPressDesk career={career}/>
+        <CareerMediaDesk career={career}/>
        </>}
       </section>
        </div>

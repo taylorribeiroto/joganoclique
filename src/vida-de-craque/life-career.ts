@@ -3,6 +3,9 @@ import {financeMovement} from './life-finance.ts'
 import type {Career,Choice,Event,SeasonSummary} from './engine.ts'
 import {clubById,clubByName} from './clubs.ts'
 import {LIFE_BALANCE as B} from './life-balance.ts'
+import {recoveryDecision} from './story-football.ts'
+import {weeksForGames} from './career-evolution.ts'
+import {transferMoney} from './transfer-currency.ts'
 import {LIFE_CAST,LIFE_EVENTS,type LifeEvent,type LifeChoice,type LifeMetric,type LifeTag,type LifePerson,type LifeHome,type LifeMarital} from './life-events.ts'
 export type TrainingAction=keyof typeof B.training
 type Metrics=Record<LifeMetric,number>
@@ -10,9 +13,10 @@ type Person={name:string;level:number;last?:string}
 type Entry={season:number;age:number;title:string;choice:string}
 type Snapshot={overall:number;rating:number;injuries:number}
 export type CareerLife={version:1;metrics:Metrics;people:Record<LifePerson,Person>;traits:string[];tags:Partial<Record<LifeTag,number>>;
- family:{marital:LifeMarital;children:number;home:LifeHome};history:Entry[];seen:string[];
+ family:{marital:LifeMarital;children:number;home:LifeHome;engaged?:boolean};history:Entry[];seen:string[];
  focus?:TrainingAction;trainingUsed?:TrainingAction;trainingSeason?:number;trainingCount?:number;
- seasonRatings:Record<number,Snapshot>;contractPreference?:'requestRaise'|'refuseRenewal'}
+ seasonRatings:Record<number,Snapshot>;contractPreference?:'requestRaise'|'refuseRenewal';
+ coachCourses?:number;hasCaptained?:boolean;declinedCaptainClub?:string;medicalReviewSeason?:number}
 const bases=B.starting
 const clamp=(n:number,min=0,max=100)=>Math.min(max,Math.max(min,n))
 const score=(n:number)=>Math.round(clamp(n))
@@ -55,6 +59,10 @@ export function validCareerLife(x:unknown):x is CareerLife{
   !!s.tags&&Object.entries(s.tags).length<=36&&Object.values(s.tags).every(meter)&&
   Array.isArray(s.traits)&&s.traits.length<=6&&s.traits.every(t=>traitMap.some(([,s])=>s===t))&&
   !!s.family&&['solteiro','namorando','casado','separado'].includes(s.family.marital)&&Number.isInteger(s.family.children)&&s.family.children>=0&&s.family.children<=9&&['sozinho','familia','parceiro'].includes(s.family.home)&&
+  (s.family.engaged===undefined||(typeof s.family.engaged==='boolean'&&(!s.family.engaged||s.family.marital==='namorando')))&&
+  (s.coachCourses===undefined||(meter(s.coachCourses)&&s.coachCourses<=B.coachCareer.courses))&&
+  (s.hasCaptained===undefined||typeof s.hasCaptained==='boolean')&&(s.declinedCaptainClub===undefined||boundedText(s.declinedCaptainClub,80))&&
+  (s.medicalReviewSeason===undefined||meter(s.medicalReviewSeason))&&
   Array.isArray(s.history)&&s.history.length<=B.maxHistory&&s.history.every(h=>!!h&&meter(h.season)&&meter(h.age)&&boundedText(h.title,160)&&boundedText(h.choice,300))&&
   Array.isArray(s.seen)&&s.seen.length<=B.maxEventHistory&&s.seen.every(id=>boundedText(id,100))&&
   (s.focus===undefined||Object.hasOwn(B.training,s.focus))&&(s.trainingUsed===undefined||Object.hasOwn(B.training,s.trainingUsed))&&
@@ -110,7 +118,9 @@ const asRole=(c:Career)=>c.squadRole==='disputa'?'rotacao':c.squadRole??'reserva
 const material=(s:string,l:CareerLife)=>s.replace(/\{([a-z]+)\}/g,(m,k:string)=>l.people[k as LifePerson]?.name??m)
 const eventById=new Map(LIFE_EVENTS.map(e=>[e.id,e]))
 const debtPenalty=(c:Career)=>((c.rapidLuxuryDebt??0)>c.money*.35)
-const costOf=(c:Career,x:LifeChoice)=>Math.round((c.monthlySalary??B.reserveSalary)*-(x.cashMonths??0))
+const costOf=(c:Career,x:LifeChoice)=>Math.round((c.monthlySalary||B.reserveSalary)*-(x.cashMonths??0))
+const recoveryCanBeReviewed=(c:Career,l:CareerLife)=>Boolean(c.recovery?.approach&&
+ c.recovery.approach!=='cirurgia'&&c.recovery.approach!=='adiantada'&&l.medicalReviewSeason!==c.year+1)
 function qualifies(c:Career,l:CareerLife,e:LifeEvent){
  if(l.seen.includes(e.id))return false
  const w=e.when
@@ -124,27 +134,42 @@ function qualifies(c:Career,l:CareerLife,e:LifeEvent){
   (!w.hobby||w.hobby.includes(c.lifestyle?.hobby??'nenhum'))&&(!w.personality||w.personality.includes(c.lifestyle?.personality??'equilibrado'))&&
   Object.entries(w.tags??{}).every(([tag,n])=>(l.tags[tag as LifeTag]??0)>=n)&&
   (!w.traits||w.traits.every(tag=>traitKeys.includes(tag)))&&!w.excludesTraits?.some(tag=>traitKeys.includes(tag))&&(!w.marital||w.marital.includes(l.family.marital))&&
-  (w.maxChildren===undefined||l.family.children<=w.maxChildren)&&(w.relationMin===undefined||relation>=w.relationMin)&&(w.relationMax===undefined||relation<=w.relationMax)&&
+  (w.engaged===undefined||w.engaged===Boolean(l.family.engaged))&&(!w.home||w.home.includes(l.family.home))&&
+  (w.minChildren===undefined||l.family.children>=w.minChildren)&&(w.maxChildren===undefined||l.family.children<=w.maxChildren)&&
+  (w.captain===undefined||((c.captainClub===c.club)===w.captain&&l.declinedCaptainClub!==c.club))&&
+  (w.minCourses===undefined||(l.coachCourses??0)>=w.minCourses)&&(w.maxCourses===undefined||(l.coachCourses??0)<=w.maxCourses)&&
+  (w.minInjuryGames===undefined||(c.recovery?.gamesRemaining??0)>=w.minInjuryGames)&&(w.maxInjuryGames===undefined||(c.recovery?.gamesRemaining??0)<=w.maxInjuryGames)&&
+  (w.ripeInjuryReview===undefined||w.ripeInjuryReview===recoveryCanBeReviewed(c,l))&&
+  (w.relationMin===undefined||relation>=w.relationMin)&&(w.relationMax===undefined||relation<=w.relationMax)&&
   (w.abroad===undefined||w.abroad===abroad)&&(w.injured===undefined||w.injured===!!c.recovery)&&(!w.role||w.role.includes(asRole(c)))
 }
-export function lifeEventFor(c:Career,slot:string):Event|undefined{
+export function lifeEventFor(c:Career,slot:string,scope:'any'|'marcos'='any'):Event|undefined{
  if(!c.life||c.completed)return
  const l=c.life
- const candidates=LIFE_EVENTS.filter(e=>qualifies(c,l,e)&&e.choices.filter(x=>costOf(c,x)<=c.money).length>=2)
+ const candidates=LIFE_EVENTS.filter(e=>(scope==='any'||e.set==='marcos')&&qualifies(c,l,e)&&e.choices.filter(x=>costOf(c,x)<=c.money).length>=2)
  if(!candidates.length)return
  const urgent=candidates.filter(e=>e.when?.tags||e.when?.traits||e.when?.relationMax!==undefined||e.when?.injured)
  const exclusive=candidates.filter(e=>e.when?.personality||e.when?.hobby)
  const key=c.seed+'|vida|'+c.year+'|'+slot,roll=hash(key)
- const list=urgent.length&&roll%5<3?urgent:exclusive.length&&roll%4===0?exclusive:candidates
+ const currentStage=candidates.filter(e=>e.when?.engaged===true&&e.person==='partner'&&Boolean(l.family.engaged))
+ const accessibleCourses=candidates.filter(e=>e.choices.some(x=>x.coachCourses))
+ const storyReview=candidates.filter(e=>e.when?.ripeInjuryReview&&recoveryCanBeReviewed(c,l))
+ const pack=candidates.filter(e=>e.set==='marcos')
+ const list=storyReview.length&&roll%4===0?storyReview:currentStage.length&&roll%3===0?currentStage:
+  accessibleCourses.length&&roll%5===0?accessibleCourses:urgent.length&&roll%5<3?urgent:
+  exclusive.length&&roll%4===0?exclusive:pack.length&&roll%3===0?pack:candidates
  const e=list[hash(key+'|ordem')%list.length]
- return {id:'vida-ligada-'+e.id,title:material(e.title,l),story:material(e.description,l),
-  category:e.kind==='profissional'?'campo':'pessoal',visual:e.kind==='profissional'?'training':'home',
+ const medical=e.when?.ripeInjuryReview?c.recovery:undefined
+ const projection=medical?' Ainda restam '+medical.gamesRemaining+' '+(medical.gamesRemaining===1?'jogo':'jogos')+
+  ' (cerca de '+weeksForGames(medical.gamesRemaining)+' sem.).':''
+ return {id:'vida-ligada-'+e.id,title:material(e.title,l),story:material(e.description,l)+projection,
+  category:e.kind==='profissional'?'campo':'pessoal',visual:medical?'health':e.kind==='profissional'?'training':'home',
   choices:e.choices.filter(x=>costOf(c,x)<=c.money).map((x):Choice=>({
-   label:material(x.label,l),description:material(x.detail,l),effects:{},money:costOf(c,x)?-costOf(c,x):undefined,
+   label:material(x.label,l),description:material(x.detail,l)+(costOf(c,x)>0?' Custo: '+transferMoney(costOf(c,x),'Brasil')+'.':costOf(c,x)<0?' Entrada prevista: '+transferMoney(-costOf(c,x),'Brasil')+'.':''),effects:{},money:costOf(c,x)?-costOf(c,x):undefined,
    headline:x.news?material(x.news,l):undefined,fame:x.impacts.fame,coachTrust:x.impacts.coach,
    readiness:x.impacts.form!==undefined?Math.round(x.impacts.form*.5):undefined,
-   ...(x.action==='requestLoan'?{contractAction:'pedir-emprestimo' as const}:x.action==='requestExit'?{contractAction:'pedir-venda' as const}:{}),
-   ...(x.action==='playThroughPain'?{recoveryApproach:'adiantada' as const}:{}),
+   ...(x.action==='requestLoan'||x.action==='refuseReserve'?{contractAction:'pedir-emprestimo' as const}:x.action==='requestExit'?{contractAction:'pedir-venda' as const}:{}),
+   ...(x.action==='playThroughPain'?{recoveryApproach:'adiantada' as const}:x.action==='restFromPain'?{recoveryApproach:'integral' as const}:{}),
    lifeSelection:{event:e.id,choice:x.id},
   }))}
 }
@@ -163,10 +188,28 @@ export function applyLinkedChoice(before:Career,after:Career,event:Event,choice:
   let updated=change(l,effects,x.tags)
   updated={...updated,metrics:{...updated.metrics,coach:after.coachTrust??updated.metrics.coach,fame:score(after.fame/1.5)}}
   updated=stampPerson(updated,entry.person,x.relation??0,material(x.detail,l))
+  const marital=x.marital??l.family.marital
+  const captainAccepted=x.action==='acceptCaptaincy'&&before.club===after.club
+  const captainDeclined=x.action==='declineCaptaincy'
+  const medical=x.medicalReview&&after.recovery&&recoveryCanBeReviewed(before,l)?
+   recoveryDecision({...after.recovery,approach:undefined} as NonNullable<Career['recovery']>,x.medicalReview,before.age,
+    updated.metrics.condition,hash(before.seed+'|vida-reavaliacao|'+before.year)/4294967296):undefined
   updated={...updated,seen:[...updated.seen,entry.id].slice(-B.maxEventHistory),
+   coachCourses:x.coachCourses?Math.min(B.coachCareer.courses,(l.coachCourses??0)+x.coachCourses):l.coachCourses,
+   hasCaptained:captainAccepted||Boolean(l.hasCaptained)||Boolean(before.captainClub),
+   declinedCaptainClub:captainDeclined?before.club:l.declinedCaptainClub,
+   medicalReviewSeason:medical?before.year+1:l.medicalReviewSeason,
    contractPreference:x.action==='requestRaise'||x.action==='refuseRenewal'?x.action:updated.contractPreference,
-   family:{marital:x.marital??l.family.marital,children:score(clamp(l.family.children+(x.children??0),0,9)),home:x.home??l.family.home}}
+   family:{marital,engaged:marital==='namorando'?(x.engaged??l.family.engaged):undefined,
+    children:score(clamp(l.family.children+(x.children??0),0,9)),home:x.home??l.family.home}}
   updated=append(updated,before,event.title,choice.label)
+  const evaluation=medical?.detail
+  const news=evaluation&&after.pendingNews?{...after.pendingNews,
+   headline:medical?.setback?'Reavaliação adia a volta do atleta':after.pendingNews.headline,
+   summary:evaluation,future:'Prazo atualizado no departamento médico antes da próxima partida.'}:undefined
+  if(medical)after={...after,recovery:medical.recovery}
+  if(news)after={...after,pendingNews:news,newsArchive:after.newsArchive?.map(item=>item.id===news.id?news:item)}
+  if(captainAccepted)after={...after,captainClub:after.club}
   return impact(after,l,updated)
  }
  const d=choice.effects
@@ -187,7 +230,7 @@ export function applyLinkedChoice(before:Career,after:Career,event:Event,choice:
  if((update.image??0)>=4)tags.push('media')
  if(choice.relationship&&l.family.marital!==choice.relationship){
   const next=change(l,update,tags)
-  next.family={...l.family,marital:choice.relationship,home:choice.relationship==='casado'?'parceiro':l.family.home}
+  next.family={...l.family,marital:choice.relationship,engaged:undefined,home:choice.relationship==='casado'?'parceiro':l.family.home}
   return {...after,life:append(next,before,event.title,choice.label)}
  }
  if(!Object.values(update).some(Boolean)&&!tags.length)return after
@@ -200,7 +243,7 @@ export function recordLifeTransfer(before:Career,after:Career):Career{
  const foreign=club(before)?.country!==club(after)?.country
  const t=B.transfer
  let life=change(start,foreign?{adaptation:-t.adapt,mental:-t.mental,family:-t.family,image:t.fame}:{adaptation:-t.localAdapt})
- life={...life,people:{...life.people,...Object.fromEntries(clubPeople(after))}}
+ life={...life,hasCaptained:life.hasCaptained||Boolean(before.captainClub),declinedCaptainClub:undefined,people:{...life.people,...Object.fromEntries(clubPeople(after))}}
  life=append(life,before,'Novo clube: '+after.club,foreign?'Mudança de país: adaptação e distância da família.':'Novo vestiário e novo treinador.')
  return impact(after,start,life)
 }
@@ -217,15 +260,13 @@ export function settleLifeSeason(before:Career,after:Career,s:SeasonSummary):Car
   coach:(after.coachTrust??50)-l.metrics.coach,mental:(drift.mental??0)+(s.champion?2:0)})
  if(next.people.partner.level<25&&(next.family.marital==='casado'||next.family.marital==='namorando')){
   next=append(change(next,{mental:-9,morale:-6,condition:-3},['unstable']),before,'Fim do relacionamento','O afastamento acumulado virou uma separação.')
-  next={...next,family:{...next.family,marital:'separado',home:'sozinho'}}
+  next={...next,family:{...next.family,marital:'separado',engaged:undefined,home:'sozinho'}}
  }
  const tags=next.tags
  if((tags.party??0)>=3&&next.family.marital!=='solteiro'&&(l.metrics.family<55||l.metrics.mental<45))
   next=stampPerson(next,'partner',-5,'Os compromissos perdidos aumentaram a distância entre vocês.')
- if((tags.professional??0)>=6&&(tags.leadership??0)>=3&&(after.coachTrust??0)>=76&&after.squadRole==='titular'&&after.captainClub!==after.club){
-  after={...after,captainClub:after.club}
-  next=append(next,before,'A braçadeira','O clube reconheceu anos de disciplina e liderança.')
- }
+ // Completing a season only records captaincy already earned by a real choice.
+ if(after.captainClub&&!next.hasCaptained)next={...next,hasCaptained:true}
  return {...after,relationship:next.family.marital==='separado'?'solteiro':next.family.marital,
   life:{...next,people:{...next.people,coach:{...next.people.coach,level:after.coachTrust??50}},
    seasonRatings:{...next.seasonRatings,[s.season]:{overall,rating,injuries:Math.max(0,after.injuries-before.injuries)}}}}
@@ -245,10 +286,24 @@ export function takeLifeTraining(c:Career,action:TrainingAction):Career{
  return impact({...c,money:c.money-q.cost,finance:financeMovement(c,'Preparação · '+action,-q.cost)},l,{...updated,trainingUsed:action,trainingCount:n+1,trainingSeason:c.year+1,
   focus:['fisico','tecnico','tatico','mental','descanso'].includes(action)?action:l.focus})
 }
+export function legacyLifeCoachEligibility(c:Career){
+ const l=lifeOf(c),b=B.coachCareer
+ const minutes=(c.seasonHistory??[]).reduce((a,s)=>a+(s.minutes??s.matches*60),0)
+ const captain=Boolean(l.hasCaptained||c.captainClub)
+ const requirements=[
+  {label:'Disciplina',current:l.metrics.discipline,target:b.discipline,met:l.metrics.discipline>=b.discipline},
+  {label:'Decisões de liderança',current:l.tags.leadership??0,target:b.leadership,met:(l.tags.leadership??0)>=b.leadership},
+  {label:'Minutos jogados ou capitania',current:minutes,target:b.minutes,met:captain||minutes>=b.minutes,
+   detail:captain?'Capitania reconhecida':undefined},
+  {label:'Etapas de formação',current:l.coachCourses??0,target:b.courses,met:(l.coachCourses??0)>=b.courses},
+ ]
+ return {eligible:requirements.every(r=>r.met),requirements}
+}
 export function legacyLifePaths(c:Career){
  const l=lifeOf(c),t=l.tags
+ const coach=legacyLifeCoachEligibility(c)
  const results=[
-  {id:'tecnico',title:'Técnico',eligible:(t.leadership??0)>=3||(c.captainClub!==undefined),text:'A experiência de liderança abre portas no vestiário.'},
+  {id:'tecnico',title:'Técnico',eligible:coach.eligible,requirements:coach.requirements,text:coach.eligible?'Sua formação, disciplina, experiência e liderança abriram portas.':'Para treinar um time, cumpra todos os requisitos abaixo até se aposentar.'},
   {id:'comentarista',title:'Comentarista',eligible:(t.media??0)>=3||c.fame>=85,text:'As entrevistas e a imagem pública construíram uma audiência.'},
   {id:'empresario',title:'Empresário',eligible:l.people.agent.level>=65&&(t.professional??0)>=3,text:'Os contatos e a relação com representantes ajudam a montar uma agência.'},
   {id:'base',title:'Dono de escolinha',eligible:c.money>(c.monthlySalary??B.reserveSalary)*8,text:'A reserva financeira permite investir na formação de atletas.'},
