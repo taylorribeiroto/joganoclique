@@ -1,3 +1,4 @@
+import {isPrivateSocialDecision,isPrivateSocialDiary} from './private-social-event.ts'
 import { validCalendarScore } from './scoring-match.ts'
 import { calendarScoringEvidence } from './goal-moments.ts'
 import { activeRecovery, careerMarketValue, fameRating, playerOverall, prestigeRating, QUICK_EVENTS, type Career, type NewsOutcome } from './engine.ts'
@@ -222,6 +223,7 @@ export function topicForNews(c:Career,n:NewsOutcome):HeadlineTopic|undefined {
  if(n.edition==='polemica'&&partyEvent.test(n.headline))return 'festa'
 }
 export function publishablePressNews(c:Career,n:NewsOutcome):boolean{
+ if(isPrivateSocialDecision(n.eventId))return false
  if(n.injury)return true
  if(n.eventId.startsWith('celebridade-'))return publicStoryForNews(c,n)?.published===true
  return !!n.editorial||familyChoicePublic(n.eventId,n.choice)
@@ -499,7 +501,7 @@ export function collectPressFacts(c:Career):PressFact[]{
  const archiveMarketAge=new Set(archive.filter(n=>n.eventId.startsWith('transferencia')).map(n=>n.age))
  for(let i=(c.history??[]).length-1;i>=0;i--){
   const h=c.history[i]
-  if(!h?.choice||!h.title||/^(Rodada |Destaques da temporada$|Fim de temporada$|Aposentadoria$)/.test(h.title))continue
+  if(!h?.choice||!h.title||isPrivateSocialDiary(h.title)||/^(Rodada |Destaques da temporada$|Fim de temporada$|Aposentadoria$)/.test(h.title))continue
   const key=h.age+'|'+h.choice,remaining=archiveChoices.get(key)??0
   if(remaining){archiveChoices.set(key,remaining-1);continue}
   const market=/Mercado de transferências|Janela intermediária|Primeira proposta no exterior|Fim do empréstimo/.test(h.title)

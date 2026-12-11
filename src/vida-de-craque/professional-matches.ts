@@ -51,7 +51,7 @@ export function validMatchView(value:unknown):value is ProfessionalMatchView{
 export class SavedPreparationUnavailable extends Error{}
 
 export function replaySeasonChoice(c:Career,plan:PendingProfessionalMatch,settings:SeasonFixtureControl):Career {
- const find=(skipConduct=false,replayId?:string)=>plan.stage==='central'?currentEvent(c,skipConduct,replayId):veteranEvent(c,skipConduct)
+ const find=(skipConduct=false,replayId?:string)=>plan.stage==='central'?currentEvent(c,skipConduct,replayId,true):veteranEvent(c,skipConduct,true)
  let event=find()
  // A rodada já iniciada guarda a decisão do atleta. Um novo exame ou uma
  // consulta de rotina não deve substituir essa pauta ao carregar um save antigo.

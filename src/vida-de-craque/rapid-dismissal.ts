@@ -17,7 +17,11 @@ export const validRapidDismissal=(v:unknown):v is RapidDismissal=>{
 }
 
 export function rapidDismissalReason(c:Career,summary:SeasonSummary,report:SeasonReport):RapidDismissalReason|undefined{
- if(c.mode!=='rapido'||c.decisionLimit!==17||c.completed||c.age<19||summary.season<3||summary.club!==c.club||
+ return c.mode==='rapido'&&c.decisionLimit===17?clubDismissalReason(c,summary,report):undefined
+}
+
+export function clubDismissalReason(c:Career,summary:SeasonSummary,report:SeasonReport):RapidDismissalReason|undefined{
+ if(c.completed||c.age<19||summary.season<3||summary.club!==c.club||
   c.loanParentClub||c.wageArrears||(c.recovery?.gamesRemaining??0)>0||(c.injurySeasons??0)>0)return
  if(c.squadRole==='titular'||(c.coachTrust??45)>22||report.calledUp||summary.champion||
     report.competitions.some(item=>item.champion)||(summary.matches>=5&&report.averageRating>=7.1))return

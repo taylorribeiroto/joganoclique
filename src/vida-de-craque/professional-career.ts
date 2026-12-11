@@ -1,3 +1,4 @@
+import {privateSocialFollowUp,privateSocialInvite} from './private-social-event.ts'
 import {personalityTransition} from './personality-growth.ts'
 import {conductEventFor,conductFollowUpEvent} from './conduct-events.ts'
 import { pendingCelebrityPartyEvent } from './celebrity-world.ts'
@@ -7,7 +8,7 @@ import {activateCelebrityWorld,celebrityEventFor} from './celebrity-world.ts'
 import { healthCalendarEnabled } from './injury-care.ts'
 import {financeDecisionFor,financeMovement} from './life-finance.ts'
 import {activateCareerLife,applyLinkedChoice,contractRaiseEvent,fieldRoleEventFor,lifeEventFor} from './life-career.ts'
-import { earnedFame,resolveContractRaise,upcomingFeaturedCupFinal } from './engine.ts'
+import { earnedFame,resolveContractRaise,resolveVoluntaryRelease,upcomingFeaturedCupFinal } from './engine.ts'
 import { activateCareerEvolution,evolutionSignals } from './career-evolution.ts'
 import { activateCareerChronology } from './career-chronology.ts'
 import type { NegotiationRequest } from './contract-negotiation.ts'
@@ -289,6 +290,8 @@ function sideScene(s:ProfessionalSave):Event|undefined {
  const c=s.career,progress=s.seasonProgress
  const conductFollowUp=conductFollowUpEvent(c)
  if(conductFollowUp)return conductFollowUp
+ const socialFollowUp=privateSocialFollowUp(c)
+ if(socialFollowUp)return socialFollowUp
  const party=pendingCelebrityPartyEvent(c)
  if(party)return party
  const followup=c.lockerMedicine?.stage==='followup'&&!activeRecovery(c)?lockerMedicineEvent(c,progress,false):undefined
@@ -333,6 +336,8 @@ function sideScene(s:ProfessionalSave):Event|undefined {
  if(finance)return finance
  const publicEvent=(progress===10||progress===26||progress===34)?celebrityEventFor(c,'profissional-'+progress):undefined
  if(publicEvent)return publicEvent
+ const social=progress>=19&&progress<=21?privateSocialInvite(c):undefined
+ if(social)return social
  const slot=progress%8
  if(progress>=2&&(slot===2||slot===4||slot===6||slot===7)){
   const linked=slot===2||slot===6?lifeEventFor(c,'profissional-'+progress):undefined
@@ -412,8 +417,9 @@ function internal(s:ProfessionalSave):Internal|null{
  if(c.pendingMarket){
   const market=c.pendingMarket,contract=!!market.storyContract
   return {key:'mercado-'+market.season,category:'mercado',
-   title:contract?'Propostas após o pedido de contrato':'Janela de transferências',
-   context:market.conductDismissal?'O clube rescindiu seu contrato. Compare as propostas sem taxa; a suspensão continua em vigor.':
+   title:market.voluntaryRelease?'Mercado de atletas sem contrato':contract?'Propostas após o pedido de contrato':'Janela de transferências',
+   context:market.voluntaryRelease?'Você pediu a rescisão. Compare propostas sem taxa de transferência para voltar a jogar.':
+    market.dismissal?'O clube encerrou seu vínculo. Escolha outro clube para continuar a carreira.':market.conductDismissal?'O clube rescindiu seu contrato. Compare as propostas sem taxa; a suspensão continua em vigor.':
     contract?'Sua conversa abriu estas propostas. Seu vínculo não muda sem a sua confirmação.':'Compare as propostas para o próximo período. É possível manter seu vínculo atual.',
    actions:[...eligibleMarketOffers(c).map(offer=>option('market',offer.id,marketLabel(offer),renderOffer(offer),offer.id)),...retirement(c)]}
  }
@@ -436,6 +442,8 @@ function internal(s:ProfessionalSave):Internal|null{
    ...(rival.revised?[]:[option('rival','negociar','Pedir condições melhores','O rival pode melhorar ou retirar a proposta. Você não muda de time só por negociar.','counter')])]}
  const conductFollowUp=conductFollowUpEvent(c)
  if(conductFollowUp)return fromEvent(conductFollowUp,'side')
+ const socialFollowUp=privateSocialFollowUp(c)
+ if(socialFollowUp)return fromEvent(socialFollowUp,'side')
  const party=pendingCelebrityPartyEvent(c)
  if(party)return fromEvent(party,'side')
  const veteran=c.phase>=totalSteps(c)
@@ -444,7 +452,7 @@ function internal(s:ProfessionalSave):Internal|null{
  const medical=healthCalendarEnabled(c)?medicalReturnEvent(c):undefined
  if(medical)return fromEvent(medical,'side',retirement(c))
  // Uma lesão já ativa é tratada na próxima pendência central, antes de consumir um bloco inteiro de rotina.
- const event=activeRecovery(c)||s.seasonProgress>=PROFESSIONAL_SEASON_TARGET?(veteran?veteranEvent(c):currentEvent(c)):undefined
+ const event=activeRecovery(c)||s.seasonProgress>=PROFESSIONAL_SEASON_TARGET?(veteran?veteranEvent(c,false,true):currentEvent(c,false,undefined,true)):undefined
  const urgent=c.healthStoryVersion!==1&&event?.id.includes('volta-medica')
  if(!urgent&&s.seasonProgress<PROFESSIONAL_SEASON_TARGET){
   const side=sideScene(s)
@@ -452,7 +460,7 @@ function internal(s:ProfessionalSave):Internal|null{
   const scene=routineDecision(s)
   if(scene)return scene
  }
- const chosen=event??(veteran?veteranEvent(c):currentEvent(c))
+ const chosen=event??(veteran?veteranEvent(c,false,true):currentEvent(c,false,undefined,true))
  if(!chosen)return null
  return fromEvent(chosen,veteran?'veteran':'central',retirement(c))
 }
@@ -664,18 +672,28 @@ export function updateProfessionalCareerLife(s:ProfessionalSave,action:(career:C
  return career===s.career?s:{...s,career}
 }
 
+export const professionalContractProgress=(s:ProfessionalSave)=>({step:s.seasonProgress,wait:8})
 /** Direct request from Contracts: a choice and a receipt, not a unit of calendar time. */
 export function applyProfessionalContractRaise(s:ProfessionalSave,index:number):ProfessionalSave{
- if(s.pendingMatch||s.pendingCelebration||s.career.pendingPostMatchPress||s.decisionCount>=10_000)return s
- const event=contractRaiseEvent(s.career)
+ if(s.pendingMatch||s.pendingCelebration||s.career.pendingPostMatchPress||s.decisionCount>=MAX_COMMITS)return s
+ const progress=professionalContractProgress(s)
+ const event=contractRaiseEvent(s.career,progress)
  const choice=event?.choices[index]
  if(!event||!choice)return s
- const changed=resolveContractRaise(s.career,index,s.decisionCount)
+ return recordProfessionalContract(s,resolveContractRaise(s.career,index,s.decisionCount,progress),choice.label,choice.description)
+}
+
+export function applyProfessionalVoluntaryRelease(s:ProfessionalSave):ProfessionalSave{
+ if(s.pendingMatch||s.pendingCelebration||s.career.pendingPostMatchPress||s.decisionCount>=MAX_COMMITS)return s
+ return recordProfessionalContract(s,resolveVoluntaryRelease(s.career),'Confirmar rescisão','A rescisão foi registrada.')
+}
+
+function recordProfessionalContract(s:ProfessionalSave,changed:Career,label:string,fallback:string):ProfessionalSave{
  if(changed===s.career)return s
  const recorded=unpackNews(stampDecisionPresentation(s.career,changed,true))
  const receipt=recorded.headlines[0]
  const decisionCount=s.decisionCount+1
  return {...s,decisionCount,career:keepProfessionalArchive(s.career,recorded.career),
-  lastOutcome:{category:'mercado',title:choice.label,choice:choice.label,summary:receipt?.summary??choice.description,
+  lastOutcome:{category:'mercado',title:label,choice:label,summary:receipt?.summary??fallback,
    tone:receipt?.tone,atDecision:decisionCount}}
 }

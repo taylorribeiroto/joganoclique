@@ -63,7 +63,10 @@ export function ArenaOptions({onClose,onExit,onProfessional,onChooseMode,onAccou
   <section>
    <header><h2 id={title}>Opções da carreira</h2><button ref={close} className="vc-options-close" type="button" aria-label="Fechar opções" onClick={()=>dialog.current?.close()}><X size={19} aria-hidden="true"/> Fechar</button></header>
    <button type="button" className="vc-broadcast-option" aria-expanded={help} onClick={()=>setHelp(!help)}><CircleHelp size={20}/> Como jogar</button>
-   {help&&<p>Escolha como agir e confira a consequência. Veja os termos antes de assinar um contrato. {online?'O modo Profissional salva o progresso na sua conta.':'O modo curto salva o progresso neste navegador.'}</p>}
+   {help&&<div className="vc-options-help">
+    <p>Escolha como agir e leia a consequência. {online?'O modo Profissional salva o progresso na sua conta.':'O modo curto salva o progresso neste navegador.'}</p>
+    <p>Na seção Contratos, você pode negociar o salário ou pedir a rescisão de um vínculo ativo. Confira os valores antes de confirmar. Em Finanças, o patrimônio é o que você tem menos o que deve: o valor do seu passe não entra nessa conta.</p>
+   </div>}
    {onAccountHistory&&<button type="button" className="vc-broadcast-option" disabled={actionsDisabled} onClick={()=>{onClose();onAccountHistory()}}><Activity size={20}/> Meu histórico</button>}
    {onChooseMode&&<button type="button" className="vc-broadcast-option" disabled={actionsDisabled} onClick={()=>{onClose();onChooseMode()}}><Activity size={20}/> Escolher modo</button>}
    {onProfessional&&<button type="button" className="vc-broadcast-option" disabled={actionsDisabled} onClick={()=>{onClose();onProfessional()}}><Activity size={20}/> Abrir modo Profissional</button>}

@@ -1,6 +1,7 @@
 import type {Choice,Career} from './engine.ts'
 import type {LifeChoice,LifeEvent,LifeEffects} from './life-events.ts'
 import {marketOpenForProfessional} from './career-chronology.ts'
+import {contractOfficeBlock} from './contract-exit.ts'
 import {clubById,clubByName} from './clubs.ts'
 import {roundTransferQuote,transferMoney} from './transfer-currency.ts'
 import {FIELD_BALANCE,isOfficialKicker,wearsTen} from './field-career.ts'
@@ -12,6 +13,7 @@ type OfficeAction='raiseData'|'raiseFirm'|'raiseDefer'|'acceptCounter'|'rejectCo
 export type OfficeEffect={action?:OfficeAction;directors?:number;plan?:Choice['footballPlan']}
 export type CareerOffice={
  lastRaiseSeason?:number
+ retryRaiseAfterStep?:number
  counter?:{club:string;season:number;monthly:number}
  coachConflict?:number
  rivalConflict?:number
@@ -147,14 +149,20 @@ export const currentCounter=(c:Career)=>{
  const counter=c.life?.office?.counter
  return counter&&counter.club===c.club&&counter.season+B.counterLifetime>=professionalArcSeason(c)&&counter.monthly>(c.monthlySalary??0)?counter:undefined
 }
-export function contractDeskBlock(c:Career){
- if(c.completed)return 'Esta carreira já terminou.'
- if(!marketOpenForProfessional(c)||c.age<B.contractAge||!c.monthlySalary)return 'Disponível depois do primeiro contrato profissional.'
- if(c.pendingFixture||c.pendingGoalMoment||c.pendingPostMatchPress||c.pendingNews||c.pendingRoleDecision||c.pendingMarket)
-  return 'Conclua a decisão, partida ou negociação que já está aberta.'
- if(c.loanParentClub)return 'O salário fica no contrato de origem enquanto dura o empréstimo.'
- if(c.wageArrears)return 'Resolva primeiro os salários em atraso.'
- if(c.life?.office?.lastRaiseSeason===professionalArcSeason(c)&&!currentCounter(c))return 'Você já pediu um reajuste nesta temporada.'
+export type ContractProgress={step:number;wait:number}
+const cooldown=(c:Career,progress?:ContractProgress)=>{
+ const office=c.life?.office
+ return office?.lastRaiseSeason===professionalArcSeason(c)&&(!progress||office.retryRaiseAfterStep===undefined||progress.step<office.retryRaiseAfterStep)
+}
+export const localContractProgress=(c:Career):ContractProgress=>({step:c.phase,wait:1})
+export function contractDeskBlock(c:Career,progress:ContractProgress=localContractProgress(c)){
+ const block=contractOfficeBlock(c)
+ if(block)return block
+ if(!currentCounter(c)&&cooldown(c,progress)){
+  const retry=c.life?.office?.retryRaiseAfterStep
+  return retry!==undefined?'Pedido anterior recusado. Avance '+(retry-progress.step)+' '+(retry-progress.step===1?'etapa':'etapas')+' do calendário ou chegue à próxima temporada.':
+   'Você já pediu um reajuste nesta temporada e concluiu a negociação.'
+ }
 }
 const tenure=(c:Career)=>{
  let total=0
@@ -190,6 +198,7 @@ export function validCareerOffice(x:unknown):x is CareerOffice{
  const o=x as CareerOffice
  const season=(n:unknown)=>n===undefined||Number.isInteger(n)&&Number(n)>=1&&Number(n)<=40
  return season(o.lastRaiseSeason)&&season(o.coachConflict)&&season(o.rivalConflict)&&
+  (o.retryRaiseAfterStep===undefined||o.lastRaiseSeason!==undefined&&Number.isInteger(o.retryRaiseAfterStep)&&o.retryRaiseAfterStep>=1&&o.retryRaiseAfterStep<=100)&&
   (o.counter===undefined||!!o.counter&&typeof o.counter.club==='string'&&o.counter.club.length<=80&&!!o.counter.season&&season(o.counter.season)&&
     Number.isInteger(o.counter.monthly)&&o.counter.monthly>0&&o.counter.monthly<=CAREER_BALANCE.contracts.salaryMax)
 }
@@ -215,7 +224,7 @@ function negotiate(c:Career,firm:boolean){
  return {result:salary<=current?'rejected':multiplier,salary,reason} as const
 }
 
-export function settleProfessionalArc(before:Career,after:Career,choice:LifeChoice,roleAt:(trust:number,c:Career)=>Career['squadRole']):{career:Career;detail?:string}{
+export function settleProfessionalArc(before:Career,after:Career,choice:LifeChoice,roleAt:(trust:number,c:Career)=>Career['squadRole'],progress?:ContractProgress):{career:Career;detail?:string}{
  const effect=choice.office
  if(!effect||!after.life)return {career:after}
  const o:CareerOffice={...after.life.office}
@@ -226,11 +235,11 @@ export function settleProfessionalArc(before:Career,after:Career,choice:LifeChoi
  const trust=(n:number)=>Math.max(0,Math.min(100,Math.round(n)))
  if(effect.plan)career={...career,footballPlan:effect.plan}
  switch(effect.action){
- case 'raiseDefer':o.lastRaiseSeason=season;detail='Você decidiu manter o salário atual. A próxima revisão fica para a próxima temporada.';break
+ case 'raiseDefer':o.lastRaiseSeason=season;o.retryRaiseAfterStep=undefined;detail='Você decidiu manter o salário atual. A próxima revisão fica para a próxima temporada.';break
  case 'raiseData':case 'raiseFirm':{
-  if(o.lastRaiseSeason===season)break
+  if(cooldown(before,progress))break
   const {result,salary,reason}=negotiate(before,effect.action==='raiseFirm')
-  o.lastRaiseSeason=season;o.counter=undefined
+  o.lastRaiseSeason=season;o.counter=undefined;o.retryRaiseAfterStep=undefined
   const quoted=transferMoney(salary,'Brasil')+'/mês'
   if(result==='accepted'){
    career={...career,monthlySalary:salary};board+=3
@@ -240,7 +249,8 @@ export function settleProfessionalArc(before:Career,after:Career,choice:LifeChoi
    detail='A diretoria ofereceu '+quoted+'. Salário atual inalterado; aceite ou recuse em Contratos. '+reason
   }else{
    board-=2
-   detail='Pedido recusado. O salário continua '+transferMoney(before.monthlySalary??0,'Brasil')+'/mês. '+reason
+   o.retryRaiseAfterStep=progress?progress.step+progress.wait:undefined
+   detail='Pedido recusado. O salário continua '+transferMoney(before.monthlySalary??0,'Brasil')+'/mês. '+reason+(progress?' Você pode tentar de novo depois de avançar no calendário.':'')
   }
   break
  }

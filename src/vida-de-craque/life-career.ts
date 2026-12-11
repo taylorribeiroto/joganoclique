@@ -14,7 +14,7 @@ import {weeksForGames} from './career-evolution.ts'
 import {transferMoney} from './transfer-currency.ts'
 import {LIFE_CAST,LIFE_EVENTS,type LifeEvent,type LifeChoice,type LifeMetric,type LifeTag,type LifePerson,type LifeHome,type LifeMarital} from './life-events.ts'
 import {contractDeskBlock,currentCounter,professionalArcAllowed,professionalMoney,PROFESSIONAL_ARC_EVENTS,
- RAISE_COUNTER,settleProfessionalArc,validCareerOffice,type CareerOffice,type ProfessionalArcKind} from './professional-arc-events.ts'
+ RAISE_COUNTER,settleProfessionalArc,type ContractProgress,validCareerOffice,type CareerOffice,type ProfessionalArcKind} from './professional-arc-events.ts'
 export type TrainingAction=keyof typeof B.training
 type Metrics=Record<LifeMetric,number>
 type Person={name:string;level:number;last?:string}
@@ -357,8 +357,8 @@ export function fieldRoleEventFor(c:Career):Event|undefined{
  if(!event||!professionalArcAllowed(c,event)||!qualifies(c,life,event))return
  return buildLifeEvent(c,life,event)
 }
-export function contractRaiseEvent(c:Career):Event|undefined{
- if(!c.life||contractDeskBlock(c))return
+export function contractRaiseEvent(c:Career,progress?:ContractProgress):Event|undefined{
+ if(!c.life||contractDeskBlock(c,progress))return
  const counter=currentCounter(c)
  const e=buildLifeEvent(c,c.life,counter?RAISE_COUNTER:PROFESSIONAL_ARC_EVENTS[0])
  return counter?{...e,story:e.story+' Novo salário oferecido: '+transferMoney(counter.monthly,'Brasil')+'/mês.'}:e
@@ -416,7 +416,7 @@ function applyFamilyChoice(c:Career,l:CareerLife,e:LifeEvent,x:LifeChoice):Famil
   ...(partnered&&f.legacyWaitSeason===undefined?{legacyWaitSeason:c.year}:{}),
  }
 }
-export function applyLinkedChoice(before:Career,after:Career,event:Event,choice:Choice):Career{
+export function applyLinkedChoice(before:Career,after:Career,event:Event,choice:Choice,contractProgress?:ContractProgress):Career{
  if(!before.life)return after
  const l=after.life??before.life
  const select=choice.lifeSelection
@@ -467,7 +467,7 @@ export function applyLinkedChoice(before:Career,after:Career,event:Event,choice:
   if(medical)after={...after,recovery:medical.recovery}
   if(news)after={...after,pendingNews:news,newsArchive:after.newsArchive?.map(item=>item.id===news.id?news:item)}
   if(captainAccepted)after={...after,captainClub:after.club}
-  const arc=settleProfessionalArc(before,impact(after,l,updated),x,roleFromTrust)
+  const arc=settleProfessionalArc(before,impact(after,l,updated),x,roleFromTrust,contractProgress)
   if(!arc.detail)return arc.career
   const written=arc.career.pendingNews
   return {...arc.career,history:arc.career.history.map((h,i)=>i===arc.career.history.length-1?{...h,outcome:arc.detail!}:h),

@@ -81,7 +81,7 @@
 .vc-broadcast-options button{min-height:44px;border:1px solid #526983;border-radius:7px;background:#1b314d;color:#fff;padding:8px;cursor:pointer}
 .vc-broadcast-options button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .vc-broadcast-options .vc-broadcast-option{margin-top:8px;display:flex;width:100%;align-items:center;gap:10px;text-align:left}
-.vc-broadcast-options section>p{color:#e5effc;line-height:1.5;margin:9px 0 7px}
+.vc-broadcast-options section>p,.vc-broadcast-options .vc-options-help>p{color:#e5effc;line-height:1.5;margin:9px 0 7px}
 @media(min-width:1180px){
  .vc-arena-broadcast-menu .vc-console-mast .vc-console-tabs{display:none}
  .vc-arena-broadcast-menu :is(.vc-console-exit,.vc-console-pro){display:none!important}

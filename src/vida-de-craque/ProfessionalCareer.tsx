@@ -53,7 +53,7 @@ import SeasonPositionSummary, { NationalCampaignArchive } from './SeasonPosition
 import SponsorOffers from './SponsorOffers'
 import SponsorshipDesk from './SponsorshipDesk'
 import ContractDesk from './ContractDesk'
-import {applyProfessionalContractRaise} from './professional-career'
+import {applyProfessionalContractRaise,applyProfessionalVoluntaryRelease,professionalContractProgress} from './professional-career'
 import { advanceAbsentProfessionalMatch, applyProfessionalChoice, createProfessionalCareer, professionalDecision, updateProfessionalCareerLife, PROFESSIONAL_SEASON_TARGET, validProfessionalSave, type ProfessionalSave } from './professional-career'
 import { useProfessionalSave } from './use-professional-save'
 import type { ProfessionalChoice } from './professional-career'
@@ -490,7 +490,14 @@ export default function ProfessionalCareer({draft,onBack,onBackToCover,onChooseM
     {tab==='contratos'&&<div className="vc-pro-broadcast-stack">
      <h2 className="vc-pro-subsection-title">Contratos</h2>
      <ArenaFinances career={career}/>
-     <ContractDesk career={career} busy={busy||cloud.status!=='ready'||!!(state.pendingMatch||state.pendingCelebration)}
+     <ContractDesk career={career} progress={professionalContractProgress(state)} busy={busy||cloud.status!=='ready'||!!(state.pendingMatch||state.pendingCelebration)}
+      onRelease={async()=>{
+       const next=applyProfessionalVoluntaryRelease(state)
+       if(next===state)return false
+       const saved=await run(()=>cloud.commit(next,'progress'))
+       if(saved)onTab('carreira')
+       return saved
+      }}
       onChoose={async index=>{
        const next=applyProfessionalContractRaise(state,index)
        if(next===state)return false
