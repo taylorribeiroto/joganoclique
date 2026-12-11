@@ -135,7 +135,7 @@ function ArenaDecision({event,label,onSelect,career}:{event:Event;label:string;o
   <DecisionCards event={event} onSelect={onSelect}/>
  </>
 }
-export default function VidaDeCraque({goHome}:{goHome:()=>void}){
+export default function VidaDeCraque({goHome,playFromEntry=false}:{goHome:()=>void;playFromEntry?:boolean}){
  const visible=useCareerTabVisible()
  const [initialSave]=useState(readSave)
  const [career,commitCareer]=useState<Career|null>(initialSave.active)
@@ -190,7 +190,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
   return inlineRapidPersonalResult(previous,next)
  })
  const [challenge]=useState(()=>typeof window==='undefined'||oldInvite?undefined:readCareerChallenge(window.location.search))
- const [showCover,setShowCover]=useState(()=>oldInvite||!career||challenge!==undefined)
+ const [showCover,setShowCover]=useState(()=>!playFromEntry&&(oldInvite||!career||challenge!==undefined))
  const returnToCover=()=>{
   if(career?.completed){setRecentLegacy(career);commitCareer(null)}
   if(proOpen)backToOffline()
@@ -202,7 +202,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
   commitCareer(recentLegacy);setChoosingMode(false);setShowCover(false);setTab('central');setArenaNav('inicio')
  }
  const setupAnchor=useRef<HTMLDivElement>(null)
- const enteredFromCover=useRef(false)
+ const enteredFromCover=useRef(playFromEntry)
  const openGame=()=>{
   enteredFromCover.current=true
   if(career?.completed){chooseMode();return}

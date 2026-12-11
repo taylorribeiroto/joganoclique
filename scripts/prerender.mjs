@@ -28,6 +28,9 @@ const urls = []
 // não inventar a data do build.
 function page(path, title, desc, body, jsonld, noindex = false, ogImage = null, lastmod = null, preloadImage = true, extraHead = '') {
   page.lastmod = lastmod
+  const preloadSrc = path === '/vida-de-craque/'
+    ? (process.env.BASE_PATH || '/').replace(/\/?$/, '/') + 'vida-de-craque-media/estadio-carreira.webp'
+    : (preloadImage ? ogImage : null)
   let html = template
     .replace(/<title>.*?<\/title>/, `<title>${esc(title)}</title>`)
     .replace(/<meta name="description" content="[^"]*"\s*\/?>/, `<meta name="description" content="${esc(desc)}"/>`)
@@ -39,6 +42,7 @@ function page(path, title, desc, body, jsonld, noindex = false, ogImage = null, 
       + (ogImage ? `<meta name="twitter:image" content="${esc(ogImage)}"/>` : '')
       + (ogImage ? `<meta property="og:image" content="${esc(ogImage)}"/><meta property="og:image:width" content="512"/><meta property="og:image:height" content="384"/><meta property="og:image:alt" content="${esc(title)}"/>` + (preloadImage ? `<link rel="preload" as="image" href="${esc(ogImage)}" fetchpriority="high"/>` : '') : '')
       + extraHead
+                   + (preloadSrc ? '<link rel="preload" as="image" href="' + esc(preloadSrc) + '" fetchpriority="high"/>' : '')
       + (noindex ? '<meta name="robots" content="noindex,nofollow"/>' : '<meta name="robots" content="index,follow"/>')
       + (jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld)}</script>` : '') + '</head>')
     .replace('<div id="root"></div>', `<div id="root">${body}</div>`)

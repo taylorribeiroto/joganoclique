@@ -1,6 +1,6 @@
 import {SAVE_KEY,validCareer,type Career} from './engine.ts'
-
-export const LOCAL_LEGACY_KEY=SAVE_KEY+':ultimo-legado'
+import {CAREER_LEGACY_KEY as LOCAL_LEGACY_KEY} from './career-entry-state.ts'
+export {LOCAL_LEGACY_KEY}
 type LocalCareerStorage=Pick<Storage,'getItem'|'setItem'|'removeItem'>
 
 function readCareer(storage:LocalCareerStorage,key:string):Career|null {
