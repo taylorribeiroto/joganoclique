@@ -7,7 +7,6 @@ import { HOBBIES, PERSONALITIES, type Lifestyle } from './lifestyle'
 import { useEffect, useMemo, useRef, useState, type Dispatch, type KeyboardEvent, type SetStateAction } from 'react'
 import { ArrowLeft, ArrowRight, Check, ChevronRight, Search, ShieldCheck, Sparkles, Trophy, BriefcaseBusiness, Crown, Gamepad2, Goal, Rocket, Scale, UserRound, IdCard, Shield, Users, Activity, CirclePlay, Globe2, Target, Pencil, X, Zap } from 'lucide-react'
 import { COUNTRIES, type Club } from './clubs'
-import { RAPID_SPRINT_SEASONS } from './rapid-season'
 import { FEET, MODES, POSITIONS, representativeLabel, initialPlayerStats, playerOverall, shirtLabel, type Foot, type Mode, type SelectableAgent } from './engine'
 import { CraqueCrest } from './CareerHub'
 import PlayerJersey from './PlayerJersey'
@@ -184,7 +183,7 @@ export default function CareerSetup(props:Props){
         <button type="button" className="vc-create-next" disabled={!validIdentity||!selectedClub} onClick={props.onStartRapid}>
          <Rocket size={17} aria-hidden="true"/> Jogar o Rápido agora
         </button>
-        <small>{RAPID_SPRINT_SEASONS} temporadas e cartinha no final. Ou continue para personalizar.</small>
+        <small>Entre direto com o clube sugerido. Ou continue para personalizar.</small>
        </div>
        <div className="vc-fields-row">
         <div><label htmlFor="vc-shirt-name">Nome da camisa</label><input id="vc-shirt-name" maxLength={18} placeholder="Seu apelido" value={props.shirtName} onChange={e=>props.setShirtName(e.target.value)}/></div>
@@ -265,7 +264,7 @@ export default function CareerSetup(props:Props){
          <span className="vc-mode-thumb"><CareerPhoto scene={m.id==='rapido'?'training-drill':m.id==='carreira'?'coach-talk':'trophy'}/></span>
          <span className="vc-signing-mode-select" aria-hidden="true">{selected&&<Check size={15}/>}</span>
          <span className="vc-signing-mode-copy"><Icon size={24} aria-hidden="true"/><span>
-          <strong>{m.name}</strong><span>{m.id==='rapido'?RAPID_SPRINT_SEASONS+' temporadas + cartinha':m.id==='carreira'?'Mais histórias sorteadas':m.id==='profissional'?'Conta e carreira longa':'O maior banco offline'}</span>
+          <strong>{m.name}</strong><span>{m.id==='rapido'?'Vida pessoal e futebol por temporada':m.id==='carreira'?'Mais histórias sorteadas':m.id==='profissional'?'Conta e carreira longa':'O maior banco offline'}</span>
          </span></span>
         </button>
        })}

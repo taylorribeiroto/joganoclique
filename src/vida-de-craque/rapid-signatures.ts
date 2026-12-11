@@ -7,7 +7,7 @@ import { transferMoney } from './transfer-currency.ts'
 export const RAPID_LUXURY='rapido-marco-luxo'
 export const RAPID_VIP='rapido-marco-convite'
 const variation=(c:Career,tag:string)=>varietyHash(c.seed+'|rapido-marcos|'+tag)
-export const dueRapidDistance=(c:Career)=>!c.rapidSignatures?.distance&&(!!c.rapidSprint||c.year>=1+variation(c,'chute')%5)
+export const dueRapidDistance=(c:Career)=>!c.rapidSignatures?.distance&&c.year>=1+variation(c,'chute')%5
 
 export function rapidLuxuryQuote(c:Career){
  const house=variation(c,'bem')%2===0&&(c.monthlySalary??0)>=25000
@@ -50,9 +50,7 @@ function vip(c:Career):Event{
 }
 
 export function rapidSignaturePersonal(c:Career):Event|undefined {
- // Distinct windows keep the two story beats within the short campaign.
- const vipAt=(c.rapidSprint?3:5)+variation(c,'vip')%2
- const luxuryAt=(c.rapidSprint?1:3)+variation(c,'luxo')%2
- if(!c.rapidSignatures?.vip&&c.year>=vipAt&&c.age>=18)return vip(c)
- if(!c.rapidSignatures?.luxury&&c.year>=luxuryAt&&c.age>=18)return luxury(c)
+ // Janelas distintas e muito anteriores à primeira aposentadoria elegível.
+ if(!c.rapidSignatures?.vip&&c.year>=5+variation(c,'vip')%2&&c.age>=18)return vip(c)
+ if(!c.rapidSignatures?.luxury&&c.year>=3+variation(c,'luxo')%2&&c.age>=18)return luxury(c)
 }
