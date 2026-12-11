@@ -1,5 +1,7 @@
 import { CLUBS, COUNTRIES, clubById, clubDifficulty, roleThresholds, type Club } from './clubs.ts'
 import { POSITIONS, positionInfo, type SquadRole } from './engine.ts'
+import { nationalTeamName } from './national-teams.ts'
+import { SPONSOR_CATALOG } from './sponsor-catalog.ts'
 import { simulateSeason, type CompetitionLoad, type SeasonWorkload } from './season-simulation.ts'
 
 export const EXPRESS_SAVE_KEY='jnc:vida-de-craque:express:v1'
@@ -12,14 +14,18 @@ const stages=['Categorias de base','Chegada ao profissional','Afirmação no ele
  'Hora de fazer história','Experiência em campo','Reta final','Último capítulo'] as const
 type ExpressStats={talento:number;fisico:number;mental:number;disciplina:number}
 type ExpressInjury='Muscular'|'Tornozelo'|'Joelho'
+const milestoneKinds=['debut','transfer','sponsorship','national','title','injury'] as const
+export type ExpressMilestone={id:string;kind:typeof milestoneKinds[number];season:number;age:number;title:string;detail:string;club:string}
+export type ExpressSponsorship={name:string;signedSeason:number;bonus:number}
 export type ExpressSeason=SeasonWorkload&{
  season:number;age:number;club:string;clubId:string;league:string;country:string;salary:number;
  role:SquadRole;injured:boolean;injury?:ExpressInjury;trophies:number;titles:string[];overall:number;champion:boolean;
+ sponsorBonus?:number;calledUp?:boolean;
 }
 export type ExpressOutcome={
  title:string;summary:string;choice:string;club:string;clubId:string;fromAge:number;toAge:number;
  overallBefore:number;overallAfter:number;matches:number;minutes:number;goals:number;assists:number;
- gamesMissed:number;injuries:number;trophies:number;salary:number;
+ gamesMissed:number;injuries:number;trophies:number;salary:number;sponsorBonus?:number;milestones?:ExpressMilestone[];
 }
 export type ExpressCareer={
  version:1; seed:number; name:string;position:string;nationality:string;
@@ -28,15 +34,17 @@ export type ExpressCareer={
  role:SquadRole;trust:number;fame:number;stats:ExpressStats;peakOverall:number;marketValue:number;peakMarketValue:number;
  money:number;goals:number;assists:number;trophies:number;injuries:number;matches:number;minutes:number;gamesMissed:number;
  clubPath:string[];seasonHistory:ExpressSeason[];lastOutcome?:ExpressOutcome;
+ beatsVersion?:1;milestones?:ExpressMilestone[];sponsor?:ExpressSponsorship;nationalTeam?:string;nationalCallUps?:number;
 }
 export type ExpressChoice={
  id:string;label:string;description:string;clubId?:string;club?:string;league?:string;country?:string;role?:SquadRole;salary?:number;
 }
-export type ExpressDecision={id:string;title:string;story:string;choices:ExpressChoice[];kind:'development'|'market'|'retirement'}
+export type ExpressDecision={id:string;title:string;story:string;choices:ExpressChoice[];theme?:'personal';kind:'development'|'market'|'retirement'}
 export type ExpressCareerInput={name:string;position:string;clubId:string;seed?:number;nationality?:string}
 type Plan={
  key:string;label:string;description:string;stats?:Partial<ExpressStats>;trust?:number;fame?:number;load?:number;
  selection?:number;minutes?:number;goals?:number;assists?:number;club?:Club;salary?:number;role?:SquadRole;retire?:true;
+ sponsor?:ExpressSponsorship;
 }
 type ChoiceSet=Omit<ExpressDecision,'id'|'choices'>&{plans:Plan[]}
 const clamp=(n:number,min:number,max:number)=>Math.max(min,Math.min(max,n))
@@ -81,7 +89,7 @@ export function createExpressCareer(input:ExpressCareerInput):ExpressCareer{
  const stats={talento:46+position.talent,fisico:47+position.physical,mental:49+position.mental,disciplina:50+position.discipline}
  const overall=expressOverall({stats})
  const marketValue=value(cl,overall,EXPRESS_START_AGE)
- return {version:1,seed,name,position:position.name,nationality,age:EXPRESS_START_AGE,startAge:EXPRESS_START_AGE,step:0,
+ return {version:1,beatsVersion:1,milestones:[],nationalCallUps:0,seed,name,position:position.name,nationality,age:EXPRESS_START_AGE,startAge:EXPRESS_START_AGE,step:0,
   stage:stageAt(0),completed:false,startClubId:cl.id,...clubInfo(cl),monthlySalary:academySalary(cl),role:'reserva',
   trust:clubDifficulty(cl).initialTrust,fame:0,stats,peakOverall:overall,marketValue,peakMarketValue:marketValue,
   money:0,goals:0,assists:0,trophies:0,injuries:0,matches:0,minutes:0,gamesMissed:0,clubPath:[cl.name],seasonHistory:[]}
@@ -162,7 +170,40 @@ function market(c:ExpressCareer):ChoiceSet{
   story:'Com três temporadas pela frente, compare o papel e o salário dos clubes. Só muda de time se escolher assinar.',plans}
 }
 
-const internal=(c:ExpressCareer):ChoiceSet=>c.age===EXPRESS_RETIRE_AGE?retirement:development[c.age]??market(c)
+const outsideFootball=[
+ {story:'Sua família pede ajuda num momento delicado. Você pode reservar tempo para estar presente ou manter seu foco no treino.',
+  plan:{key:'familia-tempo',label:'Passar mais tempo com a família',description:'Melhora sua cabeça e preserva o descanso. Reduz um pouco o foco em técnica nesta etapa.',
+   stats:{mental:7,fisico:3,talento:-2},load:-.035}},
+ {story:'Uma escola de futebol da região convida você para acompanhar jovens da base. É uma chance de se aproximar da comunidade.',
+  plan:{key:'visitar-base',label:'Apoiar a escolinha da região',description:'Traz visibilidade e maturidade, mas ocupa algumas das suas folgas.',
+   stats:{mental:4,disciplina:4,fisico:-2},trust:4,fame:7,load:.025}},
+ {story:'Um programa esportivo quer acompanhar os bastidores da sua rotina. A exposição pode pesar na preparação.',
+  plan:{key:'entrevista-rotina',label:'Gravar bastidores da carreira',description:'Aumenta sua fama, mas a agenda de gravação reduz o descanso e pesa na concentração.',
+   stats:{mental:-2,fisico:-3},fame:12,load:.065,selection:-.035}},
+] satisfies {story:string;plan:Plan}[]
+const expressSponsors=SPONSOR_CATALOG.filter(([name])=>['Fio da Vila','Força em Linha','Toque Fino','Luz da Arquibancada','Arena Postal'].includes(name))
+const brl=(amount:number)=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0}).format(amount)
+function internal(c:ExpressCareer):ChoiceSet{
+ if(c.age===EXPRESS_RETIRE_AGE)return retirement
+ const chapter=development[c.age]
+ if(!chapter)return market(c)
+ // Older saves keep the scene that was already open. The next block adopts the enhanced schedule.
+ if(c.beatsVersion!==1)return chapter
+ if(c.age===22){
+  const scene=outsideFootball[idSeed(c.seed+'|fora-de-campo')%outsideFootball.length]
+  return {...chapter,theme:'personal',story:scene.story+' Escolha uma prioridade para o próximo bloco.',
+   plans:[...chapter.plans.slice(0,2),scene.plan]}
+ }
+ if((c.age===28||c.age===34)&&!c.sponsor){
+  const [name,,,,,base]=expressSponsors[idSeed(c.seed+'|campanha|'+c.age)%expressSponsors.length]
+  const bonus=Math.round(base*(1+c.fame*.026)/100)*100
+  return {...chapter,theme:'personal',story:chapter.story+' A marca fictícia '+name+' também ofereceu uma campanha.',
+   plans:[...chapter.plans.slice(0,2),{key:'campanha-'+c.age,label:'Assinar com '+name,
+    description:'Receba '+brl(bonus)+' de bônus em uma campanha de imagem. A fama sobe, mas a agenda reduz o descanso.',
+    sponsor:{name,signedSeason:c.seasonHistory.length+1,bonus},stats:{mental:2,fisico:-3},fame:13,load:.045,selection:-.018}]}
+ }
+ return chapter
+}
 const decisionKey=(c:ExpressCareer)=>'express-'+c.step+'-'+c.clubId
 export function expressDecision(c:ExpressCareer):ExpressDecision|undefined{
  if(c.completed||c.age>=EXPRESS_MAX_AGE)return
@@ -176,18 +217,36 @@ const counters=['matches','minutes','goals','assists','gamesMissed','trophies','
 const careerTotals=(rows:readonly ExpressSeason[])=>({
  ...Object.fromEntries(counters.filter(k=>k!=='salary').map(k=>[k,rows.reduce((n,r)=>n+r[k],0)])) as
   Pick<ExpressCareer,'matches'|'minutes'|'goals'|'assists'|'gamesMissed'|'trophies'>,
- money:rows.reduce((n,r)=>n+r.salary,0),injuries:rows.filter(r=>r.injured).length,
+ money:rows.reduce((n,r)=>n+r.salary+(r.sponsorBonus??0),0),injuries:rows.filter(r=>r.injured).length,
 })
 function lineupBoost(age:number,cl:Club,role:SquadRole){
  if(role==='titular'||age>=24)return 0
  return cl.tier>=4?-.10:cl.tier<=2?.07:0
+}
+const milestone=(kind:ExpressMilestone['kind'],season:ExpressSeason,title:string,detail:string):ExpressMilestone=>
+ ({id:kind+'-'+season.season,kind,season:season.season,age:season.age,title,detail,club:season.club})
+function developmentalSeason(stats:ExpressStats,age:number,minutesShare:number,injured:boolean,load:number){
+ if(age<29){
+  const base=age<23?2:1
+  const goodWork=load<=.035&&stats.disciplina>=56
+  const solidSeason=goodWork&&minutesShare>=.53
+  stats.talento=clamp(stats.talento+base+Number(minutesShare>=.33)+Number(goodWork),20,99)
+  if(!injured)stats.fisico=clamp(stats.fisico+(age<23?2:1)+Number(goodWork)+Number(solidSeason),20,99)
+  stats.mental=clamp(stats.mental+1+Number(goodWork&&minutesShare>=.38),20,99)
+  if(goodWork)stats.disciplina=clamp(stats.disciplina+1+Number(solidSeason),20,99)
+ }else if(age>=32){
+  stats.fisico=clamp(stats.fisico-(age>=37?4:2),20,99)
+  if(age>=35)stats.talento=clamp(stats.talento-1,20,99)
+  if(age<36&&minutesShare>=.27)stats.mental=clamp(stats.mental+1,20,99)
+ }
+ if(injured)stats.fisico=clamp(stats.fisico-1,20,99)
 }
 export function applyExpressChoice(c:ExpressCareer,choiceId:string):ExpressCareer{
  if(c.completed||c.age>=EXPRESS_MAX_AGE)throw Error('Carreira Express encerrada')
  const plan=internal(c).plans.find(p=>decisionKey(c)+':'+p.key===choiceId)
  if(!plan)throw Error('Escolha Express indisponível')
  const overallBefore=expressOverall(c)
- if(plan.retire)return {...c,stage:stageAt(c.step,true),completed:true,lastOutcome:{
+ if(plan.retire)return {...c,beatsVersion:1,stage:stageAt(c.step,true),completed:true,lastOutcome:{
   title:'Carreira encerrada aos '+c.age,summary:'Seu legado ficou registrado. A aposentadoria não mudou seus números.',choice:plan.label,
   club:c.club,clubId:c.clubId,fromAge:c.age,toAge:c.age,overallBefore,overallAfter:overallBefore,
   matches:0,minutes:0,goals:0,assists:0,gamesMissed:0,injuries:0,trophies:0,salary:0,
@@ -201,7 +260,8 @@ export function applyExpressChoice(c:ExpressCareer,choiceId:string):ExpressCaree
  let fame=clamp(c.fame+(plan.fame??0),0,100)
  const fixedSalary=plan.salary??c.monthlySalary
  const profile=positionInfo(c.position)
- const seasons:ExpressSeason[]=[]
+ const seasons:ExpressSeason[]=[],milestones:ExpressMilestone[]=[]
+ let debuted=c.seasonHistory.some(s=>s.age>=19&&s.matches>0)
  let peakOverall=Math.max(c.peakOverall,expressOverall({stats})),marketValue=c.marketValue,peakMarketValue=c.peakMarketValue
  for(let i=0;i<EXPRESS_BLOCK_YEARS;i++){
   const age=c.age+i
@@ -217,37 +277,45 @@ export function applyExpressChoice(c:ExpressCareer,choiceId:string):ExpressCaree
   const titles:string[]=[]
   if(random()<teamForm) titles.push(age<19?'Liga de Base':cl.league)
   if(age>=19&&random()<teamForm*.34)titles.push('Copa Nacional')
-  seasons.push({...workload,...clubInfo(cl),season:c.seasonHistory.length+i+1,age, salary:fixedSalary*12, overall,role,
-   injured:!!injury,...(injury?{injury:injury[0]}:{}),trophies:titles.length,titles,champion:titles.length>0})
+  // Convocação é sorteada sobre a produção registrada, sem inventar partidas ou gols de seleção.
+  const callChance=clamp(.20+(overall-76)*.027+Math.min(.14,(workload.minutes-1000)/23000),.20,.83)
+  const calledUp=age>=20&&age<=37&&overall>=76&&workload.matches>=16&&workload.minutes>=1000&&fame>=10&&
+   rng(base^0x6bd51721)()<callChance
+  const sponsorBonus=i===0?plan.sponsor?.bonus:undefined
+  const recorded:ExpressSeason={...workload,...clubInfo(cl),season:c.seasonHistory.length+i+1,age,salary:fixedSalary*12,overall,role,
+   injured:!!injury,...(injury?{injury:injury[0]}:{}),trophies:titles.length,titles,champion:titles.length>0,
+   ...(calledUp?{calledUp:true}:{}),...(sponsorBonus!==undefined?{sponsorBonus}:{})}
+  seasons.push(recorded)
+  if(i===0&&changed)milestones.push(milestone('transfer',recorded,'Transferência confirmada',c.club+' → '+cl.name))
+  if(age>=19&&workload.matches>0&&!debuted){debuted=true;milestones.push(milestone('debut',recorded,'Estreia profissional','Você disputou seus primeiros minutos profissionais pelo '+cl.name+'.'))}
+  if(sponsorBonus!==undefined&&plan.sponsor)milestones.push(milestone('sponsorship',recorded,'Patrocínio assinado',plan.sponsor.name+' · '+brl(sponsorBonus)+' em bônus.'))
+  if(calledUp)milestones.push(milestone('national',recorded,'Convocação nacional',nationalTeamName(c.nationality)+' convocou você após '+workload.matches+' partidas pelo clube.'))
+  if(titles.length)milestones.push(milestone('title',recorded,'Título conquistado',titles.join(' + ')))
+  if(injury)milestones.push(milestone('injury',recorded,'Lesão na temporada','Lesão: '+injury[0]+'. Ficou fora de '+workload.gamesMissed+' partidas.'))
   const minutesShare=workload.minutes/Math.max(1,workload.clubMatches*90)
   trust=clamp(trust+(stats.disciplina>=57?4:2)+Math.round(minutesShare*6)+(workload.goals+workload.assists>=10?2:0)-(injury?2:0),0,100)
-  fame=clamp(fame+Math.min(9,Math.floor((workload.goals+workload.assists+workload.starts*.3)/5))+titles.length*3,0,100)
-  if(age<29){
-   stats.talento=clamp(stats.talento+(minutesShare>=.35?2:1),20,99)
-   stats.fisico=clamp(stats.fisico+(injury?0:1),20,99)
-   if(i===2)stats.mental=clamp(stats.mental+1,20,99)
-  }else if(age>=33){
-   stats.fisico=clamp(stats.fisico-(age>=37?3:2),20,99)
-   if(age>=36)stats.talento=clamp(stats.talento-1,20,99)
-   if(i===2)stats.mental=clamp(stats.mental+1,20,99)
-  }
-  if(injury)stats.fisico=clamp(stats.fisico-1,20,99)
+  fame=clamp(fame+Math.min(9,Math.floor((workload.goals+workload.assists+workload.starts*.3)/5))+titles.length*3+(calledUp?3:0),0,100)
+  developmentalSeason(stats,age,minutesShare,!!injury,plan.load??0)
   peakOverall=Math.max(peakOverall,expressOverall({stats}))
   marketValue=value(cl,expressOverall({stats}),age+1,workload.goals,workload.assists)
   peakMarketValue=Math.max(peakMarketValue,marketValue)
  }
  const age=c.age+EXPRESS_BLOCK_YEARS,step=c.step+1,completed=age===EXPRESS_MAX_AGE
- const {money:salary,...totals}=careerTotals(seasons)
+ const {money:_,...totals}=careerTotals(seasons)
+ const salary=seasons.reduce((sum,row)=>sum+row.salary,0)
+ const callUps=(c.nationalCallUps??0)+seasons.filter(row=>row.calledUp).length
  const overallAfter=expressOverall({stats})
  const summary=(changed?'Você assinou com '+cl.name+'. ':'Você seguiu no '+cl.name+'. ')+
   'Dos '+c.age+' aos '+age+', atuou em '+totals.matches+' partidas, fez '+totals.goals+' gols e deu '+totals.assists+' assistências.'+
   (totals.gamesMissed?' Ficou fora de '+totals.gamesMissed+' partidas por lesão.':'')+
   (completed?' A carreira terminou aos '+age+' anos.':'')
  const seasonHistory=[...c.seasonHistory,...seasons]
- return {...c,...clubInfo(cl),age,step,completed,stage:stageAt(step,completed),stats,trust,fame,role:roleAt(cl,trust),
+ return {...c,...clubInfo(cl),age,step,completed,beatsVersion:1,stage:stageAt(step,completed),stats,trust,fame,role:roleAt(cl,trust),
   monthlySalary:fixedSalary,peakOverall,marketValue,peakMarketValue,clubPath:changed?[...c.clubPath,cl.name]:c.clubPath,
-  seasonHistory,...careerTotals(seasonHistory),lastOutcome:{title:completed?'Carreira encerrada aos '+age:'Dos '+c.age+' aos '+age+' anos',
-   summary,choice:plan.label,club:cl.name,clubId:cl.id,fromAge:c.age,toAge:age,overallBefore,overallAfter,...totals,salary}}
+  seasonHistory,...careerTotals(seasonHistory),milestones:[...(c.milestones??[]),...milestones],sponsor:plan.sponsor??c.sponsor,
+  nationalCallUps:callUps,...(callUps?{nationalTeam:c.nationality}:{}),lastOutcome:{title:completed?'Carreira encerrada aos '+age:'Dos '+c.age+' aos '+age+' anos',
+   summary,choice:plan.label,club:cl.name,clubId:cl.id,fromAge:c.age,toAge:age,overallBefore,overallAfter,...totals,salary,milestones,
+   ...(plan.sponsor?{sponsorBonus:plan.sponsor.bonus}:{})}}
 }
 
 function load(v:unknown):v is CompetitionLoad{
@@ -265,10 +333,27 @@ function validSeason(value:unknown,index:number):value is ExpressSeason {
   isInt(x.matches,0,x.clubMatches-x.gamesMissed)&&isInt(x.starts,0,x.matches)&&isInt(x.minutes,x.matches,x.matches*90)&&
   isInt(x.goals,0,x.matches*4)&&isInt(x.assists,0,x.matches*4)&&isInt(x.salary,0,120_000_000)&&isInt(x.overall,50,99)&&
   x.injured===(x.gamesMissed>0)&&(x.injured?injuries.some(([kind])=>kind===x.injury):x.injury===undefined)&&
+  (x.sponsorBonus===undefined||isInt(x.sponsorBonus,1,1_000_000))&&
+  (x.calledUp===undefined||x.calledUp===true&&x.age>=20&&x.age<=37&&x.overall>=76&&x.matches>=16&&x.minutes>=1000)&&
   isInt(x.trophies,0,2)&&Array.isArray(x.titles)&&x.titles.length===x.trophies&&x.titles.every(t=>text(t,60))&&
   x.champion===(x.trophies>0)&&load(x.calendar)&&load(x.appearances)&&
   sumLoad(x.calendar)===x.clubMatches&&sumLoad(x.appearances)===x.matches&&
   x.appearances.league<=x.calendar.league&&x.appearances.cup<=x.calendar.cup&&x.appearances.continental<=x.calendar.continental
+}
+function validMilestones(items:unknown,rows:readonly ExpressSeason[],starterId:string):items is ExpressMilestone[]{
+ if(!Array.isArray(items)||items.length>rows.length*milestoneKinds.length)return false
+ const seen=new Set<string>()
+ for(const m of items as ExpressMilestone[]){
+  if(!m||!milestoneKinds.includes(m.kind)||!isInt(m.season,1,rows.length)||!text(m.title,120)||!text(m.detail,230))return false
+  const row=rows[m.season-1]
+  if(seen.has(m.id)||m.id!==m.kind+'-'+row.season||m.age!==row.age||m.club!==row.club)return false
+  if(m.kind==='debut'&&!(row.age>=19&&row.matches>0&&!rows.slice(0,m.season-1).some(s=>s.age>=19&&s.matches>0))||
+    m.kind==='transfer'&&row.clubId===(rows[m.season-2]?.clubId??starterId)||
+    m.kind==='sponsorship'&&row.sponsorBonus===undefined||m.kind==='national'&&!row.calledUp||
+    m.kind==='title'&&!row.titles.length||m.kind==='injury'&&!row.injured)return false
+  seen.add(m.id)
+ }
+ return true
 }
 export function validExpressCareer(value:unknown):value is ExpressCareer{
  if(!value||typeof value!=='object')return false
@@ -284,7 +369,13 @@ export function validExpressCareer(value:unknown):value is ExpressCareer{
   !isInt(c.peakOverall,expressOverall(c),99)||!isInt(c.marketValue,30_000,1_000_000_000)||!isInt(c.peakMarketValue,c.marketValue,1_000_000_000)||
   !Array.isArray(c.seasonHistory)||c.seasonHistory.length!==c.step*EXPRESS_BLOCK_YEARS||!c.seasonHistory.every(validSeason)||
   (c.step>0&&c.seasonHistory.at(-1)?.league!==c.league)||
+  (c.beatsVersion!==undefined&&c.beatsVersion!==1)||(c.milestones!==undefined&&!validMilestones(c.milestones,c.seasonHistory,c.startClubId))||
   !Array.isArray(c.clubPath)||c.clubPath[0]!==origin.name||c.clubPath.at(-1)!==c.club)return false
+ const callUps=c.seasonHistory.filter(row=>row.calledUp).length
+ if((c.nationalCallUps??0)!==callUps||c.nationalTeam!==(callUps?c.nationality:undefined))return false
+ const accepted=c.seasonHistory.filter(row=>row.sponsorBonus!==undefined)
+ if(c.sponsor?(accepted.length!==1||!expressSponsors.some(([name])=>name===c.sponsor!.name)||
+  c.sponsor.signedSeason!==accepted[0].season||c.sponsor.bonus!==accepted[0].sponsorBonus):accepted.length>0)return false
  const checkPath=[origin.name]
  for(const season of c.seasonHistory)if(season.club!==checkPath.at(-1))checkPath.push(season.club)
  if(checkPath.length!==c.clubPath.length||checkPath.some((club,i)=>c.clubPath[i]!==club)||
@@ -296,7 +387,12 @@ export function validExpressCareer(value:unknown):value is ExpressCareer{
  const retirement=c.completed&&c.age===EXPRESS_RETIRE_AGE
  const rows=retirement?[]:c.seasonHistory.slice(-EXPRESS_BLOCK_YEARS)
  const {money,...actual}=careerTotals(rows)
- return last.fromAge===c.age-(retirement?0:EXPRESS_BLOCK_YEARS)&&last.salary===money&&
+ const sponsorBonus=rows.reduce((sum,row)=>sum+(row.sponsorBonus??0),0)
+ const observedMilestones=retirement?[]:c.milestones?.filter(m=>m.season>c.seasonHistory.length-EXPRESS_BLOCK_YEARS)??[]
+ return last.fromAge===c.age-(retirement?0:EXPRESS_BLOCK_YEARS)&&last.salary===money-sponsorBonus&&
+  (last.sponsorBonus??0)===sponsorBonus&&
+  (last.milestones===undefined?observedMilestones.length===0:Array.isArray(last.milestones)&&last.milestones.length===observedMilestones.length&&
+    last.milestones.every((event,i)=>event?.id===observedMilestones[i].id&&event.title===observedMilestones[i].title&&event.detail===observedMilestones[i].detail&&event.club===observedMilestones[i].club&&event.age===observedMilestones[i].age&&event.season===observedMilestones[i].season&&event.kind===observedMilestones[i].kind))&&
   Object.entries(actual).every(([k,total])=>last[k as keyof ExpressOutcome]===total)
 }
 

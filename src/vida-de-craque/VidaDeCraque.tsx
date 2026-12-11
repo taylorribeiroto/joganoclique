@@ -30,6 +30,7 @@ import CareerSetup, {type SetupMode} from './CareerSetup'
 import { professionalSaveEnabled } from './use-professional-save'
 import GameCover, {gameSharePath} from './GameCover'
 import { createExpressCareer, readExpressCareer, type ExpressCareerInput } from './express-career'
+import { expressSaveSlot, readExpressSlot, readExpressTrio } from './express-invite'
 import GoalCelebration from './GoalCelebration'
 import { celebrationOptions, goalMomentStory, goalMomentTitle, queueOfflineGoalMoment, resolveOfflineGoalMoment } from './goal-moments'
 import { postMatchPressEvent, queuePostMatchPress } from './post-match-press'
@@ -99,18 +100,26 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  const [expressEntry,setExpressEntry]=useState(()=>isExpressLocation()||!career&&!!readExpressCareer())
  const [choosingMode,setChoosingMode]=useState(false)
  const [expressDraft,setExpressDraft]=useState<ExpressCareerInput>()
- const [hasExpressSave,setHasExpressSave]=useState(()=>!!readExpressCareer())
- const [expressChallenge]=useState(()=>isExpressLocation()?readCareerChallenge(window.location.search):undefined)
+ const [expressTrio,setExpressTrio]=useState(()=>isExpressLocation()?readExpressTrio(window.location.search):undefined)
+ const expressSlot=expressSaveSlot(expressTrio)
+ const [hasExpressSave,setHasExpressSave]=useState(()=>!!readExpressSlot(expressSaveSlot(isExpressLocation()?readExpressTrio(window.location.search):undefined)))
+ const [expressChallenge,setExpressChallenge]=useState(()=>isExpressLocation()?readCareerChallenge(window.location.search):undefined)
+ const clearExpressInvite=(url:URL)=>{
+  for(const key of ['desafio','grupo','s'])url.searchParams.delete(key)
+  setExpressChallenge(undefined);setExpressTrio(undefined)
+ }
  const openExpress=(draft?:ExpressCareerInput)=>{
   const url=new URL(window.location.href)
   url.searchParams.set('modo','express')
-  if(expressChallenge===undefined)url.searchParams.delete('desafio')
+  if(expressChallenge!==undefined)url.searchParams.set('desafio',String(expressChallenge))
+  else url.searchParams.delete('desafio')
+  if(expressTrio){url.searchParams.set('grupo','3');url.searchParams.set('s',expressTrio.seed.toString(36))}
   window.history.replaceState(window.history.state,'',url)
   setExpressDraft(draft);setExpressOpen(true);setProOpen(false);setArenaOptions(false)
  }
  const chooseMode=()=>{
   const url=new URL(window.location.href)
-  url.searchParams.delete('modo');url.searchParams.delete('desafio')
+  url.searchParams.delete('modo');clearExpressInvite(url)
   window.history.replaceState(window.history.state,'',url)
   setHasExpressSave(!!readExpressCareer());setExpressEntry(false);setExpressDraft(undefined)
   setExpressOpen(false);setProOpen(false);setArenaOptions(false);setChoosingMode(true);setShowCover(false)
@@ -118,7 +127,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  }
  const closeExpress=()=>{
   const url=new URL(window.location.href)
-  url.searchParams.delete('modo');url.searchParams.delete('desafio')
+  url.searchParams.delete('modo');clearExpressInvite(url)
   window.history.replaceState(window.history.state,'',url)
   const saved=!!readExpressCareer();setHasExpressSave(saved);setExpressEntry(!career&&saved);setExpressDraft(undefined)
   setExpressOpen(false);setChoosingMode(false);setShowCover(true)
@@ -126,7 +135,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  const [proDraft,setProDraft]=useState<Career>()
  const openProfessional=(draft?:Career)=>{
   setProDraft(draft);setProOpen(true)
-  const url=new URL(window.location.href);url.searchParams.set('modo','profissional')
+  const url=new URL(window.location.href);if(isExpressLocation())clearExpressInvite(url);url.searchParams.set('modo','profissional')
   window.history.replaceState(window.history.state,'',url)
  }
  const backToOffline=()=>{
@@ -154,13 +163,13 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  }
  const [name,setName]=useState('')
  const [position,setPosition]=useState('Centroavante')
- const [clubDraw,setClubDraw]=useState(()=>newClubDraw('Brasil',starterLeagueForCountry('Brasil')??''))
+ const [clubDraw,setClubDraw]=useState(()=>{const draw=newClubDraw('Brasil',starterLeagueForCountry('Brasil')??'');return expressTrio?{...draw,seed:expressTrio.seed}:draw})
  const [startAge,setStartAge]=useState<16|17>(16)
  const [nationality,setNationality]=useState('Brasil')
  const [shirtName,setShirtName]=useState('')
  const [shirtNumber,setShirtNumber]=useState(10)
  const [foot,setFoot]=useState<Foot>('Direita')
- const [mode,setMode]=useState<SetupMode>(()=>isExpressLocation()?'express':'rapido')
+ const [mode,setMode]=useState<SetupMode>(()=>isExpressLocation()||!career&&challenge===undefined?'express':career?.mode??'rapido')
  const [pressLanguage,setPressLanguage]=useState<PressLanguage>(DEFAULT_PRESS_LANGUAGE)
  const [agent,setAgent]=useState<SelectableAgent>('familia')
  const [renownedAgentId,setRenownedAgentId]=useState<RenownedAgentId>()
@@ -245,37 +254,40 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  const {country,league}=clubDraw
  const clubOptions=starterClubs(country,league,clubDraw.page,clubDraw.seed)
  const selectedClub=clubOptions.find(c=>c.id===clubDraw.clubId)||clubOptions[0]
+ const drawForMode=(country:string,league:string)=>{const draw=newClubDraw(country,league);return expressTrio?{...draw,seed:expressTrio.seed}:draw}
  const selectCountry=(value:string)=>{
    const defaultLeague=starterLeagueForCountry(value)
-   if(defaultLeague)setClubDraw(newClubDraw(value,defaultLeague))
+   if(defaultLeague)setClubDraw(drawForMode(value,defaultLeague))
  }
  const selectNationality=(value:string)=>{
    if(value===nationality)return
    const defaultLeague=starterLeagueForCountry(value)
    if(!defaultLeague)return
    setNationality(value)
-   setClubDraw(newClubDraw(value,defaultLeague))
+   setClubDraw(drawForMode(value,defaultLeague))
  }
  const selectLeague=(value:string)=>{
-   if(leaguesForCountry(country).includes(value))setClubDraw(newClubDraw(country,value))
+   if(leaguesForCountry(country).includes(value))setClubDraw(drawForMode(country,value))
  }
  const rotateClubs=()=>setClubDraw(draw=>({...draw,page:draw.page+1,clubId:''}))
  const selectStarterClub=(clubId:string)=>setClubDraw(draw=>({...draw,clubId}))
- const startAs=(modeChoice:SetupMode,quickSetup=false)=>{
-   if(!selectedClub)return
+ const startAs=(modeChoice:SetupMode,quickSetup=false,clubOverride?:string)=>{
    if(modeChoice==='express'){
-    if(readExpressCareer()){openExpress();return}
-    const draft={name:name.trim(),position,nationality,clubId:selectedClub.id}
+    if(readExpressSlot(expressSlot)){openExpress();return}
+    const clubId=clubOverride??selectedClub?.id
+    if(!clubId||clubOverride&&!clubOptions.some(c=>c.id===clubOverride))return
+    const draft={name:name.trim(),position,nationality,clubId,seed:expressTrio?.seed??clubDraw.seed}
     try{createExpressCareer(draft)}catch{return}
     openExpress(draft);return
    }
+   if(!selectedClub)return
    if(career&&choosingMode&&modeChoice!=='profissional'){
     if(career.mode===modeChoice){setChoosingMode(false);return}
     if(!window.confirm('Começar outra carreira local e substituir a atual? A Carreira Express não será afetada.'))return
    }
    setChoosingMode(false);setExpressEntry(false)
    if(isExpressLocation()){
-    const url=new URL(window.location.href);url.searchParams.delete('modo');url.searchParams.delete('desafio')
+    const url=new URL(window.location.href);url.searchParams.delete('modo');clearExpressInvite(url)
     window.history.replaceState(window.history.state,'',url)
    }
    const selectedAgent=quickSetup&&agent==='renomado'&&!renownedAgentId?'familia':agent
@@ -361,7 +373,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  },[showCover,career,choosingMode])
  const peak=career?Math.max(career.peakOverall??0,playerOverall(career)):undefined
  if(expressOpen)return <Suspense fallback={<main className="vida-craque-shell" aria-label="Carreira Express">Abrindo Carreira Express…</main>}>
-  <ExpressMode draft={expressDraft} onBack={closeExpress} onChooseMode={chooseMode} onProfessional={professionalSaveEnabled?()=>{setExpressOpen(false);openProfessional()}:undefined} challenge={expressChallenge}/>
+  <ExpressMode draft={expressDraft} saveKey={expressSlot} trio={!!expressTrio} onBack={closeExpress} onChooseMode={chooseMode} onProfessional={professionalSaveEnabled?()=>{setExpressOpen(false);openProfessional()}:undefined} challenge={expressChallenge}/>
  </Suspense>
  if(proOpen)return <Suspense fallback={<main className="vida-craque-shell" aria-label="Modo Profissional">Carregando carreira Profissional…</main>}>
   <ProfessionalCareer draft={proDraft} onBack={backToOffline} onChooseMode={chooseMode}/>
@@ -369,7 +381,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  const scene=career?.pendingNews?'news':firstPersonal?'pessoal':rapidMatch?'field':(career?.pendingMarket||rival||earlyOffer||event?.id==='patrocinio')?'deal':recovery?'health':event?.category??'field'
  return <div className="vc-console-scene vc-pro-arena"><main className={'vida-craque-shell vc-compact-shell vc-gameface vc-console vc-arena-unified'+(career&&!choosingMode?'':' vc-setup-shell')+(career&&!showCover&&!choosingMode?' vc-arena-broadcast-menu':'')+(showCover?' vc-title-shell':'')} data-game-scene={scene} aria-label="Vida de Craque">
    {!showCover&&<CareerMasthead career={choosingMode?undefined:career??undefined} onExit={goHome} onProfessional={professionalSaveEnabled&&career?()=>openProfessional():undefined} navigation={career&&!choosingMode?<><CareerTabs tab={tab} select={selectTab} listRef={tabList}/><ArenaTopNav active={arenaNav} go={goArena}/></>:undefined} actions={career&&!choosingMode?<ArenaSeason career={career} go={goArena}/>:undefined}/>}
-   {showCover ? <GameCover challenge={expressEntry?expressChallenge:challenge} hasSave={expressEntry?hasExpressSave:!!career} onPlay={openGame} onExit={goHome} onChooseMode={career||hasExpressSave?chooseMode:undefined} onProfessional={professionalSaveEnabled?()=>openProfessional():undefined}/> :
+   {showCover ? <GameCover challenge={expressEntry?expressChallenge:challenge} hasSave={expressEntry?hasExpressSave:!!career} onPlay={openGame} onExit={goHome} onChooseMode={career||hasExpressSave?chooseMode:undefined}/> :
     !career||choosingMode ? <div className="vc-setup-anchor" ref={setupAnchor} tabIndex={-1}>
      {challenge!==undefined&&<div className="vc-challenge-live"><strong>DESAFIO · {challenge} OVR</strong><span>Crie o jogador para começar</span></div>}
      <CareerSetup
@@ -386,7 +398,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
      agent={agent} setAgent={setAgent} renownedAgentId={renownedAgentId} setRenownedAgentId={setRenownedAgentId}
      lifestyle={lifestyle} setLifestyle={setLifestyle} appearance={appearance} setAppearance={setAppearance}
      pressLanguage={pressLanguage} setPressLanguage={setPressLanguage}
-     mode={mode} setMode={setMode} professional={professionalSaveEnabled} onStart={start} onStartRapid={startRapid} onBackToCover={()=>setShowCover(true)} onExit={goHome}
+     mode={mode} setMode={setMode} professional={professionalSaveEnabled} onStart={start} onStartRapid={startRapid} onStartExpress={id=>startAs('express',true,id)} hasExpressSave={!!readExpressSlot(expressSlot)} expressTrio={!!expressTrio} onBackToCover={()=>setShowCover(true)} onExit={goHome}
    /></div> : <>
       <div className="vc-arena-desk">
        <ArenaRail active={arenaNav} go={goArena}/>

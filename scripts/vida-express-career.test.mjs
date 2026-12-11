@@ -61,7 +61,7 @@ test('7 blocos levam dos 16 aos 37, aposentadoria ou último bloco até 40; vali
    assert.equal(c.matches,p.matches+c.lastOutcome.matches)
    assert.equal(c.goals,p.goals+c.lastOutcome.goals)
    assert.equal(c.assists,p.assists+c.lastOutcome.assists)
-   assert.equal(c.money,p.money+c.lastOutcome.salary)
+   assert.equal(c.money,p.money+c.lastOutcome.salary+(c.lastOutcome.sponsorBonus??0))
    assert.ok(validExpressCareer(json(c)),`seed ${seed}, age ${age}`)
   }
   const retired=choose(c,0)
@@ -121,4 +121,102 @@ test('a divisão histórica salva não muda quando o catálogo atualizado passa 
  assert.equal(stayed.league,'Brasileirão')
  assert.ok(stayed.seasonHistory.every(row=>row.league==='Brasileirão'))
  assert.ok(validExpressCareer(json(stayed)))
+})
+
+test('entrada no Express simula a base ao escolher o clube e reaproveita a mesma semente do desafio para três',async()=>{
+ const {beginExpressAtAcademy,expressSaveSlot,expressShareUrl,readExpressTrio}=await import('../src/vida-de-craque/express-invite.ts')
+ const original={name:'Rafa',position:'Meia central',nationality:'Brasil',clubId:'botafogo',seed:4294967295}
+ const current=beginExpressAtAcademy(original)
+ assert.ok(validExpressCareer(current))
+ assert.equal(current.age,19)
+ assert.equal(current.seasonHistory.length,3)
+ const url=new URL(expressShareUrl('https://joganoclique.top/vida-de-craque/',current.peakOverall,current.seed))
+ assert.equal(url.searchParams.get('grupo'),'3')
+ const trio=readExpressTrio(url.search)
+ assert.deepEqual(trio,{target:current.peakOverall,seed:original.seed})
+ assert.notEqual(expressSaveSlot(trio),expressSaveSlot())
+ assert.deepEqual(beginExpressAtAcademy({...original,seed:trio.seed}),current)
+ assert.equal(readExpressTrio('?modo=express&grupo=3&s=zzzzzzz&desafio=80'),undefined)
+ assert.equal(readExpressTrio('?modo=express&s=31&desafio=80'),undefined)
+})
+
+test('o Express rejeita um avanço ou reset de aba antiga sem sobrescrever a carreira mais recente',async()=>{
+ const {beginExpressAtAcademy,compareExpressSave,expressSaveSlot}=await import('../src/vida-de-craque/express-invite.ts')
+ const map=new Map()
+ const storage={getItem:(k)=>map.get(k)??null,setItem:(k,v)=>map.set(k,v),removeItem:(k)=>map.delete(k)}
+ const key=expressSaveSlot({seed:327,target:75})
+ const first=beginExpressAtAcademy({seed:327,name:'Ana',position:'Meia central',clubId:'botafogo'})
+ const second=applyExpressChoice(first,expressDecision(first).choices[0].id)
+ const third=applyExpressChoice(second,expressDecision(second).choices[0].id)
+ assert.deepEqual(compareExpressSave(storage,key,null,first),{ok:true})
+ assert.deepEqual(compareExpressSave(storage,key,first,second),{ok:true})
+ assert.deepEqual(compareExpressSave(storage,key,second,third),{ok:true})
+ assert.deepEqual(compareExpressSave(storage,key,first,second),{ok:false,reason:'changed',latest:json(third)})
+ assert.deepEqual(compareExpressSave(storage,key,second,null),{ok:false,reason:'changed',latest:json(third)})
+ assert.equal(map.get(key),JSON.stringify(third))
+ assert.equal(map.has(expressSaveSlot()),false)
+})
+
+test('Express evolui bem mais cedo com constância, alcança o pico antes da reta final e mantém a faixa 50–99',()=>{
+ const path=[1,0,1,0,1,0,1,1]
+ let c=setup(15,'Meia central','criciuma')
+ const grades=[expressOverall(c)]
+ for(const index of path){c=choose(c,index);grades.push(expressOverall(c))}
+ assert.ok(grades[1]>=62,grades.join(','))
+ assert.ok(grades[3]>=81,grades.join(','))
+ assert.ok(grades[5]>=91,grades.join(','))
+ assert.ok(c.peakOverall>grades.at(-1)&&grades[7]>grades[8],grades.join(','))
+ assert.ok([...grades,c.peakOverall].every(n=>n>=50&&n<=99))
+ assert.ok(c.seasonHistory.some(row=>row.calledUp))
+ assert.equal(c.nationalCallUps,c.seasonHistory.filter(row=>row.calledUp).length)
+ assert.equal(c.nationalTeam,c.nationality)
+ assert.ok(c.seasonHistory.filter(row=>row.calledUp).every(row=>row.overall>=76&&row.age>=20&&row.minutes>=1000))
+ assert.ok(validExpressCareer(json(c)))
+})
+
+test('uma escolha do auge pode assinar patrocínio; bônus, títulos e convocações só contam com registro',()=>{
+ let c=setup(15,'Meia central','criciuma')
+ for(const i of [1,1,1,0])c=choose(c,i)
+ assert.equal(c.age,28)
+ assert.ok(c.milestones.some(m=>m.kind==='transfer')&&c.milestones.some(m=>m.kind==='debut'))
+ assert.equal(expressDecision(c).theme,'personal')
+ const offered=expressDecision(c).choices.find(x=>x.id.endsWith(':campanha-28'))
+ assert.ok(offered&&offered.description.includes('bônus'))
+ const other=choose(c,1)
+ assert.equal(other.sponsor,undefined)
+ assert.equal(other.lastOutcome.sponsorBonus,undefined)
+ const signed=applyExpressChoice(c,offered.id)
+ assert.ok(signed.sponsor&&signed.lastOutcome.milestones.some(m=>m.kind==='sponsorship'))
+ assert.equal(signed.money,c.money+signed.lastOutcome.salary+signed.sponsor.bonus)
+ assert.equal(signed.lastOutcome.sponsorBonus,signed.sponsor.bonus)
+ assert.equal(signed.seasonHistory.filter(s=>s.sponsorBonus).length,1)
+ assert.equal(signed.milestones.filter(m=>m.kind==='title').length,signed.seasonHistory.filter(s=>s.titles.length).length)
+ assert.equal(signed.milestones.filter(m=>m.kind==='injury').length,signed.injuries)
+ assert.ok(validExpressCareer(json(signed)))
+ assert.equal(validExpressCareer({...signed,sponsor:{...signed.sponsor,bonus:20}}),false)
+ assert.equal(validExpressCareer({...signed,nationalCallUps:999}),false)
+})
+
+test('vida pessoal varia por semente sem cliques extras; saves antigos mantêm a decisão aberta',()=>{
+ const offered=new Set()
+ for(let seed=0;seed<20;seed++){
+  const c=choose(choose(setup(seed),1),0)
+  const decision=expressDecision(c)
+  assert.equal(decision.theme,'personal')
+  assert.equal(decision.choices.length,3)
+  offered.add(decision.choices[2].label)
+ }
+ assert.ok(offered.size>=3)
+ const fresh=choose(choose(setup(3),1),0)
+ const {beatsVersion,milestones,nationalCallUps,...legacy}=json(fresh)
+ delete legacy.lastOutcome.milestones
+ assert.ok(validExpressCareer(legacy))
+ assert.ok(!expressDecision(legacy).theme)
+ const option=expressDecision(legacy).choices[2]
+ assert.equal(option.label,'Virar referência de regularidade')
+ const next=applyExpressChoice(legacy,option.id)
+ assert.equal(next.beatsVersion,1)
+ assert.equal(next.age,25)
+ assert.deepEqual(next.seasonHistory.slice(0,legacy.seasonHistory.length),legacy.seasonHistory)
+ assert.ok(validExpressCareer(json(next)))
 })

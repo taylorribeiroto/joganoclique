@@ -8,9 +8,8 @@
 .vida-craque-shell.vc-console.vc-gameface .vc-title-screen{
  min-height:100svh;padding:0;margin:0;border:0;border-radius:0;background:#051322;box-shadow:none;overflow:hidden;justify-content:normal
 }
-.vc-title-screen .vc-title-art{display:block;position:absolute;inset:0;z-index:-3}
 .vida-craque-shell.vc-console.vc-gameface .vc-title-screen .vc-cover-art{
- width:100%;height:100%;inset:0;object-position:62% 43%
+ width:100%;height:100%;inset:0;object-position:55% 45%
 }
 .vida-craque-shell.vc-console.vc-gameface .vc-title-screen::before{
  background:linear-gradient(95deg,#04121be8 1%,#06162984 37%,#04112622 61%,#05102100 77%),
@@ -99,9 +98,9 @@
  .vc-title-nav button svg{width:14px;height:14px}.vc-title-enter,.vc-title-exit{min-height:32px}
  .vc-title-brand strong{font-size:14px}.vc-title-brand small{font-size:8px}
  .vc-title-logo{height:32px;font-size:27px}
- .vida-craque-shell.vc-console.vc-gameface .vc-title-screen .vc-cover-art{object-position:60% 22%;height:100%}
+ .vida-craque-shell.vc-console.vc-gameface .vc-title-screen .vc-cover-art{object-position:80% 50%;height:100%}
  .vida-craque-shell.vc-console.vc-gameface .vc-title-screen::before{
-  background:linear-gradient(0deg,#041322 0%,#07172bf2 26%,#091c31c7 47%,#06122118 71%,#06122600 85%),
+  background:linear-gradient(0deg,#041322 0%,#07172be6 25%,#091c319e 49%,#06122112 72%,#06122600 86%),
   linear-gradient(90deg,#030c2186,#09203900 57%);
  }
  .vc-title-lines svg{width:92%;inset:25% -22% auto auto;height:42%;opacity:.42;mask-image:linear-gradient(90deg,transparent 0 58%,#000 91%)}
