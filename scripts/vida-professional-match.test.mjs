@@ -3,7 +3,7 @@ import { celebrationOptions } from '../src/vida-de-craque/goal-moments.ts'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {createCareer, previewFixtureMoment} from '../src/vida-de-craque/engine.ts'
-import {applyProfessionalChoice, createProfessionalCareer, professionalDecision, validProfessionalSave} from '../src/vida-de-craque/professional-career.ts'
+import {advanceAbsentProfessionalMatch, applyProfessionalChoice, createProfessionalCareer, professionalDecision, validProfessionalSave} from '../src/vida-de-craque/professional-career.ts'
 import {previewSeasonChoice, validMatchView} from '../src/vida-de-craque/professional-matches.ts'
 import {goalMomentFor} from '../src/vida-de-craque/goal-moments.ts'
 import {clubRivals, featuredMatchRivals} from '../src/vida-de-craque/rival-transfers.ts'
@@ -11,15 +11,16 @@ import {clubRivals, featuredMatchRivals} from '../src/vida-de-craque/rival-trans
 const hydrate=s=>JSON.parse(JSON.stringify(s))
 const decision=s=>professionalDecision(s)
 const choose=(s,id)=>applyProfessionalChoice(s,id,true)
-const tactic=(s,name)=>decision(s).choices.find(c=>c.id.endsWith(':'+name))?.id
+const tactic=(s,name)=>s?decision(s)?.choices.find(c=>c.id.endsWith(':'+name))?.id:undefined
 function toMatch(seed=11,club='brasil-b5',base=false,stage='legacy'){
  const draft=createCareer('Lara Teste','Meia central','lenda',seed,undefined,undefined,undefined,club)
  let s=createProfessionalCareer(draft,!base)
  for(let i=0;i<60;i++){
   if(s.pendingMatch&&stage==='legacy')return {...s,pendingMatch:{...s.pendingMatch,featuredChoices:undefined}}
-  if(s.pendingMatch&&stage==='week'&&decision(s)?.choices.length===1)return s
+  if(s.pendingMatch&&stage==='week'&&decision(s)?.automaticMatch)return s
   if(decision(s)?.match?.status===stage)return s
   s=choose(s,decision(s).choices[0].id)
+  if(s.career.year>0)return
  }
  throw Error('Primeira rodada em destaque não encontrada')
 }
@@ -93,7 +94,8 @@ test('escolher tática altera a simulação e golaços não aparecem onde o lanc
 })
 
 test('partida importante ainda existe sem rival elegível; simulação automática é opcional e deixa o placar',()=>{
- const p=toMatch(23,'vila-nova',true)
+ const p=Array.from({length:15},(_,i)=>23+i).map(seed=>toMatch(seed,'vila-nova',true)).find(Boolean)
+ assert.ok(p)
  assert.equal(featuredMatchRivals({club:'Vila Nova'}).length,0,'Goiás e Vila Nova não estão na mesma divisão no catálogo')
  assert.equal(clubRivals({club:'Goiás'}).length,0,'sem mudar a janela de transferências')
  assert.ok(decision(p).match.opponent)
@@ -109,7 +111,8 @@ test('partida importante ainda existe sem rival elegível; simulação automáti
 })
 
 test('escolhas da rodada também aparecem no calendário veterano',()=>{
- const proto=toMatch(29)
+ const proto=Array.from({length:15},(_,i)=>29+i).map(seed=>toMatch(seed)).find(Boolean)
+ assert.ok(proto)
  const c=proto.career
  let s={...proto,pendingMatch:undefined,career:{...c,phase:22,year:18,age:34,pendingRoleDecision:false,veteranPreparationYear:18,
   squadRole:'titular',coachTrust:92,stats:{...c.stats,talento:82,fisico:83,disciplina:83,mental:84}}}
@@ -173,6 +176,7 @@ test('primeiro gol real oferece comemoração persistente, efeitos distintos e n
  let pending
  for(let seed=1;seed<=30;seed++){
   const prep=toMatch(337*seed)
+  if(!prep)continue
   const complete=choose(prep,tactic(prep,'automatico'))
   if(complete.pendingCelebration){pending=hydrate(complete);break}
  }
@@ -205,7 +209,7 @@ test('primeiro gol real oferece comemoração persistente, efeitos distintos e n
 })
 
 test('comemora gol decisivo pessoal confirmado, nunca gol só do companheiro ou primeira vez retroativa',()=>{
- const before={...toMatch().career,goals:4}
+ const before={...createProfessionalCareer(createCareer('Atleta','Meia central','lenda',11)).career,goals:4}
  const after={...before,year:1,goals:5,seasonHistory:[{season:1,club:before.club,goals:1}]}
  const m={season:1,club:before.club,opponent:'Atlético-GO',scoreUs:2,scoreThem:1,line:[
   {minute:22,kind:'goal',scorer:'teammate'},
@@ -258,6 +262,7 @@ test('semana de clássico joga a preparação no adversário real e repercussão
  const compared=[]
  for(let seed=0;seed<30&&new Set(compared).size<3;seed++){
   const week=toMatch(seed*1343+3,'brasil-b5',false,'week')
+  if(!week)continue
   const d=decision(week)
   if(d.match.status!=='week')continue
   assert.equal(d.match.opponent,'Atlético-GO')
@@ -285,8 +290,8 @@ test('semana de clássico joga a preparação no adversário real e repercussão
   assert.ok(signed.career.history.some(h=>h.title==='Semana do clássico · Atlético-GO'&&h.choice==='Falar o que a torcida sente'&&signed.lastOutcome.summary.includes(h.outcome)))
  }
  assert.equal(new Set(compared).size,3)
- const notADerby=toMatch(35,'vila-nova',false,'pre')
- assert.ok(!decision(notADerby).match.derby)
+ const notADerby=Array.from({length:15},(_,i)=>35+i).map(seed=>toMatch(seed,'vila-nova',false,'pre')).find(Boolean)
+ assert.ok(notADerby&&!decision(notADerby).match.derby)
 })
 
 test('o cruzamento final aparece só no 0–0 e pode resultar em gol, assistência ou finalização sem gol',()=>{
@@ -335,32 +340,49 @@ test('o cruzamento final aparece só no 0–0 e pode resultar em gol, assistênc
 })
 
 
-test('sem entrar em campo, o Profissional só simula e um save antigo não reaplica tática',()=>{
- let absent
- for(let seed=1;seed<=64;seed++){
-  const pre=toMatch(seed)
-  const menu=decision(pre)
-  if(menu.choices.length===1&&menu.choices[0].id.endsWith(':automatico')){absent=pre;break}
+test('Profissional: DNP novo não acrescenta escolha nem espera; save antigo ignora tática e avança uma vez',()=>{
+ let found
+ for(let seed=1;seed<=30&&!found;seed++){
+  let s=createProfessionalCareer(createCareer('Rafa','Meia central','lenda',seed,undefined,undefined,undefined,'flamengo'),true)
+  for(let i=0;i<58;i++){
+   const d=decision(s),id=d?.choices[0]?.id
+   if(!id)break
+   const next=choose(s,id)
+   if(next.pendingMatch)break
+   if(next.career.year===s.career.year+1&&d.id.startsWith('p')&&/\:o\d+$/.test(id)){
+    const [,event]=d.id.split(':')
+    const [_,index]=id.match(/\:o(\d+)$/)
+    const old={...s,decisionCount:s.decisionCount+1,lastOutcome:undefined,
+     pendingMatch:{stage:'central',event,index:Number(index),season:next.career.year,goalMoments:true,
+      opening:'atacar',during:'bater-falta',derbyPrep:'declaracao-classico',featuredChoices:true}}
+    if(validProfessionalSave(old)&&decision(old).automaticMatch){found={s,next,old};break}
+   }
+   s=next
+  }
  }
- assert.ok(absent)
- const old={...absent,pendingMatch:{...absent.pendingMatch,opening:'atacar',during:'bater-falta',
-  derbyPrep:'declaracao-classico',featuredChoices:true}}
- assert.ok(validProfessionalSave(hydrate(old)))
+ assert.ok(found)
+ const {s,next,old}=found,result=next.career.matchHistory.at(-1)
+ assert.equal(next.decisionCount,s.decisionCount+1)
+ assert.ok(validProfessionalSave(hydrate(next)))
+ assert.equal(next.pendingMatch,undefined)
+ assert.equal(result.playerGoals+result.playerAssists,0)
  const menu=decision(hydrate(old))
+ assert.equal(menu.automaticMatch,true)
  assert.equal(menu.match.status,'pre')
  assert.deepEqual(menu.match.line,[])
  assert.match(menu.context,/não entrou|fora da partida/)
- assert.deepEqual(menu.choices.map(c=>c.label),['Simular partida'])
- assert.throws(()=>choose(old,menu.id+':atacar'),/não está disponível/)
- const bare=choose(absent,tactic(absent,'automatico'))
- const resumed=hydrate(choose(old,menu.choices[0].id))
+ assert.deepEqual(menu.choices,[])
+ assert.throws(()=>choose(old,menu.id+':automatico'),/não está disponível/)
+ const resumed=hydrate(advanceAbsentProfessionalMatch(hydrate(old)))
  assert.ok(validProfessionalSave(resumed))
  const row=resumed.career.matchHistory.at(-1)
- assert.equal(resumed.career.year,absent.career.year+1)
+ assert.equal(resumed.career.year,old.career.year+1)
+ assert.equal(resumed.decisionCount,old.decisionCount)
+ assert.equal(resumed.pendingMatch,undefined)
+ assert.equal(advanceAbsentProfessionalMatch(resumed),resumed)
  assert.equal(row.playerGoals+row.playerAssists,0)
  assert.ok(row.line.every(l=>!l.setPiece&&!l.lateChance&&l.scorer!=='athlete'&&!l.assisted))
  assert.equal(resumed.career.pressMatches.at(-1).featured,undefined)
- assert.match(resumed.lastOutcome.summary,/não entrou|fora da partida/)
- assert.deepEqual(resumed.lastOutcome.match,bare.lastOutcome.match)
- assert.equal(resumed.career.fame,bare.career.fame)
+ assert.deepEqual(row,result)
+ assert.equal(resumed.career.fame,next.career.fame)
 })

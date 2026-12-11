@@ -127,11 +127,10 @@ test('cada marca geral ou de chuteiras tem slogan próprio sem criar texto para 
 })
 
 test('nova coleção apresenta setores, referências, marcas originais e prós e contras próprios',async()=>{
- const {SHOWCASE_SPONSORS,bootDesignReferences,sponsorIdentity}=await import('../src/vida-de-craque/sponsor-showcase.ts')
+ const {SHOWCASE_SPONSORS,sponsorIdentity}=await import('../src/vida-de-craque/sponsor-showcase.ts')
  assert.equal(SHOWCASE_SPONSORS.length,8)
  for(let seed=0;seed<512;seed++)assert.ok(sponsorshipChoices(seed,true).some(c=>sponsorIdentity(c.sponsor?.name)))
  assert.equal(new Set(SHOWCASE_SPONSORS.map(x=>x[2])).size,8)
- assert.equal(new Set(Object.values(bootDesignReferences)).size,6)
  const names=new Set()
  const shapes=new Set()
  for(const [name,,category,profile,,,description] of SHOWCASE_SPONSORS){
@@ -146,4 +145,36 @@ test('nova coleção apresenta setores, referências, marcas originais e prós e
  assert.equal(names.size,8)
  assert.equal(shapes.size,8)
  assert.equal(sponsorIdentity('constructor'),undefined)
+})
+
+test('chuteiras mostram nomes fictícios na vitrine sem alterar as chaves e bônus dos contratos antigos',async()=>{
+ const {bootSponsorshipEvent,bootOfferDetails,bootSponsorByName,bootBrandLabel,validBootSponsorship,bootSeasonBonus}=await import('../src/vida-de-craque/boot-sponsorship.ts')
+ const names=new Map([['Raiz FG','Mizora'],['Ponta Ágil','Hiken'],['Trava Norte','Novo Balanço'],['Vértice 90','Adirra'],['Faixa Pro','Umbrava'],['Giro de Campo','Pumaro']])
+ const seen=new Set()
+ for(let seed=0;seed<128;seed++){
+  const event=bootSponsorshipEvent({seed,age:17,year:0,fame:0,completed:false})
+  for(const choice of event.choices.slice(0,2)){
+   const terms=bootOfferDetails(choice)
+   assert.equal(choice.label,names.get(terms.brand))
+   assert.equal(bootBrandLabel(terms.brand),choice.label)
+   assert.equal(bootSponsorByName(choice.label)?.name,terms.brand)
+   assert.ok(choice.headline.startsWith(choice.label))
+   assert.equal(bootSeasonBonus({bootContract:terms},1),terms.seasonBonus)
+   assert.ok(validBootSponsorship({bootContract:JSON.parse(JSON.stringify(terms)),year:0}))
+   seen.add(terms.brand)
+  }
+ }
+ assert.deepEqual(seen,new Set(names.keys()))
+})
+
+test('convite de WhatsApp da carreira Rápida é curto e mantém o desafio jogável',async()=>{
+ const {buildLegacy,legacyShareText}=await import('../src/vida-de-craque/legacy-data.ts')
+ const {createCareer}=await import('../src/vida-de-craque/engine.ts')
+ const c=createCareer('Dani','Centroavante','rapido',71)
+ const summary={...buildLegacy(c),seasonCount:5,knownOverall:71,goals:13,totalTitles:2}
+ const message=legacyShareText(summary,true)
+ assert.equal(message.split('\n').length,4)
+ assert.match(message,/modo Rápido.*5 temporadas/)
+ assert.match(message,/71\/99.*13 gols.*2 títulos/)
+ assert.match(message,/https:\/\/joganoclique\.top\/vida-de-craque\/\?desafio=71$/)
 })

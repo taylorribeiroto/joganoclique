@@ -60,7 +60,7 @@ export function ArenaPlayerPortrait({career,onClub}:{career:Career;onClub?:()=>v
 export function CareerFeature({career}:{career:Career}){
  return <header className="vc-pro-feature vc-arena-feature">
   <div><span>{career.completed?'TRAJETÓRIA DO ATLETA':'VIDA DE CRAQUE'}</span><h1>{career.completed?'Legado da carreira':'Modo '+careerModeLabel(career)}</h1></div>
-  <div className="vc-arena-round"><CalendarDays size={19} aria-hidden="true"/>{career.completed?'Carreira encerrada':'Temporada '+(career.pendingMarket?.season??(career.year+1))}</div>
+  <div className="vc-arena-round"><CalendarDays size={19} aria-hidden="true"/>{career.completed?(career.rapidSprint?'Campanha concluída':'Carreira encerrada'):'Temporada '+(career.pendingMarket?.season??(career.year+1))}</div>
  </header>
 }
 

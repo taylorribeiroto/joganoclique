@@ -80,7 +80,14 @@ export function buildLegacy(career:Career){
 }
 export type LegacySummary=ReturnType<typeof buildLegacy>
 
-export function legacyShareText(summary:LegacySummary){
+export function legacyShareText(summary:LegacySummary,rapid=false){
+ if(rapid)return [
+  `⚽ Fechei o modo Rápido do Vida de Craque em ${summary.seasonCount} temporadas!`,
+  `${summary.name}: ${summary.knownOverall}/99 de Overall • ${summary.goals} ${summary.goals===1?'gol':'gols'} • ${summary.totalTitles} ${summary.totalTitles===1?'título':'títulos'}`,
+  `Você consegue ${summary.knownOverall===99?'igualar':'bater'} meu recorde? Jogue aqui:`,
+  careerChallenge(summary.knownOverall),
+ ].join('\n')
+
  const headlines=[`🏆 ${summary.name} • ${summary.legacy}`,`${summary.position} | Vida de Craque`]
  const numbers=[`Geral ${summary.partialOverall?'mais alto registrado':'máximo'}: ${summary.knownOverall}/99`,
   `Pico de mercado: ${formatValue.format(summary.bestValue)}`,

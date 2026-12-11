@@ -3,11 +3,11 @@ import { Banknote, Check, ClipboardList, FileSignature, Gauge, Info, X } from 'l
 import type { Choice, Event, Stat } from './engine'
 import CareerPhoto from './CareerPhoto'
 import { choicePhoto } from './career-visuals'
-import { BOOT_SPONSORSHIP_EVENT_ID, bootDuration, bootOfferDetails, type BootContract } from './boot-sponsorship'
+import { BOOT_SPONSORSHIP_EVENT_ID, bootBrandLabel, bootDuration, bootOfferDetails, type BootContract } from './boot-sponsorship'
 import { SPONSOR_PROFILES, sponsorshipByName } from './sponsorship'
 import { sponsorSlogan } from './sponsor-slogans'
 import { SponsorBootArt, SponsorBrandMark } from './SponsorBrandMark'
-import { bootDesignReferences, sponsorIdentity } from './sponsor-showcase'
+import { sponsorIdentity } from './sponsor-showcase'
 import './sponsor-offers.css'
 
 const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })
@@ -36,7 +36,7 @@ export default function SponsorOffers({ event, onSelect }: { event: Event; onSel
  const activeProfile = sponsor ? SPONSOR_PROFILES[sponsor.profile] : undefined
  const fanImpact = knownFanImpact(choice)
  const identity = sponsorIdentity(sponsor?.label)
- const reference = terms ? bootDesignReferences[terms.brand] : identity?.reference
+ const reference = terms ? undefined : identity?.reference
  const detailSlogan = sponsorSlogan(terms?.brand ?? choice?.sponsor?.name)
 
  useLayoutEffect(() => {
@@ -69,7 +69,7 @@ export default function SponsorOffers({ event, onSelect }: { event: Event; onSel
      const meta = sponsorshipByName(offer.sponsor?.name)
      const profile = meta ? SPONSOR_PROFILES[meta.profile] : undefined
      const slogan = sponsorSlogan(brand)
-     const reference = boot ? bootDesignReferences[boot.brand] : sponsorIdentity(brand)?.reference
+     const reference = boot ? undefined : sponsorIdentity(brand)?.reference
      const reputation = offer.effects.reputacao ?? 0
      const showReadiness = boot || (!reputation && !!offer.readiness)
      const impact = showReadiness ? offer.readiness ?? 0 : reputation
@@ -80,7 +80,7 @@ export default function SponsorOffers({ event, onSelect }: { event: Event; onSel
        onChange={() => setSelected(index)}/>
       <label className="vc-sponsor-offer" htmlFor={id}>
        <span className="vc-sponsor-thumb">{boot?<SponsorBootArt brand={boot.brand}/>:<CareerPhoto scene={choicePhoto(event, offer, index)}/>}</span>
-       {brand?<SponsorBrandMark name={brand} sector={meta?.sector} boot={boot?.brand}/>:<span className="vc-sponsor-mark vc-sponsor-mark-empty" aria-hidden="true"><X size={20}/></span>}
+       {brand?<SponsorBrandMark name={boot ? bootBrandLabel(boot.brand) : brand} sector={meta?.sector} boot={boot?.brand}/>:<span className="vc-sponsor-mark vc-sponsor-mark-empty" aria-hidden="true"><X size={20}/></span>}
        <span className="vc-sponsor-info">
         <strong id={id + '-name'}>{offer.label}</strong>
         {slogan&&<span id={id + '-slogan'} className="vc-sponsor-slogan">{slogan}</span>}

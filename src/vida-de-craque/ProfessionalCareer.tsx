@@ -1,3 +1,5 @@
+import { bootBrandLabel } from './boot-sponsorship'
+import { useCareerTabVisible } from './use-career-tab-visible'
 import PressLanguagePreference from './PressLanguagePreference'
 import { DEFAULT_PRESS_LANGUAGE,type PressLanguage } from './press-language'
 import AgentPicker from './AgentPicker'
@@ -34,7 +36,7 @@ import { lifeStateOf } from "./variety-life"
 import QuickDecision from './QuickDecision'
 import SponsorOffers from './SponsorOffers'
 import SponsorshipDesk from './SponsorshipDesk'
-import { applyProfessionalChoice, createProfessionalCareer, professionalDecision, PROFESSIONAL_SEASON_TARGET, validProfessionalSave, type ProfessionalSave } from './professional-career'
+import { advanceAbsentProfessionalMatch, applyProfessionalChoice, createProfessionalCareer, professionalDecision, PROFESSIONAL_SEASON_TARGET, validProfessionalSave, type ProfessionalSave } from './professional-career'
 import { useProfessionalSave } from './use-professional-save'
 import type { ProfessionalChoice } from './professional-career'
 import './professional-career.css'
@@ -91,6 +93,7 @@ function SeasonParticipation({reports,performance=false}:{reports:readonly Seaso
 }
 
 export default function ProfessionalCareer({draft,onBack}:{draft?:Career;onBack:()=>void}){
+ const visible=useCareerTabVisible()
  const cloud=useProfessionalSave<ProfessionalSave>(validProfessionalSave)
  const [login,setLogin]=useState<'login'|'register'|'reset'>('login')
  const [setupAgent,setSetupAgent]=useState<SelectableAgent>(draft?.agent==='renomado'?'renomado':draft?.agent==='familia'?'familia':'independente')
@@ -122,9 +125,10 @@ export default function ProfessionalCareer({draft,onBack}:{draft?:Career;onBack:
  const career=state?.career
  const social=career?.lifeState?lifeStateOf(career):undefined
  const decision=state?professionalDecision(state):null
- const simulateMatch=decision?.match&&decision.choices.length===1&&decision.choices[0].id.endsWith(':automatico')?decision.choices[0].id:undefined
+ const simulateMatch=decision?.automaticMatch===true
  const busy=operation||cloud.status==='saving'
  const sessionUser=cloud.user?.uid
+ const triedAutoMatch=useRef<string|undefined>(undefined)
 
  useEffect(()=>{setSelected(undefined);setFeedback(null);setTab('inicio');setConfirmErase(false)},[sessionUser])
  useEffect(()=>{setSelected(undefined)},[decision?.id,record?.revision])
@@ -180,9 +184,23 @@ export default function ProfessionalCareer({draft,onBack}:{draft?:Career;onBack:
  const displayOutcome=state?.lastOutcome
  const clubArrival=career&&activeClubArrival(career,displayOutcome?.clubArrival)
  const resultKey=displayOutcome?sessionUser+':'+displayOutcome.atDecision:undefined
- const showingResult=!!displayOutcome&&!state?.pendingCelebration&&!career?.pendingPostMatchPress&&dismissed!==resultKey
+ const showingResult=!!displayOutcome&&!simulateMatch&&!state?.pendingCelebration&&!career?.pendingPostMatchPress&&dismissed!==resultKey
  const editorialCareer=career&&state?.pendingCelebration?{...career,pendingGoalMoment:state.pendingCelebration}:career
  const resultStory=useMemo(()=>showingResult&&career&&!state?.pendingMatch?currentEditorialStory(career):undefined,[showingResult,career,state?.pendingMatch])
+ const automaticRevision=simulateMatch&&sessionUser&&record?sessionUser+':'+record.revision+':'+decision?.id:undefined
+ useEffect(()=>{
+  if(!visible||document.visibilityState!=='visible'||!automaticRevision||!state||!onCareer||confirmErase||busy||block.current||cloud.status!=='ready'||
+    triedAutoMatch.current===automaticRevision)return
+  triedAutoMatch.current=automaticRevision
+  void run(async()=>{
+   const next=advanceAbsentProfessionalMatch(state)
+   if(next===state)return
+   // The cloud hook binds this commit to the displayed revision. On a stale
+   // or failed write, reload the record rather than applying this round again.
+   await cloud.commit(next,'progress')
+  })
+ },[visible,automaticRevision,state,onCareer,confirmErase,busy,cloud.status,cloud.commit])
+
  useEffect(()=>{
   if(!showingResult||!onCareer)return
   const frame=requestAnimationFrame(()=>{
@@ -254,7 +272,7 @@ export default function ProfessionalCareer({draft,onBack}:{draft?:Career;onBack:
   </section>}
   {cloud.enabled&&cloud.status==='error'&&<section className="vc-pro-panel">
    <h2>Não deu para sincronizar</h2><p>{cloud.error?humanError({code:cloud.error}):'Seu progresso não foi substituído. Tente buscar a versão salva.'}</p>
-   <div className="vc-pro-rows"><button type="button" className="vc-pro-primary" disabled={busy} onClick={()=>void run(cloud.refresh)}>Atualizar progresso</button></div>
+   <div className="vc-pro-rows"><button type="button" className="vc-pro-primary" disabled={busy} onClick={()=>{triedAutoMatch.current=undefined;void run(cloud.refresh)}}>Atualizar progresso</button></div>
   </section>}
   {cloud.enabled&&(cloud.status==='ready'||cloud.status==='saving')&&!career&&<section className="vc-pro-panel vc-pro-setup">
    <h2>Crie seu atleta</h2><p>Escolha a posição e o clube de base. Seu save dos outros modos não muda.</p>
@@ -296,7 +314,7 @@ export default function ProfessionalCareer({draft,onBack}:{draft?:Career;onBack:
     </div>}
     {(career.sponsor||career.bootContract)&&<dl className="vc-pro-partners" aria-label="Acordos comerciais">
      {career.bootContract&&<div className="vc-pro-gear"><Footprints size={27} aria-hidden="true"/><dt>{career.bootContract.untilYear>career.year?'Chuteiras':'Última marca de chuteiras'}</dt>
-      <dd>{career.bootContract.brand}{career.bootContract.untilYear>career.year&&<small>até a T{career.bootContract.untilYear}</small>}</dd></div>}
+      <dd>{bootBrandLabel(career.bootContract.brand)}{career.bootContract.untilYear>career.year&&<small>até a T{career.bootContract.untilYear}</small>}</dd></div>}
      {career.sponsor&&<div><dt>Patrocínio geral</dt><dd>{career.sponsor}</dd></div>}
     </dl>}
     <div className="vc-pro-progress-meta">
@@ -330,10 +348,10 @@ export default function ProfessionalCareer({draft,onBack}:{draft?:Career;onBack:
       decision.celebration?<GoalCelebration key={decision.id} moment={decision.celebration} title={decision.title}
        context={decision.context} choices={decision.choices} selected={selected} onSelect={setSelected}
        disabled={busy||cloud.status!=='ready'} onConfirm={id=>void pick(id)}/>:
+      simulateMatch?<p role="status">{decision.context} Rodada sendo simulada automaticamente.</p>:
       decision.match?<ProfessionalMatchBoard key={decision.id} match={decision.match} title={decision.title}
        detail={decision.context} choices={decision.choices} selected={selected} onSelect={setSelected}
-       disabled={busy||cloud.status!=='ready'} onConfirm={()=>{if(selected)void pick(selected)}}
-       onSimulate={simulateMatch?()=>void pick(simulateMatch):undefined}/>:
+       disabled={busy||cloud.status!=='ready'} onConfirm={()=>{if(selected)void pick(selected)}}/>:
       decision.event?.quick?<QuickDecision key={decision.id} disabled={busy||cloud.status!=='ready'} event={decision.event}
        onSelect={index=>pick(decision.choices[index].id)}/>:
       decision.event?<section aria-labelledby="vc-pro-decision-title"><span className="vc-pro-tag">{categoryName}</span>

@@ -5,14 +5,14 @@ export const BOOT_SPONSORSHIP_EVENT_ID='patrocinio-chuteira'
 const MAX_YEAR=25
 const MAX_AGE=40
 const BRANDS=[
- {name:'Raiz FG',photo:'gear-campo-norte',front:3200,annual:1150,short:'A marca cede um par para treinos e pede duas fotos de catálogo, sem engessar trocas de modelo.',long:'A marca patrocina sua coleção de treino, com exclusividade em jogos e sessões de catálogo'},
- {name:'Ponta Ágil',photo:'training-drill',front:3600,annual:1340,short:'A oficina ajusta o par ao seu pé e pede um treino de demonstração, com liberdade para testar outras chuteiras.',long:'A linha de chuteiras rápidas financia seus modelos e pede exclusividade e testes filmados'},
- {name:'Trava Norte',photo:'bench',front:4100,annual:1260,short:'O acordo cobre seus pares da temporada e exige um dia de avaliação do material, sem exclusividade.',long:'A marca garante reposição dos pares e pede que você jogue apenas com a sua linha'},
- {name:'Vértice 90',photo:'coach-talk',front:4500,annual:1510,short:'Você testa uma coleção no clube e participa de um encontro sobre os ajustes, sem abrir mão de outras chuteiras.',long:'A coleção ganha uma edição com seu nome, em troca de exclusividade e agenda de divulgação'},
- {name:'Faixa Pro',photo:'club-integrity',front:3900,annual:1430,short:'O fornecedor cobre ajustes e reposição por uma temporada e pede que você avalie o kit em duas atividades.',long:'O fornecedor assume todo o material de jogo e cobra exclusividade e pontualidade nas ações comerciais'},
- {name:'Giro de Campo',photo:'private-support',front:3400,annual:1190,short:'Você acompanha o lançamento de um par e recebe os materiais da temporada, sem exclusividade.',long:'A marca cria uma linha que leva seu apelido, com exclusividade e aparições fora do calendário do clube'},
+ {name:'Raiz FG',displayName:'Mizora',photo:'gear-campo-norte',front:3200,annual:1150,short:'A marca cede um par para treinos e pede duas fotos de catálogo, sem engessar trocas de modelo.',long:'A marca patrocina sua coleção de treino, com exclusividade em jogos e sessões de catálogo'},
+ {name:'Ponta Ágil',displayName:'Hiken',photo:'training-drill',front:3600,annual:1340,short:'A oficina ajusta o par ao seu pé e pede um treino de demonstração, com liberdade para testar outras chuteiras.',long:'A linha de chuteiras rápidas financia seus modelos e pede exclusividade e testes filmados'},
+ {name:'Trava Norte',displayName:'Novo Balanço',photo:'bench',front:4100,annual:1260,short:'O acordo cobre seus pares da temporada e exige um dia de avaliação do material, sem exclusividade.',long:'A marca garante reposição dos pares e pede que você jogue apenas com a sua linha'},
+ {name:'Vértice 90',displayName:'Adirra',photo:'coach-talk',front:4500,annual:1510,short:'Você testa uma coleção no clube e participa de um encontro sobre os ajustes, sem abrir mão de outras chuteiras.',long:'A coleção ganha uma edição com seu nome, em troca de exclusividade e agenda de divulgação'},
+ {name:'Faixa Pro',displayName:'Umbrava',photo:'club-integrity',front:3900,annual:1430,short:'O fornecedor cobre ajustes e reposição por uma temporada e pede que você avalie o kit em duas atividades.',long:'O fornecedor assume todo o material de jogo e cobra exclusividade e pontualidade nas ações comerciais'},
+ {name:'Giro de Campo',displayName:'Pumaro',photo:'private-support',front:3400,annual:1190,short:'Você acompanha o lançamento de um par e recebe os materiais da temporada, sem exclusividade.',long:'A marca cria uma linha que leva seu apelido, com exclusividade e aparições fora do calendário do clube'},
 ] as const satisfies readonly {
- name:string;photo:PhotoScene;front:number;annual:number;short:string;long:string
+ name:string;displayName:string;photo:PhotoScene;front:number;annual:number;short:string;long:string
 }[]
 export type BootBrand=typeof BRANDS[number]['name']
 export type BootContract={
@@ -26,10 +26,12 @@ export type BootContract={
 export type BootSponsorshipState={bootContract?:BootContract;bootNextOfferYear?:number}
 type BootCareer=Pick<Career,'age'|'year'|'fame'|'seed'|'completed'>&BootSponsorshipState
 type BootChoice=Choice&{bootOffer?:BootContract;bootDecision?:'decline'}
-const brandIndex=new Map(BRANDS.map(brand=>[brand.name,brand]))
+// `name` é a chave histórica do contrato; o nome de vitrine pode mudar sem migrar o save.
+const brandIndex=new Map<string,typeof BRANDS[number]>(BRANDS.flatMap(brand=>[[brand.name,brand],[brand.displayName,brand]]))
+export const bootBrandLabel=(name:string)=>bootSponsorByName(name)?.displayName??name
 
 export function bootSponsorByName(name:string):typeof BRANDS[number]|undefined{
- return brandIndex.get(name as BootBrand)
+ return brandIndex.get(name)
 }
 export function bootOfferDetails(choice:Choice|undefined):BootContract|undefined{
  return (choice as BootChoice|undefined)?.bootOffer
@@ -43,7 +45,7 @@ export function validBootSponsorship(c:BootSponsorshipState&{year?:number}):bool
  if(c.bootNextOfferYear!==undefined&&!bounded(c.bootNextOfferYear,1,MAX_YEAR))return false
  const b=c.bootContract
  if(b===undefined)return true
- if(!b||!bootSponsorByName(b.brand)||!bounded(b.signedYear,0,MAX_YEAR-1)||
+ if(!b||bootSponsorByName(b.brand)?.name!==b.brand||!bounded(b.signedYear,0,MAX_YEAR-1)||
   !bounded(b.untilYear,b.signedYear+1,MAX_YEAR)||
   !bounded(b.signingBonus,1,100000)||!bounded(b.seasonBonus,1,100000))return false
  const term=bootDuration(b)
@@ -75,13 +77,13 @@ export function bootSponsorshipEvent(c:BootCareer):Event|undefined{
  const renewing=!!c.bootContract
  const choices:BootChoice[]=[
   {
-   label:shortBrand.name,description:shortBrand.short+' O bônus é menor, mas você preserva a flexibilidade para negociar cedo.',
-   headline:shortBrand.name+(renewing?' fecha um novo acordo curto de chuteiras com atleta':' fecha contrato curto de chuteiras com atleta'),
+   label:shortBrand.displayName,description:shortBrand.short+' O bônus é menor, mas você preserva a flexibilidade para negociar cedo.',
+   headline:shortBrand.displayName+(renewing?' fecha um novo acordo curto de chuteiras com atleta':' fecha contrato curto de chuteiras com atleta'),
    visual:'training',money:short.signingBonus,readiness:2,effects:{talento:3,disciplina:2,familia:-2},bootOffer:short,
   },
   {
-   label:longBrand.name,description:longBrand.long+'. Ganha mais por temporada, mas a divulgação pesa na família e no descanso e prende você ao contrato até acabar.',
-   headline:longBrand.name+' assina contrato longo e exclusivo de chuteiras com atleta',
+   label:longBrand.displayName,description:longBrand.long+'. Ganha mais por temporada, mas a divulgação pesa na família e no descanso e prende você ao contrato até acabar.',
+   headline:longBrand.displayName+' assina contrato longo e exclusivo de chuteiras com atleta',
    visual:'career',money:long.signingBonus,fame:4,readiness:-3,effects:{talento:5,reputacao:3,fisico:-2,familia:-4},bootOffer:long,
   },
   {

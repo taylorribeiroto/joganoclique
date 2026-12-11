@@ -163,3 +163,29 @@ test('banco ou afastamento impedem comandos em campo mesmo no replay; reserva qu
   assert.equal(resolveFixture({...entered,mode},'equilibrar').pendingFixture.moment,1)
  }
 })
+
+
+test('Rápido: rodada no banco anda uma vez sem despachar uma escolha ou apagar o placar',async()=>{
+ const {advanceAbsentRapidMatch}=await import('../src/vida-de-craque/engine.ts')
+ let absent
+ for(let seed=1;seed<=64;seed++){
+  const base=clean(resolveRoleDecision(createCareer('Rafa','Centroavante','rapido',seed,'','Direita',9,'flamengo','Brasil',17),'reserva'))
+  let c={...base,year:4,phase:4,age:21,rapidPersonalSeason:5,coachTrust:22}
+  const office=rapidSeasonOffice(c)
+  if(office)c=clean(resolveRapidSeasonOffice(c,0))
+  if(rapidSeasonMatch(c)?.kind!=='automatic')continue
+  const withReceipt=resolveRapidSeasonMatch(c,'automatico')
+  if(withReceipt.pendingNews?.eventId==='rapido-jogo-decisivo'&&!withReceipt.pendingNews.injury&&withReceipt.trophies===c.trophies){
+   absent={c,withReceipt};break
+  }
+ }
+ assert.ok(absent)
+ const {c,withReceipt}=absent
+ const fresh=advanceAbsentRapidMatch(c)
+ assert.equal(fresh.year,c.year+1)
+ assert.notEqual(fresh.pendingNews?.eventId,'rapido-jogo-decisivo')
+ assert.deepEqual(fresh.matchHistory,withReceipt.matchHistory)
+ assert.deepEqual(fresh.newsArchive,withReceipt.newsArchive)
+ assert.equal(fresh.matchHistory.at(-1).playerGoals+fresh.matchHistory.at(-1).playerAssists,0)
+ assert.equal(advanceAbsentRapidMatch(fresh),fresh)
+})
