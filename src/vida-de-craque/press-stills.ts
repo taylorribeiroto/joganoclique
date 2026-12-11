@@ -4,8 +4,12 @@ import type { PressKind } from './press-facts.ts'
 export const PRESS_STILLS=['contrato','partida','trofeu','medico','imprensa','treino'] as const
 export type PressStill=typeof PRESS_STILLS[number]
 
-// A news photo is always taken from this human-free collection, including thumbnails.
+// The default library depicts objects and places, not the athlete.
 // Old saved articles can supply a photo hint, never an arbitrary display URL.
+export function usesIllustrativeCelebration(fact:{kind:PressKind;editorial?:string;tone:string;details?:{playerGoals?:number}}){
+ return fact.tone==='boa'&&(fact.kind==='title'||fact.kind==='first-goal'||
+  (fact.kind==='match-win'||fact.editorial==='golDecisivo')&&(fact.details?.playerGoals??0)>0)
+}
 const byKind:Partial<Record<PressKind,PressStill>>={
  transfer:'contrato',sponsor:'contrato','market-value':'contrato',offers:'contrato',
  'match-win':'partida','match-draw':'partida','match-loss':'partida','national-match':'partida',
