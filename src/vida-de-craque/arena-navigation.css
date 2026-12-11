@@ -93,14 +93,15 @@
  }
  .vc-broadcast-settings{width:44px;cursor:pointer}
  .vc-arena-broadcast-menu .vc-arena-desk{
-  grid-template-columns:minmax(93px,.48fr) minmax(188px,1.05fr) minmax(0,3fr) minmax(179px,.95fr);
+  grid-template-columns:minmax(143px,.55fr) minmax(188px,1.05fr) minmax(0,3fr) minmax(179px,.95fr);
   align-items:start;gap:clamp(7px,.9vw,15px)
  }
  .vc-broadcast-nav{
   display:grid;gap:3px;background:linear-gradient(165deg,#0e192a,#070d17 70%,#200b18);
   border:1px solid #283951;border-radius:8px;overflow:visible;padding:8px 4px
  }
- .vc-broadcast-nav>button{white-space:normal;background:transparent;border-color:transparent;padding-inline:5px;font-size:clamp(.72rem,.92vw,.9rem);gap:5px}
+ .vc-broadcast-nav>button{white-space:normal;background:transparent;border-color:transparent;padding-inline:5px;font-size:clamp(.73rem,.85vw,.86rem);gap:5px}
+ .vc-broadcast-nav>button>svg{width:16px;height:16px}
  .vc-arena-broadcast-menu .vc-arena-side{grid-column:2}
  .vc-arena-broadcast-menu .vc-arena-main{grid-column:3}
  .vc-arena-broadcast-menu .vc-pro-player{min-height:clamp(220px,23vw,344px)}
@@ -153,7 +154,7 @@
  }
 }
 .vc-broadcast-nav>button>span{min-width:0}
-@media(min-width:1180px){.vc-broadcast-nav>button>span{overflow-wrap:anywhere}}
+@media(min-width:1180px){.vc-broadcast-nav>button>span{overflow-wrap:normal}}
 
 .vc-broadcast-options{position:fixed;inset:0;max-width:calc(100% - 24px);max-height:calc(100% - 24px);max-height:calc(100dvh - 24px);padding:0;overflow:auto;overscroll-behavior:contain;box-sizing:border-box}
 .vc-broadcast-options>section{padding:0 15px 15px}

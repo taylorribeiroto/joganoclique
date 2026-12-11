@@ -125,8 +125,8 @@ function ContractCard({contract,onDetails,season,paidMonths,slot,hasOffers,onOff
  </article>
 }
 
-export default function SponsorshipPanel({career,onAction,busy=false,onBack,campaign,onCampaign,initialTab='overview'}:{
- career:Career;onAction?:(action:CommercialAction)=>void|boolean|Promise<void|boolean>;busy?:boolean;onBack?:()=>void;
+export default function SponsorshipPanel({career,onAction,busy=false,onBack,onResumeDecision,campaign,onCampaign,initialTab='overview'}:{
+ career:Career;onAction?:(action:CommercialAction)=>void|boolean|Promise<void|boolean>;busy?:boolean;onBack?:()=>void;onResumeDecision?:()=>void;
  campaign?:CommercialScene;onCampaign?:(index:number)=>void|boolean|Promise<void|boolean>;initialTab?:Tab;
 }){
  const view=sponsorshipPanelView(career)
@@ -258,7 +258,9 @@ export default function SponsorshipPanel({career,onAction,busy=false,onBack,camp
     <Icon size={16} aria-hidden="true"/>{label}{id==='offers'&&view.offers.length>0?<span>{view.offers.length}</span>:null}
    </button>)}
   </nav>
-  {blockedText&&<p className="vcs-note vcs-window"><ShieldCheck size={17} aria-hidden="true"/>{blockedText}</p>}
+  {blockedText&&<div className="vcs-note vcs-window"><ShieldCheck size={17} aria-hidden="true"/><span>{blockedText}</span>
+   {busy&&onResumeDecision&&<button type="button" className="vcs-back" onClick={onResumeDecision}>Voltar à decisão</button>}
+  </div>}
   {tab==='overview'&&<div className="vcs-content">
    <dl className="vcs-totals">
     <Measurement label="Receita mensal publicitária" value={cash(view.monthly)}/>

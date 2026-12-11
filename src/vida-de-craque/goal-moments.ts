@@ -1,5 +1,5 @@
 import {personalityTransition} from './personality-growth.ts'
-import { earnedFame } from './engine.ts'
+import { acknowledgeNews, earnedFame } from './engine.ts'
 import type { Career, Log, SeasonSummary } from './engine.ts'
 import { validCalendarScore } from './scoring-match.ts'
 import type { ScoringAppearance } from './season-simulation.ts'
@@ -10,6 +10,7 @@ import { recordedRivalryName } from './rival-transfers.ts'
 export type GoalMoment = {
  kind:'first'|'decisive'; rivalAudience?:true; season:number; club:string; opponent?:string; minute?:number; scoreUs?:number; scoreThem?:number; calendarMatch?:ScoringAppearance; turningPoint?:'winner'|'equalizer';
 }
+export type GoalCelebrationReceipt={moment:GoalMoment;choice:string;summary:string}
 type RecordedMatch={season:number;round?:number;competition?:'cup';club:string;opponent:string;scoreUs:number;scoreThem:number;line:MatchLine[]}
 type CelebrationChoice={id:string;label:string;description:string;reaction:string;fame?:number;fans?:number;locker?:number;coach?:number;family?:number;}
 const celebrations:readonly CelebrationChoice[]=[
@@ -26,19 +27,20 @@ export function celebrationOptions(m:GoalMoment):readonly CelebrationChoice[]{
  return celebrations.filter(o=>m.kind!=='first'||o.id!=='reinicio')
 }
 export const goalMomentTitle=(m:GoalMoment)=>m.kind==='first'?'Seu primeiro gol oficial':'Seu gol mudou o resultado'
-export function goalMomentStory(m:GoalMoment):string{
+export function goalMomentStory(m:GoalMoment,ask=true):string{
+ const question=ask?' Como você vai comemorar?':''
  const label=m.kind==='first'?'O primeiro gol da sua carreira ficou confirmado':
    m.turningPoint==='equalizer'?'Seu gol de empate garantiu um ponto':'Seu gol decidiu a vitória'
  if(m.minute&&m.opponent&&m.scoreUs!==undefined&&m.scoreThem!==undefined)
-  return label+' aos '+m.minute+' minutos contra '+m.opponent+'. Placar final: '+m.club+' '+m.scoreUs+' × '+m.scoreThem+' '+m.opponent+'. Como você vai comemorar?'
+  return label+' aos '+m.minute+' minutos contra '+m.opponent+'. Placar final: '+m.club+' '+m.scoreUs+' × '+m.scoreThem+' '+m.opponent+'.'+question
  if(m.calendarMatch){
   const r=m.calendarMatch
   const competition=r.competition==='league'?'da liga':r.competition==='cup'?'da copa nacional':'do continental'
-  return label+' na partida '+r.round+' '+competition+', pelo '+m.club+'. Você marcou '+r.goals+(r.goals===1?' gol':' gols')+' em '+r.minutes+' minutos em campo. Como você vai comemorar?'
+  return label+' na partida '+r.round+' '+competition+', pelo '+m.club+'. Você marcou '+r.goals+(r.goals===1?' gol':' gols')+' em '+r.minutes+' minutos em campo.'+question
  }
  return m.minute&&m.opponent
-  ?label+' aos '+m.minute+' minutos contra '+m.opponent+'. Como você vai comemorar?'
-  :label+' na temporada '+m.season+', pelo '+m.club+'. Como você vai comemorar?'
+  ?label+' aos '+m.minute+' minutos contra '+m.opponent+'.'+question
+  :label+' na temporada '+m.season+', pelo '+m.club+'.'+question
 }
 export function validGoalMoment(v:unknown,c:Career):v is GoalMoment {
  if(!v||typeof v!=='object'||c.goals<1)return false
@@ -83,7 +85,7 @@ export function goalMomentFor(before:Career,after:Career,match?:RecordedMatch):G
    }
    return
   }
-  return {kind:'first',season:season.season,club,...(inMatch?{minute:owned[0].minute,opponent:match.opponent}:{})}
+  return {kind:'first',season:season.season,club,...(inMatch?{minute:owned[0].minute,opponent:match.opponent,scoreUs:match.scoreUs,scoreThem:match.scoreThem}:{})}
  }
  if(!match||!owned.length||match.season!==season.season)return
  const us=match.line.filter(l=>l.kind==='goal'&&(l.scorer==='athlete'||l.scorer==='teammate'))
@@ -142,8 +144,25 @@ export function resolveOfflineGoalMoment(c:Career,choice:string):Career{
   headline:option.label,summary,visual:'career' as const,future:'A comemoração não altera o placar da partida.',
   tone:choice==='adversaria'?'mista' as const:'boa' as const,impacts:[],injury:false,
  }
- // A comemoração não substitui o resultado, as manchetes ou anúncios já em fila.
- const previous=career.pendingNews
- const result=previous?{...previous,future:(summary+' '+previous.future).slice(0,349)}:news
- return {...career,pendingGoalMoment:undefined,pendingNews:result,newsArchive:[...(career.newsArchive??[]),news].slice(-150)}
+ // Preserve a previous result and its editorial presentation for the next step.
+ const receipt={moment:c.pendingGoalMoment,choice,summary}
+ return {...career,pendingGoalMoment:undefined,pendingNews:{...(career.pendingNews??news),goalCelebration:receipt},
+  newsArchive:[...(career.newsArchive??[]),news].slice(-150)}
+}
+
+export function validGoalCelebrationReceipt(receipt:GoalCelebrationReceipt,c:Career):boolean{
+ return !!receipt&&validGoalMoment(receipt.moment,c)&&celebrationOptions(receipt.moment).some(o=>o.id===receipt.choice)&&
+  typeof receipt.summary==='string'&&receipt.summary.length>0&&receipt.summary.length<650
+}
+
+export function dismissOfflineGoalCelebration(c:Career):Career{
+ const news=c.pendingNews
+ if(!news?.goalCelebration)return c
+ if(news.eventId==='rapido-comemoracao')return acknowledgeNews(c)
+ const presentation=c.decisionPresentation
+ // A match headline belongs in the newspaper archive, not above an unrelated choice receipt.
+ const detachMatch=presentation?.resultId===news.id&&!!presentation.storyKey&&
+  (presentation.lastKind==='first-goal'||presentation.lastKind?.startsWith('match-'))
+ return {...c,pendingNews:{...news,goalCelebration:undefined},
+  decisionPresentation:detachMatch?{...presentation,storyKey:undefined}:presentation}
 }

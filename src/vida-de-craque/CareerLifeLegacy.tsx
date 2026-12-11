@@ -1,4 +1,5 @@
 import type {Career} from './engine'
+import {careerTraits} from './career-traits'
 import {uniqueLifeHistory} from './life-history'
 import {peopleInLegacy} from './legacy-people'
 import {familyChildren,legacyLifePaths,lifeOf} from './life-career'
@@ -10,12 +11,12 @@ export default function CareerLifeLegacy({career,onChoose,busy=false}:{career:Ca
  if(!career.completed||!career.life)return null
  const l=lifeOf(career),amount=(n:number)=>transferMoney(n)
  const close=(value:number)=>value+'/100'
- const people=peopleInLegacy(career),choices=uniqueLifeHistory(l.history)
+ const people=peopleInLegacy(career),choices=uniqueLifeHistory(l.history),traits=careerTraits(career)
  const children=familyChildren(career)
  const investments=careerInvestmentLegacy(career), financial=financeCareerStatus(career)
  return <section className="vc-life-box vc-life-legacy" aria-label="Legado além do campo">
   <h3>A vida depois das chuteiras</h3>
-  <p>{l.traits.length?l.traits.join(' · '):'Uma carreira sem rótulos'} · {career.trophies} {career.trophies===1?'título':'títulos'}</p>
+  <p>{traits.length?traits.join(' · '):'Uma carreira sem rótulos'} · {career.trophies} {career.trophies===1?'título':'títulos'}</p>
   <dl className="vc-life-metrics">
    <div><dt>Caixa final</dt><dd>{amount(career.money)}</dd></div>
    <div><dt>Patrimônio líquido</dt><dd>{amount(financial.worth)}</dd></div>
