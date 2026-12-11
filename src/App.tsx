@@ -920,8 +920,8 @@ function CategoryShortcuts({ visible }: { visible: GameLight[] }) {
 function Home(ctx: Ctx) {
   const [showAll, setShowAll] = useState(60)
   const [device, setDevice] = useState<'todos' | 'celular' | 'pc-fraco'>('todos')
-  useEffect(() => setMeta('Joga no Clique — Jogos Online Grátis Sem Baixar',
-    'Jogue jogos online grátis sem baixar: corrida, futebol, ação, aventura, jogos para celular e computador. Clicou, jogou, se divertiu.', '/'), [])
+  useEffect(() => setMeta('Jogos Online Grátis Sem Baixar — 5.000 Jogos | Joga no Clique',
+    '5.000 jogos online grátis sem baixar e sem cadastro: corrida, futebol, ação, maquiagem, jogos para celular e PC fraco. Clicou, jogou, se divertiu.', '/'), [])
   const v: GameLight[] = ctx.visible
   const aliasCats = aliasFor(ctx.query)
   const searched = ctx.query ? v.filter(g => norm(g.title).includes(cleanQuery(ctx.query)) || g.categories.some(c => aliasCats.includes(c) || norm(categoryLabel(c)).includes(cleanQuery(ctx.query))))
@@ -1227,7 +1227,7 @@ function CategoryPage({ slug, ...ctx }: Ctx) {
           <span className="grid place-items-center w-10 h-10 rounded-xl bg-violet-500/15 border border-violet-400/30 mb-3">
             <Icon className="w-5.5 h-5.5 text-[#22E6A0]" />
           </span>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">{cat.label}</h1>
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">{categoryAnchor(slug)} sem baixar</h1>
           <p className="text-slate-300 mt-1.5 max-w-xl text-[15px]">{cat.intro}</p>
         </div>
       </header>
@@ -1386,7 +1386,7 @@ function GamePage({ slug, ...ctx }: Ctx) {
     return () => clearTimeout(t)
   }, [playing, frameLoaded, reloadKey])
   useEffect(() => {
-    if (g) setMeta(`${g.title} — Jogar Online Grátis | Joga no Clique`,
+    if (g) setMeta(g.title.length <= 38 ? `${g.title} — Jogar Online Grátis Sem Baixar | Joga no Clique` : `${g.title} — Jogar Online Grátis | Joga no Clique`,
       `Jogue ${g.title} online grátis sem baixar. ${g.descriptionPt}`.slice(0, 300), '/jogo/' + g.slug)
   }, [slug])
   if (!g) return ctx.catalogState === 'loading'
