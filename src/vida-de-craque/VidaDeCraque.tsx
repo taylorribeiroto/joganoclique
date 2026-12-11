@@ -1,4 +1,6 @@
 import {activateCelebrityWorld} from './celebrity-world'
+import CareerFinishActions from './CareerFinishActions'
+import { readLocalCareerSaves,writeLocalCareerSave } from './local-career-save'
 import CareerLifeLegacy from './CareerLifeLegacy'
 import {takeLifeFinance} from './life-finance'
 import {activateCareerLife} from './life-career'
@@ -35,7 +37,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState, type SetStateActi
 import { BookOpen, Heart, HeartPulse, RotateCcw, Sparkles, Zap } from 'lucide-react'
 import RivalOffer from './RivalOffer'
 import { CareerFeature, CareerMasthead, CareerTabs, ClubOverview, ConsoleSidebar, type CareerTab } from './CareerConsole'
-import { advanceAbsentRapidMatch, earlyForeignOfferFor, resolveEarlyForeignOffer, resolveRapidSeasonPersonal, rapidSeasonOffice, resolveRapidSeasonOffice, resolveBenchConversation, rapidSeasonMatch, resolveRapidSeasonMatch, resolveNaturalization, rivalWindowFor, resolveRivalWindow, activeRecovery, injuryLabel, playerOverall, activateCareerVariety, activateStoryPack, activateDilemmas, createCareer, restoreRapidFormat, currentEvent, decide, finishAutomaticMatch, continueVeteran, veteranEvent, veteranStage, decideVeteran, retireCareer, canRetireCareer, MIN_RETIREMENT_AGE, MAX_RETIREMENT_AGE, resolveMarket, resolveRoleDecision, SAVE_KEY, totalSteps, validCareer, type Career, type Foot, type SelectableAgent, type Event, type Stat } from './engine'
+import { advanceAbsentRapidMatch, earlyForeignOfferFor, resolveEarlyForeignOffer, resolveRapidSeasonPersonal, rapidSeasonOffice, resolveRapidSeasonOffice, resolveBenchConversation, rapidSeasonMatch, resolveRapidSeasonMatch, resolveNaturalization, rivalWindowFor, resolveRivalWindow, activeRecovery, injuryLabel, playerOverall, activateCareerVariety, activateStoryPack, activateDilemmas, createCareer, restoreRapidFormat, currentEvent, decide, finishAutomaticMatch, continueVeteran, veteranEvent, veteranStage, decideVeteran, retireCareer, canRetireCareer, MIN_RETIREMENT_AGE, MAX_RETIREMENT_AGE, resolveMarket, resolveRoleDecision, totalSteps, type Career, type Foot, type SelectableAgent, type Event, type Stat } from './engine'
 import { CareerIdentity } from './StadiumScene'
 import CareerSetup, {type SetupMode} from './CareerSetup'
 import { professionalSaveEnabled } from './use-professional-save'
@@ -60,6 +62,8 @@ import CurrentPlayerCard from './CurrentPlayerCard'
 import { queuedImportantHeadline, resolvePostMatchPress, stampDecisionPresentation } from './press-pacing'
 import LegacyCard from './LegacyCard'
 import SponsorshipDesk from './SponsorshipDesk'
+import ContractDesk from './ContractDesk'
+import {resolveContractRaise} from './engine'
 import CareerMediaDesk,{PublicLifeLegacy} from './CelebrityPortal'
 import PlayerProfile from './PlayerProfile'
 import { careerStage } from './progression'
@@ -81,7 +85,14 @@ const ProfessionalCareer=lazy(()=>import('./ProfessionalCareer'))
 function professionalRequested(){return typeof window!=='undefined'&&new URLSearchParams(window.location.search).get('modo')==='profissional'}
 const statNames: Record<Stat,string> = {talento:'Técnica',fisico:'Físico',mental:'Mental',reputacao:'Reputação',familia:'Família',disciplina:'Disciplina'}
 const colors: Record<Stat,string>={talento:'#22e6a0',fisico:'#38bdf8',mental:'#c084fc',reputacao:'#fbbf24',familia:'#fb7185',disciplina:'#a3e635'}
-function readSave(): Career|null { try {const raw=localStorage.getItem(SAVE_KEY); if(!raw)return null; const data:unknown=JSON.parse(raw);return validCareer(data)?activateCelebrityWorld(activateCareerLife(activateCareerEvolution(activateCareerChronology(finishAutomaticMatch(activateDilemmas(restoreRapidFormat(data))))))):null}catch{return null} }
+function readSave(){
+ try {
+  const saved=readLocalCareerSaves(window.localStorage)
+  const hydrate=(career:Career)=>activateCelebrityWorld(activateCareerLife(activateCareerEvolution(activateCareerChronology(career))))
+  return {active:saved.active?hydrate(finishAutomaticMatch(activateDilemmas(restoreRapidFormat(saved.active)))):null,
+   legacy:saved.legacy?hydrate(saved.legacy):null}
+ } catch {return {active:null,legacy:null}}
+}
 function StatCard({title,value,color}:{title:string;value:number;color:string}){return <div className="vc-stat rounded-xl bg-white/[.035] border border-white/10 p-3"><div className="flex items-center justify-between text-xs font-bold text-slate-200"><span>{title}</span><span>{value}</span></div><div className="mt-2 h-2 bg-white/10 rounded-full overflow-hidden"><div className="h-full rounded-full transition-all duration-300" style={{width:value+'%',backgroundColor:color}}/></div></div>}
 const newClubDraw=(country:string,league:string)=>({
  country,league,page:0,seed:Math.floor(Math.random()*4294967295),clubId:'',
@@ -103,7 +114,9 @@ function ArenaDecision({event,label,onSelect,career}:{event:Event;label:string;o
 }
 export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  const visible=useCareerTabVisible()
- const [career,commitCareer]=useState<Career|null>(readSave)
+ const [initialSave]=useState(readSave)
+ const [career,commitCareer]=useState<Career|null>(initialSave.active)
+ const [recentLegacy,setRecentLegacy]=useState<Career|null>(initialSave.legacy)
  const [proOpen,setProOpen]=useState(professionalRequested)
  const [accountHistory,setAccountHistory]=useState(()=>typeof window!=='undefined'&&new URLSearchParams(window.location.search).get('aba')==='historico')
  const onAccountHistory=()=>{
@@ -132,6 +145,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
   window.history.replaceState(window.history.state,'',url)
   setProOpen(false);setArenaOptions(false);setChoosingMode(true);setShowCover(false)
   enteredFromCover.current=true
+  clearSetup()
  }
  const [proDraft,setProDraft]=useState<Career>()
  const openProfessional=(draft?:Career)=>{
@@ -154,6 +168,16 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  })
  const [challenge]=useState(()=>typeof window==='undefined'||oldInvite?undefined:readCareerChallenge(window.location.search))
  const [showCover,setShowCover]=useState(()=>oldInvite||!career||challenge!==undefined)
+ const returnToCover=()=>{
+  if(career?.completed){setRecentLegacy(career);commitCareer(null)}
+  if(proOpen)backToOffline()
+  setArenaOptions(false);setChoosingMode(false);setShowCover(true);setTab('central');setArenaNav('inicio')
+  requestAnimationFrame(()=>window.scrollTo({top:0,behavior:'instant'}))
+ }
+ const openLegacy=()=>{
+  if(!recentLegacy||career)return
+  commitCareer(recentLegacy);setChoosingMode(false);setShowCover(false);setTab('central');setArenaNav('inicio')
+ }
  const setupAnchor=useRef<HTMLDivElement>(null)
  const enteredFromCover=useRef(false)
  const openGame=()=>{
@@ -176,7 +200,6 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  const [renownedAgentId,setRenownedAgentId]=useState<RenownedAgentId>()
  const [appearance,setAppearance]=useState<AthleteAppearance>(DEFAULT_ATHLETE_APPEARANCE)
  const [lifestyle,setLifestyle]=useState<Lifestyle>(DEFAULT_LIFESTYLE)
- const [confirmReset,setConfirmReset]=useState(false)
  const [historyOpen,setHistoryOpen]=useState(false)
  const [tab,setTab]=useState<CareerTab>('central')
  const [arenaNav,setArenaNav]=useState<ArenaDestination>('inicio')
@@ -251,7 +274,14 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
    if(!canonical){canonical=document.createElement('link');canonical.rel='canonical';document.head.appendChild(canonical)}
    canonical.href=new URL('vida-de-craque/',import.meta.env.VITE_SITE_URL || 'https://joganoclique.top/').href
  },[])
- useEffect(()=>{if(proOpen)return;try{if(career)localStorage.setItem(SAVE_KEY,JSON.stringify(career));else localStorage.removeItem(SAVE_KEY)}catch{/* private browsing or storage quota */}},[career,proOpen])
+ useEffect(()=>{
+  if(career?.completed)setRecentLegacy(career)
+ },[career])
+ useEffect(()=>{
+  if(proOpen)return
+  try {writeLocalCareerSave(window.localStorage,career,recentLegacy)}
+  catch {/* private browsing or storage quota */}
+ },[career,recentLegacy,proOpen])
  const {country,league}=clubDraw
  const clubOptions=starterClubs(country,league,clubDraw.page,clubDraw.seed)
  const selectedClub=clubOptions.find(c=>c.id===clubDraw.clubId)||clubOptions[0]
@@ -273,26 +303,25 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  const selectStarterClub=(clubId:string)=>setClubDraw(draw=>({...draw,clubId}))
  const startAs=(modeChoice:SetupMode,quickSetup=false)=>{
    if(!selectedClub)return
-   if(career&&choosingMode&&modeChoice!=='profissional'){
-    if(career.mode===modeChoice){setChoosingMode(false);return}
-    if(!window.confirm('Começar outra carreira local e substituir a atual?'))return
-   }
-   setChoosingMode(false)
+   if(modeChoice!=='profissional'&&career&&!career.completed&&!window.confirm('Iniciar uma nova carreira vai substituir seu progresso atual neste navegador. Quer continuar?'))return
    const selectedAgent=quickSetup&&agent==='renomado'&&!renownedAgentId?'familia':agent
    if(selectedAgent==='renomado'&&!renownedAgentId)return
    if(modeChoice==='profissional'){
-    if(professionalSaveEnabled)openProfessional({...createCareer(name,position,'lenda',undefined,shirtName,foot,shirtNumber,selectedClub.id,nationality,startAge,agent,lifestyle,renownedAgentId),pressLanguage,negotiationPriority})
+    if(professionalSaveEnabled)openProfessional({...createCareer(name,position,'lenda',undefined,shirtName,foot,shirtNumber,selectedClub.id,nationality,startAge,selectedAgent,lifestyle,renownedAgentId),pressLanguage,negotiationPriority})
     return
    }
-   setShowCover(false);setTab('central');setOpenedTabs(new Set(['central']))
+   setChoosingMode(false);setShowCover(false);setTab('central');setArenaNav('inicio');setOpenedTabs(new Set(['central']))
    const fresh=activateCelebrityWorld(activateCareerLife(activateCareerEvolution(activateCareerChronology(activateCareerVariety(activateStoryPack(createCareer(name,position,modeChoice,undefined,shirtName,foot,shirtNumber,selectedClub.id,nationality,startAge,selectedAgent,lifestyle,renownedAgentId)))))))
-   setCareer({...fresh,pressLanguage,negotiationPriority,...(modeChoice==='lenda'?{appearance}:{})});setConfirmReset(false)
+   // New careers do not pass through wrappers for decisions on the old career.
+   commitCareer({...fresh,pressLanguage,negotiationPriority,...(modeChoice==='lenda'?{appearance}:{})});setHistoryOpen(false)
  }
  const start=()=>startAs(mode)
  const startRapid=()=>startAs('rapido',true)
- const reset=()=>{
-   setAppearance(DEFAULT_ATHLETE_APPEARANCE);setLifestyle(DEFAULT_LIFESTYLE);setAgent('familia');setNegotiationPriority(undefined);setRenownedAgentId(undefined);setCareer(null);setConfirmReset(false);setHistoryOpen(false);setShowCover(true);setTab('central');setOpenedTabs(new Set(['central']))
-   selectCountry(nationality)
+ const clearSetup=()=>{
+   setName('');setShirtName('');setPosition('Centroavante');setShirtNumber(10);setFoot('Direita')
+   setStartAge(16);setNationality('Brasil');selectCountry('Brasil');setMode(career?.mode??'rapido')
+   setAppearance(DEFAULT_ATHLETE_APPEARANCE);setLifestyle(DEFAULT_LIFESTYLE);setAgent('familia')
+   setNegotiationPriority(undefined);setRenownedAgentId(undefined);setPressLanguage(DEFAULT_PRESS_LANGUAGE)
  }
  const steps=career?totalSteps(career):0
  const earlyOffer=career?earlyForeignOfferFor(career):undefined
@@ -325,9 +354,9 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  // An automatic round is part of the active Central, not a background job.
  // The previous state reference prevents duplicate advancement after reload/render.
  useEffect(()=>{
-  if(!visible||document.visibilityState!=='visible'||!autoRound||!career||showCover||choosingMode||proOpen||accountHistory||tab!=='central'||arenaOptions||historyOpen||confirmReset)return
+  if(!visible||document.visibilityState!=='visible'||!autoRound||!career||showCover||choosingMode||proOpen||accountHistory||tab!=='central'||arenaOptions||historyOpen)return
   setCareer(previous=>previous===career?advanceAbsentRapidMatch(career):previous)
- },[visible,autoRound,career,showCover,choosingMode,proOpen,accountHistory,tab,arenaOptions,historyOpen,confirmReset])
+ },[visible,autoRound,career,showCover,choosingMode,proOpen,accountHistory,tab,arenaOptions,historyOpen])
  const stage=career?.completed?(career.rapidSprint?'Rápido concluído':'Fim de carreira'):career?.pendingGoalMoment?'Comemoração do gol':conference?'Coletiva pós-jogo':career?.pendingNews?'Resultado da escolha':
    debut?'Memória da estreia':nationalMoment?'Seleção nacional':
    career?.pendingRoleDecision?'Definição de titularidade':career?.pendingFixture?'Partida simulada':
@@ -362,15 +391,15 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  const personalReceipt=career&&rapidPersonalReceipt(career)
  const peak=career?Math.max(career.peakOverall??0,playerOverall(career)):undefined
  if(accountHistory)return <Suspense fallback={<main className="vida-craque-shell" role="status">Abrindo meu histórico…</main>}>
-  <CareerHistoryPanel career={career} onBack={closeAccountHistory}/>
+  <CareerHistoryPanel career={career?.completed?career:recentLegacy} onBack={closeAccountHistory}/>
  </Suspense>
  if(proOpen)return <Suspense fallback={<main className="vida-craque-shell" aria-label="Modo Profissional">Carregando carreira Profissional…</main>}>
-  <ProfessionalCareer draft={proDraft} onBack={backToOffline} onChooseMode={chooseMode} onAccountHistory={accountsEnabled?onAccountHistory:undefined}/>
+  <ProfessionalCareer draft={proDraft} onBack={backToOffline} onBackToCover={returnToCover} onChooseMode={chooseMode} onAccountHistory={accountsEnabled?onAccountHistory:undefined}/>
  </Suspense>
  const scene=career?.pendingNews?'news':firstPersonal?'pessoal':rapidMatch?'field':(career?.pendingMarket||rival||earlyOffer||event?.id==='patrocinio')?'deal':recovery?'health':event?.category??'field'
  return <div className="vc-console-scene vc-pro-arena"><main className={'vida-craque-shell vc-compact-shell vc-gameface vc-console vc-arena-unified'+(career&&!choosingMode?'':' vc-setup-shell')+(career&&!showCover&&!choosingMode?' vc-arena-broadcast-menu':'')+(showCover?' vc-title-shell':'')} data-game-scene={scene} aria-label="Vida de Craque">
    {!showCover&&<CareerMasthead career={choosingMode?undefined:career??undefined} onExit={goHome} onProfessional={professionalSaveEnabled&&career?()=>openProfessional():undefined} navigation={career&&!choosingMode?<><CareerTabs tab={tab} select={selectTab} listRef={tabList}/><ArenaTopNav active={arenaNav} go={goArena}/></>:undefined} actions={career&&!choosingMode?<ArenaSeason career={career} season={careerUiSeason(career)} go={goArena}/>:undefined}/>}
-   {showCover ? <GameCover challenge={challenge} hasSave={!!career} onPlay={openGame} onExit={goHome} onChooseMode={career?chooseMode:undefined} onAccountHistory={accountsEnabled?onAccountHistory:undefined}/> :
+   {showCover ? <GameCover challenge={challenge} hasSave={!!career&&!career.completed} onPlay={openGame} onExit={goHome} onChooseMode={career&&!career.completed?chooseMode:undefined} onLastLegacy={!career&&recentLegacy?openLegacy:undefined} onAccountHistory={accountsEnabled?onAccountHistory:undefined}/> :
     !career||choosingMode ? <div className="vc-setup-anchor" ref={setupAnchor} tabIndex={-1}>
      {challenge!==undefined&&<div className="vc-challenge-live"><strong>DESAFIO · {challenge} OVR</strong><span>Crie o jogador para começar</span></div>}
      <CareerSetup
@@ -387,7 +416,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
      agent={agent} setAgent={setAgent} negotiationPriority={negotiationPriority} setNegotiationPriority={setNegotiationPriority} renownedAgentId={renownedAgentId} setRenownedAgentId={setRenownedAgentId}
      lifestyle={lifestyle} setLifestyle={setLifestyle} appearance={appearance} setAppearance={setAppearance}
      pressLanguage={pressLanguage} setPressLanguage={setPressLanguage}
-     mode={mode} setMode={setMode} professional={professionalSaveEnabled} onStart={start} onStartRapid={startRapid} onBackToCover={()=>setShowCover(true)} onExit={goHome}
+     mode={mode} setMode={setMode} professional={professionalSaveEnabled} onStart={start} onStartRapid={startRapid} onBackToCover={returnToCover} onExit={goHome}
    /></div> : <>
       <div className="vc-arena-desk">
        <ArenaRail active={arenaNav} go={goArena}/>
@@ -425,6 +454,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
            :!career.completed&&career.pendingNews ? <ConsequenceNews career={career} news={career.pendingNews} onOpenJournal={()=>openPanel('jornal')} onContinue={()=>commitCareer(prev=>prev&&prev===career?acknowledgeKeepingClubArrivals(prev,edition=>queuedImportantHeadline(prev,edition)):prev)}/>
            :career.completed ? <div className="vc-legado-end">{career.rapidSprint&&<header className="vc-rapid-finish"><h2>Rápido concluído</h2>
   <p>Você completou {career.year} temporadas. Compartilhe sua cartinha e desafie os amigos.</p></header>}
+  <CareerFinishActions onNew={chooseMode} onHome={returnToCover}/>
   {accountsEnabled&&<button className="vc-pro-primary mb-3" type="button" onClick={onAccountHistory}>Guardar carreira no meu histórico</button>}
   <LegacyCard career={career}/><PublicLifeLegacy career={career}/><CareerLifeLegacy career={career} onChoose={id=>setCareer(prev=>prev?choosePostCareer(prev,id):prev)}/>{!career.life&&!career.rapidSprint&&!career.postCareer&&<details className="vc-next-career">
   <summary>E depois da aposentadoria?</summary>
@@ -481,7 +511,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
           </div>
           {!career.pendingNews&&<div className="vc-career-toolbar mt-8 pt-5 border-t border-white/10 flex flex-wrap items-center justify-between gap-3">
             <button onClick={()=>setHistoryOpen(v=>!v)} className="min-h-11 text-sm text-slate-200 hover:text-white font-bold inline-flex items-center gap-2"><BookOpen size={17}/>{historyOpen?'Ocultar':'Ver'} diário de carreira</button>
-            {!confirmReset?<button onClick={()=>setConfirmReset(true)} className="min-h-11 text-sm text-rose-300 hover:text-rose-200 font-bold inline-flex items-center gap-2"><RotateCcw size={17}/> Recomeçar</button>:<div className="flex items-center gap-2"><span className="text-sm">Apagar progresso?</span><button onClick={reset} className="rounded-lg bg-rose-600 px-3 py-2 min-h-11 font-bold">Sim, apagar</button><button onClick={()=>setConfirmReset(false)} className="rounded-lg border border-white/20 px-3 py-2 min-h-11">Cancelar</button></div>}
+            {!career.completed&&<button type="button" onClick={chooseMode} className="min-h-11 text-sm text-slate-200 hover:text-white font-bold inline-flex items-center gap-2"><RotateCcw size={17} aria-hidden="true"/> Nova carreira</button>}
           </div>}
           {!career.pendingNews&&historyOpen&&<ol className="mt-5 space-y-3 max-h-[380px] overflow-auto" aria-label="Diário de decisões">{[...career.history].reverse().map((h,i)=><li key={i} className="border-l-2 border-emerald-400/50 pl-3 text-sm"><span className="text-slate-400">{h.age} anos · {h.title}</span><strong className="block">{h.choice}</strong><span className="text-emerald-200">{withoutContractAmounts(h.outcome)}</span></li>)}</ol>}
         </section>
@@ -500,19 +530,23 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
          financeBusy={!!(career.pendingMarket||career.pendingNews||career.pendingFixture||career.pendingRoleDecision)}
          onFinance={index=>commitCareer(prev=>prev?takeLifeFinance(prev,index):prev)}
          onPendingChoice={career.pendingMarket||event?.id==='vida-financas-planejamento'?()=>goArena('carreira'):undefined}
-         details={<SponsorshipDesk career={career} event={event}/>}/>}
+         details={<><button type="button" className="vc-life-action" onClick={()=>goArena('contratos')}>Abrir contratos e negociação salarial</button>
+          <SponsorshipDesk career={career} event={event}/></>}/>}
         {(arenaNav==='relacionamentos'||arenaNav==='vida')&&<RelationshipsScreen career={career} season={careerUiSeason(career)}
          name={arenaNav==='vida'?'Vida pessoal':'Relacionamentos'} headingId="vc-arena-life" onBack={()=>goArena('inicio')}
          onPendingChoice={event?.category==='pessoal'?()=>goArena('carreira'):undefined}
          onChooseLifestyle={value=>setCareer(prev=>prev?chooseLifestyle(prev,value):prev)}/>}
         {arenaNav==='estatisticas'&&<StatisticsScreen career={career} season={careerUiSeason(career)} headingId="vc-arena-statistics" onBack={()=>goArena('inicio')}/>}
         {arenaNav==='contratos'&&<div id="vc-arena-contracts" tabIndex={-1} className="vc-panel vc-broadcast-finances"><h3>Contratos e patrocínios</h3>
-          <p>Vínculo com {career.club}{career.contractUntilSeason?' até a temporada '+career.contractUntilSeason:''}.</p><SponsorshipDesk career={career} event={event}/>
+          <p>Vínculo com {career.club}{career.contractUntilSeason?' até a temporada '+career.contractUntilSeason:''}.</p>
+          <ContractDesk career={career} onChoose={index=>setCareer(prev=>prev&&prev===career?resolveContractRaise(prev,index):prev)} onResult={()=>goArena('carreira')}/>
+          <SponsorshipDesk career={career} event={event}/>
          </div>}
         {arenaNav==='desempenho'&&<>
          <div className="vc-console-section-title"><span>PERFIL PROFISSIONAL</span><h2>Meu atleta</h2></div>
          <nav className="vc-life-shortcuts" aria-label="Painéis do atleta">
           <button type="button" className="vc-life-action" onClick={()=>goArena('treino')}>Treino</button>
+          <button type="button" className="vc-life-action" onClick={()=>goArena('contratos')}>Contratos</button>
           <button type="button" className="vc-life-action" onClick={()=>goArena('financas')}>Finanças</button>
           <button type="button" className="vc-life-action" onClick={()=>goArena('relacionamentos')}>Relacionamentos</button>
           <button type="button" className="vc-life-action" onClick={()=>goArena('estatisticas')}>Estatísticas</button>

@@ -16,7 +16,7 @@ const sections={
  career:{title:'Sua carreira',copy:'Dispute espaço no elenco, mude de clube e monte seu legado. Seu progresso fica salvo neste navegador.'},
 }
 
-export default function GameCover({challenge,hasSave,onPlay,onExit,onProfessional,onChooseMode,onAccountHistory}:{challenge?:number;hasSave:boolean;onPlay:()=>void;onExit:()=>void;onProfessional?:()=>void;onChooseMode?:()=>void;onAccountHistory?:()=>void}){
+export default function GameCover({challenge,hasSave,onPlay,onExit,onProfessional,onChooseMode,onAccountHistory,onLastLegacy}:{challenge?:number;hasSave:boolean;onPlay:()=>void;onExit:()=>void;onProfessional?:()=>void;onChooseMode?:()=>void;onAccountHistory?:()=>void;onLastLegacy?:()=>void}){
  const [panel,setPanel]=useState<Panel>('home')
  const action=hasSave?'Continuar minha carreira':challenge!==undefined?'Jogar o desafio':'Jogar agora'
  const activePanel=panel==='home'?null:sections[panel]
@@ -52,6 +52,7 @@ export default function GameCover({challenge,hasSave,onPlay,onExit,onProfessiona
    </>}
    <button type="button" onClick={onPlay} className="vc-arcade-cta vc-title-play"><Play size={25} fill="currentColor" aria-hidden="true"/><span>{action}</span></button>
    {onAccountHistory&&<button type="button" className="vc-title-pro" onClick={onAccountHistory}><Archive size={18} aria-hidden="true"/> Meu histórico</button>}
+   {onLastLegacy&&<button type="button" className="vc-title-pro" onClick={onLastLegacy}><Trophy size={18} aria-hidden="true"/> Ver último legado</button>}
    {onChooseMode&&<button type="button" className="vc-title-pro" onClick={onChooseMode}><Layers size={18} aria-hidden="true"/> Escolher modo</button>}
    {onProfessional&&<button type="button" className="vc-title-pro" onClick={onProfessional}><Trophy size={18} aria-hidden="true"/> Modo Profissional</button>}
   </div>

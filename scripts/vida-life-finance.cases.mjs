@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { clubById } from '../src/vida-de-craque/clubs.ts'
 import { createCareer } from '../src/vida-de-craque/engine.ts'
-import { financeAcquireAsset,financeAfterChoice,financeDecisionFor,financeNetWorth,settleSeasonFinances,validLifeFinance } from '../src/vida-de-craque/life-finance.ts'
+import { financeAcquireAsset,financeAfterChoice,financeDecisionFor,financeNetWorth,financeSigning,financeStoryFor,seasonIncomeTax,settleSeasonFinances,validLifeFinance } from '../src/vida-de-craque/life-finance.ts'
+import { FINANCE_STORIES } from '../src/vida-de-craque/finance-stories.ts'
 import { roundTransferQuote,transferMoney } from '../src/vida-de-craque/transfer-currency.ts'
 import { quoteRenewalSalary,quoteTransferTerms } from '../src/vida-de-craque/transfer-markets.ts'
 
@@ -80,4 +81,71 @@ test('finanças pessoais ficam em reais mesmo no exterior; família tem custo fi
  assert.ok(withFamily.finance.history.at(-1).familyCosts>0)
  assert.ok(withFamily.cash<draws[0].cash)
  assert.equal(settleSeasonFinances(undefined,{...input,cash:11_000_000_000}).cash>10_000_000_000,true,'não há teto artificial de saldo')
+})
+
+test('luvas têm retenção progressiva própria e três lançamentos que conciliam com o caixa',()=>{
+ const c=createCareer('Atleta','Centroavante','rapido',18,'ATLETA','Direita',9,'flamengo','Brasil')
+ const offer={club:'Benfica',country:'Portugal',salary:75_000,bonus:140_000}
+ const result=financeSigning(c,offer,18000)
+ assert.ok(result.tax>0)
+ assert.equal(result.net,result.finance.movements.reduce((sum,m)=>sum+m.amount,0))
+ assert.equal(result.tax,seasonIncomeTax(offer.salary*12+offer.bonus,offer.country)-seasonIncomeTax(offer.salary*12,offer.country))
+ assert.deepEqual(result.finance.movements.map(m=>m.season),[1,1,1])
+ assert.ok(result.finance.movements.every(m=>m.country==='Portugal'))
+ assert.equal(settleSeasonFinances(result.finance,{season:1,age:22,club:offer.club,country:offer.country,
+  cash:result.net,grossSalary:offer.salary*12,sponsors:0}).finance.history[0].tax,seasonIncomeTax(offer.salary*12,offer.country),
+ 'a comissão e o imposto das luvas não são cobrados novamente no fechamento')
+})
+
+test('estilo de vida famoso e gastador custa mais; a folha detalhada contabiliza uma só vez',()=>{
+ const common={season:8,age:28,club:'Benfica',country:'Portugal',cash:3_000_000,grossSalary:2_250_000,sponsors:550_000,
+   family:{marital:'casado',home:'propria',children:2},commission:.04}
+ const c=settleSeasonFinances(undefined,{...common,fame:2,preset:'disciplinada'})
+ const b=settleSeasonFinances(undefined,{...common,fame:10,preset:'farra'})
+ assert.ok(c.cash>b.cash)
+ const e=b.finance.history[0]
+ assert.equal(Object.values(e.recurring).reduce((a,n)=>a+n,0),e.costs)
+ assert.ok(e.recurring.housing>0&&e.recurring.transport>0&&e.recurring.staff>0&&e.recurring.travel>0&&e.recurring.commission>0)
+ assert.ok(e.familyCosts>0)
+ assert.equal(e.closingCash,e.openingCash+e.grossSalary+e.sponsors-e.tax-e.costs-e.familyCosts)
+ assert.equal(validLifeFinance({...b.finance,history:[{...e,costs:e.costs+1}]}),false)
+})
+
+test('10 novas cenas financeiras com 2–4 escolhas, zero repetição e preço proporcional',()=>{
+ assert.equal(new Set(FINANCE_STORIES.map(s=>s.id)).size,10)
+ assert.ok(FINANCE_STORIES.every(s=>s.options.length>=2&&s.options.length<=4))
+ const c={...createCareer('Atleta','Centroavante','rapido',18,'ATLETA','Direita',9,'flamengo','Brasil'),
+  age:25,year:9,money:2_500_000,monthlySalary:35_000,fame:100}
+ const choices=Array.from({length:200},(_,seed)=>financeStoryFor({...c,seed})).filter(Boolean)
+ assert.ok(new Set(choices.map(e=>e.id)).size>=8)
+ for(const e of choices)for(const p of e.choices)assert.ok(-(p.money??0)<=c.monthlySalary*3)
+ const selected=financeStoryFor(c)
+ const f=financeAfterChoice(c,selected.id,selected.choices[0])
+ assert.ok(validLifeFinance(f))
+ assert.equal(financeStoryFor({...c,finance:f}),undefined)
+ const later=financeStoryFor({...c,finance:f,year:c.year+2})
+ assert.notEqual(later.id,selected.id)
+})
+
+test('financiamento pode deixar dívida no legado; aporte pode quase zerar se o agente não for confiável',()=>{
+ const c={...createCareer('Atleta','Centroavante','rapido',18,'ATLETA','Direita',9,'flamengo','Brasil'),
+  age:34,year:18,money:200_000,monthlySalary:28_000,fame:100,agentTrust:20}
+ const entries=Array.from({length:200},(_,seed)=>[{...c,seed},financeStoryFor({...c,seed})])
+ const [driver,car]=entries.find(([,e])=>e?.id.endsWith('carro-parcelado'))
+ const purchase=car.choices.find(o=>o.label==='Financiar o carro')
+ const f=financeAfterChoice(driver,car.id,purchase)
+ assert.ok(f.personalDebt>0&&f.assets>f.personalDebt)
+ const closing=settleSeasonFinances(f,{season:19,age:35,club:c.club,country:'Brasil',cash:2500,grossSalary:5000,sponsors:0})
+ assert.ok(closing.finance.personalDebt>f.personalDebt)
+ assert.ok(closing.finance.history[0].interest>0)
+ assert.ok(financeNetWorth(closing.finance,closing.cash)<closing.cash+closing.finance.assets)
+ const [player,business]=entries.find(([,e])=>e?.id.endsWith('negocio-empresario'))
+ const raw=financeAfterChoice(player,business.id,business.choices[0]),audited=financeAfterChoice(player,business.id,business.choices[1])
+ assert.equal(raw.venture.agentTrust,20)
+ const returns=(f)=>Array.from({length:100},(_,marketSeed)=>settleSeasonFinances(f,{season:19,age:35,club:c.club,country:'Brasil',cash:8500,
+   grossSalary:5000,sponsors:0,marketSeed}).finance.history[0].ventureChange/f.venture.amount)
+ assert.ok(Math.min(...returns(raw))<-.95)
+ assert.ok(Math.min(...returns(audited))>-.35)
+ assert.ok(Math.max(...returns(raw))>0&&Math.max(...returns(audited))>0)
+ assert.ok(closing.finance.history[0].personalDebtPaid<=2000)
 })

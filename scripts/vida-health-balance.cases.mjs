@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import * as E from '../src/vida-de-craque/engine.ts'
 import { activateCareerChronology } from '../src/vida-de-craque/career-chronology.ts'
 import { activateCareerEvolution,settleSeasonEvolution } from '../src/vida-de-craque/career-evolution.ts'
-import { calendarInjuryChance,injuryForCalendar,injuryForExtraAction,injurySample,INJURY_CARE_EVENT } from '../src/vida-de-craque/injury-care.ts'
+import { calendarInjuryChance,calendarInjuryDue,injuryForCalendar,injuryForExtraAction,injurySample,INJURY_CARE_EVENT } from '../src/vida-de-craque/injury-care.ts'
 import { medicalReturnEvent,recoveryDecision } from '../src/vida-de-craque/story-football.ts'
 import { createProfessionalCareer,professionalDecision,applyProfessionalChoice,PROFESSIONAL_SEASON_TARGET } from '../src/vida-de-craque/professional-career.ts'
 
@@ -18,13 +18,49 @@ test('o risco de lesão aumenta com idade, carga e condição baixa, inclusive s
  const reducedLoad={...tired,evolution:{...tired.evolution,training:58}}
  assert.ok(calendarInjuryChance(reducedLoad)<calendarInjuryChance(tired))
  const reports=Array.from({length:650},(_,seed)=>injuryForCalendar({...tired,seed})).filter(Boolean)
- assert.deepEqual(new Set(reports.map(x=>x.kind)),new Set(['muscular','ankle','knee','fracture']))
- assert.ok(reports.filter(x=>x.kind==='fracture').every(x=>x.mechanism==='contato'))
+ assert.deepEqual(new Set(reports.map(x=>x.kind)),new Set(['muscular','ankle','knee','fracture','pubalgia','concussion']))
+ assert.ok(reports.filter(x=>x.kind==='fracture'||x.kind==='concussion').every(x=>x.mechanism==='contato'))
  for(let i=0;i<70;i++){
   const match=injurySample(fresh,'treino'+i,'treino')
   assert.notEqual(match.kind,'fracture')
+  assert.notEqual(match.kind,'concussion')
   assert.notEqual(match.mechanism,'contato')
  }
+})
+
+test('cotas médicas avançam por temporada, limitam oito casos e evitam repetir o diagnóstico',()=>{
+ const c={...athlete(),medicalLastKind:'muscular'}
+ for(const [year,count] of [[5,0],[10,1],[15,2]]){
+  const due={...c,age:16+year,year,injuries:count}
+  assert.ok(calendarInjuryDue(due))
+  for(let seed=0;seed<80;seed++)assert.notEqual(injuryForCalendar({...due,seed}).kind,'muscular')
+  assert.equal(injuryForCalendar({...due,injuries:8}),undefined)
+  assert.equal(injuryForExtraAction({...due,injuries:8},'risco',1),undefined)
+ }
+ const late={...c,year:21,age:37,injuries:2}
+ assert.equal(injuryForCalendar({...late,recovery:{kind:'fracture',gamesRemaining:4,overallPenalty:3}}),undefined)
+ assert.equal(injuryForCalendar({...late,completed:true}),undefined)
+})
+
+test('LCA grave explica o potencial e cobra especialista só se houver saldo',()=>{
+ const c={...athlete(53),age:25,year:9,phase:9,pendingRoleDecision:false,money:20_000,monthlySalary:40_000,
+  evolution:{...athlete(53).evolution,potential:90,seasonOverall:72}}
+ const event={id:INJURY_CARE_EVENT,title:'Ruptura do ligamento cruzado anterior (LCA)',category:'campo',visual:'health',
+  story:'Exame confirma o diagnóstico.',injuryKind:'knee',injurySeverity:'grave',injuryMechanism:'giro',
+  choices:[{label:'Pagar especialista',description:'Segunda avaliação.',effects:{},money:-1400,recoveryApproach:'segunda-opiniao'}]}
+ const next=E.applyCareerSideDecision(c,event,0,100)
+ assert.equal(next.evolution.potential,88)
+ assert.equal(next.money,c.money-1400)
+ assert.ok(next.recovery.gamesRemaining>=36)
+ assert.match(next.pendingNews.summary,/potencial: 90 → 88/)
+ assert.match(next.pendingNews.headline,/LCA/)
+ assert.ok(E.validCareer(JSON.parse(JSON.stringify(next))))
+ const concussion={kind:'concussion',severity:'moderada',mechanism:'contato',gamesRemaining:4,overallPenalty:3}
+ const eventC=medicalReturnEvent({...c,recovery:concussion})
+ assert.ok(eventC.choices.every(x=>x.recoveryApproach!=='adiantada'&&x.recoveryApproach!=='cirurgia'))
+ assert.ok(eventC.choices.some(x=>x.money===-1400))
+ assert.ok(medicalReturnEvent({...c,money:0,recovery:concussion}).choices.every(x=>!x.money))
+ assert.equal(recoveryDecision(concussion,'adiantada',36,30,1).recovery.gamesRemaining,4)
 })
 
 test('carreira Rápida abre boletim sem Vida ativo e não perde ano ou conta recaída duas vezes',()=>{

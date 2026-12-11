@@ -393,6 +393,8 @@ function matches(c:Career,e:LifeVarietyEvent){
  const raw=e.id.slice(('vida-var-'+e.chapter+'-').length)
  if(e.minAge!==undefined&&c.age<e.minAge)return false
  if(e.maxAge!==undefined&&c.age>e.maxAge)return false
+ // Com a vida persistente, o casamento é resolvido somente pelo arco de noivado.
+ if(raw==='plano-casal-cerimonia'&&c.life)return false
  if(onlyDating.has(raw)&&c.relationship!=='namorando')return false
  if(e.gate==='solteiro'&&(c.relationship??'solteiro')!=='solteiro')return false
  if(e.gate==='casal'&&(c.relationship??'solteiro')==='solteiro')return false

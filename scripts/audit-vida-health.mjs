@@ -1,5 +1,6 @@
 // Reproduz carreiras inteiras com sementes fixas, sem acesso à conta ou à rede.
 import assert from 'node:assert/strict'
+import { CAREER_BALANCE } from '../src/vida-de-craque/career-balance.ts'
 import * as E from '../src/vida-de-craque/engine.ts'
 import { activateCareerLife } from '../src/vida-de-craque/life-career.ts'
 import { activateCareerChronology } from '../src/vida-de-craque/career-chronology.ts'
@@ -22,6 +23,9 @@ function stats(before,c,record){
 }
 function recap(c,s){
  assert.ok(c.completed&&c.age===40&&c.year===24)
+ const {careerMinimum,careerMaximum}=CAREER_BALANCE.evolution.injury
+ assert.ok(c.injuries>=careerMinimum&&c.injuries<=careerMaximum,
+  'Carreira '+c.seed+' ('+c.mode+') encerrou com '+c.injuries+' lesões, fora de '+careerMinimum+'–'+careerMaximum)
  return {injuries:c.injuries,missed:s.missed,peak:s.peak,medical:s.medical}
 }
 function rapid(seed){

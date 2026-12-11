@@ -3,7 +3,7 @@ import type { Career } from './engine.ts'
 import { footballRole } from './football-decisions.ts'
 
 export type ProfessionalCategory='treino'|'elenco'|'saude'|'vida-pessoal'|'imprensa'|'clube'|'mercado'|'carreira'
-export type RoutineImpact={readiness?:number;trust?:number;exposure?:number;discipline?:number;cost?:number}
+export type RoutineImpact={readiness?:number;trust?:number;exposure?:number;discipline?:number;cost?:number;condition?:number;morale?:number}
 const ROUTINES={
  treino:{readiness:2,discipline:1,exposure:-1},
  carga:{readiness:-2,discipline:1,trust:2},
@@ -23,6 +23,9 @@ const ROUTINES={
  grupo:{readiness:1,trust:2,exposure:-1},
  prudencia:{trust:1,readiness:2,exposure:-1},
  investir:{cost:2,readiness:3,discipline:1},
+ pausaAcolher:{condition:-2,morale:3},
+ pausaDormir:{condition:3,morale:-1},
+ pausaReorganizar:{condition:1,morale:1},
 } satisfies Record<string,RoutineImpact>
 
 type Approach=keyof typeof ROUTINES
@@ -204,4 +207,11 @@ export function routineApplies(s:Scene,c:Career,recovering:boolean){
  }
 }
 export const routineImpact=(profile:Approach):RoutineImpact=>ROUTINES[profile]
-export const ROUTINE_IDS=new Set(PROFESSIONAL_ROUTINES.map(x=>x.id))
+// Reserva quando as escolhas do bloco normal já atingiram seus limites.
+export const PROFESSIONAL_ROUTINE_RESERVES:readonly Scene[]=[
+ S('pausa-ultimos-minutos','saude','A folga ficou sem programação','A comissão liberou o fim da tarde. Você pode descansar mais ou usar a janela para cuidar do convívio.',[
+  ['Ligar para quem me apoia e encurtar a pausa','pausaAcolher'],['Proteger a pausa inteira para dormir','pausaDormir'],['Dividir o tempo entre descanso e uma conversa curta','pausaReorganizar']]),
+ S('pausa-retorno-a-equipe','saude','A concentração termina mais cedo','O elenco ganhou uma pausa depois da reunião. Dá para responder aos amigos ou chegar mais descansado ao hotel.',[
+  ['Conversar com a turma antes de voltar','pausaAcolher'],['Voltar direto e aproveitar o silêncio','pausaDormir'],['Combinar uma conversa curta e voltar cedo','pausaReorganizar']]),
+]
+export const ROUTINE_IDS=new Set([...PROFESSIONAL_ROUTINES,...PROFESSIONAL_ROUTINE_RESERVES].map(x=>x.id))

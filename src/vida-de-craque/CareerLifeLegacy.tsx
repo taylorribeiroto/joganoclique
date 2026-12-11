@@ -1,5 +1,5 @@
 import type {Career} from './engine'
-import {legacyLifePaths,lifeOf} from './life-career'
+import {familyChildren,legacyLifePaths,lifeOf} from './life-career'
 import {financeNetWorth} from './life-finance'
 import {transferMoney} from './transfer-currency'
 import './career-life-screens.css'
@@ -9,6 +9,7 @@ export default function CareerLifeLegacy({career,onChoose,busy=false}:{career:Ca
  const l=lifeOf(career),amount=(n:number)=>transferMoney(n)
  const close=(value:number)=>value+'/100'
  const names=Object.values(l.people).filter(p=>p.last).sort((a,b)=>b.level-a.level).slice(0,4)
+ const children=familyChildren(career)
  return <section className="vc-life-box vc-life-legacy" aria-label="Legado além do campo">
   <h3>A vida depois das chuteiras</h3>
   <p>{l.traits.length?l.traits.join(' · '):'Uma carreira sem rótulos'} · {career.trophies} {career.trophies===1?'título':'títulos'}</p>
@@ -17,6 +18,7 @@ export default function CareerLifeLegacy({career,onChoose,busy=false}:{career:Ca
    <div><dt>Patrimônio líquido</dt><dd>{amount(financeNetWorth(career.finance,career.money,career.rapidLuxuryDebt))}</dd></div>
    <div><dt>Saúde mental / condição</dt><dd>{close(l.metrics.mental)} / {close(l.metrics.condition)}</dd></div>
    <div><dt>Família</dt><dd>{l.family.engaged?'noivado':l.family.marital} · {l.family.children} {l.family.children===1?'filho':'filhos'}</dd></div>
+   {!!children.length&&<div><dt>Filhos na trajetória</dt><dd>{children.map(x=>x.name).join(', ')}</dd></div>}
   </dl>
   {!!names.length&&<details><summary>Pessoas que marcaram a carreira</summary><ul>{names.map(p=><li key={p.name}><b>{p.name}</b> · {close(p.level)} · {p.last}</li>)}</ul></details>}
   {!!l.history.length&&<details><summary>Escolhas que marcaram a trajetória</summary>

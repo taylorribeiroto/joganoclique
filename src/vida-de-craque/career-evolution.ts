@@ -1,6 +1,7 @@
 import type { Career, Choice, Event, SeasonSummary } from './engine.ts'
 import { athleticScore, athleticStats } from './veteran-development.ts'
 import { EVOLUTION_BALANCE as B } from './evolution-balance.ts'
+import type { InjuryKind, InjurySeverity } from './injury-care.ts'
 
 export type CareerEvolution={version:1;potential:number;basePotential?:number;potentialTrend?:number;seasonOverall:number;form:number;morale:number;condition:number;training:number}
 const bound=(n:number,min=0,max=100)=>Math.min(max,Math.max(min,n))
@@ -58,6 +59,15 @@ export function careerInjuryChance(age:number,e:CareerEvolution,risk:number,seas
   (1+Math.max(0,defaults.condition-e.condition)/100*i.lowConditionRisk)*bound(wear,.55,2.5),0,i.maxRisk)
 }
 export function weeksForGames(games:number){return Math.max(1,Math.ceil(games/B.injury.gamesPerWeek))}
+
+/** One lasting adjustment for a new serious injury, separate from the temporary OVR penalty. */
+export function evolutionAfterDiagnosis(e:CareerEvolution|undefined,r:{kind?:InjuryKind;severity?:InjurySeverity}|undefined){
+ if(!e||!r?.kind||r.severity!=='grave')return e
+ const cfg=B.potential,basePotential=e.basePotential??e.potential
+ const floor=Math.max(cfg.minimum,basePotential-cfg.baseSpread,e.seasonOverall)
+ const potential=Math.max(floor,e.potential-B.injury.potentialLoss[r.kind])
+ return potential<e.potential?{...e,basePotential,potential,potentialTrend:Math.min(0,e.potentialTrend??0)}:e
+}
 
 export function settleSeasonEvolution(before:Career,after:Career,season:SeasonSummary):Career{
  const start=before.evolution,e=after.evolution
