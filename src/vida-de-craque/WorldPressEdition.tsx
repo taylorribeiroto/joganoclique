@@ -6,9 +6,9 @@ import type { PressKind } from './press-facts'
 import { CraqueCrest } from './CareerHub'
 import type { PhotoScene } from './career-visuals'
 import type { PressBrand } from './press-brands'
-import { pressAnchorForBrand } from './press-anchors'
+import { BroadcastMast, BroadcastStage, BroadcastFooter } from './WorldPressBroadcast'
 import type { PressFormat } from './press-formats'
-import { pressCountryLabel, pressLocaleForBrand, pressNumber, pressTagline, pressUI } from './press-locales'
+import { pressCountryLabel, pressIllustrationLabel, pressLocaleForBrand, pressNumber, pressTagline, pressUI } from './press-locales'
 import type { PressUIKey } from './press-ui-data'
 import './world-press.css'
 import './press-front-page.css'
@@ -16,6 +16,8 @@ import './press-tv.css'
 import './press-photo-framing.css'
 import './press-reading.css'
 import './press-responsive-news.css'
+import './press-real-site.css'
+import './press-real-tv.css'
 
 export interface WorldPressStory {
  id:string
@@ -26,6 +28,8 @@ export interface WorldPressStory {
  section:string
  date:string
  place?:string
+ scoreline?:string
+ celebration?:boolean
  urgent?:boolean
  visual:PhotoScene
  kind?:PressKind
@@ -59,7 +63,7 @@ export interface WorldPressEditionProps extends Omit<WorldPressStory,'id'> {
 }
 
 export default function WorldPressEdition({
- brand,articleLocale,readingControl,articleId,headline,deck,body,original,section,date,place,urgent,visual,kind,club,art,photoContext,followUp,heading:Title='h2',
+ brand,articleLocale,readingControl,articleId,headline,deck,body,original,section,date,place,scoreline,celebration,urgent,visual,kind,club,art,photoContext,followUp,heading:Title='h2',
  related=[],onSelectRelated,navigation,sections=[],reach,tools,toolsOpen,onTools,children,controls,careerControls,format='site',onFormat,
 }:WorldPressEditionProps){
  const titleId=useId()
@@ -68,7 +72,9 @@ export default function WorldPressEdition({
  const brandLocale=pressLocaleForBrand(brand)
  const l=articleLocale??brandLocale
  const ui=(key:PressUIKey)=>pressUI('br',key)
- const stories=[{id:rootId,headline,deck,body,original,section,date,place,urgent,visual,kind,club,art,photoContext,followUp},...related.filter(item=>item.id!==rootId)]
+ const editorial=(key:PressUIKey)=>pressUI(brand,key)
+ const editorialLang={lang:brandLocale.code,dir:brandLocale.dir}
+ const stories=[{id:rootId,headline,deck,body,original,section,date,place,scoreline,celebration,urgent,visual,kind,club,art,photoContext,followUp},...related.filter(item=>item.id!==rootId)]
  const rootKey=brand.id+'|'+rootId
  const [preview,setPreview]=useState<{root:string;id:string}|null>(null)
  const selectedIndex=preview?.root===rootKey?Math.max(0,stories.findIndex(story=>story.id===preview.id)):0
@@ -102,31 +108,27 @@ export default function WorldPressEdition({
   '--press-host-atlas':`url(${import.meta.env.BASE_URL}vida-de-craque-media/ancoras-imprensa.webp)`,
   '--press-border':brand.palette.border,'--press-display':brand.fonts.display,'--press-body':brand.fonts.body,
  } as CSSProperties
- const anchor=pressAnchorForBrand(brand.id)
- const portraitPosition=anchor?{backgroundPosition:(anchor.index%4)*100/3+'% '+Math.floor(anchor.index/4)*100/3+'%'}:undefined
  const isTV=format==='tv'
  const rail=stories.filter(story=>story.id!==current.id).slice(0,4)
  const contentLang={lang:l.code,dir:l.dir}
  return <section className="vc-world-press" data-vehicle={brand.id} data-layout={brand.layout} data-press-format={format} style={theme} aria-label={brand.name} lang="pt-BR" dir="ltr">
-  <header className="vc-press-mast">
-   <div className="vc-press-edition-stamp"><strong>{ui(isTV?'tvSpecial':'edition')}</strong>{reach&&<span>{reach}</span>}</div>
+  {isTV?<BroadcastMast brand={brand} urgent={current.urgent}/>:<header className="vc-press-mast" {...editorialLang}>
+   <div className="vc-press-edition-stamp"><strong>{editorial('edition')}</strong>{reach&&<span lang="pt-BR" dir="ltr">{reach}</span>}</div>
    <div className="vc-press-brand">
     <span className="vc-press-mark" aria-hidden="true"><svg viewBox={brand.mark.viewBox} focusable="false">
      <path d={brand.mark.path} fill="currentColor" fillRule="evenodd"/>
     </svg></span>
     <div><strong>{brand.name}</strong><span>
-     {readingControl?.value==='original'&&pressTagline(brand)!==brand.tagline&&<><bdi lang={brandLocale.code} dir={brandLocale.dir}>{pressTagline(brand)}</bdi> · </>}
-     {brand.tagline}
+     {pressTagline(brand)}
     </span></div>
     <i className="vc-press-tricolore" aria-hidden="true"/>
    </div>
    <PressMastArtwork layout={brand.layout}/>
    <div className="vc-press-mast-meta">
-    {current.urgent&&<span className="vc-press-urgent"><Radio size={14} aria-hidden="true"/> {ui('urgent')}</span>}
-    <span>{current.date}</span>
-    {isTV&&<b className="vc-tv-desk-bug"><i/> {ui('careerTv')}</b>}
+    {current.urgent&&<span className="vc-press-urgent"><Radio size={14} aria-hidden="true"/> {editorial('urgent')}</span>}
+    <span {...contentLang}>{current.date}</span>
    </div>
-  </header>
+  </header>}
   {(sections.length>0||onTools||onFormat||readingControl)&&<nav className="vc-press-desk-nav" aria-label={ui('sections')}>
    <div className="vc-press-desk-nav-items">
     {sections.map(item=><button type="button" key={item.key} aria-pressed={item.selected} disabled={item.disabled} onClick={item.select}>{item.label}</button>)}
@@ -154,26 +156,18 @@ export default function WorldPressEdition({
    <button type="button" aria-label={ui('next')} disabled={!canNext} onClick={next}><ChevronRight size={20} aria-hidden="true"/></button>
   </nav>}
   <div className={'vc-press-edition-grid'+(rail.length?' has-rail':'')}>
-   {isTV&&<aside className="vc-tv-studio" aria-label={ui('studio')}>
-    <div className="vc-tv-studio-label"><i/> {ui('studio')}</div>
-    {anchor&&<i className="vc-press-host-portrait" style={portraitPosition} aria-hidden="true"/>}
-    <div className="vc-press-host-lowerthird" data-press-host={anchor?.brandId}>
-     <span>{ui('host')}</span>
-     <strong>{anchor?.name??ui('localDesk')}</strong>
-     <small>{brand.name}</small>
-    </div>
-   </aside>}
    <article className="vc-press-lead" aria-labelledby={titleId} key={current.id}
     onTouchStart={touchStart} onTouchEnd={touchEnd} onTouchCancel={()=>{previousTouch.current=null}}>
+    {isTV&&<BroadcastStage brand={brand} story={current}/>}
     <header className="vc-press-copy" {...contentLang}>
-     <span className="vc-press-section">{current.section}</span>
+     <span className="vc-press-section">{isTV&&current.urgent?pressUI(brand,'urgent'):current.section}</span>
      <Title id={titleId} tabIndex={-1}>{current.headline}</Title>
      {current.deck&&<p>{current.deck}</p>}
     </header>
-    <figure className={'vc-press-image'+(current.photoContext?' has-story-context':'')}>
-     <CoverageImage visual={current.visual} art={current.art} kind={current.kind} loading="eager"/>
+    {isTV?<BroadcastFooter story={current} locale={l}/>:<figure className={'vc-press-image'+(current.photoContext?' has-story-context':'')}>
+     <CoverageImage visual={current.visual} art={current.art} kind={current.kind} celebration={current.celebration} loading="eager"/>
      {!current.photoContext&&<figcaption className="vc-press-photo-credit">
-      <span className="vc-press-photo-signature" aria-hidden="true">{brand.monogram}</span>
+      <span className="vc-press-photo-signature" {...editorialLang}>{current.celebration?pressIllustrationLabel(brand):brand.monogram}</span>
       {current.club&&<span className="vc-press-photo-credit-club"><CraqueCrest name={current.club} size={23}/><b>{current.club}</b></span>}
      </figcaption>}
      {current.photoContext&&<figcaption className="vc-press-photo-context">
@@ -185,7 +179,10 @@ export default function WorldPressEdition({
       {current.photoContext.choice&&<p><ClipboardList size={16} aria-hidden="true"/><span><small>{ui('recordedChoice')}</small>{current.photoContext.choice}</span></p>}
       <p><CalendarDays size={16} aria-hidden="true"/><span><small>{ui('careerRecord')}</small>{current.photoContext.date}</span></p>
      </figcaption>}
-    </figure>
+    </figure>}
+    {isTV&&current.photoContext&&<div className="vc-broadcast-context" {...contentLang}>
+     <span>{current.photoContext.label??current.photoContext.club??current.section}</span>{current.photoContext.choice&&<span>{current.photoContext.choice}</span>}
+    </div>}
     {current.followUp&&<div className="vc-press-follow-up"><strong>{ui('atTime')}</strong><p {...contentLang}>{current.followUp}</p></div>}
     {current.body&&current.body!==current.deck&&<div className="vc-press-body" {...contentLang}>
      {current.body.trim().split(/\n\s*\n/).map((paragraph,i)=><p key={i}>{paragraph}</p>)}
@@ -195,19 +192,18 @@ export default function WorldPressEdition({
     {careerControls!=null&&<footer className="vc-press-controls vc-press-career-actions" aria-label="Continuar a carreira">{careerControls}</footer>}
    </article>
    {rail.length>0&&<aside className="vc-press-rail" aria-label={ui('latest')}>
-    {!!rail.length&&<div className="vc-press-related-list"><h3>{ui('latest')}</h3>
+    {!!rail.length&&<div className="vc-press-related-list"><h3 {...editorialLang}>{editorial('latest')}</h3>
     <ul>{rail.map(item=><li key={item.id}>
      <button type="button" className="vc-press-related" onClick={()=>select(item)}>
-      <span className="vc-press-minipic" aria-hidden="true"><CoverageImage visual={item.visual} art={item.art} kind={item.kind}/></span>
-      <span className="vc-press-related-text"><small {...contentLang}>{item.section}</small><b {...contentLang}>{item.headline}</b><span>{item.date}</span></span>
+      <span className="vc-press-minipic" aria-hidden="true"><CoverageImage visual={item.visual} art={item.art} kind={item.kind} celebration={item.celebration}/></span>
+      <span className="vc-press-related-text"><small {...contentLang}>{item.section}</small><b {...contentLang}>{item.headline}</b><span {...contentLang}>{item.date}</span></span>
       <ArrowRight size={16} aria-hidden="true"/>
      </button>
     </li>)}</ul></div>}
    </aside>}
   </div>
-  {isTV&&<div className="vc-tv-headline-strip"><span>{brand.shortName} {ui('tv')}</span><strong {...contentLang}>{current.headline}</strong></div>}
-  <div className="vc-press-ticker" aria-label={ui('ticker')}>
-   <strong>{ui(isTV?'tvNow':'roundup')}</strong>
+  <div className="vc-press-ticker" aria-label={isTV?editorial('ticker'):ui('ticker')}>
+   <strong {...editorialLang}>{editorial(isTV?'tvSpecial':'roundup')}</strong>
    <span className="vc-press-ticker-current" {...contentLang}><b>{current.section}</b>{current.place&&<> <i aria-hidden="true">•</i> {current.place}</>}</span>
    {rail[0]&&<span className="vc-press-ticker-other" {...contentLang} title={rail[0].headline}>{rail[0].headline}</span>}
   </div>

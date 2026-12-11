@@ -15,6 +15,11 @@ const BRAND_LOCALE:Record<string,readonly [PressLanguage,string]>={
  es:['es-ES','es-ES'],ar:['es-AR','es-AR'],it:['it-IT','it-IT'],fr:['fr-FR','fr-FR'],de:['de-DE','de-DE'],nl:['nl-NL','nl-NL'],
  sa:['ar','ar-SA'],qa:['ar','ar-QA'],ae:['ar','ar-AE'],jp:['ja-JP','ja-JP'],kr:['ko-KR','ko-KR'],
 }
+const illustrationLabel:Record<PressLanguage,string>={
+ 'pt-BR':'Imagem ilustrativa','pt-PT':'Imagem ilustrativa','en-GB':'Illustrative image','en-US':'Illustrative image',
+ 'es-ES':'Imagen ilustrativa','es-AR':'Imagen ilustrativa','it-IT':'Immagine illustrativa','fr-FR':'Image d’illustration',
+ 'de-DE':'Symbolbild','nl-NL':'Illustratief beeld',ar:'صورة توضيحية','ja-JP':'イメージ画像','ko-KR':'참고 이미지',
+}
 const TAGLINES:Record<string,string>={
  local:'O futebol perto de você',br:'O jogo por todos os ângulos',pt:'O futebol contado de perto',
  gb:'Football in focus',us:'Soccer on the main stage',ca:'Soccer on the rise',
@@ -70,6 +75,7 @@ const fill=(template:string,values:Values)=>template.replace(/\{(\w+)\}/g,(_matc
 export function pressUI(brand:Vehicle,key:PressUIKey,values:Values={}){
  return fill(pressLocaleForBrand(brand).ui[key],values)
 }
+export const pressIllustrationLabel=(brand:Vehicle)=>illustrationLabel[pressLocaleForBrand(brand).group]
 export const pressTagline=(brand:PressBrand)=>TAGLINES[brand.id]??brand.tagline
 export function pressCategoryLabel(brand:Vehicle,key:string){
  return key==='Todas'?pressUI(brand,'cover'):key==='Boas notícias'?pressUI(brand,'good'):pressLocaleForBrand(brand).sections[key as keyof ReturnType<typeof pressLocaleForBrand>['sections']]??key
@@ -84,6 +90,12 @@ export function pressLocalizedImpactValue(brand:Vehicle,n:number,unit:PressImpac
 }
 export function pressList(brand:Vehicle,items:readonly string[]){
  return new Intl.ListFormat(pressLocaleForBrand(brand).code).format(items)
+}
+/** Only facts with a verified score get a scoreboard in the studio. */
+export function pressScoreline(brand:Vehicle,fact:Pick<PressFact,'details'>){
+ const score=fact.details?.score
+ if(!score||!Number.isInteger(score.home)||!Number.isInteger(score.away)||score.home<0||score.away<0)return
+ return pressNumber(brand,score.home)+' – '+pressNumber(brand,score.away)
 }
 export function pressLocalizedDate(brand:Vehicle,fact:Pick<PressFact,'season'|'round'>){
  return [fact.season>0?pressUI(brand,'seasonLabel',{n:pressNumber(brand,fact.season)}):pressUI(brand,'undated'),

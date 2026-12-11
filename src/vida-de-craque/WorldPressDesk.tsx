@@ -6,9 +6,10 @@ import { PRESS_CATEGORIES, pressFactForNews, type PressFact } from './press-fact
 import { collectCareerHeadlines } from './press-pacing'
 import { editionsForFact } from './press-coverage'
 import { pressBrandForCountry, type PressBrand } from './press-brands'
-import { localizedPressStory, pressCategoryLabel, pressCountryLabel, pressList, pressLocaleForBrand, pressLocalizedDate, pressLocalizedImpactValue, pressMetricLabel, pressNumber, pressRoleLabel, pressUI } from './press-locales'
+import { localizedPressStory, pressCategoryLabel, pressCountryLabel, pressList, pressLocaleForBrand, pressLocalizedDate, pressLocalizedImpactValue, pressMetricLabel, pressNumber, pressRoleLabel, pressScoreline, pressUI } from './press-locales'
 import WorldPressEdition, { type WorldPressStory } from './WorldPressEdition'
 import './world-press-desk.css'
+import { usesIllustrativeCelebration } from './press-stills'
 import { pressFormatForStory, type PressFormat } from './press-formats'
 
 const normal=(s:string)=>s.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase()
@@ -32,11 +33,11 @@ export function ImpactAudit({fact}:{fact:PressFact}){
 function presentation(fact:PressFact,brand:PressBrand,athlete:string,isOpen=false):WorldPressStory{
  const isRole=fact.news?.eventId==='treinador'
  const art=stylePhoto[fact.kind]
- const date=pressLocalizedDate(ptBrand,fact)
+ const date=pressLocalizedDate(brand,fact)
  const copy=localizedPressStory(fact,brand,athlete)
  const br=pressLocaleForBrand(brand).group==='pt-BR'
  return {id:fact.id,headline:copy.headline,deck:copy.deck,section:pressCategoryLabel(brand,fact.category),date,
-  place:fact.club||pressCountryLabel(brand,brand.country),urgent:fact.urgent,visual:fact.visual,kind:fact.kind,club:fact.club||undefined,
+  place:fact.club||pressCountryLabel(brand,fact.country),scoreline:pressScoreline(brand,fact),celebration:usesIllustrativeCelebration(fact),urgent:fact.urgent,visual:fact.visual,kind:fact.kind,club:fact.club||undefined,
   art:fact.art??(art?'vida-de-craque-media/imprensa-'+art+'.webp':undefined),
   body:isOpen?copy.body:undefined,original:isOpen?copy.source:undefined,
   photoContext:isRole?{club:fact.club||undefined,label:pressRoleLabel(brand,fact),choice:br?fact.news?.choice:undefined,date}:undefined,
@@ -64,7 +65,7 @@ function PressViewer({seed,athlete,fact,others,selectedId,onSelectEdition,onSele
  const story=presentation(fact,articleBrand,athlete,opened)
  const copy=localizedPressStory(fact,articleBrand,athlete)
  const hasMore=Boolean(copy.body||copy.source)
- const sections=onCategory?frontMenu.map(key=>({label:pressCategoryLabel(ptBrand,key),key,
+ const sections=onCategory?frontMenu.map(key=>({label:pressCategoryLabel(articleBrand,key),key,
   selected:category===key,disabled:key!=='Todas'&&!categories?.has(key),select:()=>onCategory(key)})):[]
  const availableEditions=editions.length>1?<div className="vc-world-editions">
   <div role="group" aria-label={t('coverage')}>
