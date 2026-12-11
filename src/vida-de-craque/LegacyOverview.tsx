@@ -25,14 +25,18 @@ export function TrophyArt({variant}:{variant:number}){
 }
 export default function LegacyOverview({summary}:{summary:LegacySummary}){
  return <section aria-label="Resumo visual da carreira" className="vc-final-overview">
-  <header><span>VIDA DE CRAQUE · FIM DE CARREIRA</span><h2>{summary.name}</h2><p>{summary.legacy} · <span className="vc-final-ratio">Fama {summary.fame}/10</span> · <span className="vc-final-ratio">Prestígio {summary.prestige}/10</span></p></header>
+  <header>
+   <span className="vc-summary-kicker">VIDA DE CRAQUE · FIM DE CARREIRA</span><h2>{summary.name}</h2>
+   <p className="vc-summary-legacy-name">{summary.legacy}</p>
+   <p className="vc-summary-meta"><span className="vc-final-ratio">Fama {summary.fame}/10</span><span className="vc-final-ratio">Prestígio {summary.prestige}/10</span></p>
+  </header>
   <div className="vc-summary-hud">
    <div className="vc-summary-ovr" aria-label={`${summary.partialOverall?'Maior OVR registrado':'Pico de OVR'}: ${summary.knownOverall}`}>
     <span>{summary.partialOverall?'OVR REG.':'PICO OVR'}</span><strong>{summary.knownOverall}</strong>
    </div>
    <div className="vc-summary-tags">
     <div className="vc-summary-flag" title={summary.nationality??'Nacionalidade não registrada'}><LegacyNationalityFlag code={summary.nationalityCode} label={summary.nationality}/></div>
-    <div title={summary.peakValueDetail}><span>Pico de valor</span><strong>{summary.peakValueText}</strong></div>
+    <div className="vc-summary-market" title={summary.peakValueDetail}><span>Pico de valor</span><strong>{summary.peakValueText}</strong></div>
     <div aria-label={`Camisa ${summary.shirtNumber}`}><strong>#{summary.shirtNumber}</strong></div>
     <div title={summary.position} aria-label={'Posição: '+summary.position}><strong>{summary.abbreviation}</strong></div>
    </div>

@@ -18,6 +18,18 @@ export const validContractPriority=(value:unknown):value is ContractPriority=>
  typeof value==='string'&&Object.hasOwn(CONTRACT_PRIORITIES,value)
 export const validReleaseClause=(value:unknown):value is number=>
  typeof value==='number'&&Number.isSafeInteger(value)&&value>0&&value<=CONTRACT_BALANCE.releaseMax
+export const loanTerm=(offer:Pick<Offer,'seasons'>)=>offer.seasons??1
+export const loanReturnSeason=(career:Pick<Career,'year'>,offer:Pick<Offer,'seasons'>)=>career.year+loanTerm(offer)
+export function loanMotive(c:Pick<Career,'pendingMarket'|'squadRole'|'age'>,offer:Pick<Offer,'club'|'projectedRole'>){
+ const action=c.pendingMarket?.storyContract?.action
+ if(action==='pedir-emprestimo')return 'Você pediu mais minutos em particular. Seu representante encontrou espaço no elenco do '+offer.club+'.'
+ if(action==='forcar-emprestimo')return 'Após sua cobrança pública, a diretoria aceitou ceder você ao '+offer.club+' sem encerrar seu contrato.'
+ if(c.squadRole==='reserva')return 'Você está na reserva. O '+offer.club+' ofereceu uma nova disputa por minutos; a vaga não é garantida.'
+ if(c.age<=21)return 'A comissão quer dar rodagem a você antes de reavaliar sua função. O '+offer.club+' está disposto a receber você.'
+ if(offer.projectedRole==='Para o time titular')return 'O '+offer.club+' busca reforço imediato e prevê você entre os titulares, sujeito ao rendimento.'
+ return 'O '+offer.club+' quer reforçar o elenco e oferece a chance de disputar mais minutos.'
+}
+
 export const isLoanOffer=(offer:Pick<Offer,'id'|'kind'>)=>offer.kind==='loan'||offer.id.startsWith('loan:')
 type QuoteKind='monthly'|'bonus'|'fee'
 const strictUp=(current:number,amount:number,max:number,offer:Offer,kind:QuoteKind)=>{

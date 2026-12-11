@@ -1,3 +1,5 @@
+import {activateCelebrityWorld,celebrityEventFor} from './celebrity-world.ts'
+import { healthCalendarEnabled } from './injury-care.ts'
 import {financeDecisionFor} from './life-finance.ts'
 import {activateCareerLife,applyLinkedChoice,lifeEventFor} from './life-career.ts'
 import { earnedFame } from './engine.ts'
@@ -102,7 +104,7 @@ export function createProfessionalCareer(career:Career,enhanced=false):Professio
   career.shirtName,career.dominantFoot,career.shirtNumber,career.clubId,
   career.nationality,career.startAge,career.agent,career.lifestyle,career.renownedAgentId),
   ...(career.pressLanguage!==undefined?{pressLanguage:career.pressLanguage}:{}),negotiationPriority:career.negotiationPriority}
- return {version:1,routineQualityVersion:1,benchConversationVersion:1,career:activateStoryPack(activateDilemmas(enhanced?activateCareerLife(activateCareerEvolution(activateCareerChronology(activateCareerVariety(independent)))):independent)),decisionCount:0,
+ return {version:1,routineQualityVersion:1,benchConversationVersion:1,career:activateStoryPack(activateDilemmas(enhanced?activateCelebrityWorld(activateCareerLife(activateCareerEvolution(activateCareerChronology(activateCareerVariety(independent))))):independent)),decisionCount:0,
   seasonProgress:0,routine:fresh(),recentRoutine:[],seasonRoutine:[],...(enhanced?{matchChoicesVersion:1}:{})}
 }
 
@@ -151,7 +153,7 @@ function option(kind:ActionKind,key:string,label:string,description:string,targe
 function renderOffer(offer:Offer){
  const type=offer.kind==='loan'?'Empréstimo':offer.isStay?'Permanência':'Transferência'
  const term=offerDuration(offer)
- const amounts=transferMoney(offer.salary,offer.country)+'/mês'+(offer.bonus?' · '+transferMoney(offer.bonus,offer.country)+' em luvas brutas':'')
+ const amounts=transferMoney(offer.salary)+'/mês'+(offer.bonus?' · '+transferMoney(offer.bonus)+' em luvas brutas':'')
  return [type,offer.country,offer.league,amounts,term+' '+(term===1?'temporada':'temporadas'),offer.projectedRole,offer.interest].filter(Boolean).join(' · ')
 }
 function marketLabel(offer:Offer){
@@ -261,9 +263,11 @@ function eventCategory(e:Event):ProfessionalCategory{
 
 function sideScene(s:ProfessionalSave):Event|undefined {
  const c=s.career,progress=s.seasonProgress
- if(progress>=PROFESSIONAL_SEASON_TARGET)return
- const recovery=c.life||c.healthStoryVersion===1?medicalReturnEvent(c):undefined
+ const followup=c.lockerMedicine?.stage==='followup'&&!activeRecovery(c)?lockerMedicineEvent(c,progress,false):undefined
+ if(followup)return followup
+ const recovery=healthCalendarEnabled(c)||c.healthStoryVersion===1?medicalReturnEvent(c):undefined
  if(recovery)return recovery
+ if(progress>=PROFESSIONAL_SEASON_TARGET)return
  if(c.healthStoryVersion===1){
   const locker=lockerMedicineEvent(c,progress,progress>=4&&progress<=15)
   if(locker)return locker
@@ -286,6 +290,8 @@ function sideScene(s:ProfessionalSave):Event|undefined {
  // More timed choices without adding to the season's workload or cloud saves.
  const finance=c.life&&progress===22?financeDecisionFor(c):undefined
  if(finance)return finance
+ const publicEvent=(progress===10||progress===26||progress===34)?celebrityEventFor(c,'profissional-'+progress):undefined
+ if(publicEvent)return publicEvent
  const slot=progress%8
  if(progress>=2&&(slot===2||slot===4||slot===6||slot===7)){
   const linked=slot===2||slot===6?lifeEventFor(c,'profissional-'+progress):undefined
@@ -376,6 +382,10 @@ function internal(s:ProfessionalSave):Internal|null{
    option('rival','recusar','Continuar no '+c.club,'Segue com seu contrato atual; a proposta não muda o time sozinha.','decline'),
    ...(rival.revised?[]:[option('rival','negociar','Pedir condições melhores','O rival pode melhorar ou retirar a proposta. Você não muda de time só por negociar.','counter')])]}
  const veteran=c.phase>=totalSteps(c)
+ const followup=c.lockerMedicine?.stage==='followup'&&!activeRecovery(c)?lockerMedicineEvent(c,s.seasonProgress,false):undefined
+ if(followup)return fromEvent(followup,'side')
+ const medical=healthCalendarEnabled(c)?medicalReturnEvent(c):undefined
+ if(medical)return fromEvent(medical,'side',retirement(c))
  // Uma lesão já ativa é tratada na próxima pendência central, antes de consumir um bloco inteiro de rotina.
  const event=activeRecovery(c)||s.seasonProgress>=PROFESSIONAL_SEASON_TARGET?(veteran?veteranEvent(c):currentEvent(c)):undefined
  const urgent=c.healthStoryVersion!==1&&event?.id.includes('volta-medica')
@@ -556,7 +566,7 @@ function applyChoice(s:ProfessionalSave,id:string,enhanced:boolean,automatic:boo
  if(career===s.career)throw new Error('Não foi possível aplicar a decisão profissional')
  const newSeason=career.year!==s.career.year
  const settled=unpackNews(stampDecisionPresentation(s.career,finishAutomaticMatch(career),true))
- career=keepProfessionalArchive(s.career,enhanced?activateCareerLife(activateCareerEvolution(activateCareerChronology(activateCareerVariety(settled.career)))):settled.career)
+ career=keepProfessionalArchive(s.career,enhanced?activateCelebrityWorld(activateCareerLife(activateCareerEvolution(activateCareerChronology(activateCareerVariety(settled.career))))):settled.career)
  const lastArticle=settled.headlines[0]??(career.completed&&career.newsArchive?.at(-1)?{
   ...career.newsArchive.at(-1)!,
  }:undefined)

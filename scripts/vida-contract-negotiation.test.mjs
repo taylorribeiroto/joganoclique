@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { acknowledgeNews,createCareer,resolveMarket,validCareer,rapidSeasonMatch,resolveRapidSeasonMatch,representativeCommission } from '../src/vida-de-craque/engine.ts'
+import { acknowledgeNews,createCareer,eligibleMarketOffers,resolveMarket,validCareer,rapidSeasonMatch,resolveRapidSeasonMatch,representativeCommission } from '../src/vida-de-craque/engine.ts'
 import { applyProfessionalChoice,createProfessionalCareer,professionalDecision,validProfessionalSave } from '../src/vida-de-craque/professional-career.ts'
-import { CONTRACT_PRIORITIES,clubFeeUnderClause,contractReleaseClause,isLoanOffer,negotiatedContract } from '../src/vida-de-craque/contract-negotiation.ts'
+import { CONTRACT_PRIORITIES,clubFeeUnderClause,contractReleaseClause,isLoanOffer,loanMotive,loanReturnSeason,negotiatedContract } from '../src/vida-de-craque/contract-negotiation.ts'
 
 const setup=(mode='rapido')=>{
  const c=createCareer('Atleta','Meia central',mode,4,'','Direita',10,'flamengo','Brasil',16)
@@ -105,5 +105,39 @@ test('chegada informa a mudança da confiança e mostra o mesmo papel guardado p
  assert.ok(signed.pendingNews.summary.includes('Papel inicial: '+roleName(signed.squadRole)))
  const loaned=resolveMarket(c,c.pendingMarket.offers.find(isLoanOffer).id)
  assert.match(loaned.pendingNews.summary,/retorno é automático/)
- assert.match(loaned.pendingNews.summary,/Uma temporada, sem opção de compra/)
+ assert.match(loaned.pendingNews.summary,/1 temporada.+sem opção de compra/)
+})
+
+test('motivo, prazo e retorno se mantêm fiéis à janela e ao vínculo original',()=>{
+ const c=setup(), loan=c.pendingMarket.offers.find(isLoanOffer)
+ const preview={...loan,seasons:2}
+ const market=(base,action)=>({...base.pendingMarket,storyContract:{action,phase:5},
+  offers:[base.pendingMarket.offers[0],preview]})
+ const loanRequest={...c,pendingMarket:market(c,'pedir-emprestimo')}
+ const forced={...c,pendingMarket:market(c,'forcar-emprestimo')}
+ assert.match(loanMotive(loanRequest,preview),/em particular/)
+ assert.match(loanMotive(forced,preview),/cobrança pública/)
+ const short={...loanRequest,contractUntilSeason:6}
+ assert.equal(eligibleMarketOffers(short).some(isLoanOffer),false)
+ assert.throws(()=>resolveMarket(short,loan.id),/Proposta inválida/)
+ const signed=resolveMarket(loanRequest,loan.id)
+ assert.equal(signed.loanUntilSeason,loanReturnSeason(c,preview))
+ assert.equal(signed.loanUntilSeason,7)
+ assert.equal(signed.pendingNews.clubArrival.term,2)
+ assert.match(signed.pendingNews.summary,/em particular.+2 temporadas.+temporada 7.+sem opção/)
+ const play=(save,season)=>{
+  const ready=acknowledgeNews({...save,newsQueue:[],earlyForeignDecision:'declined',rapidPersonalSeason:season,pendingRoleDecision:false,
+   squadRole:'disputa',coachTrust:62,stats:{talento:81,mental:82,fisico:86,reputacao:73,disciplina:86,familia:62}})
+  const round=rapidSeasonMatch(ready)
+  assert.ok(round)
+  return resolveRapidSeasonMatch(ready,round.kind==='play'?round.options[0].id:'automatico')
+ }
+ const first=play(signed,6)
+ assert.equal(first.club,loan.club)
+ assert.equal(first.pendingMarket,undefined)
+ const back=play(first,7)
+ assert.equal(back.club,c.club)
+ assert.equal(back.loanUntilSeason,undefined)
+ assert.ok(!back.pendingMarket||back.pendingMarket.offers.find(o=>o.isStay)?.club===c.club)
+ assert.equal(back.newsArchive.some(item=>item.id.endsWith('-loan-return-7')&&item.summary.includes('não previa opção')),true)
 })

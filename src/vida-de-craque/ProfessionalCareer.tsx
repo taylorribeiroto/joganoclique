@@ -27,7 +27,7 @@ import BaseOffers from './BaseOffers'
 import CareerMomentHero from './CareerMomentHero'
 import { careerClub } from './brazil-divisions'
 import { ArenaPlayerPortrait, ClubOverview, MarketValueIndicator } from './CareerConsole'
-import { ArenaFinances, ArenaRail, ArenaSeason, ArenaTopNav, type ArenaDestination } from './ArenaNavigation'
+import { ArenaFinances, ArenaOptions, ArenaRail, ArenaSeason, ArenaTopNav, type ArenaDestination } from './ArenaNavigation'
 import ArenaRightRail from './ArenaRightRail'
 import CareerDashboard from './CareerDashboard'
 import { CareerTimeline } from './CareerHub'
@@ -41,9 +41,9 @@ import GoalCelebration from './GoalCelebration'
 import { DecisionConsequence } from './ConsequenceNews'
 import { activeClubArrival } from './club-arrival'
 import { currentEditorialStory } from './press-pacing'
-import WorldPressDesk from './WorldPressDesk'
+import CareerMediaDesk,{PublicLifeLegacy} from './CelebrityPortal'
 import QuickDecision from './QuickDecision'
-import SeasonLeagueTable from './SeasonLeagueTable'
+import SeasonLeagueTable, { NationalCampaignArchive } from './SeasonLeagueTable'
 import SponsorOffers from './SponsorOffers'
 import SponsorshipDesk from './SponsorshipDesk'
 import { advanceAbsentProfessionalMatch, applyProfessionalChoice, createProfessionalCareer, professionalDecision, updateProfessionalCareerLife, PROFESSIONAL_SEASON_TARGET, validProfessionalSave, type ProfessionalSave } from './professional-career'
@@ -118,6 +118,8 @@ export default function ProfessionalCareer({draft,onBack,onChooseMode,onAccountH
  const mobileMenu=useRef<HTMLDetailsElement>(null)
  const [selected,setSelected]=useState<string>()
  const [confirmErase,setConfirmErase]=useState(false)
+ const [optionsOpen,setOptionsOpen]=useState(false)
+ const optionsOpener=useRef<HTMLElement|null>(null)
  const [name,setName]=useState(draft?.name??'')
  const [nationality,setNationality]=useState(draft?.nationality??'Brasil')
  const [position,setPosition]=useState(draft?.position??'Centroavante')
@@ -139,7 +141,7 @@ export default function ProfessionalCareer({draft,onBack,onChooseMode,onAccountH
  const sessionUser=cloud.user?.uid
  const triedAutoMatch=useRef<string|undefined>(undefined)
 
- useEffect(()=>{setSelected(undefined);setFeedback(null);setTab('inicio');setConfirmErase(false)},[sessionUser])
+ useEffect(()=>{setSelected(undefined);setFeedback(null);setTab('inicio');setConfirmErase(false);setOptionsOpen(false)},[sessionUser])
  useEffect(()=>{setSelected(undefined)},[decision?.id,record?.revision])
  const selectClubCountry=(country:string)=>{
   setClubCountry(country);setClubLeague(starterLeagueForCountry(country)??'');setClubId('');setClubDraw(0)
@@ -182,7 +184,23 @@ export default function ProfessionalCareer({draft,onBack,onChooseMode,onAccountH
  }
  const chooseAuth=(m:typeof login)=>{setLogin(m);setFeedback(null)}
  const onCareer=tab==='inicio'||tab==='carreira'
+ const closeOptions=()=>{
+  setOptionsOpen(false);setConfirmErase(false)
+  requestAnimationFrame(()=>{
+   const opener=optionsOpener.current,menu=mobileMenu.current
+   // Closed details can still report a layout rect for its hidden buttons.
+   if(menu&&!menu.open&&opener&&menu.contains(opener)){menu.querySelector('summary')?.focus({preventScroll:true});return}
+   if(opener?.isConnected&&opener.getClientRects().length)opener.focus({preventScroll:true})
+   else if(menu?.getClientRects().length)menu.querySelector('summary')?.focus({preventScroll:true})
+  })
+ }
  const onTab=(value:ArenaDestination)=>{
+  if(value==='opcoes'){
+   optionsOpener.current=document.activeElement instanceof HTMLElement?document.activeElement:null
+   setConfirmErase(false);setOptionsOpen(true)
+   if(mobileMenu.current)mobileMenu.current.open=false
+   return
+  }
   setTab(value);setSelected(undefined);setConfirmErase(false)
   if(mobileMenu.current)mobileMenu.current.open=false
   requestAnimationFrame(()=>{
@@ -199,7 +217,7 @@ export default function ProfessionalCareer({draft,onBack,onChooseMode,onAccountH
  const resultStory=useMemo(()=>showingResult&&career&&!state?.pendingMatch?currentEditorialStory(career):undefined,[showingResult,career,state?.pendingMatch])
  const automaticRevision=simulateMatch&&sessionUser&&record?sessionUser+':'+record.revision+':'+decision?.id:undefined
  useEffect(()=>{
-  if(!visible||document.visibilityState!=='visible'||!automaticRevision||!state||!onCareer||confirmErase||busy||block.current||cloud.status!=='ready'||
+  if(!visible||document.visibilityState!=='visible'||!automaticRevision||!state||!onCareer||confirmErase||optionsOpen||busy||block.current||cloud.status!=='ready'||
     triedAutoMatch.current===automaticRevision)return
   triedAutoMatch.current=automaticRevision
   void run(async()=>{
@@ -209,7 +227,7 @@ export default function ProfessionalCareer({draft,onBack,onChooseMode,onAccountH
    // or failed write, reload the record rather than applying this round again.
    await cloud.commit(next,'progress')
   })
- },[visible,automaticRevision,state,onCareer,confirmErase,busy,cloud.status,cloud.commit])
+ },[visible,automaticRevision,state,onCareer,confirmErase,optionsOpen,busy,cloud.status,cloud.commit])
 
  useEffect(()=>{
   if(!showingResult||!onCareer)return
@@ -353,7 +371,7 @@ export default function ProfessionalCareer({draft,onBack,onChooseMode,onAccountH
         feature={displayOutcome.match?<ProfessionalMatchBoard match={displayOutcome.match} title={displayOutcome.title} detail={displayOutcome.summary}/>:undefined}
         story={resultStory} onContinue={()=>setDismissed(resultKey)} onOpenJournal={()=>onTab('midia')}/>}
      </div>:null}
-     {!showingResult&&(!decision?<><h2>Seu legado ficou registrado</h2><p>Confira as temporadas e as notícias que marcaram sua carreira.</p>{onAccountHistory&&<button className="vc-pro-primary" type="button" disabled={busy} onClick={onAccountHistory}>Guardar carreira no meu histórico</button>}{career.completed&&<><LegacyCard career={career}/><CareerLifeLegacy career={career} busy={busy||cloud.status!=='ready'}
+     {!showingResult&&(!decision?<><h2>Seu legado ficou registrado</h2><p>Confira as temporadas e as notícias que marcaram sua carreira.</p>{onAccountHistory&&<button className="vc-pro-primary" type="button" disabled={busy} onClick={onAccountHistory}>Guardar carreira no meu histórico</button>}{career.completed&&<><LegacyCard career={career}/><PublicLifeLegacy career={career}/><CareerLifeLegacy career={career} busy={busy||cloud.status!=='ready'}
        onChoose={id=>void run(()=>cloud.commit(updateProfessionalCareerLife(state,c=>choosePostCareer(c,id)),'progress'))}/></>}</>:
       decision.celebration?<GoalCelebration key={decision.id} moment={decision.celebration} title={decision.title}
        context={decision.context} choices={decision.choices} selected={selected} onSelect={setSelected}
@@ -390,7 +408,7 @@ export default function ProfessionalCareer({draft,onBack,onChooseMode,onAccountH
        {state.decisionCount===0&&<p className="vc-pro-press-note"><Newspaper size={16} aria-hidden="true"/> As manchetes aparecem aqui depois de acontecimentos importantes.</p>}
       </section>)}
     </div>}
-    {tab==='midia'&&<WorldPressDesk career={editorialCareer??career}/>}
+    {tab==='midia'&&<CareerMediaDesk career={editorialCareer??career}/>}
     {tab==='calendario'&&<div className="vc-pro-broadcast-stack">
      <section className="vc-pro-panel" aria-label="Calendário da carreira">
       <h2>Calendário</h2><p>Temporada {season} · Bloco {blockOfSeason}/10 · {stage}</p>
@@ -436,7 +454,7 @@ export default function ProfessionalCareer({draft,onBack,onChooseMode,onAccountH
      name={tab==='vida'?'Vida pessoal':'Relacionamentos'} onBack={()=>onTab('inicio')}
      onPendingChoice={decision?.category==='vida-pessoal'?()=>onTab('carreira'):undefined}/>}
     {tab==='estatisticas'&&<StatisticsScreen career={career} season={season} headingId="vc-pro-active-life-screen" onBack={()=>onTab('inicio')}/>}
-    {tab==='historico'&&<div className="vc-pro-broadcast-stack"><CareerTimeline career={career}/>
+    {tab==='historico'&&<div className="vc-pro-broadcast-stack"><CareerTimeline career={career}/><NationalCampaignArchive career={career}/>
      <section className="vc-pro-panel"><h2>Histórico da carreira</h2>
       {career.history.length?<ol className="vc-pro-history">{career.history.slice(-35).reverse().map((x,i)=><li key={i}><span>{x.age} anos</span>
        <strong>{x.title}</strong><p>{x.outcome}</p></li>)}</ol>:<p>Seu diário começa na primeira decisão.</p>}
@@ -448,24 +466,20 @@ export default function ProfessionalCareer({draft,onBack,onChooseMode,onAccountH
      {!!career.awards?.length&&<><h3>Prêmios individuais</h3><ol className="vc-pro-history">{[...career.awards].reverse().map((x,i)=><li key={x.season+'-'+i}><span>Temporada {x.season}</span><strong>{x.title}</strong></li>)}</ol></>}
      {!actualTitles.length&&!career.awards?.length&&<p>As conquistas aparecem aqui ao longo da sua carreira.</p>}
     </section>}
-    {tab==='opcoes'&&<section className="vc-pro-panel vc-pro-broadcast-settings">
-     <h2>Opções da carreira</h2><p>O Profissional salva suas escolhas na sua conta, separadas da carreira sem cadastro.</p>
-     <div className="vc-pro-rows">
-      <button type="button" className="vc-pro-secondary" onClick={onChooseMode??onBack} disabled={busy}><ArrowLeft size={17} aria-hidden="true"/> Escolher modo</button>
-      {onAccountHistory&&<button type="button" className="vc-pro-secondary" onClick={onAccountHistory} disabled={busy}>Meu histórico</button>}
-      <button type="button" className="vc-pro-secondary" onClick={()=>void run(cloud.refresh)} disabled={busy}>Atualizar progresso</button>
-      {cloud.user?.emailVerified&&<button type="button" className="vc-pro-secondary" onClick={()=>void run(cloud.signOut)} disabled={busy}>Sair da conta</button>}
-     </div>
+    {optionsOpen&&<ArenaOptions onClose={closeOptions} onExit={onBack} onChooseMode={onChooseMode}
+     online actionsDisabled={busy} onAccountHistory={onAccountHistory}>
+     <button type="button" className="vc-broadcast-option" onClick={()=>void run(cloud.refresh)} disabled={busy}>Atualizar progresso</button>
+     {cloud.user?.emailVerified&&<button type="button" className="vc-broadcast-option" onClick={()=>void run(cloud.signOut)} disabled={busy}>Sair da conta</button>}
      {cloud.status==='ready'&&<details className="vc-pro-data">
    <summary>Gerenciar este save</summary>
    {!confirmErase?<button type="button" className="vc-pro-secondary" disabled={busy} onClick={()=>setConfirmErase(true)}>Apagar carreira Profissional</button>:
-    <form onSubmit={e=>{e.preventDefault();const value=String(new FormData(e.currentTarget).get('confirm-password')??'');void run(async()=>{await cloud.deleteProfessional(value);setConfirmErase(false)},'Carreira Profissional apagada. Sua conta e seus outros saves continuam ativos.')}}>
+    <form onSubmit={e=>{e.preventDefault();const value=String(new FormData(e.currentTarget).get('confirm-password')??'');void run(async()=>{await cloud.deleteProfessional(value);closeOptions()},'Carreira Profissional apagada. Sua conta e seus outros saves continuam ativos.')}}>
      <p>Isso apaga a trajetória do Profissional da sua conta. Não apaga sua conta nem a carreira sem cadastro.</p>
      <label>Confirme com a senha da conta<input name="confirm-password" type="password" autoComplete="current-password" required maxLength={128}/></label>
      <div className="vc-pro-rows"><button type="submit" className="vc-pro-secondary" disabled={busy}>Apagar minha carreira</button><button type="button" className="vc-pro-secondary" onClick={()=>setConfirmErase(false)} disabled={busy}>Cancelar</button></div>
     </form>}
   </details>}
-    </section>}
+    </ArenaOptions>}
    </div>
    <ArenaRightRail career={editorialCareer??career} onJournal={()=>onTab('midia')} onClub={()=>onTab('calendario')}
     stage={availableFixture?stage+' · '+availableFixture.club+' × '+availableFixture.opponent:stage}/>

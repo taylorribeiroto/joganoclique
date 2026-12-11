@@ -1,6 +1,6 @@
-import { compactTransferMoney,transferMoney } from './transfer-currency'
+import { compactTransferMoney,transferCurrency,transferMoney } from './transfer-currency'
 import { clubById,clubByName } from "./clubs"
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import {
  ArrowLeft, Activity, CornerDownLeft, BarChart3, BriefcaseBusiness, CalendarDays, ChartNoAxesColumnIncreasing,
  CircleHelp, ClipboardList, Coins, Dumbbell, Handshake, House, Newspaper, Settings, Shield, Trophy, UsersRound, X,
@@ -47,7 +47,7 @@ export function ArenaFooterGuide({onHelp}:{onHelp:()=>void}){
   <button type="button" onClick={onHelp}><CircleHelp size={17} aria-hidden="true"/> Ajuda</button>
  </nav>
 }
-export function ArenaOptions({onClose,onExit,onProfessional,onChooseMode,onAccountHistory,online=false}:{onClose:()=>void;onExit:()=>void;onProfessional?:()=>void;onChooseMode?:()=>void;onAccountHistory?:()=>void;online?:boolean}){
+export function ArenaOptions({onClose,onExit,onProfessional,onChooseMode,onAccountHistory,online=false,children,actionsDisabled=false}:{onClose:()=>void;onExit:()=>void;onProfessional?:()=>void;onChooseMode?:()=>void;onAccountHistory?:()=>void;online?:boolean;children?:ReactNode;actionsDisabled?:boolean}){
  const dialog=useRef<HTMLDialogElement>(null),close=useRef<HTMLButtonElement>(null),title=useId()
  const [help,setHelp]=useState(false)
  useEffect(()=>{
@@ -55,15 +55,20 @@ export function ArenaOptions({onClose,onExit,onProfessional,onChooseMode,onAccou
   close.current?.focus()
  },[])
  return <dialog className="vc-broadcast-options" ref={dialog} onClose={onClose} aria-labelledby={title}
-  onClick={e=>{if(e.target===e.currentTarget)dialog.current?.close()}}>
+  onClick={e=>{
+   if(e.target!==e.currentTarget)return
+   const rect=e.currentTarget.getBoundingClientRect()
+   if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)e.currentTarget.close()
+  }}>
   <section>
-   <header><h2 id={title}>Opções da carreira</h2><button ref={close} type="button" aria-label="Fechar opções" onClick={()=>dialog.current?.close()}><X size={22}/></button></header>
+   <header><h2 id={title}>Opções da carreira</h2><button ref={close} className="vc-options-close" type="button" aria-label="Fechar opções" onClick={()=>dialog.current?.close()}><X size={19} aria-hidden="true"/> Fechar</button></header>
    <button type="button" className="vc-broadcast-option" aria-expanded={help} onClick={()=>setHelp(!help)}><CircleHelp size={20}/> Como jogar</button>
    {help&&<p>Escolha como agir e confira a consequência. Veja os termos antes de assinar um contrato. {online?'O modo Profissional salva o progresso na sua conta.':'O modo curto salva o progresso neste navegador.'}</p>}
-   {onAccountHistory&&<button type="button" className="vc-broadcast-option" onClick={()=>{onClose();onAccountHistory()}}><Activity size={20}/> Meu histórico</button>}
-   {onChooseMode&&<button type="button" className="vc-broadcast-option" onClick={()=>{onClose();onChooseMode()}}><Activity size={20}/> Escolher modo</button>}
-   {onProfessional&&<button type="button" className="vc-broadcast-option" onClick={()=>{onClose();onProfessional()}}><Activity size={20}/> Abrir modo Profissional</button>}
-   <button type="button" className="vc-broadcast-option" onClick={()=>{onClose();onExit()}}><ArrowLeft size={20}/> Voltar ao portal</button>
+   {onAccountHistory&&<button type="button" className="vc-broadcast-option" disabled={actionsDisabled} onClick={()=>{onClose();onAccountHistory()}}><Activity size={20}/> Meu histórico</button>}
+   {onChooseMode&&<button type="button" className="vc-broadcast-option" disabled={actionsDisabled} onClick={()=>{onClose();onChooseMode()}}><Activity size={20}/> Escolher modo</button>}
+   {onProfessional&&<button type="button" className="vc-broadcast-option" disabled={actionsDisabled} onClick={()=>{onClose();onProfessional()}}><Activity size={20}/> Abrir modo Profissional</button>}
+   {children}
+   <button type="button" className="vc-broadcast-option" disabled={actionsDisabled} onClick={()=>{onClose();onExit()}}><ArrowLeft size={20}/> Voltar ao portal</button>
   </section>
  </dialog>
 }
@@ -72,9 +77,9 @@ export function ArenaFinances({career}:{career:Career}){
  return <section className="vc-panel vc-broadcast-finances" aria-label="Finanças do atleta">
   <h3><Coins size={20} aria-hidden="true"/> Finanças da carreira</h3>
   <dl>
-   <div><dt>Caixa disponível</dt><dd>{transferMoney(career.money,country)}</dd></div>
-   <div><dt>Salário mensal atual</dt><dd>{career.monthlySalary===undefined?'Não registrado':transferMoney(career.monthlySalary,country)}</dd></div>
-   <div><dt>Valor de mercado</dt><dd>{career.marketValue===undefined?'Não registrado':compactTransferMoney(career.marketValue,country)}</dd></div>
+   <div><dt>Caixa disponível</dt><dd>{transferMoney(career.money)}</dd></div>
+   <div><dt>Salário mensal atual</dt><dd>{career.monthlySalary===undefined?'Não registrado':transferMoney(career.monthlySalary)}{career.monthlySalary!==undefined&&transferCurrency(country)!=='BRL'&&<small> · {transferMoney(career.monthlySalary,country)} na moeda do clube</small>}</dd></div>
+   <div><dt>Valor de mercado</dt><dd>{career.marketValue===undefined?'Não registrado':compactTransferMoney(career.marketValue)}</dd></div>
   </dl>
   {career.agent&&<p><BriefcaseBusiness size={16} aria-hidden="true"/> Representante: {representativeLabel(career.agent,career.renownedAgentId)} · {Math.round(representativeCommission(career.agent,career.renownedAgentId)*100)}% das luvas</p>}
   <p><Handshake size={16} aria-hidden="true"/> Veja abaixo os contratos e patrocínios registrados na simulação.</p>

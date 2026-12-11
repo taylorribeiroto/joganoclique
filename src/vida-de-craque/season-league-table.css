@@ -1,19 +1,6 @@
-.vida-craque-shell .vc-season-league{padding:clamp(12px,2.2vw,22px);min-width:0;grid-column:1/-1}
-.vida-craque-shell .vc-season-league-header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;margin-bottom:10px}
-.vida-craque-shell .vc-season-league-header>div>span{font-size:10px;font-weight:800;letter-spacing:.08em;color:#96e2e6}
-.vida-craque-shell .vc-season-league h3,.vida-craque-shell .vc-season-league h4{font-weight:850;color:#f1f7ff;margin:3px 0}
-.vida-craque-shell .vc-season-league p,.vida-craque-shell .vc-season-league small{color:#c7dae9}
-.vida-craque-shell .vc-season-league-header label{display:grid;gap:4px;font-size:.8rem;font-weight:650;max-width:100%}
-.vida-craque-shell .vc-season-league-header select{min-height:44px;max-width:100%;padding:3px 8px;border:1px solid #88a7c064;border-radius:9px;background:#142839;color:#fff}
-.vida-craque-shell .vc-season-spotlight{font-size:.82rem;margin:4px 0 10px}
-.vida-craque-shell .vc-season-league-scroll{overflow-x:auto;max-width:100%;margin:8px 0;border:1px solid #86adca3b;border-radius:10px;overscroll-behavior-inline:contain}
-.vida-craque-shell .vc-season-league-scroll:focus-visible{outline:2px solid #dbf966;outline-offset:2px}
-.vida-craque-shell .vc-season-league table{min-width:490px;width:100%;border-collapse:collapse;font-size:clamp(.73rem,2vw,.92rem);font-variant-numeric:tabular-nums;color:#eaf3f8}
-.vida-craque-shell .vc-season-league :is(th,td){padding:8px 7px;text-align:center;white-space:nowrap;border-bottom:1px solid #a1bbd128}
-.vida-craque-shell .vc-season-league thead{background:#223b50;color:#f4fbff}
-.vida-craque-shell .vc-season-league tr>*:nth-child(2){text-align:left}
-.vida-craque-shell .vc-season-league .vc-season-my-club{background:#21453f;color:#d3ffaa;font-weight:850}
-.vida-craque-shell .vc-season-league abbr{text-decoration:none}
-.vida-craque-shell .vc-season-international{margin-top:14px;padding:12px;border:1px solid #79b0b850;border-radius:12px;background:#18362d}
-.vida-craque-shell .vc-season-international summary{font-weight:700;cursor:pointer;padding:6px 0;min-height:40px}
+.vida-craque-shell .vc-season-verdict{margin:5px 0;padding:8px 10px;border-left:2px solid #a7e4ef;color:#e0effb;background:#142938;font-size:.9rem;line-height:1.4;overflow-wrap:break-word}
+.vida-craque-shell .vc-season-verdict strong{white-space:nowrap}
+.vida-craque-shell .vc-season-international{margin-top:12px;padding:12px;border:1px solid #79b0b850;border-radius:10px;background:#18362d;color:#e4f2f9}
+.vida-craque-shell .vc-season-international h3{font-weight:850;margin:0 0 4px}
+.vida-craque-shell .vc-season-international summary{font-weight:700;cursor:pointer;padding:7px 0;min-height:44px}
 .vida-craque-shell .vc-season-international li{border-top:1px solid #9ab9b34d;padding:5px 0}

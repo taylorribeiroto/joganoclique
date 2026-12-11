@@ -1,3 +1,4 @@
+import {celebrityEventFor} from './celebrity-world.ts'
 import {financeDecisionFor} from './life-finance.ts'
 import {lifeEventFor} from './life-career.ts'
 import type { Career,Event } from './engine.ts'
@@ -29,6 +30,8 @@ export function rapidSeasonPersonal(c:Career):Event|undefined{
  if(opening)return opening
  const finance=c.life&&c.year%5===2?financeDecisionFor(c):undefined
  if(finance)return finance
+ const publicEvent=c.year%3!==0?celebrityEventFor(c,'rapido'):undefined
+ if(publicEvent)return publicEvent
  const linked=c.year%3!==1?lifeEventFor(c,'rapido'):undefined
  if(linked)return linked
  const titles=new Set(c.history.map(log=>log.title))

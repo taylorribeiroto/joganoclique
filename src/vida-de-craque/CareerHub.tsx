@@ -61,7 +61,7 @@ export function CareerTimeline({career}:{career:Career}){
        <ChevronDown size={14} className={'vc-timeline-toggle '+(open?'is-open':'')}/>
       </button>
       {open&&<div className="vc-timeline-detail">
-       {report?<><strong>{report.headline}</strong><p>{report.leagueStatus||'Permaneceu'} na liga · {report.minutes} minutos · {report.competitions.filter(x=>x.champion).length} títulos {report.calledUp?'· Convocado para a seleção':''}</p>{(gamesMissed??0)>0&&<p>Jogos perdidos por lesão: {gamesMissed}</p>}{report.marketValue!==undefined&&<p>Valor de mercado: {compactTransferMoney(report.marketValue,clubByName(report.club)?.country)}</p>}</>:
+       {report?<><strong>{report.headline}</strong><p>{report.leagueStatus||'Permaneceu'} na liga · {report.minutes} minutos · {report.competitions.filter(x=>x.champion).length} títulos {report.calledUp?'· Convocado para a seleção':''}</p>{(gamesMissed??0)>0&&<p>Jogos perdidos por lesão: {gamesMissed}</p>}{report.marketValue!==undefined&&<p>Valor de mercado: {compactTransferMoney(report.marketValue)}</p>}</>:
         <p>{now?'As decisões de agora definem seu futuro.':'Continue sua carreira para preencher esta temporada.'}</p>}
        {season?.clubSpells&&<ul aria-label="Clubes por turno">{season.clubSpells.map((spell,index)=><li key={spell.club}>
         <strong>{index+1}º turno: {spell.club}</strong><p>{spell.matches} jogos · {spell.minutes} minutos · {spell.goals} gols · {spell.assists} assistências</p>

@@ -154,3 +154,11 @@
 }
 .vc-broadcast-nav>button>span{min-width:0}
 @media(min-width:1180px){.vc-broadcast-nav>button>span{overflow-wrap:anywhere}}
+
+.vc-broadcast-options{position:fixed;inset:0;max-width:calc(100% - 24px);max-height:calc(100% - 24px);max-height:calc(100dvh - 24px);padding:0;overflow:auto;overscroll-behavior:contain;box-sizing:border-box}
+.vc-broadcast-options>section{padding:0 15px 15px}
+.vc-broadcast-options>section>header{position:sticky;z-index:1;top:0;padding:10px 0;border-bottom:1px solid #506785;background:#111f31}
+.vc-broadcast-options .vc-options-close{display:inline-flex;flex:none;align-items:center;justify-content:center;gap:5px;padding:6px 9px;color:white;font-weight:850}
+.vc-broadcast-options :is(.vc-broadcast-option,.vc-options-close):hover:not(:disabled){background:#284563}
+.vc-broadcast-options button:disabled{opacity:.6;cursor:not-allowed}
+.vc-broadcast-options .vc-pro-data{margin-top:10px}

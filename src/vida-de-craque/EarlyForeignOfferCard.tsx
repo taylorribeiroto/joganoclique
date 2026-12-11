@@ -1,4 +1,4 @@
-import { transferMoney } from './transfer-currency'
+import { localMoneyReference,transferMoney } from './transfer-currency'
 import { useEffect,useRef,useState } from 'react'
 import { ArrowDownRight,ArrowLeft,ArrowRight,ArrowUpRight,CalendarDays,Check,CircleMinus,FileSignature,HandCoins,Plane,Shield,ShieldCheck,UserRound,UsersRound } from 'lucide-react'
 import { CraqueCrest } from './CareerHub'
@@ -23,7 +23,8 @@ function ForeignClub({name,country,league,salary,destination}:ClubTile){
    </div>
   </div>
   <div className="vc-intl-wage"><span>Salário {destination?'oferecido':'atual'}</span>
-   <strong>{transferMoney(salary,country)}</strong><small> por mês</small>
+   <strong>{transferMoney(salary)}</strong><small> por mês</small>
+   {localMoneyReference(salary,country)&&<small>{localMoneyReference(salary,country)} na moeda do clube</small>}
   </div>
  </div>
 }
@@ -70,14 +71,14 @@ export default function EarlyForeignOfferCard({proposal,onResolve}:{
    </div>
    <div className="vc-intl-delta" data-trend={trend}>
     <Trend size={21} aria-hidden="true"/>
-    <strong>{salaryDelta===0?'Mesmo salário mensal':transferMoney(Math.abs(salaryDelta),offer.country)+(salaryDelta>0?' a mais':' a menos')+' por mês'}</strong>
+    <strong>{salaryDelta===0?'Mesmo salário mensal':transferMoney(Math.abs(salaryDelta))+(salaryDelta>0?' a mais':' a menos')+' por mês'}</strong>
     {relative&&<span>{salaryDelta>0?'+':'−'}{relative} <small>vs. atual</small></span>}
    </div>
    <div className="vc-intl-terms-head"><h3>Termos do acordo</h3><span>Câmbio fixo do jogo</span></div>
    <dl className="vc-intl-terms" aria-label="Termos da proposta internacional">
     {offer.seasons!==undefined&&<div><CalendarDays size={18} aria-hidden="true"/><dt>Duração</dt><dd>{offer.seasons} {offer.seasons===1?'temporada':'temporadas'}</dd></div>}
     {offer.projectedRole&&<div><UsersRound size={18} aria-hidden="true"/><dt>Papel previsto</dt><dd>{offer.projectedRole}</dd><small>Sem vaga garantida</small></div>}
-    <div><HandCoins size={18} aria-hidden="true"/><dt>Luvas líquidas</dt><dd>{transferMoney(offer.bonus-commission,offer.country)}</dd><small>Comissão: {transferMoney(commission,offer.country)}, já descontada</small></div>
+    <div><HandCoins size={18} aria-hidden="true"/><dt>Luvas líquidas</dt><dd>{transferMoney(offer.bonus-commission)}</dd><small>Comissão: {transferMoney(commission)}, já descontada</small></div>
     <div><UserRound size={18} aria-hidden="true"/><dt>Novo representante</dt><dd>{agentLabel}</dd></div>
    </dl>
    <p className="vc-intl-note"><ShieldCheck size={18} aria-hidden="true"/><span>Seu histórico fica no diário. Se ficar, você mantém seu clube, contrato e empresário.</span></p>

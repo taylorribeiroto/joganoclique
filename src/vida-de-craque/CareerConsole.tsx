@@ -20,11 +20,11 @@ export type CareerTab=typeof TABS[number]['id']
 
 const clubData=careerClub
 const info=(c:Career)=>{const club=clubData(c);return club?[brazilDivisionLabel(club.league),club.country].join(' · '):''}
-export function MarketValueIndicator({value,className,country}:{value?:number;className:string;country?:string}){
+export function MarketValueIndicator({value,className}:{value?:number;className:string;country?:string}){
  return <div className={className}>
   <dt>Valor de mercado</dt>
-  <dd className="vc-market-value-amount" title={value===undefined?undefined:transferMoney(value,country)}>
-   {value===undefined?'—':compactTransferMoney(value,country)}
+  <dd className="vc-market-value-amount" title={value===undefined?undefined:transferMoney(value)}>
+   {value===undefined?'—':compactTransferMoney(value)}
   </dd>
  </div>
 }
@@ -133,7 +133,7 @@ export function ConsoleSidebar({career,open,broadcast=false,overall}:{career:Car
     <div><dt>Fama</dt><dd>{fameRating(career)}/10</dd></div>
     {broadcast?<MarketValueIndicator className="vc-console-value" value={career.marketValue} country={country}/>:<>
      <div><dt>Prestígio</dt><dd>{prestigeRating(career)}/10</dd></div>
-     <div className="vc-pro-stat-cash"><Coins size={18} aria-hidden="true"/><dt>Caixa</dt><dd>{transferMoney(career.money,country)}</dd></div>
+     <div className="vc-pro-stat-cash"><Coins size={18} aria-hidden="true"/><dt>Caixa</dt><dd>{transferMoney(career.money)}</dd></div>
     </>}
    </dl>
    {!career.completed&&<RoleGoal career={career}/>}

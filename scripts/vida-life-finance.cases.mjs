@@ -60,3 +60,24 @@ test('veteranos são remunerados por desempenho e praça; novas propostas usam d
  const expiry=quoteRenewalSalary(480_000,club,{...base,age:38,overall:66,form:3,role:'reserva',matches:4,minutes:220},66,()=>.5,true)
  assert.ok(expiry<480_000)
 })
+
+test('finanças pessoais ficam em reais mesmo no exterior; família tem custo fixo e oscilação não duplica caixa',()=>{
+ const base={...createCareer('Atleta','Centroavante','carreira',18,'ATLETA','Direita',9,'benfica','Portugal'),
+  year:5,age:22,monthlySalary:40_000,money:400_000}
+ const event=financeDecisionFor(base)
+ const investment=event.choices.find(x=>x.financeAction==='investir-risco')
+ assert.ok(investment)
+ assert.match(investment.label,/R\$/)
+ const finance=financeAfterChoice(base,event.id,investment)
+ assert.equal(finance.riskPortfolio,-investment.money)
+ const input={season:6,age:22,club:'Benfica',country:'Portugal',cash:base.money+investment.money,grossSalary:480_000,sponsors:10_000}
+ const draws=Array.from({length:40},(_,marketSeed)=>settleSeasonFinances(finance,{...input,marketSeed}))
+ assert.ok(draws.some(n=>n.finance.history.at(-1).investmentGain<0))
+ assert.ok(draws.some(n=>n.finance.history.at(-1).investmentGain>0))
+ assert.ok(draws.every(n=>validLifeFinance(JSON.parse(JSON.stringify(n.finance)))))
+ assert.equal(new Set(draws.map(n=>n.cash)).size,1,'ganhos e perdas na carteira não viram entrada ou saída em dinheiro')
+ const withFamily=settleSeasonFinances(finance,{...input,family:{marital:'casado',home:'parceiro',children:2}})
+ assert.ok(withFamily.finance.history.at(-1).familyCosts>0)
+ assert.ok(withFamily.cash<draws[0].cash)
+ assert.equal(settleSeasonFinances(undefined,{...input,cash:11_000_000_000}).cash>10_000_000_000,true,'não há teto artificial de saldo')
+})

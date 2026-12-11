@@ -422,11 +422,11 @@ export function lifeVarietyFor(c:Career):Event[]{
  return LIFE_VARIETY_EVENTS.flatMap(e=>{
   if(!matches(c,e))return []
   const priced=e.id===luxuryCarId?(()=>{
-   const {prices,country}=carPrices(c)
+   const {prices}=carPrices(c)
    return e.choices.map((choice,index):Choice=>{
     const price=prices[index]
     if(price===undefined)return choice
-    const detail=' Custo à vista: '+transferMoney(price,country)+'.'
+    const detail=' Custo à vista: '+transferMoney(price)+'.'
     return {...choice,money:-price,description:choice.description+detail,storyResult:(choice.storyResult??choice.description)+detail}
    })
   })():e.choices

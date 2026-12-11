@@ -1,3 +1,4 @@
+import './vida-health-balance.cases.mjs'
 import './vida-recruitment.cases.mjs'
 import './vida-contract-negotiation.test.mjs'
 import './vida-progression-curve.cases.mjs'
@@ -1536,3 +1537,5 @@ test('o histórico guarda só resumos de carreiras concluídas, deduplica e nunc
 import './vida-life-finance.cases.mjs'
 import './vida-linked-simulation.cases.mjs'
 import './vida-life-events.test.mjs'
+
+import './vida-celebrity.cases.mjs'

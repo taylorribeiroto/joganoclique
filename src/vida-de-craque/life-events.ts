@@ -5,24 +5,24 @@
  */
 export type LifeMetric='mental'|'morale'|'condition'|'form'|'discipline'|'friendships'|'family'|'image'|'adaptation'|'coach'|'training'|'fans'|'fame'
 export type LifePerson='father'|'mother'|'sibling'|'partner'|'friend'|'agent'|'coach'|'rival'|'journalist'
-export type LifeTag='party'|'professional'|'leadership'|'family'|'media'|'unstable'|'promise'|'saved'|'overspent'|'risk'|'support'|'familyPlanning'
+export type LifeTag='party'|'professional'|'leadership'|'family'|'media'|'unstable'|'promise'|'saved'|'overspent'|'risk'|'support'|'familyPlanning'|'coachConflict'|'rivalConflict'
 export type LifeTrait=Extract<LifeTag,'party'|'professional'|'leadership'|'family'|'media'|'unstable'>
 export type LifeMarital='solteiro'|'namorando'|'casado'|'separado'
 export type LifeHome='sozinho'|'familia'|'parceiro'
-export type LifeAction='requestRaise'|'requestLoan'|'requestExit'|'refuseRenewal'|'playThroughPain'|'restFromPain'
+export type LifeAction='requestRaise'|'requestLoan'|'requestExit'|'refuseRenewal'|'playThroughPain'|'restFromPain'|'refuseReserve'|'acceptCaptaincy'|'declineCaptaincy'
 export type LifeEffects=Partial<Record<LifeMetric,number>>
 export type LifeRequirement={
  minAge?:number; min?:LifeEffects; max?:LifeEffects; hobby?:string[]; personality?:string[]
- tags?:Partial<Record<LifeTag,number>>; traits?:LifeTrait[]; excludesTraits?:LifeTrait[]; marital?:LifeMarital[]; maxChildren?:number
+ tags?:Partial<Record<LifeTag,number>>; traits?:LifeTrait[]; excludesTraits?:LifeTrait[]; marital?:LifeMarital[]; maxChildren?:number; minChildren?:number; engaged?:boolean; home?:LifeHome[]
  relationMin?:number; relationMax?:number; abroad?:boolean; injured?:boolean
- role?:('titular'|'rotacao'|'reserva')[]; minSeasons?:number
+ role?:('titular'|'rotacao'|'reserva')[]; minSeasons?:number; captain?:boolean; minInjuryGames?:number; maxInjuryGames?:number; ripeInjuryReview?:boolean; minCourses?:number; maxCourses?:number
 }
 export type LifeChoice={
  id:string; label:string; detail:string; impacts:LifeEffects; relation?:number; tags?:LifeTag[]; news?:string
- marital?:LifeMarital; children?:number; home?:LifeHome; cashMonths?:number; action?:LifeAction
+ marital?:LifeMarital; children?:number; home?:LifeHome; cashMonths?:number; action?:LifeAction; engaged?:boolean; coachCourses?:number; medicalReview?:'integral'|'adiantada'|'controlada'
 }
 export type LifeEvent={
- id:string; title:string; description:string; kind:'pessoal'|'profissional'|'misto'; person?:LifePerson
+ id:string; title:string; description:string; set?:'marcos'; kind:'pessoal'|'profissional'|'misto'; person?:LifePerson
  when?:LifeRequirement; choices:LifeChoice[]
 }
 
@@ -87,7 +87,7 @@ export const LIFE_EVENTS:readonly LifeEvent[]=[
   ],
  },
  {
-  id:'vida-casar',kind:'pessoal',person:'partner',title:'A conversa sobre casar',when:{minAge:20,marital:['namorando'],relationMin:62},
+  id:'vida-casar',kind:'pessoal',person:'partner',title:'A conversa sobre casar',when:{minAge:20,marital:['namorando'],engaged:true,relationMin:62},
   description:'{partner} quer planejar o próximo passo. Uma cerimônia pequena cabe na folga; uma festa maior exige tempo e dinheiro.',
   choices:[
    pick('intimo','Casar numa cerimônia pequena','Vocês assumem o compromisso, apesar de parte da família esperar uma celebração maior.',{family:7,mental:5,friendships:-2,condition:-1},{relation:10,marital:'casado',cashMonths:-0.22,tags:['family','saved']}),
@@ -235,12 +235,12 @@ export const LIFE_EVENTS:readonly LifeEvent[]=[
   ],
  },
  {
-  id:'vida-capitanear',kind:'profissional',person:'coach',title:'A braçadeira ficou na mesa',when:{minAge:19,minSeasons:3,tags:{professional:3},traits:['professional'],excludesTraits:['unstable'],min:{discipline:60,coach:58}},
+  id:'vida-capitanear',kind:'profissional',person:'coach',title:'A braçadeira ficou na mesa',when:{minAge:19,minSeasons:3,tags:{professional:3},traits:['professional'],excludesTraits:['unstable'],min:{discipline:60,coach:65},role:['titular'],captain:false},
   description:'{coach} vai conversar com o elenco sobre liderança e pergunta se você aceita virar referência nos momentos ruins, não só tirar foto com a braçadeira.',
   choices:[
-   pick('assumir','Assumir e organizar conversas do elenco','Seu peso no clube aumenta, mas cresce a responsabilidade nas derrotas.',{coach:8,fans:5,morale:4,mental:-5,condition:-2},{relation:8,tags:['leadership','promise'],news:'Comissão escolhe atleta para assumir papel de liderança no elenco'}),
+   pick('assumir','Assumir e organizar conversas do elenco','Seu peso no clube aumenta, mas cresce a responsabilidade nas derrotas.',{coach:8,fans:5,morale:4,mental:-5,condition:-2},{relation:8,tags:['leadership','promise'],action:'acceptCaptaincy',news:'Atleta aceita a braçadeira após conversa com a comissão'}),
    pick('dividir','Pedir liderança dividida com os veteranos','A equipe fica mais unida, mas você perde o protagonismo individual.',{coach:4,friendships:5,mental:3,fame:-3},{relation:5,tags:['leadership','professional']}),
-   pick('recusar','Preferir liderar sem cargo','Você preserva a concentração em campo, mas a comissão perde uma opção.',{mental:6,form:2,coach:-5},{relation:-3,tags:['professional']}),
+   pick('recusar','Preferir liderar sem cargo','Você preserva a concentração em campo, mas a comissão perde uma opção.',{mental:6,form:2,coach:-5},{relation:-3,tags:['professional'],action:'declineCaptaincy'}),
   ],
  },
  {
@@ -310,11 +310,11 @@ export const LIFE_EVENTS:readonly LifeEvent[]=[
   ],
  },
  {
-  id:'vida-classico-dor',kind:'profissional',person:'coach',title:'O clássico não espera o joelho',when:{minAge:18,injured:true},
+  id:'vida-classico-dor',kind:'profissional',person:'coach',title:'O clássico não espera a recuperação',when:{minAge:18,injured:true,minInjuryGames:1,maxInjuryGames:6,ripeInjuryReview:true},
   description:'{coach} pergunta se você quer antecipar a volta. A comissão médica confirmou que ainda há risco de piorar a lesão.',
   choices:[
-   pick('arriscar','Pedir para voltar sob avaliação da comissão','Seu compromisso ganha atenção, mas a preparação física fica mais arriscada.',{coach:6,fans:4,condition:-8,form:-3,mental:-2},{relation:4,action:'playThroughPain',tags:['risk'],news:'Atleta se coloca à disposição para clássico sob avaliação médica'}),
-   pick('esperar','Ficar fora até a reavaliação','A condição melhora e diminui a pressa, mas o time precisa de outro nome.',{condition:7,mental:4,coach:-3,fans:-2},{relation:2,action:'restFromPain',tags:['professional','support']}),
+   pick('arriscar','Pedir para voltar sob avaliação da comissão','Seu compromisso ganha atenção, mas a preparação física fica mais arriscada.',{coach:6,fans:4,condition:-8,form:-3,mental:-2},{relation:4,action:'playThroughPain',medicalReview:'adiantada',tags:['risk'],news:'Atleta se coloca à disposição para clássico sob avaliação médica'}),
+   pick('esperar','Ficar fora até a reavaliação','A condição melhora e diminui a pressa, mas o time precisa de outro nome.',{condition:7,mental:4,coach:-3,fans:-2},{relation:2,action:'restFromPain',medicalReview:'integral',tags:['professional','support']}),
   ],
  },
  {
@@ -425,6 +425,163 @@ export const LIFE_EVENTS:readonly LifeEvent[]=[
   choices:[
    pick('assistir','Acompanhar e anotar sem me meter no plano','Você aprende sobre o trabalho de técnico, mas passa mais tempo no CT.',{training:5,coach:5,mental:2,condition:-4,family:-2},{relation:6,tags:['leadership','professional']}),
    pick('futuro','Deixar a experiência para depois da temporada','Você protege a preparação atual, mas adia a construção do próximo passo.',{condition:5,family:3,coach:-3},{relation:-3,tags:['family']}),
+  ],
+ },
+ {
+  id:'vida-noivado-janela',set:'marcos',kind:'misto',person:'partner',title:'Noivado antes da janela?',when:{minAge:19,minSeasons:1,marital:['namorando'],engaged:false,relationMin:58},
+  description:'{partner} quer saber se vocês planejam um futuro juntos. Há rumores de mudança de clube; marcar o noivado agora aproxima vocês, mas exige encaixar duas agendas.',
+  choices:[
+   pick('noivar','Pedir em casamento, sem anunciar','Vocês ficam noivos em particular. Planejar o próximo passo toma parte da sua folga.',{family:8,mental:4,condition:-2,training:-2},{relation:8,engaged:true,tags:['family']}),
+   pick('esperar','Conversar, mas esperar o fim da janela','A decisão fica para depois; você ganha sossego para negociar, mas deixa o futuro em aberto.',{discipline:4,training:3,family:-3,morale:-2},{relation:-3,tags:['professional']}),
+   pick('manter','Dizer que prefere continuar namorando','Você não promete um prazo; a rotina de clube fica mais simples, mas a relação esfria.',{adaptation:3,mental:2,family:-5},{relation:-5}),
+  ],
+ },
+ {
+  id:'vida-encerra-noivado',set:'marcos',kind:'pessoal',person:'partner',title:'O anel ficou guardado',when:{minAge:19,marital:['namorando'],engaged:true,relationMax:56},
+  description:'{partner} não quer definir uma data enquanto vocês só se veem entre viagens. O noivado não vai se sustentar no automático.',
+  choices:[
+   pick('cuidar','Propor um período com mais tempo a dois','Você abre espaço para reconstruir a confiança, mas treina menos por conta própria.',{family:7,mental:4,training:-4,form:-2},{relation:8,tags:['family']}),
+   pick('cancelar','Encerrar o noivado e manter o namoro','Você tira a pressão da data; a outra pessoa sente o recuo.',{mental:5,discipline:2,family:-5},{relation:-5,engaged:false}),
+   pick('fim','Encerrar a relação','Você retoma o controle dos horários, mas a separação pesa nos próximos treinos.',{discipline:3,mental:-7,form:-4,family:-6},{relation:-12,engaged:false,marital:'separado',home:'sozinho',tags:['unstable']}),
+  ],
+ },
+ {
+  id:'vida-casar-acordo-viagens',set:'marcos',kind:'misto',person:'partner',title:'Casamento com malas na porta',when:{minAge:20,marital:['namorando'],engaged:true,relationMin:60},
+  description:'{partner} propõe casar agora, sem festa grande. Antes da cerimônia vocês precisam negociar se vão viver juntos ou manter duas casas perto do trabalho de cada um.',
+  choices:[
+   pick('mesmacasa','Casar e dividir a casa perto do clube','Vocês dividem o dia a dia, mas a mudança usa dinheiro e uma folga inteira.',{family:8,mental:3,adaptation:3,condition:-4},{relation:8,marital:'casado',home:'parceiro',cashMonths:-.25,tags:['family']}),
+   pick('duascasas','Casar e manter endereços separados por ora','Vocês assumem o compromisso sem deslocar o trabalho de ninguém, mas terão menos tempo juntos.',{family:5,discipline:3,condition:-3,adaptation:-2},{relation:5,marital:'casado',home:'sozinho',cashMonths:-.14,tags:['family']}),
+   pick('temporada','Deixar o casamento para depois do campeonato','Você mantém o descanso e os custos baixos; o plano do casal fica suspenso.',{condition:5,mental:-3,family:-4,training:3},{relation:-4,tags:['professional']}),
+  ],
+ },
+ {
+  id:'vida-prazo-do-aluguel',set:'marcos',kind:'misto',person:'mother',title:'Recusar ou renovar o aluguel?',when:{minAge:18,home:['sozinho','parceiro']},
+  description:'{mother} oferece um quarto na casa da família depois que o aluguel subiu. É mais longe do CT, mas pode dar um respiro no orçamento.',
+  choices:[
+   pick('voltar','Voltar para a casa da família','Você reduz o gasto e recupera convivência, mas o transporte ocupa parte do descanso.',{family:7,mental:3,condition:-5,training:-2},{relation:7,home:'familia',tags:['family','saved']}),
+   pick('ficar','Renovar e manter o trajeto atual','O treino segue perto, mas pagar a renovação aperta as contas.',{condition:4,training:3,mental:-4,family:-2},{relation:-2,cashMonths:-.26,tags:['professional']}),
+  ],
+ },
+ {
+  id:'vida-divorcio-acordo',set:'marcos',kind:'pessoal',person:'partner',title:'Uma separação, dois endereços',when:{minAge:20,marital:['casado'],relationMax:50},
+  description:'{partner} trouxe à mesa divórcio, moradia e organização das despesas. Você tem jogo no fim da semana: a decisão não precisa virar assunto da imprensa.',
+  choices:[
+   pick('divorciar','Concordar com o divórcio e arcar com a mudança','Você reduz a incerteza, mas reorganizar a vida custa dinheiro e tira foco do treino.',{discipline:3,mental:-7,morale:-5,form:-4},{relation:-8,marital:'separado',home:'sozinho',cashMonths:-.21,tags:['unstable']}),
+   pick('mediacao','Propor conversas e um prazo antes de decidir','Vocês mantêm o vínculo e ganham orientação, em troca de deslocamento e menos treino extra.',{family:7,mental:4,condition:-3,training:-3},{relation:9,cashMonths:-.08,tags:['family','support']}),
+  ],
+ },
+ {
+  id:'vida-filho-primeira-escola',set:'marcos',kind:'misto',person:'partner',title:'A primeira reunião na escola',when:{minAge:21,minChildren:1},
+  description:'A primeira reunião na escola do seu filho caiu no horário da análise de jogo. {partner} pede que vocês dividam a tarefa sem esperar a próxima folga.',
+  choices:[
+   pick('escola','Pedir licença e ir à escola','Você constrói presença em casa e perde uma parte da preparação coletiva.',{family:9,mental:4,form:-4,coach:-3},{relation:7,tags:['family']}),
+   pick('dividir','Dividir as reuniões e cumprir esta sessão','O clube conta com você neste jogo; o casal precisa fazer um novo acordo para equilibrar as tarefas.',{coach:4,training:3,family:-3,mental:-2},{relation:-3,tags:['professional']}),
+  ],
+ },
+ {
+  id:'vida-filho-semanas-alternadas',set:'marcos',kind:'misto',person:'partner',title:'O calendário de quem cuida',when:{minAge:21,minChildren:1,marital:['separado']},
+  description:'Você e {partner} precisam acertar como dividir a rotina de cuidado do seu filho durante os jogos fora. Sem um plano, a criança fica à mercê da tabela.',
+  choices:[
+   pick('calendario','Combinar semanas e pedir antecedência ao clube','A rotina da criança ganha estabilidade, mas você abre mão de algumas folgas livres.',{family:9,mental:4,condition:-3,training:-2},{relation:6,tags:['family','promise']}),
+   pick('apoio','Pagar ajuda de confiança para as viagens','Você consegue se concentrar nos jogos, mas o cuidado extra pesa nas contas.',{family:5,coach:3,mental:-3},{relation:3,cashMonths:-.13,tags:['support']}),
+  ],
+ },
+ {
+  id:'vida-salario-contracheque',set:'marcos',kind:'profissional',person:'agent',title:'A revisão que não veio no contracheque',when:{minAge:18,minSeasons:2,role:['titular'],min:{coach:62}},
+  description:'Seu tempo de jogo aumentou e {agent} achou uma cláusula de revisão a discutir. A direção pode aceitar, recusar ou esperar a janela.',
+  choices:[
+   pick('pegar','Pedir aumento com os números de minutos','Seu pedido vai para a próxima negociação. A comissão vai acompanhar de perto seu desempenho.',{morale:5,discipline:2,coach:-3,mental:-2},{relation:5,action:'requestRaise',tags:['professional','risk']}),
+   pick('manter','Não pedir aumento nesta janela','O clube percebe estabilidade, mas você adia uma chance de melhorar a renda.',{coach:4,mental:3,morale:-4,image:-1},{relation:-2,tags:['professional']}),
+  ],
+ },
+ {
+  id:'vida-licenca-para-negociar',set:'marcos',kind:'profissional',person:'agent',title:'Treinar à parte para forçar a saída?',when:{minAge:18,minSeasons:2,max:{coach:65}},
+  description:'{agent} pode pedir autorização formal para negociar. Fazer barulho pode acelerar a conversa, mas não pula o contrato nem garante proposta.',
+  choices:[
+   pick('forcar','Pedir transferência e avisar que não quer ficar','O mercado pode abrir; a comissão e parte da torcida sentem o ultimato.',{morale:5,adaptation:2,coach:-9,fans:-5},{relation:4,action:'requestExit',tags:['risk','unstable'],news:'Atleta formaliza pedido de transferência'}),
+   pick('fechar','Voltar ao treino e negociar sem ultimato','Você protege o ambiente, mas segue com uma situação que não o satisfaz.',{coach:5,condition:3,morale:-4,mental:-2},{relation:-3,tags:['professional']}),
+  ],
+ },
+ {
+  id:'vida-recusa-banco',set:'marcos',kind:'profissional',person:'coach',title:'Não quero passar outra temporada no banco',when:{minAge:18,role:['reserva'],minSeasons:1},
+  description:'{coach} fala em mais uma temporada como reserva. Você pode aceitar um plano de minutos, recusar o papel e procurar empréstimo, ou cobrar uma chance no treino.',
+  choices:[
+   pick('recusar','Recusar a reserva e pedir empréstimo','O representante procura espaço para jogar. Até aparecer uma proposta, você ainda pertence ao clube.',{morale:7,training:2,coach:-7,mental:-4},{relation:-6,action:'refuseReserve',tags:['risk']}),
+   pick('plano','Aceitar papel provisório com revisão na janela','Você aceita o banco agora e mantém uma ponte com a comissão, mas o tempo de jogo segue limitado.',{coach:5,discipline:3,form:-3,morale:-4},{relation:6,tags:['professional','promise']}),
+   pick('campo','Pedir avaliação no treino aberto','O foco volta ao seu desempenho, mas a sessão extra cobra recuperação.',{form:5,training:6,condition:-6,mental:-2},{relation:3,tags:['professional']}),
+  ],
+ },
+ {
+  id:'vida-treinador-atrito',set:'marcos',kind:'profissional',person:'coach',title:'Uma bronca no corredor do CT',when:{relationMax:70},
+  description:'{coach} critica sua recomposição na frente do elenco. Você não concorda com o tom e precisa decidir se confronta ali ou procura outra forma de conversar.',
+  choices:[
+   pick('bateboca','Rebater no corredor, na frente do elenco','Você descarrega a frustração e tem apoio de alguns colegas, mas perde confiança.',{morale:4,friendships:3,discipline:-5,coach:-9},{relation:-10,tags:['coachConflict','unstable']}),
+   pick('paz','Procurar o técnico em particular e fazer as pazes','A relação melhora, mas aceitar sua parte na discussão custa orgulho e energia.',{coach:6,discipline:4,mental:-3,morale:-2},{relation:9,tags:['professional']}),
+   pick('observar','Pedir os vídeos antes de responder','Você ganha foco para treinar o problema e adia a reconciliação.',{training:5,form:3,mental:-2,coach:-2},{relation:-2,tags:['professional']}),
+  ],
+ },
+ {
+  id:'vida-treinador-aperto-mao',set:'marcos',kind:'profissional',person:'coach',title:'Depois da bronca, a porta ficou aberta',when:{tags:{coachConflict:1},relationMax:65},
+  description:'{coach} ofereceu uma conversa antes do treino depois do atrito. Dá para negociar limites claros ou continuar o confronto.',
+  choices:[
+   pick('reconciliar','Pedir desculpas pelo tom e combinar limites','A relação se recupera, mas você precisa aceitar uma avaliação mais de perto.',{coach:9,discipline:5,mental:-3,training:-2},{relation:13,tags:['professional','leadership']}),
+   pick('brigar','Manter a discussão aberta e pedir reunião com a direção','Você defende sua posição, mas arrisca perder minutos enquanto a situação não se resolve.',{morale:5,adaptation:2,coach:-9,form:-4},{relation:-9,tags:['unstable','risk']}),
+  ],
+ },
+ {
+  id:'vida-rival-dividida',set:'marcos',kind:'profissional',person:'rival',title:'Uma dividida que não acabou no treino',
+  description:'Um lance mais forte com {rival} esquentou a discussão na frente da comissão. O problema não é ganhar a briga, é o que ela faz com o time na próxima rodada.',
+  choices:[
+   pick('brigar','Discutir na frente do grupo','Você marca sua posição, mas a tensão racha o treino e derruba a confiança.',{morale:4,fame:2,friendships:-7,coach:-5,discipline:-4},{relation:-12,tags:['rivalConflict','unstable']}),
+   pick('paz','Pedir desculpas pelo tom e seguir o treino','Você recompõe o grupo, mas abre mão de exigir uma retratação imediata.',{friendships:7,coach:4,mental:2,morale:-3},{relation:9,tags:['leadership','professional']}),
+  ],
+ },
+ {
+  id:'vida-rival-aperto-mao',set:'marcos',kind:'misto',person:'rival',title:'O almoço depois da discussão',when:{tags:{rivalConflict:1},relationMax:65},
+  description:'{rival} chamou você para conversar sem o resto do elenco. A paz pode melhorar a parceria em campo; você não precisa fingir que a disputa pela vaga acabou.',
+  choices:[
+   pick('fazer-paz','Aceitar conversar e fazer as pazes','A dupla volta a se falar; um pouco do tempo de preparação individual fica pelo caminho.',{friendships:8,mental:4,form:2,training:-4},{relation:13,tags:['leadership','support']}),
+   pick('distancia','Manter distância e disputar a vaga em silêncio','Você protege seu foco individual, mas deixa a relação do vestiário esfriar.',{training:5,discipline:3,friendships:-5,morale:-3},{relation:-6,tags:['professional']}),
+  ],
+ },
+ {
+  id:'vida-capitania-decisao',set:'marcos',kind:'profissional',person:'coach',title:'Aceitar ou recusar a braçadeira?',when:{minAge:20,minSeasons:2,captain:false,role:['titular'],min:{coach:68,discipline:58}},
+  description:'{coach} quer saber se você aceita ser capitão do time a partir do próximo jogo. Receber a faixa traz voz e também obrigação de representar o grupo nas derrotas.',
+  choices:[
+   pick('aceitar','Aceitar ser capitão','Você representa o time; a cobrança reduz o tempo livre e eleva a pressão.',{coach:7,fans:5,morale:3,mental:-5,condition:-2},{relation:7,action:'acceptCaptaincy',tags:['leadership','promise'],news:'Jogador aceita a braçadeira do clube'}),
+   pick('recusar','Recusar sem abandonar o papel de liderança','Você preserva espaço mental e descanso, mas a comissão precisa procurar outro nome.',{mental:6,condition:3,coach:-5,fans:-2},{relation:-4,action:'declineCaptaincy',tags:['professional']}),
+  ],
+ },
+ {
+  id:'vida-reavaliacao-lesao',set:'marcos',kind:'profissional',person:'coach',title:'Ainda dói antes do jogo',when:{minAge:18,injured:true,minInjuryGames:1,maxInjuryGames:6,ripeInjuryReview:true},
+  description:'A reabilitação já está em curso. {coach} pergunta o que você pretende levar ao médico depois de sentir dor no aquecimento. A liberação não cabe ao treinador.',
+  choices:[
+   pick('arriscar','Pedir avaliação para voltar mesmo sentindo dor','Se houver liberação pode encurtar a espera. Se a tentativa piorar a lesão, o boletim aumenta o prazo.',{coach:4,fans:3,condition:-7,mental:-4},{relation:4,medicalReview:'adiantada',tags:['risk']}),
+   pick('esperar','Manter o afastamento e focar na recuperação','O prazo fica igual; a comissão precisa se planejar sem você.',{condition:6,mental:4,coach:-3,fans:-2},{relation:2,medicalReview:'integral',tags:['professional','support']}),
+  ],
+ },
+ {
+  id:'vida-fisio-teste-de-campo',set:'marcos',kind:'profissional',person:'coach',title:'O fisioterapeuta tirou sua chuteira da mochila',when:{minAge:18,injured:true,minInjuryGames:2,ripeInjuryReview:true},
+  description:'O boletim ainda aponta afastamento, e {coach} quer saber se pode contar com você para ajudar no vídeo. O fisioterapeuta só autoriza exercícios controlados.',
+  choices:[
+   pick('controle','Manter reabilitação e ajudar no vídeo','Você fica perto da preparação sem entrar em jogo; a ausência atrapalha seu ritmo.',{training:5,coach:4,condition:3,form:-4},{relation:5,medicalReview:'controlada',tags:['professional']}),
+   pick('fora','Usar o horário para focar só na recuperação','Você recupera fôlego e cabeça, mas se afasta da preparação tática.',{condition:8,mental:4,training:-4,coach:-2},{relation:2,medicalReview:'integral',tags:['support']}),
+  ],
+ },
+ {
+  id:'vida-curso-treinador-entrada',set:'marcos',kind:'misto',person:'coach',title:'Primeiro curso de treinador',when:{minAge:25,minCourses:0,maxCourses:0},
+  description:'{coach} indicou um curso introdutório para quem pretende treinar um time depois de se aposentar. Há atividades em parte da sua folga.',
+  choices:[
+   pick('cursar','Fazer o curso introdutório','Você conclui 1 de 2 etapas de formação. O curso custa dinheiro e consome um pedaço do descanso.',{training:5,discipline:5,condition:-4,family:-2},{relation:4,coachCourses:1,cashMonths:-.11,tags:['professional','leadership']}),
+   pick('recusar','Passar esta turma e preservar a folga','Você recupera as pernas, mas não avança na formação de técnico.',{condition:5,family:3,training:-4,morale:-2},{relation:-2,tags:['family']}),
+  ],
+ },
+ {
+  id:'vida-curso-treinador-campo',set:'marcos',kind:'profissional',person:'coach',title:'Formação prática de treinador',when:{minAge:29,minCourses:1,maxCourses:1},
+  description:'A escola oferece a etapa prática da formação. {coach} libera uma atividade com jovens na folga, desde que a carga não invada o treino principal.',
+  choices:[
+   pick('cursar','Completar a etapa prática do curso','Você conclui 2 de 2 etapas. Preparar os exercícios toma tempo e dinheiro, mas conta para o pós-carreira.',{training:5,discipline:4,condition:-4,family:-3},{relation:5,coachCourses:1,cashMonths:-.15,tags:['professional','leadership']}),
+   pick('recusar','Recusar e guardar energia para competir','Você protege a recuperação, mas a formação de treinador continua incompleta.',{condition:6,morale:3,training:-4,coach:-2},{relation:-2,tags:['professional']}),
   ],
  },
 ]
