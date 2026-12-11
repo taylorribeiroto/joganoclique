@@ -43,16 +43,18 @@ test('bebida é só para atleta adulto, com opção sem álcool e custo de prepa
  assert.ok(byId(adult,'chave-limpa').quick)
  assert.ok(byId(adult,'despesa-coletiva'))
 })
-test('catálogo só mostra compras à vista que cabem no caixa; carro comprado persiste',()=>{
- assert.equal(byId(lifeVarietyFor(custom({money:57999})),'carro-esportivo'),undefined)
- const basic=custom({money:62000})
+test('catálogo só mostra compras proporcionais ao salário e que cabem no caixa; carro comprado persiste',()=>{
+ const carCase=extra=>custom({monthlySalary:25_700,...extra})
+ assert.equal(byId(lifeVarietyFor(carCase({money:57999})),'carro-esportivo'),undefined)
+ const basic=carCase({money:62000})
  const cheaper=byId(lifeVarietyFor(basic),'carro-esportivo')
  assert.deepEqual(cheaper.choices.map(c=>c.money??0),[-58000,0])
  assert.equal(applyLifeState(basic,cheaper,cheaper.choices[0]).car,'usado')
- const rich=custom({money:180000})
+ const rich=carCase({money:180000})
  const car=byId(lifeVarietyFor(rich),'carro-esportivo')
  assert.equal(car.choices[0].money,-180000)
  assert.equal(applyLifeState(rich,car,car.choices[0]).car,'esportivo')
+ assert.notEqual(byId(lifeVarietyFor({...rich,monthlySalary:11_000}),'carro-esportivo').choices[0].money,car.choices[0].money)
  const owner={...rich,lifeState:applyLifeState(rich,car,car.choices[0])}
  assert.ok(validCareer(JSON.parse(JSON.stringify(owner))))
  assert.equal(byId(lifeVarietyFor(owner),'carro-esportivo'),undefined)
@@ -85,7 +87,7 @@ test('laços de amigos e de vestiário são independentes e liberam cenários re
 test('o ponto de entrada real publica o carro comprado com débito integral e sem inventar manchete',()=>{
  let selected
  for(let seed=1;seed<=8000;seed++){
-  const c=custom({seed,money:195000})
+  const c=custom({seed,money:195000,monthlySalary:25_700})
   const event=currentEvent(c)
   if(event.id==='vida-var-dinheiro-carro-esportivo'){selected={c,event};break}
  }

@@ -41,9 +41,12 @@ function grown(startAge,mode,agent='pai',club='criciuma',seed=13){
   assert.throws(()=>resolveEarlyForeignOffer(c,'accept'),/Nenhuma proposta/)
   c=acknowledgeNews(decide(c,0))
  }
- return c
+ const reserve={...c,seasonHistory:[],nationalCaps:0}
+ assert.equal(earlyForeignOfferFor(reserve),undefined,'Chegar aos 18, sozinho, não abre o mercado internacional')
+ return {...c,squadRole:'disputa',coachTrust:65,stats:{...c.stats,talento:65,mental:65,fisico:65,disciplina:65},
+  seasonHistory:[{season:Math.max(1,c.year),club:c.club,age:c.age-1,matches:17,minutes:920,goals:5,assists:3,champion:false,salary:50_000}]}
 }
-test('proposta internacional disponível na primeira pausa adulta em qualquer modo',()=>{
+test('proposta internacional disponível a jovens adultos com nível e minutos adequados',()=>{
  const destinations=new Set()
  for(const mode of ['rapido','carreira','lenda']){
   for(const age of [16,17]){

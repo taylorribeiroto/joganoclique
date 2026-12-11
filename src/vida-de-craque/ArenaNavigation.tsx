@@ -1,4 +1,4 @@
-import { transferMoney } from './transfer-currency'
+import { compactTransferMoney,transferMoney } from './transfer-currency'
 import { clubById,clubByName } from "./clubs"
 import { useEffect, useId, useRef, useState } from 'react'
 import {
@@ -67,14 +67,14 @@ export function ArenaOptions({onClose,onExit,onProfessional,onChooseMode,onAccou
   </section>
  </dialog>
 }
-const cash=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0})
 export function ArenaFinances({career}:{career:Career}){
+ const country=(clubById(career.clubId??'')??clubByName(career.club))?.country
  return <section className="vc-panel vc-broadcast-finances" aria-label="Finanças do atleta">
   <h3><Coins size={20} aria-hidden="true"/> Finanças da carreira</h3>
   <dl>
-   <div><dt>Caixa disponível</dt><dd>{cash.format(career.money)}</dd></div>
-   <div><dt>Salário mensal atual</dt><dd>{career.monthlySalary===undefined?'Não registrado':transferMoney(career.monthlySalary,(clubById(career.clubId??'')??clubByName(career.club))?.country)}</dd></div>
-   <div><dt>Valor de mercado</dt><dd>{career.marketValue===undefined?'Não registrado':cash.format(career.marketValue)}</dd></div>
+   <div><dt>Caixa disponível</dt><dd>{transferMoney(career.money,country)}</dd></div>
+   <div><dt>Salário mensal atual</dt><dd>{career.monthlySalary===undefined?'Não registrado':transferMoney(career.monthlySalary,country)}</dd></div>
+   <div><dt>Valor de mercado</dt><dd>{career.marketValue===undefined?'Não registrado':compactTransferMoney(career.marketValue,country)}</dd></div>
   </dl>
   {career.agent&&<p><BriefcaseBusiness size={16} aria-hidden="true"/> Representante: {representativeLabel(career.agent,career.renownedAgentId)} · {Math.round(representativeCommission(career.agent,career.renownedAgentId)*100)}% das luvas</p>}
   <p><Handshake size={16} aria-hidden="true"/> Veja abaixo os contratos e patrocínios registrados na simulação.</p>

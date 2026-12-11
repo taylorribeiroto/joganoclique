@@ -1,3 +1,7 @@
+import { earnedFame } from './engine.ts'
+import { activateCareerEvolution,evolutionSignals } from './career-evolution.ts'
+import { activateCareerChronology } from './career-chronology.ts'
+import type { NegotiationRequest } from './contract-negotiation.ts'
 import { BENCH_CONVERSATION_ID, benchConversationEvent } from './bench-conversation.ts'
 import { transferMoney } from './transfer-currency.ts'
 import { lockerMedicineEvent, lockerMedicineId } from './locker-medicine.ts'
@@ -95,8 +99,8 @@ export function createProfessionalCareer(career:Career,enhanced=false):Professio
  const independent={...createCareer(career.name,career.position,'lenda',career.seed>>>0,
   career.shirtName,career.dominantFoot,career.shirtNumber,career.clubId,
   career.nationality,career.startAge,career.agent,career.lifestyle,career.renownedAgentId),
-  ...(career.pressLanguage!==undefined?{pressLanguage:career.pressLanguage}:{})}
- return {version:1,routineQualityVersion:1,benchConversationVersion:1,career:activateStoryPack(activateDilemmas(enhanced?activateCareerVariety(independent):independent)),decisionCount:0,
+  ...(career.pressLanguage!==undefined?{pressLanguage:career.pressLanguage}:{}),negotiationPriority:career.negotiationPriority}
+ return {version:1,routineQualityVersion:1,benchConversationVersion:1,career:activateStoryPack(activateDilemmas(enhanced?activateCareerEvolution(activateCareerChronology(activateCareerVariety(independent))):independent)),decisionCount:0,
   seasonProgress:0,routine:fresh(),recentRoutine:[],seasonRoutine:[],...(enhanced?{matchChoicesVersion:1}:{})}
 }
 
@@ -166,7 +170,7 @@ function previewRoutine(s:ProfessionalSave,impact:RoutineImpact,cost:number):Pre
   readiness:{current:c.nextMatchReadiness??0,min:-20,max:20,label:'Preparação'},
   trust:{current:c.coachTrust??45,min:0,max:100,label:'Confiança do técnico'},
   exposure:{current:c.fame,min:0,max:1000000,label:'Exposição'},
-  discipline:{current:c.stats.disciplina,min:0,max:100,label:'Disciplina'},
+  discipline:{current:c.evolution?.training??c.stats.disciplina,min:0,max:100,label:c.evolution?'Treino':'Disciplina'},
  }
  const state={...s.routine},values={readiness:0,trust:0,exposure:0,discipline:0},changes:string[]=[]
  for(const axis of AXES){
@@ -175,7 +179,8 @@ function previewRoutine(s:ProfessionalSave,impact:RoutineImpact,cost:number):Pre
   // A rotina quotidiana nunca contorna os limites de evolução dos veteranos.
   if(axis==='discipline')shift=c.age>=33?Math.min(0,shift):shift
   const target=clamp(state[axis]+shift,-CAPS[axis],CAPS[axis])
-  const next=clamp(current+target-state[axis],min,max)
+  const rawNext=clamp(current+target-state[axis],min,max)
+  const next=axis==='exposure'&&c.evolution?earnedFame(c,rawNext):rawNext
   const actual=next-current
   state[axis]+=actual
   values[axis]=next
@@ -188,9 +193,12 @@ function previewRoutine(s:ProfessionalSave,impact:RoutineImpact,cost:number):Pre
  const adjusted=inferred(values.trust)
  const role=adjusted===before?c.squadRole:adjusted
  if(role!==c.squadRole)changes.push('Situação no elenco: '+(role==='disputa'?'disputa por minutos':role))
- const stats={...c.stats,disciplina:values.discipline}
+ const stats=c.evolution?c.stats:{...c.stats,disciplina:values.discipline}
+ const progress=c.evolution?evolutionSignals(c,{id:'rotina-profissional',title:'',story:'',choices:[]},{label:'',description:'',
+  readiness:values.readiness-dimensions.readiness.current,coachTrust:values.trust-dimensions.trust.current,effects:{disciplina:values.discipline-dimensions.discipline.current}}):undefined
+ const evolution=progress?{...progress,training:values.discipline}:undefined
  const overallBefore=playerOverall(c)
- const next:Career={...c,nextMatchReadiness:values.readiness,coachTrust:values.trust,squadRole:role,
+ const next:Career={...c,evolution,nextMatchReadiness:values.readiness,coachTrust:values.trust,squadRole:role,
   fame:values.exposure,money:c.money-cost,stats,previousOverall:overallBefore,
   peakOverall:Math.max(c.peakOverall??overallBefore,playerOverall({...c,stats}))}
  return {state,career:next,effective:changes.length>0,description:changes.length?changes.join(' · '):'Os efeitos desta opção chegaram ao limite da etapa; os valores não mudam.'}
@@ -408,8 +416,8 @@ function finishedMatch(career:Career,plan:PendingProfessionalMatch) {
  return {view:fullMatchView({...result,club:record.club,round:record.round}),record}
 }
 
-export function applyProfessionalChoice(s:ProfessionalSave,id:string,enhanced=false):ProfessionalSave{
- return applyChoice(s,id,enhanced,false)
+export function applyProfessionalChoice(s:ProfessionalSave,id:string,enhanced=false,request?:NegotiationRequest):ProfessionalSave{
+ return applyChoice(s,id,enhanced,false,request)
 }
 
 /** Only for an existing DNP match from an older cloud save. Reapplying cannot advance again. */
@@ -419,9 +427,9 @@ export function advanceAbsentProfessionalMatch(s:ProfessionalSave):ProfessionalS
  return applyChoice(s,choiceId(s,d,d.actions[0]),true,true)
 }
 
-function applyChoice(s:ProfessionalSave,id:string,enhanced:boolean,automatic:boolean):ProfessionalSave{
+function applyChoice(s:ProfessionalSave,id:string,enhanced:boolean,automatic:boolean,request?:NegotiationRequest):ProfessionalSave{
  const d=internal(s),action=d?.actions.find(a=>choiceId(s,d,a)===id)
- if(!d||!action||!!d.automaticMatch!==automatic)throw new Error('Esta escolha profissional não está disponível')
+ if(!d||!action||!!d.automaticMatch!==automatic||(request!==undefined&&action.kind!=='market'))throw new Error('Esta escolha profissional não está disponível')
  let career=s.career,routine=s.routine,seasonRoutine=s.seasonRoutine,recentRoutine=s.recentRoutine
  let routineResult:string|undefined,sideGrowth=s.sideGrowth,matchResult:ProfessionalMatchView|undefined
  let absence:Exclude<FeaturedParticipation,'on-field'>|undefined
@@ -523,7 +531,7 @@ function applyChoice(s:ProfessionalSave,id:string,enhanced:boolean,automatic:boo
     break
    }
    case 'role':career=resolveRoleDecision(career,action.target as RoleChoice);break
-   case 'market':career=resolveMarket(career,String(action.target));break
+   case 'market':career=resolveMarket(career,String(action.target),request);break
    case 'foreign':career=resolveEarlyForeignOffer(career,action.target as 'accept'|'decline');break
    case 'national':career=resolveNaturalization(career,action.target as 'accept'|'decline');break
    case 'rival':career=resolveRivalWindow(career,action.target as 'accept'|'decline'|'counter');break
@@ -535,7 +543,7 @@ function applyChoice(s:ProfessionalSave,id:string,enhanced:boolean,automatic:boo
  if(career===s.career)throw new Error('Não foi possível aplicar a decisão profissional')
  const newSeason=career.year!==s.career.year
  const settled=unpackNews(stampDecisionPresentation(s.career,finishAutomaticMatch(career),true))
- career=keepProfessionalArchive(s.career,enhanced?activateCareerVariety(settled.career):settled.career)
+ career=keepProfessionalArchive(s.career,enhanced?activateCareerEvolution(activateCareerChronology(activateCareerVariety(settled.career))):settled.career)
  const lastArticle=settled.headlines[0]??(career.completed&&career.newsArchive?.at(-1)?{
   ...career.newsArchive.at(-1)!,
  }:undefined)

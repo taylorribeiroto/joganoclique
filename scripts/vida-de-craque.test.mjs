@@ -1,3 +1,8 @@
+import './vida-recruitment.cases.mjs'
+import './vida-contract-negotiation.test.mjs'
+import './vida-progression-curve.cases.mjs'
+import './vida-chronology.cases.mjs'
+import './vida-season-competitions.test.mjs'
 import './vida-express-career.test.mjs'
 import './vida-bench-conversation.cases.mjs'
 import './vida-post-match-press.test.mjs'
@@ -639,7 +644,7 @@ test('o convite de Fórmula 1 troca preparação por fama e permite remarcar',()
    const year=Math.floor(phase*17/22)
    const nextYear=Math.floor((phase+1)*17/22)
    const candidate={...initial,dilemmaVersion:undefined,agent:undefined,seed,age:16+year,year,phase,history,
-    clubId:'flamengo',club:'Flamengo',fame:150,stats:{...initial.stats,reputacao:60}}
+    clubId:'flamengo',club:'Flamengo',level:4,fame:121,stats:{...initial.stats,talento:90,mental:90,fisico:90,disciplina:90,reputacao:60}}
    if(nextYear===year&&currentEvent(candidate).id==='convite-formula1'){first=candidate;break}
   }
  }
@@ -1167,22 +1172,18 @@ test('legado conserva picos, passagens, troféus e texto para WhatsApp',()=>{
  assert.equal(buildLegacy(decide(old,0)).partialOverall,true)
 })
 
-test('uma mesma carreira pode chegar a 99 de geral e 10 de fama e de prestígio',()=>{
+test('ficar em clube pequeno não torna um jogador uma celebridade mundial só com o passar das temporadas',()=>{
  const score=x=>playerOverall(x)*2+x.prestigePoints*.55+x.fame*.05
- let maxed
- for(let seed=0;seed<24&&!maxed;seed++){
+ for(let seed=0;seed<8;seed++){
   let c=engineCreateCareer('Atleta','Segundo atacante','lenda',seed,'','Direita',10,'brasil-b')
   while(c.phase<totalSteps(c)){
    if(c.pendingMarket)c=resolveMarket(c,'stay')
    c=acknowledgeNews(ready(c))
-   const options=currentEvent(c).choices.map((_,i)=>decide(c,i)).sort((a,b)=>score(b)-score(a))
-   c=options[0]
+   c=currentEvent(c).choices.map((_,i)=>decide(c,i)).sort((a,b)=>score(b)-score(a))[0]
    assert.ok(c.newsArchive.some(n=>n.id===c.pendingNews.id))
   }
-  if(playerOverall(c)===99&&fameRating(c)===10&&prestigeRating(c)===10)maxed=c
+  if(c.level<4)assert.ok(fameRating(c)<10,c.seed)
  }
- assert.ok(maxed,'nenhuma carreira da amostra atingiu os três tetos')
- assert.equal(maxed.peakOverall,99)
 })
 
 test('meta do desafio aceita apenas um geral inteiro entre 50 e 99, sem dados de carreira',()=>{

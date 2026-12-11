@@ -1,5 +1,8 @@
 import type { Career, CareerVisual, Choice, Event } from './engine.ts'
-import { clubById } from './clubs.ts'
+import { clubById,clubByName } from './clubs.ts'
+import { MARKET_BALANCE } from './market-balance.ts'
+import { transferMoney } from './transfer-currency.ts'
+import { salaryScaledPrice } from './transfer-markets.ts'
 
 type Style = keyof typeof outcomes
 type Chapter = 'amizade'|'elenco'|'dinheiro'|'festa'|'familia'|'comunidade'|'exterior'|'relacao'|'veterano'
@@ -92,7 +95,7 @@ centro-voluntarios|O treino aberto não tem lugar reservado|Voluntários que pre
 `)
 
 const dinheiro=readRows(`
-carro-esportivo|Um carro esportivo por R$ 180 mil|A revenda oferece pagar à vista, sem financiamento. A entrega chama atenção e reduz a reserva que você usaria para uma mudança.|Comprar o esportivo por R$ 180 mil~O atleta adquiriu o carro à vista e reduziu seu caixa~consumo~-180000|Comprar um usado discreto por R$ 58 mil~O atleta comprou um usado para manter mais dinheiro na reserva~conforto~-58000|Adiar e continuar usando o transporte atual~O atleta adiou a compra e preservou o caixa~economizar
+carro-esportivo|Um carro esportivo à vista|A revenda oferece pagar à vista, sem financiamento. A entrega chama atenção e reduz a reserva que você usaria para uma mudança.|Comprar o esportivo à vista~O atleta adquiriu o carro à vista e reduziu seu caixa~consumo|Comprar um usado discreto~O atleta comprou um usado para manter mais dinheiro na reserva~conforto|Adiar e continuar usando o transporte atual~O atleta adiou a compra e preservou o caixa~economizar
 apto-cidade-nova|Apartamento nos arredores do CT|Morar perto do treino pouparia deslocamento. O proprietário pede R$ 3.600 para entrada e mudança, sem promessa de transferência do clube.|Pagar a entrada de R$ 3.600~O atleta pagou a mudança para reduzir o trajeto ao CT~conforto~-3600|Aguardar definição da próxima janela~O atleta manteve seu endereço enquanto observa a situação do contrato~economizar
 busao-familia|Passagem para sua família ver a estreia|O ônibus da cidade natal tem os últimos lugares livres. São R$ 780 pelas passagens e a família quer planejar a viagem sem dívida.|Pagar as passagens de R$ 780~O atleta pagou as passagens da família para a viagem~apoiar~-780|Acompanhar a rodada por chamada com a família~O atleta combinou apoio a distância sem comprar as passagens~discreto
 aula-idioma-particular|Aulas para entender o novo elenco|Uma professora oferece um pacote particular de R$ 1.250 que cabe nos horários do clube. Por conta própria, você não gastaria, mas vai demorar mais.|Pagar R$ 1.250 pelas aulas~O atleta contratou aulas particulares para melhorar a comunicação~coletivo~-1250|Organizar prática gratuita com os colegas~O atleta marcou conversas de prática com companheiros~mediar
@@ -358,7 +361,12 @@ const timed=new Set(['visita-imprevista','mensagem-vazada','garagem-ensaio','lug
  'garrafa-perdida','roupa-chuva','conversa-arbitra','festa-praca','vizinhos-campo','documento-placa','senha-apartamento','troca-almofada','chave-limpa','bateria-celular','pista-hotel','lista-restrita','evento-premio-sem-sono','bicicletas-jornal','busca-placa','roteiro-cidade','locutor-festival-sigla','atleta-espelho','grupo-silencio'])
 const relationshipStarts=new Set(['convite-cozinha','caderno-encontro','abertura-meio'])
 const onlyDating=new Set(['plano-casal-cerimonia','primeira-casa-casal'])
-const realisticFunds=new Map<string,number>([['carro-esportivo',58_000]])
+const luxuryCarId='vida-var-dinheiro-carro-esportivo'
+const carPrices=(c:Career)=>{
+ const club=clubById(c.clubId??'')??clubByName(c.club)
+ const salary=Math.max(1500,c.monthlySalary??club?.salary??2500)
+ return {prices:[MARKET_BALANCE.lifestyle.carMonths,MARKET_BALANCE.lifestyle.usedCarMonths].map(months=>salaryScaledPrice(salary,months)),country:club?.country}
+}
 const choiceState=new Map<string,Style>()
 
 function buildChoice(id:string,value:string):Choice{
@@ -398,7 +406,7 @@ function matches(c:Career,e:LifeVarietyEvent){
  if(e.gate==='rico'&&c.money<60_000)return false
  if(e.gate==='clube-grande'&&c.level<4)return false
  if(e.gate==='capitao'&&c.captainClub!==c.club)return false
- if((realisticFunds.get(raw)??0)>c.money)return false
+ if(e.id===luxuryCarId&&carPrices(c).prices[1]>c.money)return false
  const personal=lifeStateOf(c)
  if(e.gate==='amizade-forte'&&personal.friends<62)return false
  if(e.gate==='amizade-distante'&&personal.friends>38)return false
@@ -413,8 +421,17 @@ function matches(c:Career,e:LifeVarietyEvent){
 export function lifeVarietyFor(c:Career):Event[]{
  return LIFE_VARIETY_EVENTS.flatMap(e=>{
   if(!matches(c,e))return []
-  const choices=e.choices.filter(x=>(x.money??0)>=0||c.money>=-(x.money??0))
-  return choices.length<2?[]:choices.length===e.choices.length?[e]:[{...e,choices}]
+  const priced=e.id===luxuryCarId?(()=>{
+   const {prices,country}=carPrices(c)
+   return e.choices.map((choice,index):Choice=>{
+    const price=prices[index]
+    if(price===undefined)return choice
+    const detail=' Custo à vista: '+transferMoney(price,country)+'.'
+    return {...choice,money:-price,description:choice.description+detail,storyResult:(choice.storyResult??choice.description)+detail}
+   })
+  })():e.choices
+  const choices=priced.filter(x=>(x.money??0)>=0||c.money>=-(x.money??0))
+  return choices.length<2?[]:priced===e.choices&&choices.length===e.choices.length?[e]:[{...e,choices}]
  })
 }
 
@@ -432,8 +449,9 @@ export function applyLifeState(c:Career&{lifeState?:LifeState},e:Pick<Event,'id'
   const cohesion={coletivo:6,dialogo:4,privado:3,mediar:5,apoiar:4,cobranca:-5,resolver:2,descansar:-1} as Partial<Record<Style,number>>
   next.lockerRoom=clamp(snapshot.lockerRoom+(cohesion[style]??0))
  }
- if(e.id==='vida-var-dinheiro-carro-esportivo'&&!snapshot.car)
-  if(choice.money===-180_000&&c.money>=180_000)next.car='esportivo'
-  else if(choice.money===-58_000&&c.money>=58_000)next.car='usado'
+ if(e.id===luxuryCarId&&!snapshot.car&&choice.money!==undefined&&choice.money<0&&c.money>=-choice.money){
+  if(style==='consumo')next.car='esportivo'
+  else if(style==='conforto')next.car='usado'
+ }
  return next
 }

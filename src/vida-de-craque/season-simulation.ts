@@ -1,14 +1,18 @@
+import { CAREER_BALANCE } from './career-balance.ts'
 import type { SquadRole } from './engine.ts'
 
 export type CompetitionLoad={league:number;cup:number;continental:number}
 export type LeagueProduction={goals:number;assists:number}
+export type ScoringAppearance={competition:keyof CompetitionLoad;round:number;goals:number;minutes:number;club?:string}
 export type SeasonWorkload={
+ squadTrack?:'academy'|'senior';scoringAppearances?:ScoringAppearance[];
  clubMatches:number;matches:number;starts:number;minutes:number;gamesMissed:number;goals:number;assists:number;
  calendar:CompetitionLoad;appearances:CompetitionLoad;
  leagueProduction?:LeagueProduction;
  clubSpells?:{club:string;matches:number;minutes:number;goals:number;assists:number;leagueProduction?:LeagueProduction}[];
 }
 type ModelInput={
+ squadTrack?:'academy'|'senior';clubName?:string;developmentOverall?:number;
  age:number;role:SquadRole;quality:number;fitness:number;discipline:number;
  clubLeague?:string;clubTier:number;trust:number;goalsPer90:number;assistsPer90:number;
  injuryGames?:number;dominantFoot?:string;
@@ -31,16 +35,16 @@ const FIRST_TEAM_LEAGUE_MATCHES: Readonly<Record<string,number>>={
 }
 
 
-export function leagueRounds(league?:string,age=25){
- return age<19?(age===16?24:28):(FIRST_TEAM_LEAGUE_MATCHES[league??'']??34)
+export function leagueRounds(league?:string,age=25,youth=age<19){
+ return youth?(age===16?24:28):(FIRST_TEAM_LEAGUE_MATCHES[league??'']??34)
 }
 
 /** Simula calendário, escalação e minutos. Não copia resultados de jogadores reais. */
 export function simulateSeason(input:ModelInput,rng:()=>number):SeasonWorkload{
  const {age,role,clubLeague,clubTier}=input
- const youth=age<19
+ const youth=input.squadTrack?input.squadTrack==='academy':age<19
  const quality=clamp(input.quality,.12,.99)
- const league=leagueRounds(clubLeague,age)
+ const league=leagueRounds(clubLeague,age,youth)
  const cup=youth?2+Math.floor(rng()*4):1+Math.floor(rng()*(clubTier>=4?9:6))
  // A elite com calendário internacional joga mais; não simulamos competições continentais da base.
  const continental=!youth&&clubTier>=4?6+Math.floor(rng()*8):0
@@ -52,6 +56,10 @@ export function simulateSeason(input:ModelInput,rng:()=>number):SeasonWorkload{
  const rotation=age<=31?1:1-(age-31)*.031
  const condition=clamp(.86+fitness*.14,.86,1)
  const sporting=clamp((quality-.5)*.23+(trust-.5)*.12+(discipline-.6)*.05,-.16,.16)
+ const model=CAREER_BALANCE.evolution.production
+ const difference=Math.max(0,(input.developmentOverall??model.baselineOverall)-model.baselineOverall)
+ const goalsFactor=input.developmentOverall===undefined?1:Math.min(model.maximumGoalFactor,model.baseGoalFactor+model.goalSlope*difference)
+ const assistsFactor=input.developmentOverall===undefined?1:Math.min(model.maximumAssistFactor,model.baseAssistFactor+model.assistSlope*difference)
  const positionAttack=clamp(.37+quality*.95,.45,1.32)*(age<=18?.84:age>=35?.85:1)
  const footBonus=input.dominantFoot==='Ambidestro'?1.035:1
  const competitions:(keyof CompetitionLoad)[]=[]
@@ -71,7 +79,9 @@ export function simulateSeason(input:ModelInput,rng:()=>number):SeasonWorkload{
  for(let i=startOfSegment;i<endOfSegment;i++)calendar[competitions[i]]++
  let matches=0,starts=0,minutes=0,goals=0,assists=0
  const leagueProduction={goals:0,assists:0}
+ const rounds=split(0,0,0),scoringAppearances:ScoringAppearance[]=[]
  for(const [i,competition] of competitions.entries()){
+  const round=++rounds[competition]
   const cupRotation=competition==='cup'&&role!=='titular'?.12:0
   const chance=clamp(((role==='titular'?.88:role==='disputa'?.65:.31)+sporting+cupRotation+(input.selectionBoost??0))*rotation*condition,.08,.99)
   // Cada jogo consome as mesmas cinco rolagens, inclusive se o atleta não entra.
@@ -82,15 +92,17 @@ export function simulateSeason(input:ModelInput,rng:()=>number):SeasonWorkload{
   const baseMinutes=start?70+playingTime*20-(age>=35?3:0):11+playingTime*24
   const played=Math.round(clamp(baseMinutes+(input.minutesAdjustment??0)*(start?1:.65),1,90))
   const share=played/90*positionAttack*footBonus
-  const matchGoals=sampleCount(input.goalsPer90*share,finishing)
-  const matchAssists=sampleCount(input.assistsPer90*share,creation)
+  const matchGoals=sampleCount(input.goalsPer90*share*goalsFactor,finishing)
+  const matchAssists=sampleCount(input.assistsPer90*share*assistsFactor,creation)
   matches++;appearances[competition]++;minutes+=played
   if(start)starts++
+  if(input.squadTrack&&matchGoals>0&&scoringAppearances.length<2)scoringAppearances.push({competition,round,goals:matchGoals,minutes:played,...(input.clubName?{club:input.clubName}:{})})
   goals+=matchGoals
   assists+=matchAssists
   if(competition==='league'){leagueProduction.goals+=matchGoals;leagueProduction.assists+=matchAssists}
  }
- return {clubMatches,matches,starts,minutes,gamesMissed,goals,assists,calendar,appearances,leagueProduction}
+ return {clubMatches,matches,starts,minutes,gamesMissed,goals,assists,calendar,appearances,leagueProduction,
+  ...(input.squadTrack?{squadTrack:input.squadTrack,scoringAppearances}:{})}
 }
 
 // Eventos raros por 90 minutos: zero é comum; grandes artilheiros têm jogos com mais de um gol.

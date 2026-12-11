@@ -183,7 +183,7 @@ test('sair cedo, ficar sem álcool e beber têm consequências distintas e só a
 })
 
 test('carro esportivo reduz o caixa em R$ 180 mil, fica no save e não é oferecido sem recursos',()=>{
- const base=initial({age:26,year:10,phase:13,money:209_000})
+ const base=initial({age:26,year:10,phase:13,money:209_000,monthlySalary:25_700})
  const id='vida-var-dinheiro-carro-esportivo'
  const event=lifeVarietyFor(base).find(e=>e.id===id)
  assert.ok(event)

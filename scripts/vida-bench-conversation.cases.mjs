@@ -85,7 +85,7 @@ test('empresário e sondagem oferecem empréstimo ou transferência reais; recus
 
 test('Profissional salva a conversa e a janela na conta, sem avançar o calendário nem substituir opção antiga',()=>{
  const base=createProfessionalCareer(raw('lenda'),true)
- const state={...base,career:eligible(base.career),seasonProgress:3,decisionCount:90}
+ const state={...base,career:{...eligible(base.career),professionalContractSeason:2},seasonProgress:3,decisionCount:90}
  const before=professionalDecision(state)
  assert.equal(before.title,'Poucos minutos: o banco incomoda')
  const previous={...state,benchConversationVersion:undefined}

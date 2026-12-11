@@ -1,4 +1,6 @@
 import { careerMarketValue, fameRating, playerOverall, prestigeRating, shirtLabel, type Career, type Stat } from './engine.ts'
+import { clubByName } from './clubs.ts'
+import { compactTransferMoney,transferMoney } from './transfer-currency.ts'
 
 export type TrophyGroup={name:string;count:number}
 const statData:Record<Stat,{abbr:string;label:string}>={talento:{abbr:'TEC',label:'Técnica'},fisico:{abbr:'FÍS',label:'Físico'},mental:{abbr:'MEN',label:'Mental'},reputacao:{abbr:'IMG',label:'Imagem'},familia:{abbr:'FAM',label:'Família'},disciplina:{abbr:'DIS',label:'Disciplina'}}
@@ -56,6 +58,10 @@ export function buildLegacy(career:Career){
  const bestValue=Math.max(careerMarketValue(career),career.peakMarketValue??0,
   ...(career.valueHistory??[]).flatMap(point=>[point.value,point.previousValue??0]),
   ...(career.seasonReports??[]).map(report=>report.marketValue??0))
+ const peakClub=(career.valueHistory??[]).find(point=>point.value===bestValue)?.club??
+  (career.seasonReports??[]).find(report=>report.marketValue===bestValue)?.club??
+  (career.valueHistory??[]).find(point=>point.previousValue===bestValue)?.club??career.club
+ const peakCountry=clubByName(peakClub)?.country
  const partialOverall=career.peakOverall===undefined||career.peakOverallPartial===true
  const successes:LegacyMoment[]=[
   ...(career.seasonReports??[]).flatMap(report=>report.competitions.filter(result=>result.champion).map(result=>({age:report.age,title:result.name,detail:'Título pelo '+report.club}))),
@@ -71,12 +77,12 @@ export function buildLegacy(career:Career){
  const setbacks:LegacyMoment[]=[
   ...(career.seasonReports??[]).filter(report=>report.leagueStatus==='Rebaixado').map(report=>({age:report.age,title:'Rebaixamento',detail:report.club})),
   ...(career.newsArchive??[]).filter(news=>news.injury||news.tone==='ruim').map(news=>({age:news.age,title:news.headline,detail:news.club})),
-  ...(career.valueHistory??[]).filter(point=>point.previousValue!==undefined&&point.value<point.previousValue).map(point=>({age:point.age,title:'Queda no valor de mercado',detail:formatValue.format(point.previousValue!)+' → '+formatValue.format(point.value)})),
+  ...(career.valueHistory??[]).filter(point=>point.previousValue!==undefined&&point.value<point.previousValue).map(point=>({age:point.age,title:'Queda no valor de mercado',detail:compactTransferMoney(point.previousValue!,clubByName(point.club)?.country)+' → '+compactTransferMoney(point.value,clubByName(point.club)?.country)})),
  ]
  const sorted=(list:LegacyMoment[])=>list.sort((a,b)=>(b.age??0)-(a.age??0))
  const cardStats=(Object.keys(statData) as Stat[]).map(stat=>({...statData[stat],value:career.stats[stat]}))
  return {olderSeasons:(career.seasonHistory??[]).filter(s=>s.clubMatches===undefined).length,seasonCount:career.seasonHistory?.length??0,name:career.name,position:career.position,finalClub:career.club,nationality:career.nationality,nationalityCode:nationalityCodes[career.nationality??''],cardStats,chronology:careerChronology(career),abbreviation:abbreviations[career.position]??'FUT',shirtNumber:career.shirtNumber??10,shirtName:shirtLabel(career.name,career.shirtName), successes:sorted(successes),advantages:sorted(advantages),setbacks:sorted(setbacks),injuries:career.injuries,legacy:career.legacy||'Carreira encerrada',clubs,trophies,totalTitles,
-  knownOverall,bestValue,partialOverall,fame:fameRating(career),prestige:prestigeRating(career),goals:career.goals,assists:career.assists,games:(career.seasonHistory??[]).reduce((sum,season)=>sum+season.matches,0)}
+  knownOverall,bestValue,peakValueText:compactTransferMoney(bestValue,peakCountry),peakValueDetail:transferMoney(bestValue,peakCountry),partialOverall,fame:fameRating(career),prestige:prestigeRating(career),goals:career.goals,assists:career.assists,games:(career.seasonHistory??[]).reduce((sum,season)=>sum+season.matches,0)}
 }
 export type LegacySummary=ReturnType<typeof buildLegacy>
 
@@ -90,7 +96,7 @@ export function legacyShareText(summary:LegacySummary,rapid=false){
 
  const headlines=[`🏆 ${summary.name} • ${summary.legacy}`,`${summary.position} | Vida de Craque`]
  const numbers=[`Geral ${summary.partialOverall?'mais alto registrado':'máximo'}: ${summary.knownOverall}/99`,
-  `Pico de mercado: ${formatValue.format(summary.bestValue)}`,
+  `Pico de mercado: ${summary.peakValueText}`,
   `Fama: ${summary.fame}/10 • Prestígio: ${summary.prestige}/10`,
   `${summary.goals} gols • ${summary.assists} assistências • ${summary.totalTitles} títulos`]
  const titles=summary.trophies.length?`Troféus: ${summary.trophies.map(x=>`${x.count}× ${x.name}`).join(' · ')}`:''

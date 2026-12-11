@@ -7,7 +7,7 @@ import { crestTile } from './club-crests'
 import LegacyOverviewArtwork from './LegacyOverviewArtwork'
 import { backShirtAsset } from './ProfessionalShirt'
 import LegacyArtwork, { cardMedia, type CardAssets } from './LegacyArtwork'
-import { buildLegacy, formatValue, legacyShareText, type LegacyMoment, type LegacySummary } from './legacy-data'
+import { buildLegacy, legacyShareText, type LegacyMoment, type LegacySummary } from './legacy-data'
 import './legacy-card.css'
 
 type Poster={url:string;name:string}
@@ -183,9 +183,9 @@ export default function LegacyCard({career}:{career:Career}){
    <LegacyArtwork data={summary} assets={{...assets,portrait}} svgRef={artwork}/>
    <div className="vc-legacy-accessible">
     <h2>{summary.name} · {summary.legacy}</h2>
-    <p>{summary.position} · {summary.partialOverall?'Maior geral registrado':'Geral máximo'}: {summary.knownOverall}/99 · Pico de mercado: {formatValue.format(summary.bestValue)}</p>
+    <p>{summary.position} · {summary.partialOverall?'Maior geral registrado':'Geral máximo'}: {summary.knownOverall}/99 · Pico de mercado: {summary.peakValueText}</p>
     <p>{summary.cardStats.map(stat=>stat.label+' '+stat.value).join(' · ')}</p>
-    <p>{summary.goals} gols · {summary.assists} assistências · {summary.totalTitles} títulos · Fama {summary.fame}/10 · Prestígio {summary.prestige}/10</p>
+    <p>{summary.goals} gols · {summary.assists} assistências · {summary.totalTitles} títulos · <span className="vc-final-ratio">Fama {summary.fame}/10</span> · <span className="vc-final-ratio">Prestígio {summary.prestige}/10</span></p>
    </div>
   </div>
   {summary.partialOverall&&<p className="vc-legacy-note">Save antigo: este é o maior geral registrado; parte do histórico não era salva.</p>}

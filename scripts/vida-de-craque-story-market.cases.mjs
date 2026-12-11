@@ -7,8 +7,10 @@ import { salaryFollowup } from '../src/vida-de-craque/dilemmas-followups.ts'
 
 function base(overrides={}){
  const created=createCareer('Escolha Mercado','Meia central','carreira',742,'Atleta','Direita',10,'roma','Itália')
- return {...created,phase:6,year:5,age:21,contractUntilSeason:8,pendingRoleDecision:false,
+ const c={...created,phase:6,year:5,age:21,contractUntilSeason:8,pendingRoleDecision:false,
+  stats:{talento:67,fisico:68,mental:67,disciplina:67,familia:60,reputacao:55},squadRole:'disputa',
   money:75000,fanAffinity:50,coachTrust:55,earlyForeignDecision:'declined',...overrides}
+ return {...c,seasonHistory:[{season:5,age:20,club:c.club,matches:20,minutes:1_475,goals:6,assists:5,champion:false,salary:50_000}]}
 }
 function open(c,action,event=contractDilemma(c)){
  const option=event?.choices.find(choice=>choice.contractAction===action)

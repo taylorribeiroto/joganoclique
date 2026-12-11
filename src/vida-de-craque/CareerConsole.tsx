@@ -1,12 +1,14 @@
+import { careerUiAge,careerUiSeason } from './career-chronology'
 import { pressBrandForCountry } from './press-brands'
 import { ArrowLeft, ArrowUpRight, CalendarDays, ChevronRight, Columns3, Coins, Gauge, Newspaper, Shield, Shirt, Trophy, UsersRound } from 'lucide-react'
-import { Fragment, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
+import { type KeyboardEvent, type ReactNode, type RefObject } from 'react'
 import { careerRoleThresholds, fameRating, MODES, playerOverall, prestigeRating, roleName, type Career } from './engine'
 import { CraqueCrest } from './CareerHub'
 import { clubByName } from './clubs'
 import { brazilDivisionLabel, careerClub } from './brazil-divisions'
 import CountryFlag from './CountryFlag'
 import ProfessionalShirt from './ProfessionalShirt'
+import { compactTransferMoney, transferMoney } from './transfer-currency'
 
 const TABS=[
  {id:'central',label:'Central',icon:Columns3},
@@ -18,15 +20,11 @@ export type CareerTab=typeof TABS[number]['id']
 
 const clubData=careerClub
 const info=(c:Career)=>{const club=clubData(c);return club?[brazilDivisionLabel(club.league),club.country].join(' · '):''}
-const money=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0})
-export function MarketValueIndicator({value,className}:{value?:number;className:string}){
- const formatted=value===undefined?undefined:money.format(value)
+export function MarketValueIndicator({value,className,country}:{value?:number;className:string;country?:string}){
  return <div className={className}>
   <dt>Valor de mercado</dt>
-  <dd className="vc-market-value-amount" title={formatted}>
-   {value===undefined?'—':money.formatToParts(value).map(({type,value:part},i)=><Fragment key={i}>
-    {type==='literal'?part.replace(/\u00a0/g,' '):part}{type==='group'&&<wbr/>}
-   </Fragment>)}
+  <dd className="vc-market-value-amount" title={value===undefined?undefined:transferMoney(value,country)}>
+   {value===undefined?'—':compactTransferMoney(value,country)}
   </dd>
  </div>
 }
@@ -53,14 +51,14 @@ export function ArenaPlayerPortrait({career,onClub}:{career:Career;onClub?:()=>v
  return <div className="vc-pro-player">
    <ProfessionalShirt career={career}/>
    {onClub?<button type="button" className="vc-pro-player-club" onClick={onClub} aria-label={'Abrir ficha do clube: '+career.club}>{club}</button>:<div className="vc-pro-player-club">{club}</div>}
-   <div className="vc-pro-player-identity"><h2>{career.name}</h2><p>{career.position} · {career.age} anos {career.nationality&&<CountryFlag country={career.nationality}/>}</p></div>
+   <div className="vc-pro-player-identity"><h2>{career.name}</h2><p>{career.position} · {careerUiAge(career)} anos {career.nationality&&<CountryFlag country={career.nationality}/>}</p></div>
  </div>
 }
 
 export function CareerFeature({career,modeLabel}:{career:Career;modeLabel?:string}){
  return <header className="vc-pro-feature vc-arena-feature">
   <div><span>{career.completed?'TRAJETÓRIA DO ATLETA':'VIDA DE CRAQUE'}</span><h1>{career.completed?'Legado da carreira':'Modo '+(modeLabel??careerModeLabel(career))}</h1></div>
-  <div className="vc-arena-round"><CalendarDays size={19} aria-hidden="true"/>{career.completed?(career.rapidSprint?'Campanha concluída':'Carreira encerrada'):'Temporada '+(career.pendingMarket?.season??(career.year+1))}</div>
+  <div className="vc-arena-round"><CalendarDays size={19} aria-hidden="true"/>{career.completed?(career.rapidSprint?'Campanha concluída':'Carreira encerrada'):'Temporada '+careerUiSeason(career)}</div>
  </header>
 }
 
@@ -121,15 +119,16 @@ export function ClubOverview({career}:{career:Career}){
 
 export function ConsoleSidebar({career,open,broadcast=false,overall}:{career:Career;open:(tab:CareerTab)=>void;broadcast?:boolean;overall?:number}){
  const latest=career.newsArchive?.at(-1)
+ const country=clubData(career)?.country
  return <aside className="vc-console-side vc-arena-side" aria-label="Resumo da carreira">
   <div className="vc-pro-status vc-arena-player">
    <ArenaPlayerPortrait career={career} onClub={()=>open('clube')}/>
    <dl className="vc-pro-stats" aria-label="Indicadores da carreira">
     <div className="vc-pro-stat-ovr"><dt>Overall</dt><dd>{overall??playerOverall(career)}</dd></div>
     <div><dt>Fama</dt><dd>{fameRating(career)}/10</dd></div>
-    {broadcast?<MarketValueIndicator className="vc-console-value" value={career.marketValue}/>:<>
+    {broadcast?<MarketValueIndicator className="vc-console-value" value={career.marketValue} country={country}/>:<>
      <div><dt>Prestígio</dt><dd>{prestigeRating(career)}/10</dd></div>
-     <div className="vc-pro-stat-cash"><Coins size={18} aria-hidden="true"/><dt>Caixa</dt><dd>{money.format(career.money)}</dd></div>
+     <div className="vc-pro-stat-cash"><Coins size={18} aria-hidden="true"/><dt>Caixa</dt><dd>{transferMoney(career.money,country)}</dd></div>
     </>}
    </dl>
    {!career.completed&&<RoleGoal career={career}/>}

@@ -9,9 +9,10 @@ import {
  applyProfessionalChoice, createProfessionalCareer, professionalDecision, validProfessionalSave,
 } from '../src/vida-de-craque/professional-career.ts'
 
-const preview=(source,season=source.year)=>({club:source.club,season,age:source.age-1,matches:15,goals:3,assists:2,champion:false,salary:50000})
+const preview=(source,season=source.year)=>({club:source.club,season,age:source.age-1,matches:22,minutes:1_480,goals:6,assists:4,champion:false,salary:50000})
 const base=(seed=4,club='roma')=>({...createCareer('Chegada','Meia central','rapido',seed,'Chegada','Direita',14,club,'Brasil'),
- phase:3,year:3,age:19,pendingRoleDecision:false,contractUntilSeason:7})
+ phase:3,year:3,age:19,pendingRoleDecision:false,contractUntilSeason:7,squadRole:'disputa',coachTrust:64,
+ stats:{talento:71,mental:70,fisico:71,familia:60,disciplina:72,reputacao:62}})
 const atMarket=(c=base())=>({...c,pendingMarket:generateMarket(c,preview(c))})
 
 test('só uma troca confirmada pode anunciar a chegada; nenhum texto legado a inventa',()=>{
@@ -74,7 +75,8 @@ test('empréstimo e retorno registrados uma vez, sem atribuir termos novos ou an
 })
 
 test('primeira proposta no exterior e rival só anunciam após assinatura, preservando a matéria',()=>{
- const early=base(19,'brasil-b')
+ const young=base(19,'brasil-b')
+ const early={...young,seasonHistory:[preview(young)]}
  const abroad=earlyForeignOfferFor(early)
  assert.ok(abroad)
  assert.equal(resolveEarlyForeignOffer(early,'decline').pendingNews.clubArrival,undefined)
@@ -85,7 +87,8 @@ test('primeira proposta no exterior e rival só anunciam após assinatura, prese
  let open
  for(let seed=0;seed<100&&!open;seed++){
   const c={...base(seed,'cruzeiro'),phase:7,year:7,age:23,earlyForeignDecision:'declined',squadRole:'titular',fame:90,
-   stats:{talento:75,mental:75,fisico:72,familia:65,disciplina:75,reputacao:80}}
+   stats:{talento:78,mental:78,fisico:78,familia:65,disciplina:78,reputacao:80}}
+  c.seasonHistory=[preview(c)]
   if(rivalWindowFor(c))open=c
  }
  assert.ok(open)

@@ -1,7 +1,7 @@
 import type { Club } from './clubs.ts'
+import { MARKET_BALANCE } from './market-balance.ts'
 
-const floor=25000
-const ceiling=420000000
+const {floor,ceiling,reference,overallSlope,portugalStarterOverall,portugalStarterMinutes,portugalStarterFloor}=MARKET_BALANCE.valuation
 const bound=(n:number,min:number,max:number)=>Math.max(min,Math.min(max,n))
 const round=(n:number)=>Math.round(n/1000)*1000
 
@@ -23,6 +23,8 @@ export interface ValuationInput {
  age:number
  overall:number
  previousOverall?:number
+ potential?:number
+ role?:string
  level:number
  club?:Club
  expectedContribution:number
@@ -51,7 +53,8 @@ export function nextCareerValuation(p:ValuationInput) {
  const healthDiscount=p.injured?.18:Math.min(.20,(p.gamesMissed??0)*.013)
  const recentRun=1+positionalForm+.08*sample+(p.champion?.055:0)-healthDiscount-
   (p.relegated?.16:0)+(p.discipline-50)*.0018+(p.reputation-45)*.0022+Math.min(18,p.caps)*.011
- const ability=175000*1.112**bound(p.overall-50,0,49)
+ const upside=p.age<=24?1+bound((p.potential??p.overall)-p.overall,0,26)*.009:1
+ const ability=reference*overallSlope**bound(p.overall-50,0,49)*upside
  // Jogos e minutos consistentes na fase adulta diminuem o peso da avaliação
  // antiga de base. Use a disponibilidade recente, não o salário nem a oferta.
  const established=bound((p.overall-65)/13,0,1)*bound((p.age-18)/4,0,1)*
@@ -67,5 +70,10 @@ export function nextCareerValuation(p:ValuationInput) {
  // Sem a amostra acima (jovem, reserva, veterano), mantenha a evolução gradual.
  const catchUp=Math.max(0,target*.74-current)*established*.73
  const change=catchUp>0?Math.max(current*growth,catchUp):current*growth
- return round(bound(current+change,floor,ceiling))
+ const valuation=bound(current+change,floor,ceiling)
+ const portugueseStarter=p.club?.country==='Portugal'&&p.club.tier>=4&&p.role==='titular'&&
+  p.overall>=portugalStarterOverall&&p.age>=20&&p.age<=32&&(p.minutes??0)>=portugalStarterMinutes
+ // Um titular consolidado de um grande português recebe uma reavaliação
+ // após demonstrar minutos e nível: piso de aproximadamente € 2 mi no câmbio do jogo.
+ return round(portugueseStarter?Math.max(portugalStarterFloor*(1-healthDiscount)* (p.relegated?.80:1),valuation):valuation)
 }

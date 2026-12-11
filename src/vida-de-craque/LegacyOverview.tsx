@@ -2,10 +2,9 @@ import { useId } from 'react'
 import { ArrowUpRight } from 'lucide-react'
 import { CraqueCrest } from './CareerHub'
 import { LegacyNationalityFlag } from './LegacyArtwork'
-import { CAREER_URL, formatValue, type LegacySummary } from './legacy-data'
+import { CAREER_URL, type LegacySummary } from './legacy-data'
 import './legacy-overview.css'
 
-const compactMoney=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL',notation:'compact',maximumFractionDigits:1})
 const number=new Intl.NumberFormat('pt-BR')
 const prizes=[
  {top:'#fff1b5',mid:'#dcb349',dark:'#855017',shape:'M17 10h30l-2 14c-1 9-5 15-13 17-8-2-12-8-13-17Z',base:'M29 40h6v10l9 5v5H20v-5l9-5Z',handles:true},
@@ -26,14 +25,14 @@ export function TrophyArt({variant}:{variant:number}){
 }
 export default function LegacyOverview({summary}:{summary:LegacySummary}){
  return <section aria-label="Resumo visual da carreira" className="vc-final-overview">
-  <header><span>VIDA DE CRAQUE · FIM DE CARREIRA</span><h2>{summary.name}</h2><p>{summary.legacy} · Fama {summary.fame}/10 · Prestígio {summary.prestige}/10</p></header>
+  <header><span>VIDA DE CRAQUE · FIM DE CARREIRA</span><h2>{summary.name}</h2><p>{summary.legacy} · <span className="vc-final-ratio">Fama {summary.fame}/10</span> · <span className="vc-final-ratio">Prestígio {summary.prestige}/10</span></p></header>
   <div className="vc-summary-hud">
    <div className="vc-summary-ovr" aria-label={`${summary.partialOverall?'Maior OVR registrado':'Pico de OVR'}: ${summary.knownOverall}`}>
     <span>{summary.partialOverall?'OVR REG.':'PICO OVR'}</span><strong>{summary.knownOverall}</strong>
    </div>
    <div className="vc-summary-tags">
     <div className="vc-summary-flag" title={summary.nationality??'Nacionalidade não registrada'}><LegacyNationalityFlag code={summary.nationalityCode} label={summary.nationality}/></div>
-    <div title={formatValue.format(summary.bestValue)}><span>Pico de valor</span><strong>{compactMoney.format(summary.bestValue)}</strong></div>
+    <div title={summary.peakValueDetail}><span>Pico de valor</span><strong>{summary.peakValueText}</strong></div>
     <div aria-label={`Camisa ${summary.shirtNumber}`}><strong>#{summary.shirtNumber}</strong></div>
     <div title={summary.position} aria-label={'Posição: '+summary.position}><strong>{summary.abbreviation}</strong></div>
    </div>

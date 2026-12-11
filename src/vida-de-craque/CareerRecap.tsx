@@ -1,6 +1,8 @@
 import { Flag, Medal, Trophy, TrendingUp } from 'lucide-react'
 import type { Career, SeasonSummary } from './engine'
 import { CraqueCrest } from './CareerHub'
+import { clubByName } from './clubs'
+import { compactTransferMoney } from './transfer-currency'
 import './career-recap.css'
 
 type Spell={club:string;firstAge:number;lastAge:number;seasons:number;matches:number;goals:number;assists:number;titles:number;relegations:number;lastValue?:number}
@@ -33,7 +35,7 @@ export default function CareerRecap({career}:{career:Career}){
       <div><strong>{spell.club}</strong><small>{spell.firstAge===spell.lastAge?spell.firstAge+' anos':spell.firstAge+'–'+spell.lastAge+' anos'} · {spell.seasons} temporada{spell.seasons!==1?'s':''}</small></div>
       {best===spell&&<span className="vc-retirement-highlight"><TrendingUp size={12}/> Destaque</span>}
      </div>
-     <p>{spell.matches} jogos <span>·</span> {spell.goals} gols <span>·</span> {spell.assists} assistências <span>·</span> {spell.titles} títulos {spell.relegations>0?' · '+spell.relegations+' rebaixamentos':''} {spell.lastValue?' · Valor: R$ '+spell.lastValue.toLocaleString('pt-BR'):''}</p>
+     <p>{spell.matches} jogos <span>·</span> {spell.goals} gols <span>·</span> {spell.assists} assistências <span>·</span> {spell.titles} títulos {spell.relegations>0?' · '+spell.relegations+' rebaixamentos':''} {spell.lastValue?' · Valor: '+compactTransferMoney(spell.lastValue,clubByName(spell.club)?.country):''}</p>
     </article>)}
    </div>
    <p className="vc-retirement-foot"><Medal size={15}/> {career.retirementReason||'Fim da trajetória'} ·  {career.legacy} · {career.nationalCaps||0} convocações para a seleção · {career.injuries} lesões</p>

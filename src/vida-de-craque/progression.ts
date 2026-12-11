@@ -1,8 +1,11 @@
-import type { Career, SeasonSummary } from './engine'
+import { playerOverall, type Career, type SeasonSummary } from './engine.ts'
 import { ASIAN_CLUB_COUNTRIES, NORTH_AMERICAN_CLUB_COUNTRIES } from './clubs.ts'
-import { brazilDivision, careerClub, type BrazilDivisionMove } from './brazil-divisions.ts'
+import { brazilDivision, careerClub, clubsInCareer, type BrazilDivisionMove } from './brazil-divisions.ts'
 import { leagueProductionAwards } from './season-awards.ts'
 import { nationalSelection, nationalTeamName } from './national-teams.ts'
+import { saveLeagueSnapshot, type LeagueSnapshot } from './league-standings.ts'
+import { leagueRounds } from './season-simulation.ts'
+import { eligibleForSeniorCall, simulateNationalCampaign, type NationalCampaign } from './national-competitions.ts'
 
 export type CareerStage='Sub-17'|'Sub-20'|'Profissional'|'Veterano'
 export type CompetitionResult={name:string;result:string;champion:boolean}
@@ -10,7 +13,7 @@ export type SeasonReport={
   season:number;age:number;club:string;stage:CareerStage;minutes:number;
   averageRating:number;competitions:CompetitionResult[];awards:string[];
   calledUp:boolean;nationalTeam?:string;headline:string; squadRole:string; leagueStatus?:'Campeão'|'Permaneceu'|'Rebaixado'; marketValue?:number;
-  divisionMove?:BrazilDivisionMove;
+  divisionMove?:BrazilDivisionMove; leagueTable?:LeagueSnapshot; nationalCampaign?:NationalCampaign;
 }
 export type CareerAward={season:number;title:string}
 export type CareerMilestone={season:number;age:number;title:string;detail:string}
@@ -25,7 +28,9 @@ function roll(seed:number,salt:string) {
   t^=t+Math.imul(t^(t>>>7),t|61)
   return ((t^(t>>>14))>>>0)/4294967296
 }
-export function careerStage(age:number):CareerStage{
+export function careerStage(age:number,track?:SeasonSummary['squadTrack']):CareerStage{
+  if(track==='senior')return age>=31?'Veterano':'Profissional'
+  if(track==='academy')return age<=16?'Sub-17':'Sub-20'
   return age<=16?'Sub-17':age<=18?'Sub-20':age>=31?'Veterano':'Profissional'
 }
 export function nationalTournament(country:string):string{
@@ -42,11 +47,16 @@ export function continentalTournament(country:string):string{
   return country==='Brasil'||country==='Argentina'?'Copa Continental Sul-Americana':'Liga Continental Europeia'
 }
 export function createSeasonReport(c:Career,summary:SeasonSummary):SeasonReport{
-  const stage=careerStage(summary.age)
+  // The age rule is only a compatibility fallback for seasons from old saves.
+  // An 18-year-old already registered with the senior squad is not eligible for the academy cup.
+  const track=(summary as SeasonSummary&{squadTrack?:'academy'|'senior'}).squadTrack
+  const academy=track===undefined?summary.age<19:track==='academy'
+  const youth=academy&&summary.age<20
+  const stage:CareerStage=youth?(summary.age<=16?'Sub-17':'Sub-20'):summary.age>=31?'Veterano':'Profissional'
   const team=careerClub({clubId:summary.club===c.club?c.clubId:undefined,club:summary.club,brazilDivisions:c.brazilDivisions})
   const country=team?.country||'Brasil'
   const primary=team?.league||'Liga Nacional'
-  const league=summary.clubMatches!==undefined&&summary.age<19?primary+' '+stage:primary
+  const league=summary.clubMatches!==undefined&&youth?primary+' '+stage:primary
   const quality=clamp((c.stats.talento*.31+c.stats.fisico*.18+c.stats.mental*.20+
     c.stats.disciplina*.15+c.stats.reputacao*.16)/100,0,1)
   const role=c.squadRole||'disputa'
@@ -58,31 +68,38 @@ export function createSeasonReport(c:Career,summary:SeasonSummary):SeasonReport{
   const leagueTitle=summary.champion
   // Só há transição onde as duas divisões estão no jogo. A classificação da rodada
   // em destaque não decide o destino do clube no fim da temporada.
-  const senior=stage==='Profissional'||stage==='Veterano'
+  const senior=!academy
   const division=brazilDivision(team)
   const relegated=division==='Brasileirão'&&senior&&!leagueTitle&&
     roll(c.seed,summary.season+'relegation'+summary.club)<clamp(.12+(4-c.level)*.085+(6.7-rating)*.14,.025,.65)
   const promoted=division==='Série B'&&senior&&leagueTitle
   const divisionMove:BrazilDivisionMove|undefined=relegated?{from:'Brasileirão',to:'Série B'}:promoted?{from:'Série B',to:'Brasileirão'}:undefined
   const leagueStatus=leagueTitle?'Campeão':relegated?'Rebaixado':'Permaneceu'
-  const hasCup=summary.calendar?summary.calendar.cup>0:true
+  const hasCup=(!academy||youth)&&(summary.calendar?summary.calendar.cup>0:true)
   const cupWon=hasCup&&c.level>=2 && roll(c.seed,summary.season+'cup'+c.club)<clamp(.065+quality*.20+(c.level-2)*.014,0,.38)
-  const qualifiesContinental=summary.calendar?summary.calendar.continental>0:c.level>=4&&summary.age>=18
+  const qualifiesContinental=senior&&(summary.calendar?summary.calendar.continental>0:c.level>=4&&summary.age>=18)
   const continentalWon=qualifiesContinental && roll(c.seed,summary.season+'continental'+c.club)<clamp((quality-.38)*.16+(c.level-4)*.018,.01,.16)
   const comps:CompetitionResult[]=[
     {name:league,result:leagueTitle?'Campeão':stage==='Sub-17'?'Desenvolvimento na base':stage==='Sub-20'?'Desenvolvimento na base':leagueStatus,champion:leagueTitle},
   ]
-  if(hasCup)comps.push({name:summary.clubMatches!==undefined&&summary.age<19?'Copa '+stage:nationalTournament(country),result:cupWon?'Campeão':'Participação',champion:cupWon})
+  if(hasCup)comps.push({name:youth?'Copa '+stage:nationalTournament(country),result:cupWon?'Campeão':'Participação',champion:cupWon})
   if(qualifiesContinental)comps.push({name:continentalTournament(country),result:continentalWon?'Campeão':'Participação',champion:continentalWon})
   const awards:string[]=[]
   if(summary.matches>=13&&rating>=7.6&&summary.age>=17)awards.push('Destaque da temporada')
   awards.push(...leagueProductionAwards(c.seed,summary,team,c.brazilDivisions))
   if(stage==='Sub-17'&&rating>=6.8)awards.push('Promessa da base')
   const nation=nationalSelection(c)
-  const calledUp=!!nation&&summary.age>=19&&summary.matches>=10&&quality>=.70&&c.stats.reputacao>=45&&
-    roll(c.seed,summary.season+'national')<.18+Math.min(.5,(quality-.65)*1.8)
+  const overall=playerOverall(c)
+  const calledUp=senior&&!!nation&&eligibleForSeniorCall(c,summary,nation,overall,rating,roll(c.seed,summary.season+'national'))
   const nationalTeam=calledUp?nation:undefined
   if(calledUp)awards.push('Convocação para a seleção')
+  const nationalCampaign=nationalTeam?simulateNationalCampaign(c,summary,nationalTeam,overall):undefined
+  const spotlight=c.pressMatches?.filter(m=>m.season===summary.season&&m.club===summary.club).at(-1)
+  const leagueTable=team&&summary.calendar?saveLeagueSnapshot({
+   league,season:summary.season,seed:c.seed,team,roster:clubsInCareer(c.brazilDivisions),rounds:(summary.clubSpells?.length??0)>1?leagueRounds(team.league,summary.age):summary.calendar.league,outcome:leagueStatus,
+   relegation:senior&&division==='Brasileirão',
+   featured:spotlight?{opponent:spotlight.opponent,we:spotlight.scoreUs,they:spotlight.scoreThem,round:spotlight.round}:undefined,
+  }):undefined
   let headline=''
   if(stage==='Sub-17')headline=`Primeiros passos na base do ${c.club}. O futuro começa agora.`
   else if(stage==='Sub-20')headline=`A transição para o profissional está cada vez mais próxima.`
@@ -94,7 +111,8 @@ export function createSeasonReport(c:Career,summary:SeasonSummary):SeasonReport{
   if(promoted)headline='Seu clube foi campeão da Série B e conquistou o acesso à Série A!'
   else if(relegated)headline='Seu clube disputará a Série B na próxima temporada.'
   return {season:summary.season,age:summary.age,club:summary.club,stage,minutes,
-    averageRating:rating,competitions:comps,awards,calledUp,nationalTeam,headline,squadRole:role,leagueStatus,marketValue:c.marketValue,divisionMove}
+    averageRating:rating,competitions:comps,awards,calledUp,nationalTeam,headline,squadRole:role,leagueStatus,marketValue:c.marketValue,divisionMove,
+    ...(leagueTable?{leagueTable}:{}),...(nationalCampaign?{nationalCampaign}:{})}
 }
 export function newMilestones(c:Career,summary:SeasonSummary,report:SeasonReport):CareerMilestone[]{
   const result:CareerMilestone[]=[]
@@ -104,6 +122,7 @@ export function newMilestones(c:Career,summary:SeasonSummary,report:SeasonReport
   for(const competition of report.competitions.filter(x=>x.champion))
     result.push({season:summary.season,age:summary.age,title:'Campeão',detail:competition.name})
   if(report.calledUp)result.push({season:summary.season,age:summary.age,title:'Seleção nacional',detail:report.nationalTeam?nationalTeamName(report.nationalTeam):'Primeira convocação ou retorno à seleção'})
+  if(report.nationalCampaign?.champion)result.push({season:summary.season,age:summary.age,title:'Campeão pela seleção',detail:report.nationalCampaign.tournament})
   for(const award of report.awards.filter(x=>x!=='Convocação para a seleção'))
     result.push({season:summary.season,age:summary.age,title:'Prêmio individual',detail:award})
   return result

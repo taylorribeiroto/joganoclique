@@ -3,9 +3,9 @@ import { ChevronDown, Clock3, Medal, Trophy } from 'lucide-react'
 import { MAX_RETIREMENT_AGE, MIN_RETIREMENT_AGE, type Career } from './engine'
 import './career-hub.css'
 import { clubByName } from './clubs'
+import { compactTransferMoney } from './transfer-currency'
 import { crestTile } from './club-crests'
 
-const money=(n:number)=>new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0}).format(n)
 const initials=(name:string)=>name.split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase()
 const colors=['#47d9b1','#7ba8f7','#edbf77','#e9928d','#b8a1e8','#8fd7df'] as const
 function tone(name:string){let n=0;for(const c of name)n=(n*31+c.charCodeAt(0))>>>0;return colors[n%colors.length]}
@@ -61,7 +61,7 @@ export function CareerTimeline({career}:{career:Career}){
        <ChevronDown size={14} className={'vc-timeline-toggle '+(open?'is-open':'')}/>
       </button>
       {open&&<div className="vc-timeline-detail">
-       {report?<><strong>{report.headline}</strong><p>{report.leagueStatus||'Permaneceu'} na liga · {report.minutes} minutos · {report.competitions.filter(x=>x.champion).length} títulos {report.calledUp?'· Convocado para a seleção':''}</p>{(gamesMissed??0)>0&&<p>Jogos perdidos por lesão: {gamesMissed}</p>}{report.marketValue!==undefined&&<p>Valor de mercado: {money(report.marketValue)}</p>}</>:
+       {report?<><strong>{report.headline}</strong><p>{report.leagueStatus||'Permaneceu'} na liga · {report.minutes} minutos · {report.competitions.filter(x=>x.champion).length} títulos {report.calledUp?'· Convocado para a seleção':''}</p>{(gamesMissed??0)>0&&<p>Jogos perdidos por lesão: {gamesMissed}</p>}{report.marketValue!==undefined&&<p>Valor de mercado: {compactTransferMoney(report.marketValue,clubByName(report.club)?.country)}</p>}</>:
         <p>{now?'As decisões de agora definem seu futuro.':'Continue sua carreira para preencher esta temporada.'}</p>}
        {season?.clubSpells&&<ul aria-label="Clubes por turno">{season.clubSpells.map((spell,index)=><li key={spell.club}>
         <strong>{index+1}º turno: {spell.club}</strong><p>{spell.matches} jogos · {spell.minutes} minutos · {spell.goals} gols · {spell.assists} assistências</p>
