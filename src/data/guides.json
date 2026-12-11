@@ -444,6 +444,14 @@
    {
     "a": "Sim, toque na tela para chutar. No computador, clique ou pressione Espaço.",
     "q": "Dá para jogar no celular?"
+   },
+   {
+    "q": "Qual jogo de vida de jogador dá para jogar sem baixar?",
+    "a": "O Vida de Craque: vida de jogador de futebol da várzea à final, grátis no navegador."
+   },
+   {
+    "q": "Tem jogo de atleta de futebol online grátis?",
+    "a": "Sim. No Vida de Craque você vive a carreira do atleta fase a fase, sem cadastro."
    }
   ],
   "intro": "Quem nunca sonhou em viver a vida de um jogador de futebol profissional? Neste guia do Joga no Clique, você encontra o Vida de Craque, nosso simulador de carreira de jogador original — da várzea à final do campeonato — e outros jogos de futebol para continuar a jornada, todos grátis e sem baixar.",
@@ -466,6 +474,10 @@
    {
     "h": "Continue a jornada com mais futebol",
     "p": "Depois da carreira solo, explore a lista abaixo: pênaltis, faltas e partidas rápidas da categoria de futebol, além do futebol para dois jogadores no mesmo teclado para decidir quem é o craque da casa. Favorite os preferidos e eles ficam esperando no Continue jogando."
+   },
+   {
+    "h": "Carreira, vida de atleta e futebol virtual",
+    "p": "Procurando por jogo de atleta, vida de atleta ou futebol virtual de carreira? É a mesma emoção com nomes diferentes: assumir o papel do jogador, decidir sob pressão e construir a trajetória até o título. O Vida de Craque resume essa carreira profissional em cobranças rápidas, ideal para jogar no celular sem baixar nada."
    }
   ],
   "slug": "simulador-de-carreira-de-jogador-online",
@@ -902,5 +914,105 @@
    "Comece pelo Klondike se estiver aprendendo."
   ],
   "title": "Jogos de paciência e cartas online"
+ },
+ {
+  "slug": "vida-de-jogador-de-futebol-online",
+  "title": "Vida de Jogador de Futebol Online Grátis",
+  "metaTitle": "Vida de Jogador de Futebol Online Grátis Sem Baixar | Joga no Clique",
+  "description": "Vida de jogador de futebol online grátis: viva a carreira de um atleta da várzea à final no Vida de Craque, sem baixar e sem cadastro.",
+  "intro": "Sonha em viver a vida de um jogador de futebol profissional? Neste guia você encontra o Vida de Craque, nosso jogo original de vida de jogador, e mais futebol para continuar jogando grátis no navegador.",
+  "categories": [
+   "futebol",
+   "penaltis"
+  ],
+  "related": [
+   "esportes",
+   "jogos-de-futebol-2-jogadores"
+  ],
+  "prefer": "curated",
+  "sections": [
+   {
+    "h": "Como é a vida de jogador no Vida de Craque",
+    "p": "Você começa no terrão da várzea, com a torcida no alambrado, e cada fase é um capítulo da carreira: 5 cobranças, alvo verde, força na medida e um goleiro cada vez mais esperto. Fazer 3 ou mais gols sobe você de etapa até a final do campeonato — a trajetória completa de um atleta em partidas rápidas."
+   },
+   {
+    "h": "Carreira de jogador sem download",
+    "p": "Nada de instalar aplicativo pesado: a vida de jogador roda direto no navegador do celular ou do computador, sem cadastro. O recorde fica salvo no seu aparelho, então dá para voltar depois e tentar superar a própria carreira, como um profissional que treina para a próxima decisão."
+   },
+   {
+    "h": "Mais jogos para quem vive futebol",
+    "p": "Depois de decidir a final, explore pênaltis, faltas e partidas rápidas da categoria de futebol abaixo. Favorite os preferidos e monte sua rotina de craque: um jogo por pausa, sempre grátis."
+   }
+  ],
+  "tips": [
+   "Mire nos cantos: o goleiro cobre o meio do gol.",
+   "Trave a força na zona verde para não isolar a bola.",
+   "Respire antes da cobrança decisiva da fase.",
+   "Favorite o Vida de Craque para retomar a carreira em um clique."
+  ],
+  "faq": [
+   {
+    "q": "Onde jogar vida de jogador de futebol online grátis?",
+    "a": "No Joga no Clique, com o Vida de Craque: da várzea à final, sem baixar."
+   },
+   {
+    "q": "Precisa baixar ou cadastrar?",
+    "a": "Não. Abre no navegador do celular ou do computador e joga."
+   },
+   {
+    "q": "Como avanço na carreira?",
+    "a": "Faça 3 ou mais gols em 5 chutes para subir de fase."
+   }
+  ]
+ },
+ {
+  "slug": "jogo-de-futebol-virtual",
+  "title": "Jogo de Futebol Virtual e de Atleta Online Grátis",
+  "metaTitle": "Jogo de Futebol Virtual Online Grátis Sem Baixar | Joga no Clique",
+  "description": "Jogo de futebol virtual e de atleta online grátis: vire estrela do futebol no Vida de Craque e jogue mais futebol no navegador, sem baixar.",
+  "intro": "Futebol virtual para jogar agora, sem baixar: neste guia está o Vida de Craque, em que você assume a vida de atleta e busca virar estrela do futebol, além de outros jogos de futebol grátis do catálogo.",
+  "categories": [
+   "futebol",
+   "penaltis"
+  ],
+  "related": [
+   "esportes",
+   "jogos-de-futebol-2-jogadores"
+  ],
+  "prefer": "curated",
+  "sections": [
+   {
+    "h": "Futebol virtual direto no navegador",
+    "p": "Jogo de futebol virtual bom é o que abre rápido: sem download, sem cadastro e leve no celular. No Vida de Craque, cada cobrança é decisão de atleta profissional — alvo, força e goleiro — em partidas de poucos minutos que cabem em qualquer pausa."
+   },
+   {
+    "h": "Vire estrela do futebol",
+    "p": "A jornada começa na várzea e termina na final do campeonato. Vencer fase a fase é o caminho do jogador comum até estrela do futebol: pressão maior, goleiro mais rápido e a glória de decidir o título. Seu recorde salvo mostra até onde sua carreira já chegou."
+   },
+   {
+    "h": "Continue no futebol virtual",
+    "p": "A lista abaixo traz mais futebol virtual do catálogo real do portal: pênaltis, partidas rápidas e desafios de habilidade, todos grátis e sem instalar nada."
+   }
+  ],
+  "tips": [
+   "No celular, toque no momento em que a força entra na zona verde.",
+   "Varie o canto das cobranças para confundir o goleiro.",
+   "Jogue a fase inteira com calma: 3 gols bastam para avançar.",
+   "Compartilhe seu recorde e desafie um amigo a virar estrela também."
+  ],
+  "faq": [
+   {
+    "q": "Qual jogo de futebol virtual é grátis e sem baixar?",
+    "a": "O Vida de Craque, jogo original do Joga no Clique, roda no navegador sem cadastro."
+   },
+   {
+    "q": "É um jogo de atleta?",
+    "a": "Sim: você vive a carreira de um atleta de futebol da várzea à final."
+   },
+   {
+    "q": "Funciona em celular fraco?",
+    "a": "Sim, é leve e roda direto no navegador, sem instalar."
+   }
+  ]
  }
 ]
