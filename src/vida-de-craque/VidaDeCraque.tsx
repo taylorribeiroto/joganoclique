@@ -7,12 +7,11 @@ import FinanceManagement from './FinanceManagement'
 import {takeWealthOrder} from './life-wealth'
 import {takePersonalTeamAction} from './personal-team'
 import {activateSeasonFinance,seasonFinanceReview,resolveSeasonFinanceReview,SEASON_FINANCE_REVIEW} from './season-finance-review'
-import CommercialInvitation from './CommercialInvitation'
+import CommercialWindowCard from './CommercialWindowCard'
 import RapidMoneyCard from './RapidMoneyCard'
 import { enableRapidFinance,rapidFinanceEvent } from './rapid-finance-flow'
 import SponsorshipPanel from './SponsorshipPanel'
 import { canUseCommercialDesk,careerCommercialCampaign,enableCareerCommercial,hideCareerCommercialWelcome,takeCareerCommercialAction,takeCareerCommercialCampaign } from './career-commercial'
-import { sponsorshipPanelView } from './commercial-sponsorship'
 import { DEFAULT_STARTING_SHIRT } from './field-career'
 import {rapidShowcaseParty} from './rapid-season'
 import CareerStoryLegacy from './CareerStoryLegacy'
@@ -225,12 +224,14 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  const [historyOpen,setHistoryOpen]=useState(false)
  const [tab,setTab]=useState<CareerTab>('central')
  const [arenaNav,setArenaNav]=useState<ArenaDestination>('inicio')
+ const [sponsorInitialTab,setSponsorInitialTab]=useState<'overview'|'offers'>('overview')
  const [arenaOptions,setArenaOptions]=useState(false)
  const optionsOpener=useRef<HTMLElement|null>(null)
  const arenaJump=useRef<string|null>(null)
  const [arenaJumpRevision,setArenaJumpRevision]=useState(0)
  const [openedTabs,setOpenedTabs]=useState<ReadonlySet<CareerTab>>(()=>new Set(['central']))
  const selectTab=(next:CareerTab)=>{
+  setSponsorInitialTab('overview')
   setTab(next)
   setArenaNav(next==='central'?'inicio':next==='atleta'?'desempenho':next==='clube'?'calendario':'midia')
   setOpenedTabs(previous=>previous.has(next)?previous:new Set([...previous,next]))
@@ -354,8 +355,6 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  const rapidOffice=career&&!firstPersonal?rapidSeasonOffice(career):undefined
  const benchConversation=useMemo(()=>career&&!firstPersonal&&!rapidOffice?benchConversationEvent(career):undefined,[career,firstPersonal,rapidOffice])
  const campaign=career?careerCommercialCampaign(career):undefined
- const sponsorView=career?sponsorshipPanelView(career):undefined
- const commercialOffers=sponsorView?.offers.filter(x=>!x.blocked).length??0
  const rapidMatch=useMemo(()=>career&&!firstPersonal&&!rapidOffice&&!benchConversation?rapidSeasonMatch(career):undefined,[career,firstPersonal,rapidOffice,benchConversation])
  const event=career&&!earlyOffer&&!naturalization&&!career.completed&&!career.pendingNews&&!career.pendingMarket&&!career.pendingFixture&&!career.pendingRoleDecision&&career.phase<totalSteps(career)?currentEvent(career):null
  const rival=career?rivalWindowFor(career):undefined
@@ -462,6 +461,9 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
           {challenge!==undefined&&peak!==undefined&&<div className="vc-challenge-live">
            <strong>DESAFIO · {challenge} OVR</strong><span>{peak>challenge?'Desafio superado':peak===challenge?'Meta alcançada':`Seu recorde: ${peak}`}</span>
           </div>}
+          {!career.completed&&<CommercialWindowCard career={career} campaign={campaign} paused={!canUseCommercialDesk(career)}
+           onDismiss={()=>commitCareer(prev=>prev===career?hideCareerCommercialWelcome(prev):prev)}
+           onOpen={section=>{goArena('patrocinios');setSponsorInitialTab(section)}}/>}
           {!career.pendingNews&&!career.completed&&<>
            <CareerCondition career={career}/>
            {career.age>=(career.evolution?31:VETERAN_DEVELOPMENT_AGE)&&<p className="mb-3 px-2 py-1.5 rounded-sm border-l-2 border-current text-xs leading-snug text-slate-200" aria-label="Evolução após os 32">{career.evolution?'Após os 31, a capacidade física cai gradualmente. Forma, moral e recuperação continuam mudando a atuação.':VETERAN_DEVELOPMENT_NOTE}</p>}
@@ -471,11 +473,6 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
           </>}
           {!career.completed&&<RapidMoneyCard career={career} onFinance={()=>goArena('financas')}/>}
           {career.mode==='rapido'&&!career.completed&&<div className="vc-rapid-club-compact"><ClubLeagueStatus career={career} compact/></div>}
-          {!career.completed&&!rapidMatch&&!conference&&!career.pendingGoalMoment&&<CommercialInvitation career={career}
-           onDismiss={()=>commitCareer(prev=>prev===career?hideCareerCommercialWelcome(prev):prev)}
-           onOpen={()=>goArena('patrocinios')}/>}
-          {!career.completed&&(commercialOffers>0||campaign)&&(!sponsorView?.welcomePending||rapidMatch||conference)&&<button type="button" className="vc-life-action"
-           onClick={()=>goArena('patrocinios')}>{campaign?'Agenda comercial: '+campaign.title:'Propostas de patrocínio ('+commercialOffers+')'}</button>}
           {personalReceipt&&<details className="vc-play-details" key={personalReceipt.id}>
            <summary>Resultado: {personalReceipt.headline}</summary>
            <p>{personalReceipt.summary}</p>
@@ -598,7 +595,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
         </FameHub>}
         {arenaNav==='estatisticas'&&<StatisticsScreen career={career} season={careerUiSeason(career)} headingId="vc-arena-statistics" onBack={()=>goArena('inicio')}/>}
         {arenaNav==='patrocinios'&&<div id="vc-arena-sponsors" tabIndex={-1}>
-         <SponsorshipPanel career={career} onBack={()=>goArena('inicio')} campaign={campaign}
+         <SponsorshipPanel career={career} initialTab={sponsorInitialTab} onBack={()=>goArena('inicio')} campaign={campaign}
           onCampaign={index=>{
            if(!campaign)return false
            const next=takeCareerCommercialCampaign(career,campaign.id,index)

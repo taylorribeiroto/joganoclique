@@ -7,8 +7,7 @@ import {takeWealthOrder} from './life-wealth'
 import {takePersonalTeamAction} from './personal-team'
 import RapidMoneyCard from './RapidMoneyCard'
 import {careerCommercialCampaign,hideCareerCommercialWelcome} from './career-commercial'
-import CommercialInvitation from './CommercialInvitation'
-import {sponsorshipPanelView} from './commercial-sponsorship'
+import CommercialWindowCard from './CommercialWindowCard'
 import SponsorshipPanel from './SponsorshipPanel'
 import {applyProfessionalSponsorship,applyProfessionalSponsorshipCampaign,attachProfessionalCommercial} from './professional-career'
 import { startingShirtNumber } from './field-career'
@@ -131,6 +130,7 @@ export default function ProfessionalCareer({draft,onBack,onBackToCover,onChooseM
  const [setupAgent,setSetupAgent]=useState<SelectableAgent>(draft?.agent==='renomado'?'renomado':draft?.agent==='familia'?'familia':'independente')
  const [setupAgentId,setSetupAgentId]=useState<RenownedAgentId|undefined>(draft?.renownedAgentId)
  const [tab,setTab]=useState<ArenaDestination>('inicio')
+ const [sponsorInitialTab,setSponsorInitialTab]=useState<'overview'|'offers'>('overview')
  const [operation,setOperation]=useState(false)
  const block=useRef(false)
  const [feedback,setFeedback]=useState<{error:boolean;text:string}|null>(null)
@@ -247,6 +247,7 @@ export default function ProfessionalCareer({draft,onBack,onBackToCover,onChooseM
    if(mobileMenu.current)mobileMenu.current.open=false
    return
   }
+  if(value!=='patrocinios')setSponsorInitialTab('overview')
   setTab(value);setSelected(undefined);setConfirmErase(false)
   if(mobileMenu.current)mobileMenu.current.open=false
   requestAnimationFrame(()=>{
@@ -296,8 +297,6 @@ export default function ProfessionalCareer({draft,onBack,onBackToCover,onChooseM
 
  const season=career?Math.max(1,decision?.match?.season??careerUiSeason(career)):1
  const campaign=career&&state&&!state.pendingMatch&&!state.pendingCelebration?careerCommercialCampaign(career,state.seasonProgress):undefined
- const sponsorView=career?sponsorshipPanelView(career):undefined
- const commercialOffers=sponsorView?.offers.filter(x=>!x.blocked).length??0
  const progress=state?Math.min(state.seasonProgress,PROFESSIONAL_SEASON_TARGET):0
  const blockOfSeason=Math.min(10,1+Math.floor(progress*10/PROFESSIONAL_SEASON_TARGET))
  const progressPct=Math.round(progress/PROFESSIONAL_SEASON_TARGET*100)
@@ -415,14 +414,14 @@ export default function ProfessionalCareer({draft,onBack,onBackToCover,onChooseM
     </header>
     <CareerTraitNotice career={career}/>
     {feedback&&<p className="vc-pro-feedback" role={feedback.error?'alert':'status'}>{feedback.text}</p>}
-    {onCareer&&!career.completed&&!state.pendingMatch&&!state.pendingCelebration&&<CommercialInvitation career={career}
-     disabled={busy} onOpen={()=>onTab('patrocinios')} onDismiss={()=>{
+    {onCareer&&!career.completed&&<CommercialWindowCard career={career} campaign={campaign}
+     paused={!!(state.pendingMatch||state.pendingCelebration||career.pendingPostMatchPress)}
+     onOpen={section=>{onTab('patrocinios');setSponsorInitialTab(section)}}
+     onDismiss={()=>{
+      if(busy)return
       const next=updateProfessionalCareerLife(state,hideCareerCommercialWelcome)
       if(next!==state)void run(()=>cloud.commit(next,'progress'))
      }}/>}
-    {onCareer&&!career.completed&&(commercialOffers>0||campaign)&&(!sponsorView?.welcomePending||state.pendingMatch||state.pendingCelebration)&&
-     <button type="button" className="vc-pro-secondary" onClick={()=>onTab('patrocinios')}>
-      {campaign?'Agenda comercial: '+campaign.title:'Propostas de patrocínio ('+commercialOffers+')'}</button>}
     {onCareer&&<div className="vc-pro-panel vc-pro-decision">
      <div className="vc-pro-meter" aria-label="Progresso da carreira" aria-live="polite"><span><CalendarDays size={20} aria-hidden="true"/> {state.decisionCount} decisões na carreira</span><b><InfinityIcon size={22} aria-hidden="true"/> Sem limite diário</b></div>
      {!career.completed&&!showingResult&&!state.pendingCelebration&&!career.pendingPostMatchPress&&displayOutcome&&<div className="vc-pro-last-choice" aria-label="Última escolha">
@@ -471,7 +470,7 @@ export default function ProfessionalCareer({draft,onBack,onBackToCover,onChooseM
         aria-pressed={selected===c.id} disabled={busy||cloud.status!=='ready'} onClick={()=>setSelected(c.id)}>
         <ProChoiceCopy choice={c} index={i}/>
        </button>)}</div>
-       <div className="vc-pro-confirm"><button type="button" className="vc-pro-primary" disabled={!selected||busy||cloud.status!=='ready'} onClick={()=>{if(selected)pick(selected)}}>
+       <div className="vc-pro-confirm" data-selected={selected!==undefined||undefined}><button type="button" className="vc-pro-primary" disabled={!selected||busy||cloud.status!=='ready'} onClick={()=>{if(selected)pick(selected)}}>
         <Check size={21} aria-hidden="true"/> Confirmar decisão <ArrowRight size={20} aria-hidden="true"/>
        </button></div>
        {state.decisionCount===0&&<p className="vc-pro-press-note"><Newspaper size={16} aria-hidden="true"/> As manchetes aparecem aqui depois de acontecimentos importantes.</p>}
@@ -532,7 +531,7 @@ export default function ProfessionalCareer({draft,onBack,onBackToCover,onChooseM
      onPendingChoice={career.pendingMarket||decision?.event?.id==='vida-financas-planejamento'?()=>onTab('carreira'):undefined}
      details={<SponsorshipDesk career={career} event={decision?.event??null}/>}/>}
     {tab==='patrocinios'&&<div id="vc-pro-active-life-screen" tabIndex={-1}>
-     <SponsorshipPanel career={career} onBack={()=>onTab('inicio')} campaign={campaign}
+     <SponsorshipPanel career={career} initialTab={sponsorInitialTab} onBack={()=>onTab('inicio')} campaign={campaign}
       onCampaign={async index=>{
        if(!campaign)return false
        const next=applyProfessionalSponsorshipCampaign(state,campaign.id,index)

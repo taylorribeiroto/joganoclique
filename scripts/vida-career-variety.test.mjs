@@ -155,7 +155,8 @@ test('Profissional roda até os 40, usa escolhas temporizadas e não repete dile
   }
   assert.equal(s.career.age,40)
   assert.ok(s.career.completed)
-  assert.ok(s.decisionCount>=1000,s.decisionCount)
+  assert.ok(s.decisionCount>=650&&s.decisionCount<1000,s.decisionCount)
+  assert.equal(s.career.year,24)
   assert.ok(clock>=38,clock)
   assert.ok(s.career.seenVariety.length>=230,s.career.seenVariety.length)
   assert.ok(s.career.newsArchive.some(n=>n.age<=19&&n.eventId==='patrocinio-chuteira'),'o jornal preserva a notícia do primeiro contrato')

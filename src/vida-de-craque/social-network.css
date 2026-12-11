@@ -1,10 +1,10 @@
 .vc-social-network{--social-border:#ffffff25;--social-muted:#c3d3e2;display:grid;min-width:0;gap:.75rem;color:#f4fbff;margin:0 0 1rem}
 .vc-social-top,.vc-social-indicators>div,.vc-social-post,.vc-social-composer,.vc-social-empty{background:#0e1e30;border:1px solid var(--social-border);border-radius:.75rem}
-.vc-social-top{padding:1rem;display:flex;gap:.8rem;align-items:flex-start;justify-content:space-between}
+.vc-social-top{padding:1rem;display:grid;grid-template-columns:minmax(0,1fr) minmax(8.75rem,.48fr);gap:.8rem;align-items:start}
 .vc-social-top h3{font-size:clamp(1.35rem,5vw,1.85rem);margin:.15rem 0;line-height:1.1}
 .vc-social-top p,.vc-social-top .vc-social-profile span,.vc-social-post small,.vc-social-fame,.vc-social-composer p{font-size:.81rem;color:var(--social-muted)}
 .vc-social-kicker{display:inline-flex;align-items:center;gap:.4rem;color:#a9e9cb;letter-spacing:.1em;font-size:.65rem;font-weight:800}
-.vc-social-profile{text-align:right;max-width:40%;line-height:1.3;overflow-wrap:anywhere}
+.vc-social-profile{text-align:right;min-width:0;line-height:1.3;word-break:normal;overflow-wrap:anywhere}
 .vc-social-profile strong,.vc-social-profile span{display:block}
 .vc-social-indicators{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0;gap:.5rem}
 .vc-social-indicators>div{padding:.65rem;min-width:0}
@@ -36,5 +36,10 @@
 .vc-social-comments{display:grid;gap:.55rem}
 .vc-social-comments li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.55rem}
 .vc-social-comments li strong{color:#c5ecf6}
-@media(max-width:560px){.vc-social-indicators{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:360px){.vc-social-top{display:grid}.vc-social-profile{text-align:left;max-width:100%}.vc-social-comments li{grid-template-columns:1fr;gap:.05rem}}
+@media(max-width:560px){
+ .vc-social-indicators{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .vc-social-top{grid-template-columns:minmax(0,1fr);gap:.55rem}
+ .vc-social-profile{display:flex;flex-wrap:wrap;align-items:baseline;gap:.15rem .65rem;text-align:left;border-top:1px solid var(--social-border);padding-top:.55rem}
+ .vc-social-profile>span{min-width:0}
+}
+@media(max-width:360px){.vc-social-comments li{grid-template-columns:1fr;gap:.05rem}}

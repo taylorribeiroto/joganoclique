@@ -125,13 +125,13 @@ function ContractCard({contract,onDetails,season,paidMonths,slot,hasOffers,onOff
  </article>
 }
 
-export default function SponsorshipPanel({career,onAction,busy=false,onBack,campaign,onCampaign}:{
+export default function SponsorshipPanel({career,onAction,busy=false,onBack,campaign,onCampaign,initialTab='overview'}:{
  career:Career;onAction?:(action:CommercialAction)=>void|boolean|Promise<void|boolean>;busy?:boolean;onBack?:()=>void;
- campaign?:CommercialScene;onCampaign?:(index:number)=>void|boolean|Promise<void|boolean>;
+ campaign?:CommercialScene;onCampaign?:(index:number)=>void|boolean|Promise<void|boolean>;initialTab?:Tab;
 }){
  const view=sponsorshipPanelView(career)
- const [tab,setTab]=useState<Tab>('overview')
- const [selected,setSelected]=useState<string>()
+ const [tab,setTab]=useState<Tab>(initialTab)
+ const [selected,setSelected]=useState<string|undefined>(()=>initialTab==='offers'?view.offers.find(o=>!o.blocked)?.id:undefined)
  const [compareA,setCompareA]=useState<string>()
  const [compareB,setCompareB]=useState<string>()
  const [modal,setModal]=useState<Modal>()
