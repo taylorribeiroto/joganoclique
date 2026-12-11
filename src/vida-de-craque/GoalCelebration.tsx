@@ -7,8 +7,10 @@ import './goal-celebration.css'
 type Props={
  moment:GoalMoment; title:string; context:string; selected?:string; disabled?:boolean;
  choices:readonly {id:string;label:string;description:string}[];
- onSelect?:(id:string)=>void; onConfirm:(id:string)=>void;
-}
+} & (
+ {onSelect?:(id:string)=>void;onConfirm:(id:string)=>void;receipt?:undefined} |
+ {onSelect?:undefined;onConfirm?:undefined;receipt:{choice:string;summary:string;onContinue:()=>void}}
+)
 
 const ART:Record<string,{image:string;icon:LucideIcon;tone:string}> = {
  arquibancada:{image:'imprensa-estreia.webp',icon:Volume2,tone:'home'},
@@ -23,7 +25,7 @@ const ART:Record<string,{image:string;icon:LucideIcon;tone:string}> = {
 const fallback={image:'estadio-carreira.webp',icon:CircleDot,tone:'home'}
 const photo=(image:string)=>import.meta.env.BASE_URL+'vida-de-craque-media/'+image
 
-export default function GoalCelebration({moment,title,context,choices,selected,disabled,onSelect,onConfirm}:Props){
+export default function GoalCelebration({moment,title,context,choices,selected,disabled,onSelect,onConfirm,receipt}:Props){
  const id=useId()
  const [local,setLocal]=useState<string>()
  const active=onSelect?selected:local
@@ -40,6 +42,10 @@ export default function GoalCelebration({moment,title,context,choices,selected,d
     <div className="vc-goal-badge"><CraqueCrest name={moment.club} size={40}/><strong>{moment.club}</strong></div>
    </div>
   </header>
+  {receipt?<div className="vc-goal-receipt">
+   <h3>{receipt.choice}</h3><p>{receipt.summary}</p>
+   <button type="button" className="vc-goal-confirm" onClick={receipt.onContinue}>Continuar minha carreira <ArrowRight size={17} aria-hidden="true"/></button>
+  </div>:<>
   <div className="vc-goal-options" role="group" aria-label="Escolhas de comemoração">
    {choices.map(choice=>{
     const {image,icon:Icon,tone}=ART[choice.id]??fallback
@@ -54,9 +60,10 @@ export default function GoalCelebration({moment,title,context,choices,selected,d
   </div>
   <footer className="vc-goal-footer">
    <span>{selectedChoice?'Opção selecionada':'Escolha sua comemoração'}</span>
-   <button type="button" className="vc-goal-confirm" disabled={disabled||!selectedChoice} onClick={()=>{if(selectedChoice)onConfirm(selectedChoice.id)}}>
+   <button type="button" className="vc-goal-confirm" disabled={disabled||!selectedChoice} onClick={()=>{if(selectedChoice)onConfirm?.(selectedChoice.id)}}>
     Confirmar comemoração <ArrowRight size={17} aria-hidden="true"/>
    </button>
   </footer>
+  </>}
  </section>
 }

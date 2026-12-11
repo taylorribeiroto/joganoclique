@@ -36,7 +36,7 @@ import { validPressLanguage,type PressLanguage } from './press-language.ts'
 import { renownedAgentById, renownedMarketPreference, type RenownedAgentId } from './renowned-agents.ts'
 import { applyLockerMedicine, lockerMedicineEvent, lockerMedicineId, medicalLockerChoice, validLockerMedicineStory, type LockerMedicineStory } from './locker-medicine.ts'
 import { rapidPersonalControversy } from './rapid-personal-controversies.ts'
-import { validGoalMoment, type GoalMoment } from './goal-moments.ts'
+import { validGoalCelebrationReceipt, validGoalMoment, type GoalCelebrationReceipt, type GoalMoment } from './goal-moments.ts'
 import { validPostMatchPress, type PostMatchPress } from './post-match-press.ts'
 import { validDecisionPresentation, type DecisionPresentation } from './decision-presentation.ts'
 import { debutMemoryChoice, debutMemoryEvent, recordDebutMemory, validDebutMemory, type DebutMemory } from './debut-memory.ts'
@@ -145,7 +145,7 @@ export const injuryLabel = (kind?:InjuryKind,severity?:InjurySeverity) => (kind 
 
 export type Event = { seasonArc?:import('./season-arc-schedule.ts').SeasonArcTrack; category?:EventCategory; visual?:CareerVisual; injuryKind?:InjuryKind; injurySeverity?:InjurySeverity; injuryMechanism?:InjuryMechanism; id: string; title: string; story: string; choices: Choice[]; minAge?: number; maxAge?: number; quick?: boolean }
 export type Log = { age: number; title: string; choice: string; outcome: string }
-export type NewsOutcome = {sponsorStory?:SponsorStory;editorial?:HeadlineTopic;clubArrival?:ClubArrival; quick?:boolean; fanImpact?:number;press?:PressMeta;sponsorBonus?:number;pressPremiumSponsor?:boolean;edition?:NewsEdition;editionItems?:string[];id:string;age:number;eventId:string;visual?:CareerVisual;club?:string;choice:string;headline:string;summary:string;tone:'boa'|'ruim'|'mista';impacts:{stat:Stat;direction:'up'|'down'}[];future:string;injury:boolean}
+export type NewsOutcome = {goalCelebration?:GoalCelebrationReceipt;sponsorStory?:SponsorStory;editorial?:HeadlineTopic;clubArrival?:ClubArrival; quick?:boolean; fanImpact?:number;press?:PressMeta;sponsorBonus?:number;pressPremiumSponsor?:boolean;edition?:NewsEdition;editionItems?:string[];id:string;age:number;eventId:string;visual?:CareerVisual;club?:string;choice:string;headline:string;summary:string;tone:'boa'|'ruim'|'mista';impacts:{stat:Stat;direction:'up'|'down'}[];future:string;injury:boolean}
 export type OfferRole = 'Para o time titular' | 'Disputa por vaga' | 'Opção de elenco'
 export type Offer = {
   id: string; club: string; country: string; league: string; level: number;
@@ -788,7 +788,7 @@ function newsFor(c:Career,e:Event,choice:Choice,ns:Record<Stat,number>,recovery:
    momentum>=3?'O treinador nota sua postura; sua confiança e seu ritmo podem melhorar na próxima temporada.':
    momentum<=-3?'Sua decisão aumentou a pressão e pode custar espaço no elenco.':
    'A decisão influenciará seu rendimento e as próximas oportunidades.'
- const exposure=fameChange===undefined||fameChange===0?'':fameChange>0?' A decisão gera '+fameChange+' pontos de exposição.':' A exposição recua '+(-fameChange)+' pontos.'
+ const exposure=fameChange===undefined||fameChange===0?'':fameChange>0?' A decisão gera '+fameChange+(fameChange===1?' ponto de exposição.':' pontos de exposição.'):' A exposição recua '+(-fameChange)+(fameChange===-1?' ponto.':' pontos.')
  const summary=choice.storyResult??(choice.sponsor
    ? c.name+' assinou com '+choice.sponsor.name+'. '+choice.description
    : c.name+' optou por '+(e.id===BOOT_SPONSORSHIP_EVENT_ID&&!choice.label.startsWith('Recusar ')?choice.label:choice.label.toLocaleLowerCase('pt-BR'))+'. '+choice.description)
@@ -2819,7 +2819,7 @@ export function validCareer(v: unknown): v is Career {
     (c.headlineArchive===undefined||validHeadlineArchive(c.headlineArchive))&&
     (c.newsArchive===undefined||(Array.isArray(c.newsArchive)&&c.newsArchive.length<=NEWS_LIMIT&&c.newsArchive.every(x=>(x?.sponsorStory===undefined||validSponsorStory(x.sponsorStory))&&typeof x?.headline==='string'&&x.headline.length<=250&&typeof x?.summary==='string'&&x.summary.length<=650)))&&
     (c.newsQueue===undefined||(Array.isArray(c.newsQueue)&&c.newsQueue.length<=8&&c.newsQueue.every(validQueuedEdition)))&&
-    (c.pendingNews===undefined||((c.pendingNews.sponsorStory===undefined||validSponsorStory(c.pendingNews.sponsorStory))&&(c.pendingNews.clubArrival===undefined||validClubArrival(c.pendingNews.clubArrival))&&typeof c.pendingNews.id==='string'&&c.pendingNews.id.length<90&&
+    (c.pendingNews===undefined||((c.pendingNews.goalCelebration===undefined||validGoalCelebrationReceipt(c.pendingNews.goalCelebration,c as Career))&&(c.pendingNews.sponsorStory===undefined||validSponsorStory(c.pendingNews.sponsorStory))&&(c.pendingNews.clubArrival===undefined||validClubArrival(c.pendingNews.clubArrival))&&typeof c.pendingNews.id==='string'&&c.pendingNews.id.length<90&&
       typeof c.pendingNews.headline==='string'&&c.pendingNews.headline.length<250&&
       typeof c.pendingNews.summary==='string'&&c.pendingNews.summary.length<650&&
       typeof c.pendingNews.future==='string'&&c.pendingNews.future.length<350&&

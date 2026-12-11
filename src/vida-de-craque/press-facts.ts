@@ -282,7 +282,7 @@ function classify(n:NewsOutcome,topic?:HeadlineTopic):[PressKind,PressCategory]{
  return ['choice','Bastidores']
 }
 function pressCopy(s:string){
- return withoutContractAmounts(s).replace(/\s*A decisão gera \+?\d+ pontos de exposição\./gi,'').trim()
+ return withoutContractAmounts(s).replace(/\s*A decisão gera \+?\d+ pontos? de exposição\./gi,'').trim()
 }
 const historicClub=(c:Career,age:number)=>c.seasonHistory?.find(s=>s.age===age)?.club
 export function pressFactForNews(c:Career,n:NewsOutcome,seq=0):PressFact{

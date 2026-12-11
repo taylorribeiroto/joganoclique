@@ -135,10 +135,10 @@ export function resolveSeasonFinanceReview(c:Career,index:number):Career{
   rapidLuxuryDebt=Math.max(0,(rapidLuxuryDebt??0)-(amount-principal))||undefined
  }
  const nextCash=c.money+(choice.money??0)
- const finance=financeMovement({...c,finance:f},'Plano da temporada · '+choice.label,choice.money??0)??f
+ const finance=choice.plan==='manter'?c.finance:financeMovement({...c,finance:f},'Plano da temporada · '+choice.label,choice.money??0)??f
  const summary=choice.description+' Caixa: '+brl(c.money)+' → '+brl(nextCash)+'.'
  return {...c,money:nextCash,finance,financeReviewSeason:c.year+1,rapidLuxuryDebt,
   history:[...c.history,{age:c.age,title:event.title,choice:choice.label,outcome:summary}].slice(-120),
-  pendingNews:{id:c.seed+'-balanco-privado-'+(c.year+1),eventId:event.id,age:c.age,club:c.club,
+  pendingNews:choice.plan==='manter'?undefined:{id:c.seed+'-balanco-privado-'+(c.year+1),eventId:event.id,age:c.age,club:c.club,
    headline:'Plano financeiro registrado',choice:choice.label,summary,future:'Sua temporada ainda não avançou.',tone:'mista',impacts:[],injury:false}}
 }

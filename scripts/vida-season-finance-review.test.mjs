@@ -50,7 +50,11 @@ test('Amortização preserva patrimônio, separa principal e registra uma única
 test('Sem renda não promete investimento ou limite inexistente',()=>{
  const c={...wealthy(),money:0,monthlySalary:0}
  assert.deepEqual(seasonFinanceReview(c).choices.map(x=>x.plan),['manter'])
- assert.equal(resolveSeasonFinanceReview(c,0).money,0)
+ const unchanged=resolveSeasonFinanceReview(c,0)
+ assert.equal(unchanged.money,0)
+ assert.equal(unchanged.pendingNews,undefined)
+ assert.equal(unchanged.finance,c.finance)
+ assert.equal(seasonFinanceReview(unchanged),undefined)
 })
 test('Profissional: uma rotina monetária no calendário, sem adiantar a temporada nem reabrir após salvar',()=>{
  let s=createProfessionalCareer(base(),true,true)

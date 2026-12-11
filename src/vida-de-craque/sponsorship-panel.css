@@ -92,6 +92,9 @@
 .vcs-offer-nav{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#dce7f3;font-size:.78rem;font-weight:850}
 .vcs-note,.vcs-feedback,.vcs-disclaimer{font-size:.74rem;color:var(--vcs-sub);line-height:1.42}
 .vcs-window{display:flex;align-items:start;gap:8px;border-left:2px solid var(--vcs-gold);padding-left:8px;margin-top:10px!important}
+.vcs-window .vcs-back{width:auto;flex:none;min-height:44px;text-decoration:underline;text-underline-offset:3px}
+.vcs-window:has(.vcs-back){align-items:center;flex-wrap:wrap}
+.vcs-window:has(.vcs-back) span{flex:1 1 180px}
 .vcs-window svg,.vcs-offer-blocked svg{flex:none;color:var(--vcs-gold)}
 .vcs-offer-blocked{display:flex;align-items:start;gap:6px;background:#3e321e;border:1px solid #917047;border-radius:7px;padding:7px;color:#fff0ce;grid-column:1/-1}
 .vcs-feedback{border-radius:8px;border:1px solid #6a846a;background:#243a37;color:#f2ffdd;padding:8px}

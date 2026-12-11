@@ -1,3 +1,4 @@
+import {careerTraits} from './career-traits'
 import GoalkeeperPerformance from './GoalkeeperPerformance'
 import {goalkeeperRecord} from './goalkeeper-record'
 import {SeasonMoneyDashboard} from './SeasonMoneyDashboard'
@@ -233,6 +234,7 @@ const personLabels:Record<LifePerson,string>={father:'Pai',mother:'Mãe',sibling
 export function RelationshipsScreen({career,name='Relacionamentos',onChooseLifestyle,onPendingChoice,...screen}:ScreenProps&{name?:string;onChooseLifestyle?:(value:Lifestyle)=>void;onPendingChoice?:()=>void}){
  const life=lifeOf(career)
  const children=familyChildren(career)
+ const traits=careerTraits(career)
  return <Screen {...screen} name={name} kind="relationships" Icon={UsersRound} subtitle="Veja como suas decisões afetam a família, os amigos e quem divide o campo com você.">
   <Box title="Rede do atleta" Icon={UsersRound}>
    <Meters items={[{label:'Família',value:life.metrics.family},{label:'Amizades',value:life.metrics.friendships},{label:'Entrosamento com o elenco',value:career.lifeState?.lockerRoom},{label:'Torcida',value:life.metrics.fans},{label:'Representante',value:life.people.agent.level}]}/>
@@ -258,7 +260,7 @@ export function RelationshipsScreen({career,name='Relacionamentos',onChooseLifes
   </Box>
   <Box title="Personalidade e imagem" Icon={Activity}>
    <Meters items={[{label:'Mental',value:life.metrics.mental},{label:'Disciplina',value:life.metrics.discipline},{label:'Imagem',value:life.metrics.image},{label:'Adaptação',value:life.metrics.adaptation},{label:'Fama',value:life.metrics.fame}]}/>
-   {life.traits.length>0&&<ul className="vc-life-chips" aria-label="Traços de personalidade">{life.traits.map(x=><li key={x}>{x}</li>)}</ul>}
+   {traits.length>0&&<ul className="vc-life-chips" aria-label="Traços de personalidade">{traits.map(x=><li key={x}>{x}</li>)}</ul>}
   </Box>
   {life.history.length>0&&<Box title="Escolhas que marcaram a carreira"><ul className="vc-life-history">{[...life.history].reverse().slice(0,15).map((x,i)=><li key={i}><span>T{x.season} · {x.age} anos</span><strong>{x.title}</strong><p>{x.choice}</p></li>)}</ul></Box>}
   {onChooseLifestyle&&<AthleteLifestyle career={career} onChoose={onChooseLifestyle}/>}

@@ -65,7 +65,7 @@ import CareerSetup, {type SetupMode} from './CareerSetup'
 import { professionalSaveEnabled } from './use-professional-save'
 import GameCover, {gameSharePath} from './GameCover'
 import GoalCelebration from './GoalCelebration'
-import { celebrationOptions, goalMomentStory, goalMomentTitle, queueOfflineGoalMoment, resolveOfflineGoalMoment } from './goal-moments'
+import { celebrationOptions, dismissOfflineGoalCelebration, goalMomentStory, goalMomentTitle, queueOfflineGoalMoment, resolveOfflineGoalMoment } from './goal-moments'
 import { postMatchPressEvent, queuePostMatchPress } from './post-match-press'
 import {readCareerChallenge} from './challenge'
 import CareerDashboard from './CareerDashboard'
@@ -393,7 +393,8 @@ export default function VidaDeCraque({goHome,playFromEntry=false}:{goHome:()=>vo
  const activeAgendaId=career&&elective.length?career.seed+':'+career.year+':'+elective.map(e=>e.id).join(','):undefined
  const agendaOpenNow=!!activeAgendaId&&agendaOpen===activeAgendaId
  const automaticExam=useMemo(()=>career?compactRapidRoutineExam(career):undefined,[career])
- const readyForRound=!party&&!earlyOffer&&!naturalization&&!debut&&!nationalMoment&&!rival&&!conference
+ const goalReceipt=career?.pendingNews?.goalCelebration
+ const readyForRound=!goalReceipt&&!party&&!earlyOffer&&!naturalization&&!debut&&!nationalMoment&&!rival&&!conference
  const autoRound=readyForRound&&rapidMatch?.kind==='automatic'&&!elective.length
  // Only administrative events or rounds without participation advance themselves.
  // The last state reference prevents applying them again on reload or render.
@@ -402,7 +403,7 @@ export default function VidaDeCraque({goHome,playFromEntry=false}:{goHome:()=>vo
   if(automaticExam&&automaticExam!==career)setCareer(previous=>previous===career?automaticExam:previous)
   else if(autoRound)setCareer(previous=>previous===career?advanceAbsentRapidMatch(career):previous)
  },[visible,readyForRound,autoRound,automaticExam,career,showCover,choosingMode,proOpen,accountHistory,tab,arenaOptions,historyOpen])
- const stage=career?.completed?(career.rapidSprint?'Rápido concluído':'Fim de carreira'):career?.pendingGoalMoment?'Comemoração do gol':conference?'Coletiva pós-jogo':career?.pendingNews?'Resultado da escolha':
+ const stage=career?.completed?(career.rapidSprint?'Rápido concluído':'Fim de carreira'):career?.pendingGoalMoment?'Comemoração do gol':goalReceipt?'Resultado da comemoração':conference?'Coletiva pós-jogo':career?.pendingNews?'Resultado da escolha':
    party?'Fora de campo · Festa':debut?'Memória da estreia':nationalMoment?'Seleção nacional':
    career?.pendingRoleDecision?'Definição de titularidade':career?.pendingFixture?'Partida simulada':
    career?.pendingMarket?'Janela de transferências':earlyOffer?'Primeira proposta do exterior':naturalization?'Naturalização':rival?'Janela intermediária':firstPersonal?.title??rapidOffice?.title??benchConversation?.title??rapidMatch?.title??moneyReview?.title??extraPitch?.title??event?.title??veteranChoice?.title??'Próxima etapa da carreira'
@@ -412,7 +413,7 @@ export default function VidaDeCraque({goHome,playFromEntry=false}:{goHome:()=>vo
   const changed=previousStep.current!==stepKey
   previousStep.current=stepKey
   if(!changed||!stepKey||tab!=='central')return
-  const phone=window.matchMedia('(max-width: 690px)').matches
+  const phone=window.matchMedia('(max-width: 720px)').matches
   const desktop=window.matchMedia('(min-width: 1024px)').matches
   if(!phone&&!desktop)return
   const frame=window.requestAnimationFrame(()=>{
@@ -487,7 +488,7 @@ export default function VidaDeCraque({goHome,playFromEntry=false}:{goHome:()=>vo
        <CareerFeature career={career}/>
        <CareerTraitNotice career={career}/>
       <section id="vc-screen-central" tabIndex={-1} role="tabpanel" aria-labelledby="vc-nav-central" hidden={tab!=='central'} className="vc-console-panel">
-       <div className={'vc-compact-game-grid vc-career-focus'+(career.completed?' vc-career-finished':'')+(!career.completed&&career.pendingNews&&!career.pendingGoalMoment&&!conference?' vc-world-focus':'')}>
+       <div className={'vc-compact-game-grid vc-career-focus'+(career.completed?' vc-career-finished':'')+(!career.completed&&career.pendingNews&&!career.pendingGoalMoment&&!goalReceipt&&!conference?' vc-world-focus':'')}>
         <section className="vc-panel vc-main-panel vc-compact-main">
           <div className="vc-console-matchline"><span>{career.completed?'ARQUIVO DA CARREIRA':career.pendingNews?.clubArrival||career.pendingMarket?'MERCADO':firstPersonal||rapidOffice?'BASTIDORES':'CARREIRA'}</span><span>{stage}</span><i aria-hidden="true"/></div>
           {commercialShortcut&&<button type="button" className="vc-next-offers-link vc-desktop-offers-link" onClick={()=>openSponsors(commercialShortcut.section)}>
@@ -513,6 +514,12 @@ export default function VidaDeCraque({goHome,playFromEntry=false}:{goHome:()=>vo
           {!career.completed&&career.pendingGoalMoment ? <GoalCelebration key={career.pendingGoalMoment.kind+'-'+career.pendingGoalMoment.season}
             moment={career.pendingGoalMoment} title={goalMomentTitle(career.pendingGoalMoment)} context={goalMomentStory(career.pendingGoalMoment)}
             choices={celebrationOptions(career.pendingGoalMoment)} onConfirm={id=>setCareer(prev=>prev&&prev===career?resolveOfflineGoalMoment(prev,id):prev)}/>
+           :!career.completed&&goalReceipt ? <GoalCelebration moment={goalReceipt.moment} title={goalMomentTitle(goalReceipt.moment)}
+            context={goalMomentStory(goalReceipt.moment,false)} choices={[]} receipt={{
+             choice:celebrationOptions(goalReceipt.moment).find(option=>option.id===goalReceipt.choice)?.label??'Comemoração registrada',
+             summary:goalReceipt.summary,
+             onContinue:()=>setCareer(prev=>prev===career?dismissOfflineGoalCelebration(prev):prev),
+            }}/>
            :conference ? <ArenaDecision career={career} event={conference} label="Imprensa esportiva"
             onSelect={index=>commitCareer(prev=>prev&&prev===career?resolvePostMatchPress(prev,index).career:prev)}/>
            :!career.completed&&career.pendingNews ? <ConsequenceNews career={career} news={career.pendingNews} onOpenJournal={career.pendingNews.eventId===SEASON_FINANCE_REVIEW?undefined:()=>openPanel('jornal')} onContinue={()=>commitCareer(prev=>prev&&prev===career?finishDecisionResult(prev):prev)}/>
@@ -653,7 +660,7 @@ export default function VidaDeCraque({goHome,playFromEntry=false}:{goHome:()=>vo
            setCareer(prev=>prev===career?next:prev)
            return true
           }}
-          busy={!canUseCommercialDesk(career)}
+          busy={!canUseCommercialDesk(career)} onResumeDecision={()=>goArena('carreira',true)}
           onAction={action=>{
            const next=takeCareerCommercialAction(career,action)
            if(next===career)return false

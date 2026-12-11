@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createCareer, validCareer } from '../src/vida-de-craque/engine.ts'
-import { celebrationOptions, queueOfflineGoalMoment, resolveOfflineGoalMoment } from '../src/vida-de-craque/goal-moments.ts'
+import { celebrationOptions, dismissOfflineGoalCelebration, goalMomentStory, queueOfflineGoalMoment, resolveOfflineGoalMoment } from '../src/vida-de-craque/goal-moments.ts'
 import { postMatchPressEvent, queuePostMatchPress, validPostMatchPress } from '../src/vida-de-craque/post-match-press.ts'
 import { collectEditorialFacts, currentEditorialStory, opensEditorialStoryAutomatically, resolvePostMatchPress } from '../src/vida-de-craque/press-pacing.ts'
 import { applyProfessionalChoice, createProfessionalCareer, professionalDecision, validProfessionalSave } from '../src/vida-de-craque/professional-career.ts'
@@ -49,6 +49,25 @@ test('gol primeiro comprovado: comemora sem opção de lembrança, depois respon
  assert.ok(validCareer(JSON.parse(JSON.stringify(response.career))))
  assert.throws(()=>resolvePostMatchPress(response.career,1),/indisponível/)
 })
+test('a confirmação do gol preserva o resultado e a manchete da decisão anterior',()=>{
+ const before=career()
+ const played=result(before,{opponent:'Vasco da Gama',scoreUs:2,scoreThem:2})
+ played.decisionPresentation={...played.decisionPresentation,lastKind:'match-win',storyKey:'match-1-2'}
+ const pending=queueOfflineGoalMoment(before,played)
+ const confirmed=JSON.parse(JSON.stringify(resolveOfflineGoalMoment(pending,'silencio')))
+ assert.ok(validCareer(confirmed))
+ const receipt=confirmed.pendingNews.goalCelebration
+ assert.equal(receipt.choice,'silencio')
+ assert.match(receipt.summary,/reorganizar o time/)
+ assert.match(goalMomentStory(receipt.moment,false),/81 minutos contra Vasco da Gama.*Santos 2 × 2 Vasco da Gama/)
+ assert.doesNotMatch(goalMomentStory(receipt.moment,false),/Como você/)
+ const continued=dismissOfflineGoalCelebration(confirmed)
+ assert.deepEqual(JSON.parse(JSON.stringify(continued.pendingNews)),played.pendingNews)
+ assert.deepEqual(continued.decisionPresentation,{...played.decisionPresentation,storyKey:undefined})
+ assert.deepEqual(continued.history,confirmed.history)
+ assert.equal(dismissOfflineGoalCelebration(continued),continued)
+})
+
 test('derrota importante: opções distintas e nenhum convite a quem não entrou em campo',()=>{
  const before=career()
  const completed=result(before,{scoreUs:0,scoreThem:1,playerGoals:0,points:0,line:[opponent(57)]})

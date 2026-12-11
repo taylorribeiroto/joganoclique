@@ -195,7 +195,7 @@ export default function MarketBoard({career,onAccept,onRetire,onAthlete,onJourna
        <span className="vc-transfer-offer-club"><strong>{offer.club}</strong><small>{offer.league} · {offer.country}</small></span>
        <span className="vc-transfer-offer-pay"><small>Salário</small><strong>{transferMoney(offer.salary)}/mês</strong>
         <SalaryEquivalent salary={offer.salary} offerCountry={offer.country}/></span>
-       <span className="vc-transfer-offer-duration"><small>Contrato</small><strong>{offerPeriod(offer)}</strong></span>
+       <span className="vc-transfer-offer-duration"><small>Duração</small><strong>{offerPeriod(offer)}</strong></span>
        <span className="vc-transfer-type">{withoutClub?"Sem taxa":offerType(offer,keepsMarketContract(career,offer))}</span><ChevronRight size={16} aria-hidden="true"/>
       </button>)}
       {ordered.length===0&&<p className="vc-transfer-empty">Nenhuma proposta registrada nesta janela.</p>}

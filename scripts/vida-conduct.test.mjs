@@ -1,3 +1,4 @@
+import {careerTraits} from '../src/vida-de-craque/career-traits.ts'
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {acknowledgeNews,activateCareerVariety,applyCareerSideDecision,canRetireCareer,createCareer,currentEvent,decide,
@@ -33,6 +34,15 @@ const find=(suffix,params={},testFn=()=>true)=>{
  }
  throw Error('não há cenário para '+suffix)
 }
+test('uma sanção invalida o traço exemplar herdado das escolhas de vida em saves antigos',()=>{
+ const c=athlete('lenda')
+ c.life={...c.life,traits:['Profissional exemplar']}
+ assert.ok(careerTraits(c).includes('Profissional exemplar'))
+ const traits=careerTraits({...c,conduct:{...c.conduct,cases:1}})
+ assert.ok(traits.includes('Manchado pelo doping'))
+ assert.ok(!traits.includes('Profissional exemplar'))
+})
+
 test('Rápido: aceitar oferta arriscada abre uma apuração que não avança idade nem dias',()=>{
  const [c]=find('proposta',{},deliberate)
  assert.equal(rapidSeasonOffice(c).id,'conduta-antidoping-proposta')

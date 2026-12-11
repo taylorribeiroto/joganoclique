@@ -45,9 +45,13 @@ export function benchConversationEvent(c:Career):Event|undefined{
    headline:'Atleta pede ao empresário para avaliar outros clubes',storyResult:canMove?'Você autorizou uma sondagem privada. Seu contrato segue igual até a confirmação de uma oferta.':
    'Seu empresário registrou que você quer mudar de clube quando o vínculo permitir.'},
  ]
- return {id:BENCH_CONVERSATION_ID,title:'Poucos minutos: o banco incomoda',category:'campo',visual:'training',
+ const followUp=c.benchConversation?.club===c.club?c.benchConversation.path:undefined
+ const previousAttempt=followUp==='treinador'?'Você já conversou com a comissão, mas a sequência ainda não veio.':
+  followUp==='empresario'?'Seu representante já levou o caso à diretoria e sua situação continua aberta.':
+  followUp==='sondar-clubes'?'A sondagem anterior não mudou seu papel no elenco.':undefined
+ return {id:BENCH_CONVERSATION_ID,title:previousAttempt?'A disputa por minutos continua':'Poucos minutos: o banco incomoda',category:'campo',visual:'training',
   story:'Em duas temporadas consecutivas no '+c.club+', você atuou pouco: '+previous.minutes!.toLocaleString('pt-BR')+' min na T'+previous.season+' e '+latest.minutes!.toLocaleString('pt-BR')+' min na T'+latest.season+
-   '. Você está disponível, mas sem a sequência que queria. Como prefere lidar com isso?',choices}
+   '. '+(previousAttempt??'Você está disponível, mas sem a sequência que queria.')+' Como prefere lidar com isso?',choices}
 }
 
 export function benchConversationReceipt(c:Career,index:number):BenchConversation|undefined{

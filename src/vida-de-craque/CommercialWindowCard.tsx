@@ -28,7 +28,7 @@ export default function CommercialWindowCard({career,campaign,paused,onOpen,onDi
  return <aside className="vc-commercial-window" data-state={card.status} data-highlight={prominent||undefined} aria-label="Janela comercial de patrocínios">
   <header>
    <span><Handshake size={17} aria-hidden="true"/> Patrocínios</span>
-   <small><CalendarDays size={13} aria-hidden="true"/> Temporada {card.season}{offers?' · Janela aberta':''}</small>
+   <small><CalendarDays size={13} aria-hidden="true"/> Temporada {card.season}{offers?(card.paused?' · Negociação pausada':' · Janela aberta'):''}</small>
   </header>
   <div className="vc-commercial-window-main">
    <div>
