@@ -189,3 +189,30 @@ test('Rápido: rodada no banco anda uma vez sem despachar uma escolha ou apagar 
  assert.equal(fresh.matchHistory.at(-1).playerGoals+fresh.matchHistory.at(-1).playerAssists,0)
  assert.equal(advanceAbsentRapidMatch(fresh),fresh)
 })
+
+test('o Rápido integra consequências comuns à próxima tela sem consumir outra rodada ou apagar o jornal',async()=>{
+ const {inlineRapidPersonalResult,rapidPersonalReceipt}=await import('../src/vida-de-craque/rapid-pacing.ts')
+ const {stampDecisionPresentation}=await import('../src/vida-de-craque/press-pacing.ts')
+ const {stampPressTransition}=await import('../src/vida-de-craque/press-facts.ts')
+ let routine=0
+ for(let i=1;i<=30;i++){
+  const before=create(i)
+  const e=rapidSeasonPersonal(before)
+  const after=stampDecisionPresentation(before,stampPressTransition(before,resolveRapidSeasonPersonal(before,e.choices.length-1)))
+  const next=inlineRapidPersonalResult(before,after)
+  if(after!==next){
+   routine++
+   assert.equal(next.pendingNews,undefined)
+   assert.equal(next.year,before.year)
+   assert.equal(next.phase,before.phase)
+   assert.deepEqual(next.stats,after.stats)
+   assert.equal(next.newsArchive,after.newsArchive)
+   assert.equal(rapidPersonalReceipt(JSON.parse(JSON.stringify(next)))?.id,after.pendingNews.id)
+  }
+  for(const override of [{injury:true},{edition:'polemica'}]){
+   const important={...after,pendingNews:{...after.pendingNews,...override}}
+   assert.equal(inlineRapidPersonalResult(before,important),important)
+  }
+ }
+ assert.ok(routine>0)
+})

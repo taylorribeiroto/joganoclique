@@ -1,6 +1,7 @@
 import { ArrowUpRight,BarChart3,ChevronDown,Swords } from 'lucide-react'
 import { CraqueCrest } from './CareerHub'
 import CareerPhoto from './CareerPhoto'
+import TimedDecision from './TimedDecision'
 import type { PhotoScene } from './career-visuals'
 import type { rapidSeasonMatch } from './engine'
 import type { MatchAction } from './matches'
@@ -35,9 +36,9 @@ export default function RapidMatchMoment({match,onChoose}:{
    <h2 className="vc-story-heading">{match.title}</h2>
    <p className="vc-story-narrative">{prompt}{match.competitionNote&&<> <span>{match.competitionNote}</span></>}</p>
   </div>
-  <div className="vc-decision-deck">
+  <TimedDecision<MatchAction> key={fixture.season+':'+fixture.round+':'+fixture.moment} onSelect={onChoose} renderChoices={pick=><div className="vc-decision-deck">
    <div className="vc-story-choices" role="group" aria-label="Escolhas do lance">
-    {match.options.map(choice=><button type="button" className="vc-story-choice" key={choice.id} onClick={()=>onChoose(choice.id)}>
+    {match.options.map(choice=><button type="button" className="vc-story-choice" key={choice.id} onClick={()=>pick(choice.id)}>
      <span className="vc-play-image"><CareerPhoto scene={isRapidPlayAction(choice.id)?rapidPlayOption(choice.id).photo:art[choice.id]}/></span>
      <span className="vc-play-info"><strong>{choice.label}</strong></span>
      <ArrowUpRight className="vc-play-arrow" size={16} aria-hidden="true"/>
@@ -47,6 +48,6 @@ export default function RapidMatchMoment({match,onChoose}:{
     <summary><BarChart3 size={15} aria-hidden="true"/> Detalhes das opções <ChevronDown size={15} className="vc-play-more" aria-hidden="true"/></summary>
     <ul className="vc-play-details-list">{match.options.map(choice=><li key={choice.id}><strong>{choice.label}</strong><p>{choice.detail}</p></li>)}</ul>
    </details>
-  </div>
+  </div>}/>
  </section>
 }

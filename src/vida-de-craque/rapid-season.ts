@@ -30,7 +30,7 @@ export function rapidSeasonPersonal(c:Career):Event|undefined{
  const timed=variety.filter(e=>e.quick)
  const invited=adult.filter(e=>e.id.endsWith('famosa-premiacao'))
  const recent=c.newsArchive?.slice(-4).some(n=>n.eventId.endsWith('famosa-premiacao'))
- const pool=c.year%4===2&&timed.length?timed:invited.length&&!recent?invited:
+ const pool=c.year%2===0&&timed.length?timed:invited.length&&!recent?invited:
   c.year%3!==0&&adult.length?adult:variety.length?variety:adult.length?adult:RAPID_LIFE_OPENERS
  return pool[varietyHash(c.seed+'|rapido-temporada|'+c.year+'|'+c.club)%pool.length]
 }
