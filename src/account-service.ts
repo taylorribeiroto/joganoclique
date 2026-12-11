@@ -6,7 +6,7 @@ import {
 } from 'firebase/auth'
 import { connectFirestoreEmulator, doc, getDoc, getFirestore, runTransaction, serverTimestamp, writeBatch } from 'firebase/firestore/lite'
 import { cleanProfile, mergeProfile } from './account-profile'
-import { decodeProfessionalRecord, encodeProfessionalState, ProfessionalSaveError, professionalCloudEnabled, type ProfessionalCommit } from './vida-de-craque/professional-save'
+import { decodeStoredProfessionalRecord, encodeStoredProfessionalState, ProfessionalSaveError, professionalCloudEnabled, type ProfessionalCommit } from './vida-de-craque/professional-save'
 import { decodeCareerHistory, historyWithEntry, type ArchivedCareer } from './vida-de-craque/career-account-history'
 import { newProfile, normalizeProfile, type PlayerProfile } from './player'
 
@@ -104,19 +104,19 @@ export const readProfessionalCareer = async <T>(u:User,validate:(value:unknown)=
   professionalUser(u)
   const row=await getDoc(proRef(u))
   professionalUser(u)
-  return row.exists()&&row.data()?.payload!==null?decodeProfessionalRecord(row.data(),validate):null
+  return row.exists()&&row.data()?.payload!==null?decodeStoredProfessionalRecord(row.data(),validate):null
 }
 
 export const commitProfessionalCareer = async <T>(u:User,state:T,kind:ProfessionalCommit,expectedRevision:number|null,validate:(value:unknown)=>value is T) => {
   professionalUser(u)
   if(kind!=='setup'&&kind!=='progress')throw new ProfessionalSaveError('pro/invalid-state')
-  const payload=encodeProfessionalState(state,validate)
+  const payload=await encodeStoredProfessionalState(state,validate)
   const row=proRef(u)
   const commit=()=>runTransaction(db,async tx=>{
     professionalUser(u)
     const snapshot=await tx.get(row)
     const raw=snapshot.data()
-    const saved=snapshot.exists()&&raw?.payload!==null?decodeProfessionalRecord(raw,validate):null
+    const saved=snapshot.exists()&&raw?.payload!==null?await decodeStoredProfessionalRecord(raw,validate):null
     if(kind==='setup'){
       if(expectedRevision!==null||saved)throw new ProfessionalSaveError('pro/conflict')
       const nextRevision=raw?raw.revision+1:1
