@@ -1,0 +1,26 @@
+/* Editorial subject identification. The match/news photograph remains visible behind it. */
+.vc-world-press .vc-press-sponsor-identity{
+ display:flex;align-items:center;min-inline-size:0;max-inline-size:min(66%,26rem);
+ gap:clamp(4px,1.1cqi,11px);padding:clamp(3px,.7cqi,8px);border:1px solid #fff6;
+ border-radius:3px;background:#101722ee;color:#fff;box-shadow:0 2px 10px #0008;
+ font:750 clamp(10px,2.05cqi,16px)/1.2 var(--press-body,sans-serif);
+}
+.vc-world-press .vc-press-sponsor-identity>bdi{min-inline-size:0;overflow-wrap:anywhere}
+.vc-world-press .vc-press-sponsor-identity>img{
+ display:block;flex:none;inline-size:clamp(52px,14cqi,98px);block-size:auto;max-block-size:55px;
+ object-fit:contain;border-radius:2px;
+}
+.vc-world-press .vc-press-sponsor-identity>.vc-sponsor-mark{
+ display:block;flex:none;inline-size:clamp(27px,8cqi,42px);block-size:auto;
+}
+.vc-world-press .vc-broadcast-video-wall .vc-press-sponsor-identity{
+ position:absolute;inset:auto 3% 4% auto;z-index:2;max-inline-size:94%;
+ font-size:clamp(8px,2.1cqi,14px);
+}
+.vc-world-press .vc-broadcast-video-wall .vc-press-sponsor-identity>img{
+ inline-size:clamp(44px,17cqi,106px);max-block-size:clamp(30px,14cqi,58px);
+}
+@container vc-newsroom (max-width:390px){
+ .vc-world-press .vc-press-sponsor-identity[data-sponsor-format="site"]{max-inline-size:65%}
+ .vc-world-press .vc-press-sponsor-identity[data-sponsor-format="tv"]{max-inline-size:96%}
+}

@@ -2,6 +2,7 @@ import type { PressLanguage as ReadingLanguage } from './press-language'
 import { useId, useRef, useState, type CSSProperties, type ReactNode, type TouchEvent } from 'react'
 import { ArrowRight, CalendarDays, ChevronLeft, ChevronRight, ClipboardList, Languages, Radio, Search } from 'lucide-react'
 import { CoverageImage } from './EditorialFront'
+import WorldPressSponsor, {type SponsorPressIdentity} from './WorldPressSponsor'
 import type { PressKind } from './press-facts'
 import { CraqueCrest } from './CareerHub'
 import type { PhotoScene } from './career-visuals'
@@ -17,6 +18,7 @@ import './press-photo-framing.css'
 import './press-reading.css'
 import './press-responsive-news.css'
 import './press-real-site.css'
+import './press-sponsor-editorial.css'
 import './press-real-tv.css'
 
 export interface WorldPressStory {
@@ -28,6 +30,7 @@ export interface WorldPressStory {
  section:string
  date:string
  place?:string
+ sponsor?:SponsorPressIdentity
  scoreline?:string
  celebration?:boolean
  urgent?:boolean
@@ -63,7 +66,7 @@ export interface WorldPressEditionProps extends Omit<WorldPressStory,'id'> {
 }
 
 export default function WorldPressEdition({
- brand,articleLocale,readingControl,articleId,headline,deck,body,original,section,date,place,scoreline,celebration,urgent,visual,kind,club,art,photoContext,followUp,heading:Title='h2',
+ brand,articleLocale,readingControl,articleId,headline,deck,body,original,section,date,place,scoreline,celebration,sponsor,urgent,visual,kind,club,art,photoContext,followUp,heading:Title='h2',
  related=[],onSelectRelated,navigation,sections=[],reach,tools,toolsOpen,onTools,children,controls,careerControls,format='site',onFormat,
 }:WorldPressEditionProps){
  const titleId=useId()
@@ -74,7 +77,7 @@ export default function WorldPressEdition({
  const ui=(key:PressUIKey)=>pressUI('br',key)
  const editorial=(key:PressUIKey)=>pressUI(brand,key)
  const editorialLang={lang:brandLocale.code,dir:brandLocale.dir}
- const stories=[{id:rootId,headline,deck,body,original,section,date,place,scoreline,celebration,urgent,visual,kind,club,art,photoContext,followUp},...related.filter(item=>item.id!==rootId)]
+ const stories=[{id:rootId,headline,deck,body,original,section,date,place,scoreline,celebration,sponsor,urgent,visual,kind,club,art,photoContext,followUp},...related.filter(item=>item.id!==rootId)]
  const rootKey=brand.id+'|'+rootId
  const [preview,setPreview]=useState<{root:string;id:string}|null>(null)
  const selectedIndex=preview?.root===rootKey?Math.max(0,stories.findIndex(story=>story.id===preview.id)):0
@@ -167,7 +170,8 @@ export default function WorldPressEdition({
     {isTV?<BroadcastFooter story={current} locale={l}/>:<figure className={'vc-press-image'+(current.photoContext?' has-story-context':'')}>
      <CoverageImage visual={current.visual} art={current.art} kind={current.kind} celebration={current.celebration} loading="eager"/>
      {!current.photoContext&&<figcaption className="vc-press-photo-credit">
-      <span className="vc-press-photo-signature" {...editorialLang}>{current.celebration?pressIllustrationLabel(brand):brand.monogram}</span>
+      {current.sponsor?<WorldPressSponsor identity={current.sponsor} format="site"/>:
+       <span className="vc-press-photo-signature" {...editorialLang}>{current.celebration?pressIllustrationLabel(brand):brand.monogram}</span>}
       {current.club&&<span className="vc-press-photo-credit-club"><CraqueCrest name={current.club} size={23}/><b>{current.club}</b></span>}
      </figcaption>}
      {current.photoContext&&<figcaption className="vc-press-photo-context">

@@ -56,7 +56,7 @@ async function downloadCareer(c:ExpressCareer){
 const routes:Record<Exclude<ArenaDestination,'opcoes'>,[CareerTab,string]>={
  inicio:['central','vc-screen-central'],carreira:['central','vc-screen-central'],calendario:['clube','vc-arena-calendar'],
  desempenho:['atleta','vc-arena-performance'],financas:['atleta','vc-arena-finance'],relacionamentos:['atleta','vc-arena-life'],
- historico:['clube','vc-arena-history'],treino:['atleta','vc-arena-training'],contratos:['atleta','vc-arena-contracts'],
+ historico:['clube','vc-arena-history'],treino:['atleta','vc-arena-training'],contratos:['atleta','vc-arena-contracts'],patrocinios:['atleta','vc-arena-finance'],
  vida:['atleta','vc-arena-life'],midia:['jornal','vc-screen-jornal'],estatisticas:['atleta','vc-arena-statistics'],
  conquistas:['clube','vc-arena-achievements'],
 }
@@ -189,7 +189,7 @@ export default function ExpressMode({draft,saveKey,trio,onBack,onChooseMode,onPr
     navigation={<><CareerTabs tab={tab} select={select} listRef={tabList}/><ArenaTopNav active={arena} go={go}/></>}
     actions={<ArenaSeason career={chrome} go={go}/>}/>
    <div className="vc-arena-desk">
-    <ArenaRail active={arena} go={go}/>
+    <ArenaRail showCommercial={false} active={arena} go={go}/>
     <ConsoleSidebar career={chrome} open={select} broadcast overall={expressOverall(career)}/>
     <div className="vc-arena-main">
      <CareerFeature career={chrome} modeLabel="Express"/>

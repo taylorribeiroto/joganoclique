@@ -1,3 +1,7 @@
+import {careerCommercialCampaign} from './career-commercial'
+import {sponsorshipPanelView} from './commercial-sponsorship'
+import SponsorshipPanel from './SponsorshipPanel'
+import {applyProfessionalSponsorship,applyProfessionalSponsorshipCampaign,attachProfessionalCommercial} from './professional-career'
 import { startingShirtNumber } from './field-career'
 import CareerStoryLegacy from './CareerStoryLegacy'
 import CareerTraitNotice from './CareerTraitNotice'
@@ -207,12 +211,12 @@ export default function ProfessionalCareer({draft,onBack,onBackToCover,onChooseM
   const source=useDraft?setupDraft:activateStoryPack(createCareer(name.trim(),position,'lenda',seed,setupDraft?.shirtName??name.trim(),setupDraft?.dominantFoot??'Direita',startingShirtNumber(setupDraft?.shirtNumber),startingClub.id,nationality,startAge,setupAgent,setupDraft?.lifestyle,setupAgentId))
   // The rendered record's revision still protects an explicit replacement.
   // Do not delete the existing save before the new one is committed.
-  void run(()=>cloud.commit(createProfessionalCareer({...source,pressLanguage,negotiationPriority},true),record?'progress':'setup'),'Carreira criada. Seu progresso fica separado do modo sem conta.')
+  void run(()=>cloud.commit(createProfessionalCareer({...source,pressLanguage,negotiationPriority},true,true),record?'progress':'setup'),'Carreira criada. Seu progresso fica separado do modo sem conta.')
    .then(ok=>{if(ok){setNewJourney(false);setDismissed(undefined);setTab('inicio')}})
  }
  const pick=(id:string,request?:NegotiationRequest)=>{
   if(!decision||!state||busy||cloud.status!=='ready')return Promise.resolve(false)
-  return run(()=>cloud.commit(applyProfessionalChoice(state,id,true,request),'progress'))
+  return run(()=>cloud.commit(attachProfessionalCommercial(applyProfessionalChoice(state,id,true,request)),'progress'))
  }
  const chooseAuth=(m:typeof login)=>{setLogin(m);setFeedback(null)}
  const onCareer=tab==='inicio'||tab==='carreira'
@@ -262,7 +266,7 @@ export default function ProfessionalCareer({draft,onBack,onBackToCover,onChooseM
    if(next===state)return
    // The cloud hook binds this commit to the displayed revision. On a stale
    // or failed write, reload the record rather than applying this round again.
-   await cloud.commit(next,'progress')
+   await cloud.commit(attachProfessionalCommercial(next),'progress')
   })
  },[visible,automaticRevision,state,onCareer,confirmErase,optionsOpen,busy,cloud.status,cloud.commit])
 
@@ -281,6 +285,8 @@ export default function ProfessionalCareer({draft,onBack,onBackToCover,onChooseM
  const categoryName=decision?({treino:'Treino',elenco:'Elenco',saude:'Saúde','vida-pessoal':'Vida pessoal',imprensa:'Imprensa',clube:'Clube',mercado:'Mercado',carreira:'Carreira'} as Record<string,string>)[decision.category]??decision.category:null
 
  const season=career?Math.max(1,decision?.match?.season??careerUiSeason(career)):1
+ const campaign=career&&state&&!state.pendingMatch&&!state.pendingCelebration?careerCommercialCampaign(career,state.seasonProgress):undefined
+ const commercialOffers=career?sponsorshipPanelView(career).offers.filter(x=>!x.blocked).length:0
  const progress=state?Math.min(state.seasonProgress,PROFESSIONAL_SEASON_TARGET):0
  const blockOfSeason=Math.min(10,1+Math.floor(progress*10/PROFESSIONAL_SEASON_TARGET))
  const progressPct=Math.round(progress/PROFESSIONAL_SEASON_TARGET*100)
@@ -397,6 +403,8 @@ export default function ProfessionalCareer({draft,onBack,onBackToCover,onChooseM
     </header>
     <CareerTraitNotice career={career}/>
     {feedback&&<p className="vc-pro-feedback" role={feedback.error?'alert':'status'}>{feedback.text}</p>}
+    {onCareer&&!career.completed&&(commercialOffers>0||campaign)&&<button type="button" className="vc-pro-secondary"
+     onClick={()=>onTab('patrocinios')}>{campaign?'Agenda comercial: '+campaign.title:'Janela comercial · '+commercialOffers+' proposta(s)'}</button>}
     {onCareer&&<div className="vc-pro-panel vc-pro-decision">
      <div className="vc-pro-meter" aria-label="Progresso da carreira" aria-live="polite"><span><CalendarDays size={20} aria-hidden="true"/> {state.decisionCount} decisões na carreira</span><b><InfinityIcon size={22} aria-hidden="true"/> Sem limite diário</b></div>
      {!career.completed&&!showingResult&&!state.pendingCelebration&&!career.pendingPostMatchPress&&displayOutcome&&<div className="vc-pro-last-choice" aria-label="Última escolha">
@@ -479,29 +487,43 @@ export default function ProfessionalCareer({draft,onBack,onBackToCover,onChooseM
      onTraining={action=>{
       if(busy||cloud.status!=='ready')return false
       const next=updateProfessionalCareerLife(state,c=>takeLifeTraining(c,action))
-      return next===state?false:run(()=>cloud.commit(next,'progress'))
+      return next===state?false:run(()=>cloud.commit(attachProfessionalCommercial(next),'progress'))
      }}/>}
     {tab==='financas'&&<FinanceScreen career={career} season={season} headingId="vc-pro-active-life-screen" onBack={()=>onTab('inicio')}
      financeBusy={busy||cloud.status!=='ready'||!!(state.pendingMatch||state.pendingCelebration||career.pendingPostMatchPress||career.pendingMarket)}
-     onFinance={index=>{const next=updateProfessionalCareerLife(state,c=>takeLifeFinance(c,index));if(next!==state)void run(()=>cloud.commit(next,'progress'))}}
-     onInvest={order=>{const next=updateProfessionalCareerLife(state,c=>takeCareerInvestment(c,order));if(next!==state)void run(()=>cloud.commit(next,'progress'))}}
+     onFinance={index=>{const next=updateProfessionalCareerLife(state,c=>takeLifeFinance(c,index));if(next!==state)void run(()=>cloud.commit(attachProfessionalCommercial(next),'progress'))}}
+     onInvest={order=>{const next=updateProfessionalCareerLife(state,c=>takeCareerInvestment(c,order));if(next!==state)void run(()=>cloud.commit(attachProfessionalCommercial(next),'progress'))}}
      onPendingChoice={career.pendingMarket||decision?.event?.id==='vida-financas-planejamento'?()=>onTab('carreira'):undefined}
      details={<SponsorshipDesk career={career} event={decision?.event??null}/>}/>}
+    {tab==='patrocinios'&&<div id="vc-pro-active-life-screen" tabIndex={-1}>
+     <SponsorshipPanel career={career} onBack={()=>onTab('inicio')} campaign={campaign}
+      onCampaign={async index=>{
+       if(!campaign)return false
+       const next=applyProfessionalSponsorshipCampaign(state,campaign.id,index)
+       return next===state?false:run(()=>cloud.commit(next,'progress'))
+      }}
+      busy={busy||cloud.status!=='ready'||!!(state.pendingMatch||state.pendingCelebration||career.pendingPostMatchPress)}
+      onAction={async action=>{
+       const next=applyProfessionalSponsorship(state,action)
+       return next===state?false:run(()=>cloud.commit(next,'progress'))
+      }}/>
+    </div>}
     {tab==='contratos'&&<div className="vc-pro-broadcast-stack">
      <h2 className="vc-pro-subsection-title">Contratos</h2>
+     <button type="button" className="vc-pro-secondary" onClick={()=>onTab('patrocinios')}>Abrir Patrocínios pessoais</button>
      <ArenaFinances career={career}/>
      <ContractDesk career={career} progress={professionalContractProgress(state)} busy={busy||cloud.status!=='ready'||!!(state.pendingMatch||state.pendingCelebration)}
       onRelease={async()=>{
        const next=applyProfessionalVoluntaryRelease(state)
        if(next===state)return false
-       const saved=await run(()=>cloud.commit(next,'progress'))
+       const saved=await run(()=>cloud.commit(attachProfessionalCommercial(next),'progress'))
        if(saved)onTab('carreira')
        return saved
       }}
       onChoose={async index=>{
        const next=applyProfessionalContractRaise(state,index)
        if(next===state)return false
-       const saved=await run(()=>cloud.commit(next,'progress'))
+       const saved=await run(()=>cloud.commit(attachProfessionalCommercial(next),'progress'))
        if(saved)onTab('carreira')
        return saved
       }}/>

@@ -1,5 +1,6 @@
 import type {CSSProperties} from 'react'
 import {CoverageImage} from './EditorialFront'
+import WorldPressSponsor from './WorldPressSponsor'
 import {pressAnchorForBrand} from './press-anchors'
 import type {PressBrand} from './press-brands'
 import {pressIllustrationLabel,pressLocaleForBrand,pressUI} from './press-locales'
@@ -21,8 +22,9 @@ export function BroadcastStage({brand,story}:{brand:PressBrand;story:WorldPressS
  const position=anchor?{backgroundPosition:(anchor.index%4)*100/3+'% '+Math.floor(anchor.index/4)*100/3+'%'} as CSSProperties:undefined
  const locale=pressLocaleForBrand(brand)
  return <div className="vc-broadcast-stage">
-  <div className="vc-broadcast-video-wall" aria-hidden="true">
+  <div className="vc-broadcast-video-wall">
    <CoverageImage visual={story.visual} art={story.art} kind={story.kind} celebration={story.celebration} loading="eager"/>
+   {story.sponsor&&<WorldPressSponsor identity={story.sponsor} format="tv"/>}
    {story.celebration&&<span className="vc-broadcast-image-note" lang={locale.code} dir={locale.dir}>{pressIllustrationLabel(brand)}</span>}
   </div>
   <div className="vc-broadcast-anchor" data-press-host={anchor?.brandId}>

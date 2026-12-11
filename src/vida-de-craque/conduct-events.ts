@@ -1,3 +1,5 @@
+import {adjustCommercialRelationship,commercialActiveContracts,endCommercialAgreement} from './commercial-sponsorship.ts'
+import {commercialBrand} from './commercial-brands.ts'
 import type {Career,Choice,Event,NewsOutcome,SeasonSummary} from './engine.ts'
 import {publicOf} from './celebrity-world.ts'
 import {CELEBRITY_BALANCE} from './celebrity-balance.ts'
@@ -309,6 +311,16 @@ export function commitConductChoice(before:Career,after:Career,event:Event,choic
    heat=deliberate?19:13;engagement=12
    c.nextMatchReadiness=clamp((c.nextMatchReadiness??0)-(deliberate?12:6),-20,20)
    const lost=[c.sponsor,p.deal?.name,c.bootContract?.brand].filter(Boolean)
+   // Only a confirmed sanction, never a preliminary exam, can invoke a morality clause.
+   if(c.commercial)for(const contract of commercialActiveContracts(before,y)){
+    const commercial=commercialBrand(contract.brandId)
+    const drop=deliberate?38:22
+    const changed=adjustCommercialRelationship(c.commercial,contract.brandId,-drop,y)
+    if(deliberate||contract.terms.strict||contract.relationship-drop<20){
+     c.commercial=endCommercialAgreement(changed,contract.slot,y,'A parceria terminou após sanção antidoping confirmada.','breach')
+     if(commercial)lost.push(commercial.name)
+    }else c.commercial=changed
+   }
    c.sponsor=undefined;p.deal=undefined;c.bootContract=undefined;c.bootNextOfferYear=Math.min(25,before.year+2)
    c.marketValue=Math.max(5000,Math.round((c.marketValue??before.marketValue??Math.max(5000,(before.monthlySalary||2500)*72))*
     (1-(deliberate?d.marketLoss:d.medicineMarketLoss))))
