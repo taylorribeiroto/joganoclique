@@ -159,7 +159,7 @@ export const SEARCH_ALIASES: Record<string, string[]> = {
   'mario': ['mario'], 'minecraft': ['minecraft'], 'sonic': ['sonic'],
   'carro': ['carros', 'corrida'], 'carros': ['carros'], 'moto': ['motos'],
   'futebol': ['futebol'], 'penalti': ['penaltis', 'futebol'], 'penaltis': ['penaltis'],
-  'carreira': ['futebol', 'penaltis'], 'simulador': ['simuladores', 'futebol'], 'jogador': ['futebol'], 'craque': ['futebol'], 'vida de craque': ['futebol'],
+  'carreira': ['futebol', 'penaltis'], 'simulador': ['simuladores', 'futebol'], 'jogador': ['futebol'], 'craque': ['futebol'], 'vida de craque': ['futebol'], 'atleta': ['futebol','esportes'], 'vida de jogador': ['futebol','penaltis'], 'futebol virtual': ['futebol'], 'estrela': ['futebol'], 'carreira de jogador': ['futebol','penaltis'],
   'maquiagem': ['maquiagem'], 'moda': ['moda', 'jogos-de-vestir'], 'vestir': ['jogos-de-vestir', 'moda'],
   'princesa': ['jogos-de-princesa'], 'colorir': ['jogos-de-colorir'], 'cozinhar': ['jogos-de-cozinhar'],
   'terror': ['terror'], 'zumbi': ['zumbis'], 'zumbis': ['zumbis'],
