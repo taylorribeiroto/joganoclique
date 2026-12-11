@@ -246,7 +246,6 @@
   .vida-craque-shell .vc-foot-options { gap:2px;padding:3px }
   .vida-craque-shell .vc-foot-options button { min-height:44px;white-space:nowrap;font-size:11px }
   .vida-craque-shell .vc-mobile-nationality { display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:6px 9px;margin-top:2px }
-  .vida-craque-shell .vc-mobile-nationality select { width:100%;min-width:0;border-width:1px;padding:4px 8px }
 
   .vida-craque-shell .vc-create-position .vc-create-caption { margin-bottom:8px }
   .vida-craque-shell .vc-tactical-pitch {
@@ -332,9 +331,23 @@
 .vida-craque-shell .vc-country-list button .vc-country-art{width:28px;height:21px;margin:0}
 .vida-craque-shell .vc-country-list button>span{min-width:0;overflow-wrap:break-word}
 .vida-craque-shell .vc-country-inline{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.vida-craque-shell .vc-country-select{position:relative}
-.vida-craque-shell .vc-country-select>.vc-country-art{position:absolute;z-index:1;left:10px;top:50%;transform:translateY(-50%);pointer-events:none}
-.vida-craque-shell .vc-country-select select{padding-left:44px}
+/* iOS renders native select options as text; the game picker keeps every flag visible. */
+.vida-craque-shell .vc-mobile-nationality>span{color:#dbe6ec;font-size:.73rem;font-weight:800;letter-spacing:.035em}
+.vida-craque-shell .vc-mobile-nation-trigger{display:flex;align-items:center;gap:9px;min-width:0;min-height:44px;padding:6px 9px;border:1px solid #8a778c;border-radius:9px;background:#1a1824;color:#f0f7ff;text-align:left}
+.vida-craque-shell .vc-mobile-nation-trigger>span{flex:1;overflow-wrap:anywhere}
+.vida-craque-shell .vc-mobile-nation-trigger>svg{flex-shrink:0}
+.vida-craque-shell .vc-mobile-nation-dialog{position:fixed;inset:0;margin:auto;width:min(440px,calc(100% - 24px));max-width:none;max-height:min(570px,77dvh);padding:14px;border:1px solid #607689;border-radius:18px;background:#141c29;color:#f0f7ff;box-shadow:0 20px 65px #000a;overflow:hidden}
+.vida-craque-shell .vc-mobile-nation-dialog[open]{display:flex;flex-direction:column;gap:10px}
+.vida-craque-shell .vc-mobile-nation-dialog::backdrop{background:#070b16bd}
+.vida-craque-shell .vc-mobile-nation-dialog header{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.vida-craque-shell .vc-mobile-nation-dialog header span{display:flex;align-items:center;gap:7px;color:#b6f879;font-size:.65rem;font-weight:850;letter-spacing:.08em}
+.vida-craque-shell .vc-mobile-nation-dialog h3{margin:4px 0 0;font-size:1.12rem;font-weight:850;line-height:1.15}
+.vida-craque-shell .vc-mobile-nation-dialog header button{display:grid;place-items:center;width:44px;height:44px;border:1px solid #607689;border-radius:10px}
+.vida-craque-shell .vc-mobile-nation-dialog .vc-country-list{min-height:0;max-height:none;flex:1;margin:0;overscroll-behavior:contain}
+.vida-craque-shell .vc-mobile-nation-dialog .vc-country-list button{padding:8px 6px;gap:5px;font-size:.78rem}
+.vida-craque-shell .vc-mobile-nation-dialog .vc-country-list button svg:last-child:not(:first-child){width:13px}
+.vida-craque-shell .vc-mobile-nation-dialog .vc-country-search input{font-size:16px}
+.vida-craque-shell :is(.vc-mobile-nation-trigger,.vc-mobile-nation-dialog button):focus-visible{outline:2px solid #b6f879;outline-offset:-2px}
 .vida-craque-shell .vc-mode-choices.vc-mode-choices-pro{grid-template-columns:repeat(4,minmax(0,1fr))}
 @media(max-width:767px){.vida-craque-shell .vc-mode-choices.vc-mode-choices-pro{grid-template-columns:repeat(2,minmax(0,1fr))}}
 

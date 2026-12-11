@@ -5,7 +5,7 @@ import type { RenownedAgentId } from './renowned-agents'
 import LifestylePicker, { LifestyleSummary } from './LifestylePicker'
 import { HOBBIES, PERSONALITIES, type Lifestyle } from './lifestyle'
 import { useEffect, useMemo, useRef, useState, type Dispatch, type KeyboardEvent, type SetStateAction } from 'react'
-import { ArrowLeft, ArrowRight, Check, ChevronRight, Search, ShieldCheck, Sparkles, Trophy, BriefcaseBusiness, Crown, Gamepad2, Goal, Rocket, Scale, UserRound, IdCard, Shield, Users, Activity, CirclePlay, Globe2, Target, Pencil, X, Zap } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, ChevronDown, ChevronRight, Search, ShieldCheck, Sparkles, Trophy, BriefcaseBusiness, Crown, Gamepad2, Goal, Rocket, Scale, UserRound, IdCard, Shield, Users, Activity, CirclePlay, Globe2, Target, Pencil, X, Zap } from 'lucide-react'
 import { COUNTRIES, type Club } from './clubs'
 import { createExpressCareer, expressOverall, EXPRESS_START_AGE, EXPRESS_BLOCK_YEARS } from './express-career'
 import { FEET, MODES, POSITIONS, representativeLabel, initialPlayerStats, playerOverall, shirtLabel, type Foot, type Mode, type SelectableAgent } from './engine'
@@ -75,6 +75,7 @@ export default function CareerSetup(props:Props){
  const [mobile,setMobile]=useState(()=>typeof window!=='undefined'&&window.matchMedia(MOBILE_QUERY).matches)
  const mobileHeading=useRef<HTMLHeadingElement>(null)
  const stageHeading=useRef<HTMLHeadingElement>(null)
+ const countryDialog=useRef<HTMLDialogElement>(null)
  const kitDialog=useRef<HTMLDialogElement>(null)
  const modeGroup=useRef<HTMLDivElement>(null)
  const appearanceDialog=useRef<HTMLDialogElement>(null)
@@ -231,12 +232,28 @@ export default function CareerSetup(props:Props){
        </div>
        </>}
        {mobile&&<div className="vc-mobile-nationality">
-        <label htmlFor="vc-mobile-nation">Nacionalidade</label>
-        <div className="vc-country-select"><CountryFlag country={props.nationality}/>
-         <select id="vc-mobile-nation" value={props.nationality} onChange={e=>props.selectNationality(e.target.value)}>
-          {COUNTRIES.map(country=><option key={country} value={country}>{country}</option>)}
-         </select>
-        </div>
+        <span id="vc-mobile-nation-label">Nacionalidade</span>
+        <button type="button" className="vc-mobile-nation-trigger" aria-haspopup="dialog"
+         aria-labelledby="vc-mobile-nation-label vc-mobile-nation-value"
+         onClick={()=>{setSearch('');countryDialog.current?.showModal()}}>
+         <CountryFlag country={props.nationality}/><span id="vc-mobile-nation-value">{props.nationality}</span><ChevronDown size={17} aria-hidden="true"/>
+        </button>
+        <dialog className="vc-mobile-nation-dialog" ref={countryDialog} aria-labelledby="vc-mobile-nation-title" onClose={()=>setSearch('')}>
+         <header>
+          <div><span><Globe2 size={14} aria-hidden="true"/> IDENTIDADE DO ATLETA</span><h3 id="vc-mobile-nation-title">Escolha sua nacionalidade</h3></div>
+          <form method="dialog"><button type="submit" aria-label="Fechar países" autoFocus><X size={20} aria-hidden="true"/></button></form>
+         </header>
+         <label htmlFor="vc-mobile-nation-search" className="vc-visually-hidden">Buscar país</label>
+         <div className="vc-country-search"><Search size={17} aria-hidden="true"/><input id="vc-mobile-nation-search" type="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar país..."/></div>
+         <div className="vc-country-list" role="group" aria-label="Países disponíveis">
+          {countries.map(country=><button key={country} type="button" aria-pressed={props.nationality===country}
+           className={props.nationality===country?'chosen':''}
+           onClick={()=>{props.selectNationality(country);countryDialog.current?.close()}}>
+           <CountryFlag country={country}/><span>{country}</span>{props.nationality===country&&<Check size={15} aria-hidden="true"/>}
+          </button>)}
+          {countries.length===0&&<p className="vc-country-empty" role="status">Nenhum país encontrado.</p>}
+         </div>
+        </dialog>
        </div>}
      </div>
    </div>
