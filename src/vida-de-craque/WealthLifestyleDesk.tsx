@@ -38,7 +38,7 @@ export default function WealthLifestyleDesk({career,busy,onOrder}:{career:Career
  }
  return <section className="vc-life-box vc-wealth-desk" aria-labelledby={id+'-title'}>
   <h3 id={id+'-title'}>Bens e estilo de vida</h3>
-  <p>Carro e casa têm manutenção e valor de revenda. O estilo de vida pesa no caixa junto com sua fama e sua renda.</p>
+  <p>Carro e casa têm manutenção e valor de revenda. A previsão considera fama, salário e parcelas fixas de patrocínio. Bônus não entram na conta.</p>
   <div className="vc-wealth-summary">
    <span>Carro <strong>{w?.car?WEALTH_BUYS[w.car.id].title:'Sem carro no catálogo'}</strong></span>
    <span>Moradia <strong>{w?.home?WEALTH_BUYS[w.home.id].title:'Sem imóvel no catálogo'}</strong></span>
@@ -59,9 +59,9 @@ export default function WealthLifestyleDesk({career,busy,onOrder}:{career:Career
    <p>{detail}</p>
    {order.action==='comprar'?<p><b>{transferMoney(-quote.amount)}</b> à vista · manutenção estimada de {transferMoney(quote.cost)} no fechamento.</p>:
     order.action==='vender'&&asset?<p>Avaliação: {transferMoney(asset.value)} · recebe <b>{transferMoney(quote.amount)}</b> na venda.</p>:
-    <p>{quote.cost?'Gasto extra previsto no fim da temporada: '+transferMoney(quote.cost)+'. A renda de patrocínios e outros recebimentos pode mudar o total.':
+    <p>{quote.cost?'Gasto extra previsto no fim da temporada: '+transferMoney(quote.cost)+'. Se o caixa não cobrir o lazer, ele é cancelado.':
      'Sem custo extra no fim da temporada. Os gastos básicos continuam.'}
-    {styleCost>0&&' Estimativa do estilo atual: '+transferMoney(styleCost)+'.'}</p>}
+    {styleCost>0&&' Gasto extra previsto com o estilo atual: '+transferMoney(styleCost)+'.'}</p>}
    {quote.reason&&<small>{quote.reason}</small>}
    <button type="button" className="vc-life-action is-primary" disabled={!onOrder||busy||!!quote.reason} onClick={send}>{label}</button>
   </section>

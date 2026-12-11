@@ -16,7 +16,7 @@ import { validHeadlineArchive,type HeadlineRecord } from './headline-archive.ts'
 import {recordSeasonArc,seasonArcEvent,validSeasonArcs,type SeasonArcSchedule} from './season-arc-schedule.ts'
 import {celebrityEventFor,celebrityScouting,commitCelebrityChoice,publicSponsorRevenue,publicSponsorsOffered,settlePublicSeason,validCelebrityWorld,type CelebrityWorld,type PublicSelection} from './celebrity-world.ts'
 import {healthCalendarEnabled,INJURY_CARE_EVENT,injuryDescription,injuryForChoice,injuryForExtraAction,injuryKinds,injuryName,medicalSeason,newInjuryCount,severityLabel,validInjuryMechanism,type InjuryKind,type InjuryMechanism,type InjurySeverity} from './injury-care.ts'
-import { choiceExpenseLabel, financeAcquireAsset, financeAfterChoice, financeDebt, financeInvestments, financeMovement, financeSigning, settleSeasonFinances, validLifeFinance, type LifeFinance } from './life-finance.ts'
+import { choiceExpenseLabel, financeAcquireAsset, financeAfterChoice, financeDebt, financeInvestments, financeMovement, financeSigning, fixedCommercialBudget, settleSeasonFinances, validLifeFinance, type LifeFinance } from './life-finance.ts'
 import { fieldMatchEffectText, fieldMatchScene, fieldSuspendedGames, isFieldMatchAction, isOfficialKicker, isTeammateMatchAction, recordFieldMatch, scheduledOfficialSetPiece, startingShirtNumber, DEFAULT_STARTING_SHIRT, validFieldCareer, wearsTen, type FieldCareer } from './field-career.ts'
 import { applyLinkedChoice, contractRaiseEvent, fieldRoleEventFor, lifeEventFor, lifeMatchModifiers, recordLifeTransfer, settleLifeSeason, validCareerLife, type CareerLife } from './life-career.ts'
 import { validLeagueSnapshot } from './league-standings.ts'
@@ -2026,7 +2026,7 @@ function playVeteranSeason(c:Career,selection?:{event:Event;choice:Choice;index:
  const selectedFinance=selection?financeMovement({...c,finance:financeAfterChoice(c,selection.event.id,selection.choice)},
   choiceExpenseLabel(selection.event.id,selection.choice.label,directChange),directChange,{season,atClosing:true}):c.finance
  const financial=c.life?settleSeasonFinances(selectedFinance,{season,age,club:c.club,country:careerClub(c)?.country,cash:c.money,
-  grossSalary:summary.salary,sponsors:bootBonus+sponsorReceipt+publicSponsorRevenue(c,season),choiceChange:directChange,debt:c.rapidLuxuryDebt,preset:c.nightlife,marketSeed:c.seed,family:c.life.family,
+  grossSalary:summary.salary,commercialBudget:fixedCommercialBudget(c,season),quick:c.mode==='rapido',sponsors:bootBonus+sponsorReceipt+publicSponsorRevenue(c,season),choiceChange:directChange,debt:c.rapidLuxuryDebt,preset:c.nightlife,marketSeed:c.seed,family:c.life.family,
   fame:fameRating(c),commission:seasonRepresentativeCommission(c)}):undefined
  const exposure=earnedFame(c,c.fame+(choice?(choice.fame??Math.round((ratings.reputacao-c.stats.reputacao)*.35)):0))
  let next:Career={...c,...boot,evolution,seenVariety:markVariety(c,selection?.event),...(selection?{lockerMedicine:applyLockerMedicine(c,selection.event,selection.choice),lifeState:applyLifeState(c,selection.event,selection.choice),podcast:applyPodcastChoice(c,selection.event,selection.choice)}:{}),sportingState,veteranForm:development.form,trainingHabits:adjustTrainingHabits(c,selection?.event,choice?.habitShift),year:season,age:age+1,stats:ratings,previousOverall:playerOverall(c),goals:c.goals+goals,assists:c.assists+assists,
@@ -2239,7 +2239,7 @@ export function decide(c: Career, index: number,featured?:SeasonFixtureControl):
   const closingFinance=financeMovement({...c,finance:financeAfterChoice(c,e.id,choice)},choiceExpenseLabel(e.id,choice.label,directChange),
    directChange,{season:newYear,atClosing:true})
   const financial=c.life&&crossed?settleSeasonFinances(closingFinance,{season:newYear,age:c.age,club:c.club,
-   country:careerClub(c)?.country,cash:c.money,grossSalary:salary,sponsors:bootBonus+choiceSponsor+publicSponsorRevenue(c,newYear),withheldSalary:delayed,
+   country:careerClub(c)?.country,cash:c.money,grossSalary:salary,commercialBudget:fixedCommercialBudget(c,newYear),quick:c.mode==='rapido',sponsors:bootBonus+choiceSponsor+publicSponsorRevenue(c,newYear),withheldSalary:delayed,
    recoveredSalary:settlement,choiceChange:directChange,debt:c.rapidLuxuryDebt,preset:lifestyle,marketSeed:c.seed,family:c.life.family,
    fame:fameRating(c),commission:seasonRepresentativeCommission(c)}):undefined
   const money=financial?.cash??Math.max(0,c.money+(choice.money??0)+salary+bootBonus-delayed+settlement)

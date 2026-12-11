@@ -1,5 +1,7 @@
 import type { Career, Choice, Event } from './engine.ts'
 import { clubById,clubByName } from './clubs.ts'
+import {commercialBrand} from './commercial-brands.ts'
+import {commercialActiveContracts,commercialBrandEligible,type CommercialCareer} from './commercial-sponsorship.ts'
 import { LIFE_FINANCE_BALANCE as B } from './life-finance-balance.ts'
 import { transferMoney } from './transfer-currency.ts'
 import { FINANCE_STORIES,type FinanceStoryAction,type VentureKind } from './finance-stories.ts'
@@ -30,7 +32,7 @@ export type FinanceSeasonInput={
  season:number; age:number; club:string; country?:string; cash:number;
  grossSalary:number;sponsors:number; withheldSalary?:number; recoveredSalary?:number;choiceChange?:number;
  debt?:number;preset?:'equilibrada'|'farra'|'disciplinada';fame?:number;commission?:number;
- marketSeed?:number;
+ marketSeed?:number; commercialBudget?:number; quick?:boolean;
  family?:{marital:string;children:number;home:LifeHome};
 }
 const safe=(x:number)=>Math.round(Math.max(0,Math.min(B.maxValue,Number.isFinite(x)?x:0)))
@@ -80,6 +82,22 @@ function annualReturn(seed:number,season:number,table:readonly number[]){
  h=Math.imul(h^(h>>>16),0x45d9f3b)
  return table[((h^(h>>>16))>>>0)%table.length]
 }
+/** Estimate for budgeting, not a payment. Separate fixed receipts from bonuses,
+ * including contracts ended midseason, and only project eligible months left. */
+export function fixedCommercialBudget(c:CommercialCareer&{finance?:LifeFinance},season=c.year+1){
+ if(c.completed||!c.commercial)return 0
+ const clock=c.commercial.paidThrough
+ const paid=clock?.season===season?clock.month:clock&&clock.season>season?12:0
+ const booked=(c.finance?.movements??[]).reduce((sum,m)=>sum+
+  (m.season===season&&m.label.startsWith('Receita de patrocínio · ')?Math.max(0,m.amount):0),0)
+ const rest=commercialActiveContracts(c,season).reduce((sum,a)=>{
+  const brand=commercialBrand(a.brandId)
+  if(!brand||!commercialBrandEligible(brand,c))return sum
+  const start=a.startSeason===season?a.startMonth:1
+  return sum+a.terms.monthly*Math.max(0,12-Math.max(start-1,paid))
+ },0)
+ return safe(booked+rest)
+}
 /** Fecha uma folha por temporada. Nunca retroage em saves, nunca cobra duas vezes. */
 export function settleSeasonFinances(previous:LifeFinance|undefined,input:FinanceSeasonInput){
  const f=profile(previous),latest=f.history.at(-1)
@@ -120,7 +138,8 @@ export function settleSeasonFinances(previous:LifeFinance|undefined,input:Financ
   (children*dependants.childFloor+partner*dependants.partnerFloor)*location+
    taxable*(children*dependants.childShare+partner*dependants.partnerShare),
   taxable*dependants.maxIncomeShare+opening*.02)))
- const wealthCosts=allocateWealthCosts(f.wealth,Math.max(0,usable-costs-familyCosts),taxable,input.fame??0,location)
+ const wealthCosts=allocateWealthCosts(f.wealth,Math.max(0,usable-costs-familyCosts),{wages:grossSalary-withheldSalary,commercial:input.commercialBudget,
+  fame:input.fame??0,location,quick:input.quick})
  const wealthPaid=wealthCosts.car+wealthCosts.home+wealthCosts.lifestyle
  const debtBudget=safe((grossSalary-withheldSalary)*B.debtPaymentShare)
  const debtPaid=Math.min(safe(input.debt??0),Math.max(0,usable-costs-familyCosts-wealthPaid),debtBudget)
@@ -158,7 +177,7 @@ export function settleSeasonFinances(previous:LifeFinance|undefined,input:Financ
   refinancedSeason:personalDebt?f.refinancedSeason:undefined}
  const statement:FinanceEntry={season:input.season,club:input.club,country:input.country,openingCash:opening,grossSalary,sponsors,withheldSalary,recoveredSalary,
   tax,costs,familyCosts,debtPaid,investmentGain,choiceChange,closingCash,recurring,personalDebtPaid:personalDebtPaid||undefined,
-  ...(f.wealth?{wealthReceipt:{...wealthCosts,valuation:appraised.deltaHome+appraised.deltaCar}}:{}),
+  ...(f.wealth||wealthPaid?{wealthReceipt:{...wealthCosts,valuation:appraised.deltaHome+appraised.deltaCar}}:{}),
   interest:interest||undefined,ventureChange:matured?ventureChange:undefined,ventureKind:matured?venture?.kind:undefined,
   riskChange:variable?newRisk-variable:undefined,investments:investments.receipts.length?investments.receipts:undefined,
   netWorth:financeNetWorth(finance,closingCash,Math.max(0,(input.debt??0)-debtPaid))}

@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {createCareer,validCareer} from '../src/vida-de-craque/engine.ts'
 import {activateCareerLife,settleFamilyDivorceFinances,settleLifeSeason} from '../src/vida-de-craque/life-career.ts'
-import {financeNetWorth,settleSeasonFinances,validLifeFinance} from '../src/vida-de-craque/life-finance.ts'
+import {financeNetWorth,settleSeasonFinances,validLifeFinance,fixedCommercialBudget} from '../src/vida-de-craque/life-finance.ts'
+import {annualWealthAssetCost,quoteWealthStyle} from '../src/vida-de-craque/wealth-life-model.ts'
 import {quoteWealthOrder,takeWealthOrder,wealthSummary} from '../src/vida-de-craque/life-wealth.ts'
 import {createProfessionalCareer,updateProfessionalCareerLife,validProfessionalSave} from '../src/vida-de-craque/professional-career.ts'
 
@@ -128,4 +129,58 @@ test('o próprio salvamento do Profissional aceita os bens e mantém a contagem 
  assert.equal(next.decisionCount,prepared.decisionCount)
  assert.equal(next.career.finance.wealth.car.id,'carro-usado')
  assert.ok(validProfessionalSave(load(next)))
+})
+
+test('estrelas que ganham mais sentem o estilo escolhido sem punir a base ou pesar tanto no Rápido',()=>{
+ const rookie={wages:144_000,fame:2,location:1}
+ const elite={wages:6_000_000,commercial:9_000_000,fame:9,location:1}
+ assert.equal(quoteWealthStyle(undefined,rookie),0)
+ assert.equal(quoteWealthStyle('economico',elite),0)
+ const normal=quoteWealthStyle(undefined,elite)
+ const comfort=quoteWealthStyle('confortavel',elite)
+ const publicLife=quoteWealthStyle('vida-publica',elite)
+ assert.ok(normal>900_000&&normal<comfort&&comfort<publicLife)
+ assert.ok(publicLife>3_000_000)
+ assert.ok(quoteWealthStyle('vida-publica',{...elite,quick:true})<publicLife)
+ assert.ok(quoteWealthStyle('vida-publica',{...elite,location:1.32})>publicLife)
+ assert.ok(quoteWealthStyle('vida-publica',{...elite,commercial:0})<publicLife)
+})
+
+test('as parcelas fixas entram na previsão sem duplicar meses pagos, promessas, bônus ou marcas inelegíveis',()=>{
+ const c=base('lenda')
+ const season=c.year+1,monthly=300_000
+ const contract={brandId:'bmv',slot:'principal',startSeason:season,startMonth:9,endSeason:season,terms:{monthly}}
+ const sponsor={...c,commercial:{principal:contract,paidThrough:{season,month:10}},finance:{...c.finance,movements:[
+  {season,label:'Receita de patrocínio · BMV',amount:2*monthly},
+  {season,label:'Bônus de assinatura · BMV',amount:3*monthly},
+  {season:season-1,label:'Receita de patrocínio · Zavra',amount:5*monthly},
+ ]}}
+ assert.equal(fixedCommercialBudget(sponsor),4*monthly)
+ assert.equal(fixedCommercialBudget({...sponsor,commercial:{paidThrough:{season,month:10}}}),2*monthly)
+ assert.equal(fixedCommercialBudget({...sponsor,commercial:{principal:{...contract,brandId:'betaro'}} ,age:17}),2*monthly)
+ assert.equal(fixedCommercialBudget({...sponsor,completed:true}),0)
+ assert.ok(wealthSummary(sponsor).estimatedLifestyle('vida-publica')>wealthSummary(c).estimatedLifestyle('vida-publica'))
+})
+
+test('a rotina de estrela é uma despesa real, deixa poupar ou enriquecer e não retroage no save',()=>{
+ const star={...base('lenda'),fame:90,monthlySalary:700_000,money:25_000_000}
+ const params={commercialBudget:7_000_000,fame:9}
+ const normal=settled(star,params)
+ const frugal=settled(takeWealthOrder(star,style('economico')),params)
+ const increased=settled(star,{...params,commercialBudget:12_000_000})
+ const nonrecurring=settled(star,{...params,sponsors:3_000_000})
+ const receipt=normal.finance.history.at(-1).wealthReceipt
+ assert.ok(receipt.lifestyle>1_000_000)
+ assert.equal(nonrecurring.finance.history.at(-1).wealthReceipt.lifestyle,receipt.lifestyle)
+ assert.ok(frugal.cash>normal.cash&&normal.cash>increased.cash&&normal.cash>star.money)
+ assert.ok(validLifeFinance(load(normal.finance)))
+ const reloaded=settled({...star,finance:load(normal.finance),money:normal.cash},params)
+ assert.equal(reloaded.cash,normal.cash)
+ assert.deepEqual(reloaded.finance,load(normal.finance))
+})
+
+test('luxo velho ainda custa para manter, sem aumentar o valor de venda',()=>{
+ assert.equal(annualWealthAssetCost({id:'carro-esportivo',value:250_000}),57_850)
+ assert.equal(annualWealthAssetCost({id:'mansao',value:3_500_000}),147_000)
+ assert.equal(annualWealthAssetCost({id:'carro-usado',value:18_000}),1_350)
 })
