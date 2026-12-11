@@ -1,3 +1,4 @@
+import {legacyPrimaryNumbers} from './legacy-data'
 import { useId, type ForwardedRef } from 'react'
 import { LegacyCrest, LegacyNationalityFlag, type CardAssets } from './LegacyArtwork'
 import { TrophyArt } from './LegacyOverview'
@@ -28,7 +29,7 @@ export default function LegacyOverviewArtwork({summary,assets,svgRef}:{summary:L
  const trophyRows=Math.max(1,Math.ceil(trophies.length/5))
  const clubRowHeight=Math.max(133,...clubs.map(club=>100+wrap(club,15).length*22))
  const trophyRowHeight=Math.max(145,...trophies.map(trophy=>114+wrap(trophy.name,16).length*22))
- const clubStart=422,trophyStart=clubStart+clubRows*clubRowHeight+58
+ const clubStart=summary.goalkeeping?.saves!==undefined?445:422,trophyStart=clubStart+clubRows*clubRowHeight+58
  const footer=trophyStart+trophyRows*trophyRowHeight+44,height=footer+110
  const peakLabel=summary.partialOverall?'OVR REG.':'PICO OVR'
  const tagData=[{x:360,w:218,label:'Pico de valor',text:summary.peakValueText},
@@ -62,10 +63,16 @@ export default function LegacyOverviewArtwork({summary,assets,svgRef}:{summary:L
   </g>)}
   <rect x={221} y={280} width={679} height={78} rx={13} fill="#1f2d36" stroke="#6b879b"/>
   <path d="M447 289v60m226-60v60" stroke="#6b879b"/>
-  {[['Jogos',summary.games],['Gols',summary.goals],['AST',summary.assists]].map(([label,value],i)=><g key={label}>
+  {legacyPrimaryNumbers(summary).map(({label,value},i)=><g key={label}>
    <text x={334+i*226} y={308} textAnchor="middle" fill="#c5d8e5" fontSize={16} fontWeight={850}>{String(label).toUpperCase()}</text>
-   <text x={334+i*226} y={342} textAnchor="middle" fill="#f6fbff" fontSize={32} fontWeight={950}>{numbers.format(Number(value))}</text>
+   <text x={334+i*226} y={342} textAnchor="middle" fill="#f6fbff" fontSize={32} fontWeight={950}>{value===undefined?'—':numbers.format(value)}</text>
   </g>)}
+  {summary.goalkeeping&&<text x={480} y={386} textAnchor="middle" fill="#dcebf0" fontSize={16} fontWeight={700}>
+   Time sem sofrer gol em {summary.goalkeeping.teamShutouts} de {summary.goalkeeping.matches} jogos da amostra em que atuou
+  </text>}
+  {summary.goalkeeping?.saves!==undefined&&<text x={480} y={405} textAnchor="middle" fill="#dcebf0" fontSize={15} fontWeight={700}>
+   {summary.goalkeeping.saves} defesas registradas em {summary.goalkeeping.matchesWithSaves} jogos da amostra
+  </text>}
   <text x={480} y={clubStart} textAnchor="middle" fill="#d4e2ec" fontSize={24} fontWeight={900} letterSpacing={4}>TRAJETÓRIA</text>
   {clubs.map((club,i)=>{
    const row=Math.floor(i/6),inRow=Math.min(6,clubs.length-row*6)

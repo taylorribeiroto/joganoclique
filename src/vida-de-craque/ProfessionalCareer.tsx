@@ -1,3 +1,4 @@
+import {professionalSeasonLabel,professionalStatus} from './professional-status'
 import SocialNetworkPanel from './SocialNetworkPanel'
 import {publishSocialPost} from './social-network'
 import CareerPillars from './CareerPillars'
@@ -35,7 +36,7 @@ import NationalMomentHeading from './NationalMomentHeading'
 import { isNationalMoment } from './national-moments'
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import {
- ArrowLeft,ArrowRight,BedDouble,CalendarDays,Check,ChevronDown,Cloud,Footprints,
+ ArrowDown,ArrowLeft,ArrowRight,BedDouble,CalendarDays,Check,ChevronDown,Cloud,Footprints,
  HeartPulse,Infinity as InfinityIcon,MapPin,Newspaper,ShieldCheck,TrafficCone,Trophy,UsersRound,
 } from 'lucide-react'
 import { activateStoryPack, createCareer, fameRating, careerRoleThresholds, playerOverall, POSITIONS, type Career, type SeasonSummary } from './engine'
@@ -54,6 +55,7 @@ import { FinanceScreen, RelationshipsScreen, StatisticsScreen, TrainingScreen } 
 import { takeLifeTraining } from './life-career'
 import './arena-navigation.css'
 import './pro-broadcast-menu.css'
+import './career-next-action.css'
 import ProfessionalMatchBoard from './ProfessionalMatchBoard'
 import GoalCelebration from './GoalCelebration'
 import { DecisionConsequence } from './ConsequenceNews'
@@ -240,7 +242,7 @@ export default function ProfessionalCareer({draft,onBack,onBackToCover,onChooseM
    else if(menu?.getClientRects().length)menu.querySelector('summary')?.focus({preventScroll:true})
   })
  }
- const onTab=(value:ArenaDestination)=>{
+ const onTab=(value:ArenaDestination,nextDecision=false)=>{
   if(value==='opcoes'){
    optionsOpener.current=document.activeElement instanceof HTMLElement?document.activeElement:null
    setConfirmErase(false);setOptionsOpen(true)
@@ -248,10 +250,10 @@ export default function ProfessionalCareer({draft,onBack,onBackToCover,onChooseM
    return
   }
   if(value!=='patrocinios')setSponsorInitialTab('overview')
-  setTab(value);setSelected(undefined);setConfirmErase(false)
+  setTab(value);if(!nextDecision||!onCareer)setSelected(undefined);setConfirmErase(false)
   if(mobileMenu.current)mobileMenu.current.open=false
   requestAnimationFrame(()=>{
-   const target=panelAnchor.current?.querySelector<HTMLElement>('#vc-pro-active-life-screen')??panelAnchor.current
+   const target=panelAnchor.current?.querySelector<HTMLElement>(nextDecision?'#vc-pro-next-decision':'#vc-pro-active-life-screen')??panelAnchor.current
    target?.focus({preventScroll:true})
    if(window.matchMedia('(max-width: 1179px)').matches)target?.scrollIntoView({block:'start',behavior:'instant'})
   })
@@ -300,6 +302,7 @@ export default function ProfessionalCareer({draft,onBack,onBackToCover,onChooseM
  const progress=state?Math.min(state.seasonProgress,PROFESSIONAL_SEASON_TARGET):0
  const blockOfSeason=Math.min(10,1+Math.floor(progress*10/PROFESSIONAL_SEASON_TARGET))
  const progressPct=Math.round(progress/PROFESSIONAL_SEASON_TARGET*100)
+ const seasonLabel=professionalSeasonLabel(season,blockOfSeason,!!career?.completed)
  const actualTitles=career?.seasonReports?.flatMap(r=>(r.competitions??[]).filter(c=>c.champion).map(c=>({season:r.season,title:c.name,club:r.club})))??[]
  const match=decision?.match
  const stage=career?.completed?'Carreira encerrada':match?(match.status==='live'?'Partida em andamento':match.status==='week'?'Semana de clássico':'Pré-jogo'):
@@ -379,38 +382,18 @@ export default function ProfessionalCareer({draft,onBack,onBackToCover,onChooseM
   </section>}
   {career&&state&&<div className="vc-pro-desk">
    <div className="vc-pro-rail-desktop"><ArenaRail active={tab} go={onTab} showFame/></div>
+   <button type="button" className="vc-next-decision-link vc-pro-next-link" onClick={()=>onTab('carreira',true)}>
+    <span><strong>{career.completed?'Ver legado':showingResult?'Ver consequência':'Próxima decisão'}</strong><small>{career.completed?'Carreira encerrada':showingResult?displayOutcome?.title??'Resultado da escolha':decisionTitle??stage}</small></span>
+    <ArrowDown size={18} aria-hidden="true"/>
+   </button>
    <details ref={mobileMenu} className="vc-pro-rail-mobile">
     <summary>Mais seções da carreira <ChevronDown size={17} aria-hidden="true"/></summary>
     <ArenaRail active={tab} go={onTab} showFame/>
    </details>
-   <aside className="vc-pro-status" aria-label="Resumo da carreira">
-    <ArenaPlayerPortrait career={career} onClub={()=>onTab('calendario')}/>
-    <CareerCondition career={career}/>
-    {!career.completed&&<RapidMoneyCard career={career} onFinance={()=>onTab('financas')}/>}
-    <dl className="vc-pro-stats">
-     <div className="vc-pro-stat-ovr"><dt>Overall</dt><dd>{playerOverall(career)}</dd></div>
-     <div className="vc-pro-stat-fame"><dt>Fama</dt><dd>{fameRating(career)}/10</dd></div>
-     <MarketValueIndicator className="vc-pro-stat-market" value={career.marketValue} country={careerClub(career)?.country}/>
-    </dl>
-    {career.coachTrust!==undefined&&<div className="vc-pro-broadcast-trust">
-     <div><span>Confiança do técnico</span><strong>{career.coachTrust}/100</strong></div>
-     <progress max={100} value={career.coachTrust} aria-label="Confiança do técnico no elenco"/>
-     <small>Meta do clube para titularidade: {trustTarget}/100</small>
-    </div>}
-    {(career.sponsor||career.bootContract)&&<dl className="vc-pro-partners" aria-label="Acordos comerciais">
-     {career.bootContract&&<div className="vc-pro-gear"><Footprints size={27} aria-hidden="true"/><dt>{career.bootContract.untilYear>career.year?'Chuteiras':'Última marca de chuteiras'}</dt>
-      <dd>{bootBrandLabel(career.bootContract.brand)}{career.bootContract.untilYear>career.year&&<small>até a T{career.bootContract.untilYear}</small>}</dd></div>}
-     {career.sponsor&&<div><dt>Patrocínio geral</dt><dd>{career.sponsor}</dd></div>}
-    </dl>}
-    <div className="vc-pro-progress-meta">
-     <p className="vc-pro-saved"><Cloud size={16}/><span>{busy?'Salvando…':'Progresso na conta'}</span><strong>{progressPct}%</strong></p>
-     <progress max={PROFESSIONAL_SEASON_TARGET} value={progress} aria-label="Bloco da temporada"/>
-    </div>
-   </aside>
    <div ref={panelAnchor} tabIndex={-1} className="vc-pro-main">
     <header className="vc-pro-feature">
      <div><span>VIDA DE CRAQUE</span><h1>Modo Profissional</h1></div>
-     <small>Temporada {season} · Bloco {blockOfSeason}/10</small>
+     <small>{seasonLabel}</small>
     </header>
     <CareerTraitNotice career={career}/>
     {feedback&&<p className="vc-pro-feedback" role={feedback.error?'alert':'status'}>{feedback.text}</p>}
@@ -422,7 +405,7 @@ export default function ProfessionalCareer({draft,onBack,onBackToCover,onChooseM
       const next=updateProfessionalCareerLife(state,hideCareerCommercialWelcome)
       if(next!==state)void run(()=>cloud.commit(next,'progress'))
      }}/>}
-    {onCareer&&<div className="vc-pro-panel vc-pro-decision">
+    {onCareer&&<div id="vc-pro-next-decision" tabIndex={-1} className="vc-pro-panel vc-pro-decision">
      <div className="vc-pro-meter" aria-label="Progresso da carreira" aria-live="polite"><span><CalendarDays size={20} aria-hidden="true"/> {state.decisionCount} decisões na carreira</span><b><InfinityIcon size={22} aria-hidden="true"/> Sem limite diário</b></div>
      {!career.completed&&!showingResult&&!state.pendingCelebration&&!career.pendingPostMatchPress&&displayOutcome&&<div className="vc-pro-last-choice" aria-label="Última escolha">
       <Check size={20} aria-hidden="true"/><span><strong>ÚLTIMA ESCOLHA</strong><small>{displayOutcome.title}</small></span>
@@ -486,7 +469,7 @@ export default function ProfessionalCareer({draft,onBack,onBackToCover,onChooseM
     {tab==='midia'&&<CareerMediaDesk career={editorialCareer??career}/>}
     {tab==='calendario'&&<div className="vc-pro-broadcast-stack">
      <section className="vc-pro-panel" aria-label="Calendário da carreira">
-      <h2>Calendário</h2><p>Temporada {season} · Bloco {blockOfSeason}/10 · {stage}</p>
+      <h2>Calendário</h2><p>{seasonLabel}{!career.completed?' · '+stage:''}</p>
       {availableFixture?<ProfessionalMatchBoard match={availableFixture} title={availableFixture.status==='live'?'Partida em andamento':'Próxima partida em destaque'}
        detail="Acompanhe os lances da partida. Para decidir em campo, volte à central da carreira." onContinue={()=>onTab('carreira')}/>:
        <p>Não há uma partida em destaque pendente agora. As próximas rodadas aparecem conforme a carreira avança.</p>}
@@ -494,7 +477,10 @@ export default function ProfessionalCareer({draft,onBack,onBackToCover,onChooseM
       <p>Até 12 partidas em destaque com placar registrado. As outras partidas entram no calendário simulado da temporada, sem placar individual aqui.</p>
       {recordedMatches.length?<ol className="vc-pro-history" aria-label="Placares das partidas em destaque">{recordedMatches.slice(-12).reverse().map((m,i)=><li key={m.season+'-'+m.round+'-'+i}>
        <span>Temporada {m.season} · Rodada {m.round}</span><strong>{m.club} {m.scoreUs} × {m.scoreThem} {m.opponent}</strong>
-       <p>{m.playerGoals} {m.playerGoals===1?'gol':'gols'} · {m.playerAssists} {m.playerAssists===1?'assistência':'assistências'} do atleta</p></li>)}</ol>:
+       {career.position==='Goleiro'&&<p>{m.participated===false?'Goleiro não entrou em campo.':
+        m.goalkeeping?.appeared?(m.scoreThem===0?'Atuou · o time não sofreu gol.':'Participação do goleiro confirmada.'):'Participação individual não detalhada.'}
+        {m.goalkeeping?.saves!==undefined?' · '+m.goalkeeping.saves+(m.goalkeeping.saves===1?' defesa registrada':' defesas registradas'):''}</p>}
+       {(career.position!=='Goleiro'||m.playerGoals>0||m.playerAssists>0)&&<p>{m.playerGoals} {m.playerGoals===1?'gol':'gols'} · {m.playerAssists} {m.playerAssists===1?'assistência':'assistências'} do atleta</p>}</li>)}</ol>:
        career.matchHistory?.length?<ol className="vc-pro-history" aria-label="Placares das partidas em destaque">{career.matchHistory.slice(-12).reverse().map((m,i)=><li key={m.season+'-'+i}>
         <span>Temporada {m.season}</span><strong>Contra {m.opponent}: {m.scoreUs} × {m.scoreThem}</strong></li>)}</ol>:
        <p>Seu primeiro placar aparecerá depois da partida simulada.</p>}
@@ -597,6 +583,33 @@ export default function ProfessionalCareer({draft,onBack,onBackToCover,onChooseM
   </details>}
     </ArenaOptions>}
    </div>
+   <aside className="vc-pro-status" aria-label="Resumo da carreira">
+    <ArenaPlayerPortrait career={career} onClub={()=>onTab('calendario')}/>
+    <CareerCondition career={career}/>
+    {!career.completed&&<RapidMoneyCard career={career} onFinance={()=>onTab('financas')}/>}
+    <dl className="vc-pro-stats">
+     <div className="vc-pro-stat-ovr"><dt>Overall</dt><dd>{playerOverall(career)}</dd></div>
+     <div className="vc-pro-stat-fame"><dt>Fama</dt><dd>{fameRating(career)}/10</dd></div>
+     <MarketValueIndicator className="vc-pro-stat-market" value={career.marketValue} country={careerClub(career)?.country}/>
+    </dl>
+    {career.coachTrust!==undefined&&<div className="vc-pro-broadcast-trust">
+     <div><span>Confiança do técnico</span><strong>{career.coachTrust}/100</strong></div>
+     <progress max={100} value={career.coachTrust} aria-label="Confiança do técnico no elenco"/>
+     <small>Meta do clube para titularidade: {trustTarget}/100</small>
+    </div>}
+    {(career.sponsor||career.bootContract)&&<dl className="vc-pro-partners" aria-label="Acordos comerciais">
+     {career.bootContract&&<div className="vc-pro-gear"><Footprints size={27} aria-hidden="true"/><dt>{career.bootContract.untilYear>career.year?'Chuteiras':'Última marca de chuteiras'}</dt>
+      <dd>{bootBrandLabel(career.bootContract.brand)}{career.bootContract.untilYear>career.year&&<small>até a T{career.bootContract.untilYear}</small>}</dd></div>}
+     {career.sponsor&&<div><dt>Patrocínio geral</dt><dd>{career.sponsor}</dd></div>}
+    </dl>}
+    <div className="vc-pro-progress-meta">
+     <p className="vc-pro-saved" role="status"><Cloud size={16} aria-hidden="true"/><span>{professionalStatus(career.completed,cloud.status,operation,!!feedback?.error)}</span></p>
+     {!career.completed&&<>
+      <p className="vc-pro-saved"><span>Progresso da temporada</span><strong>{progressPct}%</strong></p>
+      <progress max={PROFESSIONAL_SEASON_TARGET} value={progress} aria-label="Progresso da temporada"/>
+     </>}
+    </div>
+   </aside>
    <ArenaRightRail career={editorialCareer??career} onJournal={()=>onTab('midia')} onClub={()=>onTab('calendario')}
     stage={availableFixture?stage+' · '+availableFixture.club+' × '+availableFixture.opponent:stage}/>
   </div>}

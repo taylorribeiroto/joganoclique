@@ -2,7 +2,8 @@ import { useId } from 'react'
 import { ArrowUpRight } from 'lucide-react'
 import { CraqueCrest } from './CareerHub'
 import { LegacyNationalityFlag } from './LegacyArtwork'
-import { CAREER_URL, type LegacySummary } from './legacy-data'
+import GoalkeeperPerformance from './GoalkeeperPerformance'
+import { CAREER_URL, legacyPrimaryNumbers, type LegacySummary } from './legacy-data'
 import './legacy-overview.css'
 
 const number=new Intl.NumberFormat('pt-BR')
@@ -41,11 +42,15 @@ export default function LegacyOverview({summary}:{summary:LegacySummary}){
     <div title={summary.position} aria-label={'Posição: '+summary.position}><strong>{summary.abbreviation}</strong></div>
    </div>
    <dl className="vc-summary-match">
-    <div><dt>Jogos</dt><dd>{number.format(summary.games)}</dd></div>
-    <div><dt>Gols</dt><dd>{number.format(summary.goals)}</dd></div>
-    <div><dt><abbr title="Assistências">AST</abbr></dt><dd>{number.format(summary.assists)}</dd></div>
+    {legacyPrimaryNumbers(summary).map(({label,value})=><div key={label}>
+     <dt>{label==='AST'?<abbr title="Assistências">AST</abbr>:label}</dt><dd>{value===undefined?'—':number.format(value)}</dd>
+    </div>)}
    </dl>
   </div>
+  {summary.position==='Goleiro'&&<>
+   <GoalkeeperPerformance record={summary.goalkeeping}/>
+   {(summary.goals>0||summary.assists>0)&&<p className="vc-summary-secondary">{number.format(summary.goals)} gols · {number.format(summary.assists)} assistências</p>}
+  </>}
   <section className="vc-summary-section" aria-label="Rota completa dos clubes">
    <h3>Trajetória</h3>
    <ol className="vc-summary-clubs">{summary.clubs.map((club,i)=><li key={i} title={club}>

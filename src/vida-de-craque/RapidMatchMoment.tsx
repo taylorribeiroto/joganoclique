@@ -31,11 +31,14 @@ function matchChoiceArt(choice:MatchAction):PhotoScene{
  }
  return art[choice]
 }
-export default function RapidMatchMoment({match,onChoose}:{
- match:NonNullable<ReturnType<typeof rapidSeasonMatch>>;onChoose:(action:MatchAction)=>void
+export default function RapidMatchMoment({match,onChoose,paused=false,onSimulate}:{
+ match:NonNullable<ReturnType<typeof rapidSeasonMatch>>;onChoose:(action:MatchAction)=>void;paused?:boolean;onSimulate?:()=>void
 }){
  const {fixture}=match
- if(match.kind==='automatic')return <p role="status" className="vc-story-narrative">{match.story} Rodada sendo simulada automaticamente.</p>
+ if(match.kind==='automatic')return onSimulate?<div className="vc-rapid-dnp">
+  <p className="vc-story-narrative">{match.story}</p>
+  <button type="button" className="vc-world-continue" onClick={onSimulate}>Simular a rodada <ArrowUpRight size={17} aria-hidden="true"/></button>
+ </div>:<p role="status" className="vc-story-narrative">{match.story} Rodada sendo simulada automaticamente.</p>
  const sceneArt=match.options[0]?matchChoiceArt(match.options[0].id):'training'
  const prompt=isRapidPlayAction(match.options[0]?.id)||isFieldMatchAction(match.options[0]?.id)?match.story:fixture.distanceScenario?(match.story.startsWith('Fora do lance')?'Do banco, qual jogada você recomenda?':'De fora da área, você chuta ou toca?'):
   match.minute===57&&match.options[0]?.id==='bater-falta'?'Quem vai cobrar?':
@@ -52,7 +55,7 @@ export default function RapidMatchMoment({match,onChoose}:{
    <h2 className="vc-story-heading">{match.title}</h2>
    <p className="vc-story-narrative">{prompt}{match.competitionNote&&<> <span>{match.competitionNote}</span></>}</p>
   </div>
-  <TimedDecision<MatchAction> key={fixture.season+':'+fixture.round+':'+fixture.moment} onSelect={onChoose} renderChoices={pick=><div className="vc-decision-deck">
+  <TimedDecision<MatchAction> key={fixture.season+':'+fixture.round+':'+fixture.moment} onSelect={onChoose} disabled={paused} renderChoices={pick=><div className="vc-decision-deck">
    <div className="vc-story-choices" role="group" aria-label="Escolhas do lance">
     {match.options.map(choice=><button type="button" className="vc-story-choice" key={choice.id} onClick={()=>pick(choice.id)}>
      <span className="vc-play-image"><CareerPhoto scene={matchChoiceArt(choice.id)}/></span>

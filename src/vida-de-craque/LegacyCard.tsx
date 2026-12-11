@@ -7,7 +7,7 @@ import { crestTile } from './club-crests'
 import LegacyOverviewArtwork from './LegacyOverviewArtwork'
 import { backShirtAsset } from './ProfessionalShirt'
 import LegacyArtwork, { cardMedia, type CardAssets } from './LegacyArtwork'
-import { buildLegacy, legacyShareText, type LegacyMoment, type LegacySummary } from './legacy-data'
+import { buildLegacy, legacyPrimaryNumbers, legacyShareText, type LegacyMoment, type LegacySummary } from './legacy-data'
 import './legacy-card.css'
 
 type Poster={url:string;name:string}
@@ -152,7 +152,7 @@ export default function LegacyCard({career}:{career:Career}){
      <ol className="vc-legacy-chronology">{summary.chronology.map((chapter,i)=><li key={chapter.age}>
       <details open={i===0}>
        <summary><span>{chapter.age} anos</span><small>{[...new Set([...chapter.seasons.map(s=>s.club),...chapter.decisions.flatMap(d=>d.club?[d.club]:[])])].join(' · ')}</small><ChevronDown size={14} aria-hidden="true"/></summary>
-       {chapter.seasons.map(season=><p className="vc-legacy-season-result" key={season.season}><strong>{season.club}</strong> · {season.matches} jogos · {season.goals} gols · {season.assists} assistências{season.champion?' · Campeão':''}{season.clubMatches!==undefined&&<><br/>{season.matches}/{season.clubMatches} jogos do clube · {season.minutes?.toLocaleString('pt-BR')} min{season.gamesMissed?' · '+season.gamesMissed+(season.gamesMissed===1?' jogo fora por lesão':' jogos fora por lesão'):''}</>}</p>)}
+       {chapter.seasons.map(season=><p className="vc-legacy-season-result" key={season.season}><strong>{season.club}</strong> · {season.matches} jogos{summary.position!=='Goleiro'||season.goals>0||season.assists>0?' · '+season.goals+' gols · '+season.assists+' assistências':''}{season.champion?' · Campeão':''}{season.clubMatches!==undefined&&<><br/>{season.matches}/{season.clubMatches} jogos do clube · {season.minutes?.toLocaleString('pt-BR')} min{season.gamesMissed?' · '+season.gamesMissed+(season.gamesMissed===1?' jogo fora por lesão':' jogos fora por lesão'):''}</>}</p>)}
        {chapter.decisions.length>0&&<ul className="vc-legacy-decision-list">{chapter.decisions.map((entry,i)=><li key={entry.id+'-'+i}>
         <strong>{entry.label}</strong>{entry.club&&<small>{entry.club}</small>}
         {entry.title!==entry.label&&<span>{entry.title}</span>}
@@ -185,7 +185,8 @@ export default function LegacyCard({career}:{career:Career}){
     <h2>{summary.name} · {summary.legacy}</h2>
     <p>{summary.position} · {summary.partialOverall?'Maior geral registrado':'Geral máximo'}: {summary.knownOverall}/99 · Pico de mercado: {summary.peakValueText}</p>
     <p>{summary.cardStats.map(stat=>stat.label+' '+stat.value).join(' · ')}</p>
-    <p>{summary.goals} gols · {summary.assists} assistências · {summary.totalTitles} títulos · <span className="vc-final-ratio">Fama {summary.fame}/10</span> · <span className="vc-final-ratio">Prestígio {summary.prestige}/10</span></p>
+    <p>{summary.position==='Goleiro'?legacyPrimaryNumbers(summary).filter(x=>x.value!==undefined).map(x=>x.label+' '+x.value).join(' · '):
+     summary.goals+' gols · '+summary.assists+' assistências · '+summary.totalTitles+' títulos'} · <span className="vc-final-ratio">Fama {summary.fame}/10</span> · <span className="vc-final-ratio">Prestígio {summary.prestige}/10</span></p>
    </div>
   </div>
   {summary.partialOverall&&<p className="vc-legacy-note">Save antigo: este é o maior geral registrado; parte do histórico não era salva.</p>}

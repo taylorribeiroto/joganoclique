@@ -1,3 +1,5 @@
+import GoalkeeperPerformance from './GoalkeeperPerformance'
+import {goalkeeperRecord} from './goalkeeper-record'
 import {SeasonMoneyDashboard} from './SeasonMoneyDashboard'
 import {commercialGiftRows} from './commercial-event-stories'
 import {LIFE_CAST} from './life-events'
@@ -296,6 +298,9 @@ export function StatisticsScreen({career,current,overallHistory,...screen}:Scree
  const statRows=[...rows].sort((a,b)=>b.season-a.season)
  const selected=statRows.find(row=>row.season.toString()===selection)
  const aggregate=!selected
+ const isKeeper=career.position==='Goleiro'
+ const goals=aggregate?career.goals:selected.goals
+ const assists=aggregate?career.assists:selected.assists
  const recordedOverall=new Map((overallHistory??rows.flatMap(row=>row.overall===undefined?[]:[{season:row.season,overall:row.overall}])).map(entry=>[entry.season,entry.overall]))
  if(!recordedOverall.size)recordedOverall.set(screen.season,playerOverall(career))
  const series=[...recordedOverall.entries()].sort(([a],[b])=>a-b).map(([season,overall])=>({season,overall}))
@@ -305,12 +310,16 @@ export function StatisticsScreen({career,current,overallHistory,...screen}:Scree
     <option value="all">Carreira completa</option>{statRows.map(row=><option key={row.season} value={row.season}>Temporada {row.season}{row.ongoing?' · em andamento':''}</option>)}
    </select></label>}
    <Metrics items={[
-    {label:'Jogos',value:amount(aggregate?total('matches'):selected.matches)},{label:'Gols',value:amount(aggregate?career.goals:selected.goals)},
-    {label:'Assistências',value:amount(aggregate?career.assists:selected.assists)},{label:'Minutos',value:amount(aggregate?total('minutes'):selected.minutes)},
+    {label:'Jogos',value:amount(aggregate?total('matches'):selected.matches)},
+    ...(!isKeeper?[{label:'Gols',value:amount(goals)},{label:'Assistências',value:amount(assists)}]:[]),
+    {label:'Minutos',value:amount(aggregate?total('minutes'):selected.minutes)},
     {label:'Como titular',value:amount(aggregate?total('starts'):selected.starts)},{label:'Jogos perdidos por lesão',value:amount(aggregate?total('gamesMissed'):selected.gamesMissed)},
     ...(selected?[{label:'Clube',value:selected.club},{label:'Geral',value:amount(selected.overall)},{label:'Lesões',value:amount(selected.injuries)},{label:'Valor de mercado',value:selected.marketValue===undefined?'—':compactTransferMoney(selected.marketValue)},{label:'Nota média',value:selected.averageRating===undefined?'—':decimal.format(selected.averageRating)}]:
-     [{label:'Partidas pela seleção',value:amount(career.nationalCaps??0)},{label:'Títulos',value:amount(career.trophies)},{label:'Lesões',value:amount(career.injuries)}])
+     [{label:'Partidas pela seleção',value:amount(career.nationalCaps??0)},{label:'Títulos',value:amount(career.trophies)},{label:'Lesões',value:amount(career.injuries)}]),
+    ...(isKeeper&&goals>0?[{label:'Gols',value:amount(goals)}]:[]),
+    ...(isKeeper&&assists>0?[{label:'Assistências',value:amount(assists)}]:[]),
    ]}/>
+   {isKeeper&&<GoalkeeperPerformance record={goalkeeperRecord(career,selected?.season)}/>}
    {!statRows.length&&<p>Os números detalhados aparecem conforme os jogos e as temporadas são registrados.</p>}
   </Box>
   <Box title="Evolução do geral (OVR)" Icon={Activity}>

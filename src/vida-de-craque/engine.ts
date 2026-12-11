@@ -1,3 +1,4 @@
+import { goalkeeperAppearance, validGoalkeepingAppearance, type GoalkeepingAppearance } from './goalkeeper-record.ts'
 import {retirePersonalTeam,seasonRepresentativeCommission,settlePersonalTeam,validPersonalTeam,type PersonalTeam} from './personal-team.ts'
 import {rapidFinanceEvent} from './rapid-finance-flow.ts'
 import {validCommercialSceneHistory,type CommercialSceneHistory} from './commercial-event-stories.ts'
@@ -9,7 +10,7 @@ import {validVoluntaryRelease,voluntaryReleaseQuote,VOLUNTARY_RELEASE_EVENT,type
 import type {ContractProgress} from './professional-arc-events.ts'
 import {recordLifeHistory} from './life-history.ts'
 import {personalityTransition,validPersonalityGrowth,type PersonalityGrowth} from './personality-growth.ts'
-import {commitConductChoice,conductCanRetire,conductEventFor,conductSerial,conductSuspendedGames,isConductEvent,settleConductSeason,validConduct,type CareerConduct} from './conduct-events.ts'
+import {commitConductChoice,conductCanRetire,conductEventFor,conductSerial,conductSuspendedGames,isConductEvent,registerRapidNegativeScreening,settleConductSeason,validConduct,type CareerConduct} from './conduct-events.ts'
 import { celebrityPartyPerformance } from './celebrity-world.ts'
 import type { HeadlineTopic } from './career-news-topics.ts'
 import { validHeadlineArchive,type HeadlineRecord } from './headline-archive.ts'
@@ -28,7 +29,7 @@ import { contractReleaseClause, loanMotive, loanPurchaseAvailable, loanReturnSea
 import { BENCH_CONVERSATION_ID, benchConversationEvent, benchConversationReceipt, validBenchConversation, type BenchConversation } from './bench-conversation.ts'
 import { clubDismissalReason, dismissalReasonText, validRapidDismissal, type RapidDismissal } from './rapid-dismissal.ts'
 import { dueRapidDistance,rapidLuxuryQuote,RAPID_LUXURY,RAPID_VIP } from './rapid-signatures.ts'
-import { rapidMatchMoment,rapidPersonalDone,rapidSeasonPersonal,rapidSeasonReady } from './rapid-season.ts'
+import { rapidMatchMoment,rapidOptionalPersonal,rapidPersonalDone,rapidSeasonPersonal,rapidSeasonReady } from './rapid-season.ts'
 import { rapidCompetition } from './rapid-competition.ts'
 import { rapidOpeningLife } from './rapid-life-opening.ts'
 import { validPressLanguage,type PressLanguage } from './press-language.ts'
@@ -174,7 +175,7 @@ export type Career = {
   brazilDivisions?:BrazilDivisions;
   healthStoryVersion?:1; lockerMedicine?:LockerMedicineStory;
   pressLanguage?:PressLanguage;
-  rapidPersonalSeason?:number;
+  rapidPersonalSeason?:number;rapidPacingVersion?:1;
   rapidFinanceVersion?:1; rapidFinanceSeason?:number;
   financeReviewVersion?:1; financeReviewSeason?:number;
   /** Compatibilidade de leitura com o Rápido de cinco temporadas publicado no #97. */
@@ -190,7 +191,7 @@ export type Career = {
   varietyVersion?:1; lifeState?:LifeState; podcast?:PodcastState; appearance?:AthleteAppearance; seenVariety?:string[]; bootContract?:BootContract; bootNextOfferYear?:number;
   veteranForm?:VeteranForm;
   trainingHabits?:TrainingHabits;fanAffinity?:number;scheduledStories?:ScheduledStoryHistory;storyPackVersion?:1;
-  pressMatches?:Array<Pick<Result,'season'|'opponent'|'scoreUs'|'scoreThem'|'points'|'playerGoals'|'playerAssists'>&{round:number;club:string;press:PressMeta;featured?:true;participated?:boolean;goalMinute?:number;competition?:'cup';finalWinner?:Result['finalWinner']}>;
+  pressMatches?:Array<Pick<Result,'season'|'opponent'|'scoreUs'|'scoreThem'|'points'|'playerGoals'|'playerAssists'>&{round:number;club:string;press:PressMeta;featured?:true;participated?:boolean;goalkeeping?:GoalkeepingAppearance;goalMinute?:number;competition?:'cup';finalWinner?:Result['finalWinner']}>;
   lifestyle?:Lifestyle; lifestyleChosenPhase?:number; lifestyleChosenYear?:number;
   newsQueue?:NewsOutcome[];
   earlyForeignDecision?:'signed'|'declined';
@@ -1741,9 +1742,10 @@ export function resolveFixture(c:Career,choice:MatchAction,manual=true):Career {
      tone:s.tone,impacts:[],future:field.details||'O lance foi registrado no histórico da temporada.',injury:false,press:result.press}))
    next.newsArchive=[...(next.newsArchive??[]),...stories].slice(-NEWS_LIMIT)
   }
+  const keeper=goalkeeperAppearance(c.position,available)
   next.pressMatches=[...(c.pressMatches??[]).filter(m=>!(m.season===f.season&&m.round===f.round&&m.club===f.club&&m.opponent===f.opponent&&m.competition===f.competition)),
     {season:f.season,round:f.round,club:f.club,opponent:f.opponent,scoreUs:result.scoreUs,scoreThem:result.scoreThem,points:result.points,
-      playerGoals:result.playerGoals,playerAssists:result.playerAssists,press:result.press,participated:available,
+      playerGoals:result.playerGoals,playerAssists:result.playerAssists,press:result.press,participated:available,...(keeper?{goalkeeping:keeper}:{}),
       ...(forCup?{competition:'cup' as const,finalWinner:f.finalWinner}:{}),goalMinute:line.find(l=>l.kind==='goal'&&l.scorer==='athlete')?.minute}].slice(-60)
   const summary=next.seasonHistory?.at(-1)
   // Novas carreiras abrem apenas quatro janelas de escolha de clube; antigas mantêm a regra anual.
@@ -2490,8 +2492,8 @@ export function resolveBenchConversation(c:Career,index:number,serial=-300-c.yea
 
 /** Uma decisão pessoal e um lance em campo por temporada; contratos ficam à parte. */
 export function resolveRapidSeasonPersonal(c:Career,index:number):Career {
- const event=rapidSeasonPersonal(c)
- if(!event)return c
+ const event=rapidSeasonPersonal(c)??rapidOptionalPersonal(c)
+ if(!event||!event.choices[index])return c
  const next=c.year<=1&&rapidOpeningLife(c)?.id===event.id?resolveRapidOpeningLife(c,index):
   applyCareerSideDecision(c,event,index,isPrivateSocialDecision(event.id)?privateSocialSerial(c,event.id):-100-c.year)
  const flag=event.id===RAPID_LUXURY?'luxury':event.id===RAPID_VIP?'vip':undefined
@@ -2500,28 +2502,42 @@ export function resolveRapidSeasonPersonal(c:Career,index:number):Career {
   ...(loan?{rapidLuxuryDebt:loan}:{})}
 }
 
-export function rapidSeasonOffice(c:Career):Event|undefined {
- if(!rapidSeasonReady(c)||!rapidPersonalDone(c))return
+function rapidOfficeAgenda(c:Career):{required?:Event;optional?:Event[]}{
+ if(!rapidSeasonReady(c)||!rapidPersonalDone(c))return {}
  const medical=healthCalendarEnabled(c)||c.healthStoryVersion===1?medicalReturnEvent(c):undefined
- if(medical&&!c.newsArchive?.some(n=>n.id===c.seed+'-diario-'+(-500-c.year)))return medical
+ if(medical&&!c.newsArchive?.some(n=>n.id===c.seed+'-diario-'+(-500-c.year)))return {required:medical}
  const conduct=conductEventFor(c,'rapid',upcomingFeaturedCupFinal(c))
- if(conduct)return conduct
+ if(conduct)return {required:conduct}
  const social=privateSocialFollowUp(c)
- if(social)return social
- const moneyEvent=rapidFinanceEvent(c)
- if(moneyEvent)return moneyEvent
+ if(social)return {required:social}
+ const moneyDue=c.rapidPacingVersion!==1||c.rapidFinanceSeason===undefined||(c.year+1-c.rapidFinanceSeason)%3===0
+ const moneyEvent=moneyDue?rapidFinanceEvent(c):undefined
+ const optionalMoney=c.rapidPacingVersion===1&&c.rapidFinanceSeason!==undefined&&moneyEvent&&!moneyEvent.quick
+ if(moneyEvent&&!optionalMoney)return {required:moneyEvent}
  const event=c.phase>=totalSteps(c)?veteranEvent(c):currentEvent(c)
- if(c.newsArchive?.some(n=>n.id===c.seed+'-diario-'+(-200-c.year)))return
- if(event&&(event.id==='patrocinio'&&!c.commercial||[BOOT_SPONSORSHIP_EVENT_ID,'primeiro-contrato'].includes(event.id)))return event
- return fieldRoleEventFor(c)
+ const done=c.newsArchive?.some(n=>n.id===c.seed+'-diario-'+(-200-c.year))
+ if(!done&&event&&(event.id==='patrocinio'&&!c.commercial||[BOOT_SPONSORSHIP_EVENT_ID,'primeiro-contrato'].includes(event.id))){
+  if(c.rapidPacingVersion===1&&event.id===BOOT_SPONSORSHIP_EVENT_ID&&(c.bootContract||c.bootNextOfferYear!==undefined)){
+   return {optional:moneyEvent?[moneyEvent,event]:[event]}
+  }
+  return {required:event}
+ }
+ const field=done?undefined:fieldRoleEventFor(c)
+ return field?{required:field}:{optional:moneyEvent?[moneyEvent]:undefined}
 }
-export function resolveRapidSeasonOffice(c:Career,index:number):Career {
- const event=rapidSeasonOffice(c)
- if(event&&rapidFinanceEvent(c)?.id===event.id){
+export const rapidSeasonOffice=(c:Career):Event|undefined=>rapidOfficeAgenda(c).required
+export const rapidOptionalOffices=(c:Career):readonly Event[]=>rapidOfficeAgenda(c).optional??[]
+export function compactRapidRoutineExam(c:Career):Career{
+ return registerRapidNegativeScreening(c,rapidSeasonOffice(c))
+}
+export function resolveRapidSeasonOffice(c:Career,index:number,optionalId?:string):Career {
+ const event=optionalId===undefined?rapidSeasonOffice(c):rapidOptionalOffices(c).find(item=>item.id===optionalId)
+ if(!event||!event.choices[index])return c
+ if(rapidFinanceEvent(c)?.id===event.id){
   const next=applyCareerSideDecision(c,event,index,-1800-c.year)
   return next===c?c:{...next,rapidFinanceSeason:c.year+1}
  }
- return event?applyCareerSideDecision(c,event,index,isConductEvent(event.id)?conductSerial(c,event):isPrivateSocialDecision(event.id)?privateSocialSerial(c,event.id):(event.visual==='health'?-500:-200)-c.year):c
+ return applyCareerSideDecision(c,event,index,isConductEvent(event.id)?conductSerial(c,event):isPrivateSocialDecision(event.id)?privateSocialSerial(c,event.id):(event.visual==='health'?-500:-200)-c.year)
 }
 
 const rapidFixtureBase:Event={id:'rapido-jogo-decisivo',category:'campo',title:'Decisão em campo',
@@ -2713,7 +2729,8 @@ export function validCareer(v: unknown): v is Career {
     (c.storyPackVersion===undefined||c.storyPackVersion===1)&&
     (c.scheduledStories===undefined||validScheduledStoryHistory(c.scheduledStories))&&
     (c.fanAffinity===undefined||(Number.isFinite(c.fanAffinity)&&c.fanAffinity>=0&&c.fanAffinity<=100))&&
-    (c.pressMatches===undefined||(Array.isArray(c.pressMatches)&&c.pressMatches.length<=60&&c.pressMatches.every(m=>m&&Number.isInteger(m.season)&&typeof m.club==='string'&&typeof m.opponent==='string')))&&
+    (c.pressMatches===undefined||(Array.isArray(c.pressMatches)&&c.pressMatches.length<=60&&c.pressMatches.every(m=>m&&Number.isInteger(m.season)&&typeof m.club==='string'&&typeof m.opponent==='string'&&
+      (m.goalkeeping===undefined||(c.position==='Goleiro'&&m.participated===true&&validGoalkeepingAppearance(m.goalkeeping))))))&&
     c.version===1 && typeof c.name==='string'&&c.name.length<=32&&typeof c.seed==='number'&&Number.isFinite(c.seed)&&
     (c.mode==='rapido'||c.mode==='carreira'||c.mode==='lenda')&&typeof c.phase==='number'&&Number.isInteger(c.phase)&&c.phase>=0&&c.phase<=totalSteps(c as Career)&&
     typeof c.age==='number'&&typeof c.money==='number'&&Number.isFinite(c.money)&&!!c.stats&&stats.every(k=>Number.isFinite(c.stats?.[k])&&c.stats![k]>=0&&c.stats![k]<=100)&&Array.isArray(c.history)&&c.history.length<=120&&
@@ -2739,6 +2756,7 @@ export function validCareer(v: unknown): v is Career {
     (c.financeReviewSeason===undefined||(c.financeReviewVersion===1&&Number.isInteger(c.financeReviewSeason)&&c.financeReviewSeason>=1&&c.financeReviewSeason<=(c.year??0)+1))&&
     (c.rapidFinanceVersion===undefined||c.rapidFinanceVersion===1)&&
     (c.rapidFinanceSeason===undefined||(c.rapidFinanceVersion===1&&Number.isInteger(c.rapidFinanceSeason)&&c.rapidFinanceSeason>=2&&c.rapidFinanceSeason<=(c.year??0)+1))&&
+    (c.rapidPacingVersion===undefined||c.mode==='rapido'&&c.decisionLimit===17&&c.rapidPacingVersion===1)&&
     (c.rapidPersonalSeason===undefined||(c.mode==='rapido'&&Number.isInteger(c.rapidPersonalSeason)&&c.rapidPersonalSeason>=1&&c.rapidPersonalSeason<=c.year!+1))&&
     (c.lifestyleChosenPhase===undefined||(!!c.lifestyle&&Number.isInteger(c.lifestyleChosenPhase)&&c.lifestyleChosenPhase>=0&&c.lifestyleChosenPhase<=c.phase))&&
     (c.lifestyleChosenYear===undefined||(!!c.lifestyle&&Number.isInteger(c.lifestyleChosenYear)&&c.lifestyleChosenYear>=0&&c.lifestyleChosenYear<=c.year!))&&

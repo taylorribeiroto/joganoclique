@@ -1,0 +1,7 @@
+.vc-goalkeeping{grid-column:1/-1;min-width:0;padding:9px;border:1px solid #477076;border-radius:8px;background:#14262d;color:#e4f4fa}
+.vida-craque-shell .vc-goalkeeping p{margin:3px 0 0;color:#c3d7e0;font-size:.74rem;line-height:1.35}
+.vida-craque-shell .vc-goalkeeping dl{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0}
+.vc-goalkeeping dl>div{flex:1 1 150px;min-width:0}
+.vc-goalkeeping dt{color:#c6dce0;font-size:.73rem}
+.vc-goalkeeping dd{margin:2px 0 0;font-size:.87rem;font-weight:850;font-variant-numeric:tabular-nums}
+.vida-craque-shell .vc-summary-secondary{font-size:.74rem;color:#c5dbe7;margin:0}
