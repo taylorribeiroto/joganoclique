@@ -601,3 +601,15 @@ img.vc-pro-player-avatar{
  .vc-pro-heading-art:has([data-scene="torcida-cobranca"]){width:67%}
  .vc-pro-heading-art [data-scene="torcida-cobranca"]{object-position:77% center}
 }
+
+/* One confirmation control in both layouts. On a phone the selected choice can
+   be confirmed without scrolling past the rest of the options. */
+@media (max-width: 690px){
+ .vc-pro-decision-standard>.vc-pro-confirm[data-selected]{min-height:62px}
+ .vc-pro .vc-pro-decision-standard>.vc-pro-confirm[data-selected]>.vc-pro-primary{
+  position:fixed;z-index:15;left:50%;bottom:calc(10px + env(safe-area-inset-bottom,0px));
+  transform:translateX(-50%);width:min(calc(100% - 24px),520px);min-height:47px;
+  box-shadow:0 0 0 5px #0c1525e8,0 8px 24px #0009
+ }
+ .vc-pro-decision-standard:has(>.vc-pro-confirm[data-selected]) .vc-pro-choices>button{scroll-margin-bottom:77px}
+}

@@ -8,7 +8,7 @@ import {acknowledgeNews,createCareer,currentEvent,resolveRoleDecision,validCaree
 import {activateCareerLife} from '../src/vida-de-craque/life-career.ts'
 import {financeNetWorth} from '../src/vida-de-craque/life-finance.ts'
 import {collectPressFacts} from '../src/vida-de-craque/press-facts.ts'
-import {applyProfessionalChoice,createProfessionalCareer,professionalDecision,validProfessionalSave} from '../src/vida-de-craque/professional-career.ts'
+import {applyProfessionalChoice,createProfessionalCareer,professionalDecision,validProfessionalSave,PROFESSIONAL_SEASON_TARGET} from '../src/vida-de-craque/professional-career.ts'
 import {activateSeasonFinance,resolveSeasonFinanceReview,seasonFinanceReview,SEASON_FINANCE_REVIEW} from '../src/vida-de-craque/season-finance-review.ts'
 
 const base=()=>createCareer('Caio','Meia Central','carreira',35,'CAIO','Direita',19,'avai','Brasil',17)
@@ -66,7 +66,10 @@ test('Profissional: uma rotina monetária no calendário, sem adiantar a tempora
  assert.equal(after.career.year,s.career.year)
  assert.equal(after.career.phase,s.career.phase)
  assert.equal(after.career.financeReviewSeason,s.career.year+1)
- assert.equal(after.seasonProgress,s.seasonProgress+1)
+ assert.equal(after.decisionCount,s.decisionCount+1)
+ assert.ok(after.seasonProgress>=s.seasonProgress+1&&after.seasonProgress<=PROFESSIONAL_SEASON_TARGET)
+ const planMovements=c=>(c.finance?.movements??[]).filter(m=>m.label.startsWith('Plano da temporada · '))
+ assert.deepEqual(planMovements(after.career),planMovements(resolveSeasonFinanceReview(s.career,0)))
  assert.ok(validProfessionalSave(loaded(after)))
  assert.ok(!professionalDecision(loaded(after)).id.includes(SEASON_FINANCE_REVIEW))
 })

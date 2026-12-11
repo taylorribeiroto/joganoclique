@@ -1,0 +1,46 @@
+.vc-commercial-window{
+ color:#f3f8ff;background:#102035;border:1px solid #425a72;border-radius:10px;
+ padding:7px 9px;margin:0 0 10px;min-width:0;max-width:100%;
+}
+.vc-commercial-window[data-highlight]{
+ border-color:#9fc591;border-left:4px solid #b2eb86;color:#f7fff5;
+ background:linear-gradient(135deg,#28453e,#132a34 72%);
+}
+.vc-commercial-window header{
+ display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 10px;
+ color:#dae9f7;line-height:1.12;
+}
+.vc-commercial-window header span,.vc-commercial-window header small,.vc-commercial-window footer span{
+ display:inline-flex;align-items:center;gap:5px;
+}
+.vc-commercial-window header span{font-size:.77rem;font-weight:850}
+.vc-commercial-window header small{font-size:.69rem;font-weight:750}
+.vc-commercial-window header svg,.vc-commercial-window footer svg{flex:none}
+.vc-commercial-window[data-highlight] header span{color:#d7f6c0}
+.vc-commercial-window-main{
+ display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:3px 8px;
+}
+.vc-commercial-window-main>div{flex:1 0 150px;min-width:0;padding-block:3px}
+.vc-commercial-window strong{display:block;font-size:.83rem;font-weight:850;line-height:1.22}
+.vc-commercial-window[data-highlight] strong{font-size:clamp(.82rem,3vw,1rem)}
+.vc-commercial-window p{margin:3px 0 0;color:#d9e9f2;font-size:.73rem;line-height:1.25;overflow-wrap:anywhere}
+.vc-commercial-window footer{
+ display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:0 9px;
+ font-size:.69rem;line-height:1.22;color:#cfe3db;
+}
+.vc-commercial-window button{
+ box-sizing:border-box;min-height:44px;display:inline-flex;align-items:center;gap:5px;cursor:pointer;
+ font-size:.74rem;font-weight:850;text-align:left;
+}
+.vc-commercial-window button svg{flex:none}
+.vc-commercial-window button:focus-visible{outline:2px solid #ebfac4;outline-offset:1px}
+.vc-commercial-window-action{
+ padding:5px 8px;border:1px solid #e4fbbf;border-radius:7px;color:#172812;background:#c8ef9e;
+}
+.vc-commercial-window-action:hover{background:#d9f5b8}
+.vc-commercial-window-link{padding:3px 0;border:0;color:#e2f5f8;text-decoration:underline;text-underline-offset:2px}
+@media(max-width:480px){
+ .vc-commercial-window[data-highlight] .vc-commercial-window-main>div{flex-basis:100%}
+ .vc-commercial-window[data-highlight] .vc-commercial-window-main{gap:5px}
+ .vc-commercial-window[data-highlight] footer{padding-top:4px}
+}

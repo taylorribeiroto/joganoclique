@@ -50,7 +50,10 @@ import {
 
 export type { ProfessionalCategory } from './professional-routines.ts'
 export const PROFESSIONAL_SEASON_TARGET=43
+// A escala do calendário permanece em 43 posições, mesmo com menos decisões.
 const MAX_LOCAL_PROGRESS=51
+const ROUTINE_PER_SEASON=8
+const ROUTINE_SPACING=5
 const MAX_COMMITS=1600
 const RECENT_LIMIT=64
 const CAPS={readiness:8,trust:6,exposure:9,discipline:3} as const
@@ -73,7 +76,7 @@ export type ProfessionalOutcome={category:ProfessionalCategory;title:string;summ
 export type ProfessionalSave={
  version:1;career:Career;decisionCount:number;seasonProgress:number;routine:RoutineState;
  recentRoutine:string[];seasonRoutine:string[];sideGrowth?:SideGrowth;lastOutcome?:ProfessionalOutcome;
- routineQualityVersion?:1; benchConversationVersion?:1; matchChoicesVersion?:1; pendingMatch?:PendingProfessionalMatch;pendingCelebration?:GoalMoment;
+ cadenceVersion?:1;routineQualityVersion?:1; benchConversationVersion?:1; matchChoicesVersion?:1; pendingMatch?:PendingProfessionalMatch;pendingCelebration?:GoalMoment;
 }
 
 type ActionKind='side'|'routine'|'role'|'market'|'foreign'|'rival'|'national'|'central'|'veteran'|'retire'|'match'|'debut-memory'|'national-moment'|'celebration'|'post-match-press'|'recover-preview'
@@ -116,7 +119,7 @@ export function createProfessionalCareer(career:Career,enhanced=false,commercial
   career.nationality,career.startAge,career.agent,career.lifestyle,career.renownedAgentId),
   ...(career.pressLanguage!==undefined?{pressLanguage:career.pressLanguage}:{}),negotiationPriority:career.negotiationPriority}
  const started=activateStoryPack(activateDilemmas(enhanced?activateCelebrityWorld(activateCareerLife(activateCareerEvolution(activateCareerChronology(activateCareerVariety(independent))))):independent))
- return {version:1,routineQualityVersion:1,benchConversationVersion:1,career:commercial?activateSeasonFinance(enableCareerCommercial(started)):started,decisionCount:0,
+ return {version:1,routineQualityVersion:1,benchConversationVersion:1,...(enhanced&&commercial?{cadenceVersion:1 as const}:{}),career:commercial?activateSeasonFinance(enableCareerCommercial(started)):started,decisionCount:0,
   seasonProgress:0,routine:fresh(),recentRoutine:[],seasonRoutine:[],...(enhanced?{matchChoicesVersion:1}:{})}
 }
 
@@ -135,10 +138,11 @@ export function validProfessionalSave(value:unknown):value is ProfessionalSave{
    !Number.isFinite(c.injuries)||c.money<0||
    (s.benchConversationVersion!==undefined&&s.benchConversationVersion!==1)||
    (s.routineQualityVersion!==undefined&&s.routineQualityVersion!==1)||
+   (s.cadenceVersion!==undefined&&s.cadenceVersion!==1)||
    (s.matchChoicesVersion!==undefined&&s.matchChoicesVersion!==1)||
    (s.pendingMatch!==undefined&&(s.matchChoicesVersion!==1||!validPendingMatch(s.pendingMatch,c)))||c.pendingNews||c.newsQueue?.length||c.pendingFixture||
    (s.pendingCelebration!==undefined&&(s.matchChoicesVersion!==1||s.pendingMatch!==undefined||!validGoalMoment(s.pendingCelebration,c)))||
-   !ranged(s.decisionCount,0,MAX_COMMITS)||!ranged(s.seasonProgress,0,MAX_LOCAL_PROGRESS)||s.seasonProgress!>s.decisionCount!||
+   !ranged(s.decisionCount,0,MAX_COMMITS)||!ranged(s.seasonProgress,0,MAX_LOCAL_PROGRESS)||(s.cadenceVersion!==1&&s.seasonProgress!>s.decisionCount!)||
    (s.sideGrowth!==undefined&&(!s.sideGrowth||typeof s.sideGrowth!=='object'||
    Object.entries(s.sideGrowth).some(([key,value])=>!athleticStats.some(stat=>stat===key)||!ranged(value,0,SIDE_GROWTH_CAP))))||
    !s.routine||!AXES.every(key=>ranged(s.routine?.[key],-CAPS[key],CAPS[key]))||
@@ -412,7 +416,7 @@ function matchDecision(s:ProfessionalSave,plan:PendingProfessionalMatch):Interna
   match}
 }
 
-function internal(s:ProfessionalSave):Internal|null{
+function internal(s:ProfessionalSave,ignoreFiller=false):Internal|null{
  const c=s.career
  if(c.completed)return null
  if(s.pendingCelebration){
@@ -472,12 +476,34 @@ function internal(s:ProfessionalSave):Internal|null{
  if(!urgent&&s.seasonProgress<PROFESSIONAL_SEASON_TARGET){
   const side=sideScene(s)
   if(side)return fromEvent(side,'side')
+  if(ignoreFiller)return null
   const scene=routineDecision(s)
   if(scene)return scene
  }
  const chosen=event??(veteran?veteranEvent(c,false,true):currentEvent(c,false,undefined,true))
  if(!chosen)return null
  return fromEvent(chosen,veteran?'veteran':'central',retirement(c))
+}
+
+function settleCalendarProgress(c:Career,step:number){
+ const elapsed=Math.min(11,Math.floor(step*12/PROFESSIONAL_SEASON_TARGET))
+ return !c.completed&&c.commercial&&elapsed>0?progressCareerCommercial(c,c.year+1,undefined,elapsed):c
+}
+
+/** Consegue avançar somente espaços vazios da pauta. Toda posição elegível a um
+ * evento importante ainda passa pelo seletor, inclusive janelas de um só tick.
+ * Nada é escolhido nem creditado duas vezes enquanto o usuário lê ou recarrega. */
+function advanceRoutineGaps(s:ProfessionalSave):ProfessionalSave{
+ if(s.cadenceVersion!==1||s.career.completed)return s
+ let cursor=s
+ while(cursor.seasonProgress<PROFESSIONAL_SEASON_TARGET){
+  const {seasonProgress:step,seasonRoutine}=cursor
+  const allowance=Math.min(ROUTINE_PER_SEASON,1+Math.floor(step/ROUTINE_SPACING))
+  if(seasonRoutine.length<allowance||internal(cursor,true))break
+  const seasonProgress=step+1
+  cursor={...cursor,seasonProgress,career:settleCalendarProgress(cursor.career,seasonProgress)}
+ }
+ return cursor
 }
 
 const roleArt:Record<RoleChoice,PhotoScene>={reserva:'bench',disputar:'training-drill',titular:'coach-talk',
@@ -651,10 +677,9 @@ function applyChoice(s:ProfessionalSave,id:string,enhanced:boolean,automatic:boo
  }
  if(career===s.career)throw new Error('Não foi possível aplicar a decisão profissional')
  const newSeason=career.year!==s.career.year
- if(!newSeason&&career.commercial){
-  const elapsed=Math.min(11,Math.floor((s.seasonProgress+1)*12/PROFESSIONAL_SEASON_TARGET))
-  if(elapsed>0)career=progressCareerCommercial(career,career.year+1,undefined,elapsed)
- }
+ const noCalendar=action.kind==='debut-memory'||action.kind==='national-moment'
+ const seasonProgress=newSeason?0:noCalendar?s.seasonProgress:Math.min(MAX_LOCAL_PROGRESS,s.seasonProgress+1)
+ if(!newSeason&&!noCalendar)career=settleCalendarProgress(career,seasonProgress)
  const settled=unpackNews(stampDecisionPresentation(s.career,finishAutomaticMatch(career),true))
  career=keepProfessionalArchive(s.career,enhanced?activateCelebrityWorld(activateCareerLife(activateCareerEvolution(activateCareerChronology(activateCareerVariety(settled.career))))):settled.career)
  const lastArticle=settled.headlines[0]??(career.completed&&career.newsArchive?.at(-1)?{
@@ -680,10 +705,13 @@ function applyChoice(s:ProfessionalSave,id:string,enhanced:boolean,automatic:boo
   choice:automatic?undefined:action.label.slice(0,250),tone:lastArticle?.tone,
   atDecision:decisionCount,
  }
- // Activate only after applying the exact scene an older save was already showing.
- return {...s,career,routineQualityVersion:1,benchConversationVersion:1,matchChoicesVersion,pendingMatch:undefined,pendingCelebration,decisionCount,seasonProgress:newSeason?0:
-  (action.kind==='debut-memory'||action.kind==='national-moment')?s.seasonProgress:Math.min(MAX_LOCAL_PROGRESS,s.seasonProgress+1),
+ // Saves existentes completam a temporada atual no calendário que carregaram.
+ // A migração acontece somente depois de uma temporada confirmada.
+ const next:ProfessionalSave={...s,career,routineQualityVersion:1,benchConversationVersion:1,
+  ...(newSeason&&enhanced?{cadenceVersion:1}:{}),
+  matchChoicesVersion,pendingMatch:undefined,pendingCelebration,decisionCount,seasonProgress,
   routine:newSeason?fresh():routine,sideGrowth:newSeason?undefined:sideGrowth,recentRoutine,seasonRoutine:newSeason?[]:seasonRoutine,lastOutcome}
+ return noCalendar?next:advanceRoutineGaps(next)
 }
 
 export function updateProfessionalCareerLife(s:ProfessionalSave,action:(career:Career)=>Career):ProfessionalSave{
