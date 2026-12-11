@@ -1,6 +1,7 @@
 import type { LifeChoice,LifeEffects,LifeEvent } from './life-events.ts'
 export type FamilyStage='dating'|'engagement'|'wedding'|'planning'|'birth'|'crisis'|'repair'|'parents'|'housing'|'children'
 export type FamilyEvent=LifeEvent&{familyStage:FamilyStage}
+export const familyHeadlineTopic=(x:LifeChoice)=>x.children?'filho' as const:x.marital==='casado'?'casamento' as const:x.marital==='separado'?'separacao' as const:x.engaged===true?'noivado' as const:undefined
 const option=(id:string,label:string,detail:string,impacts:LifeEffects,other:Omit<LifeChoice,'id'|'label'|'detail'|'impacts'>={}):LifeChoice=>({id,label,detail,impacts,...other})
 export const FAMILY_EVENTS:readonly FamilyEvent[]=[
  {id:'familia-cafe-fechado',familyStage:'dating',kind:'pessoal',person:'partner',title:'A última mesa do café',
@@ -42,8 +43,16 @@ export const FAMILY_EVENTS:readonly FamilyEvent[]=[
   description:'{partner} preparou um orçamento e quer conversar sobre filhos. O clube vive uma fase de muitas viagens.',
   choices:[option('planejar','Planejar a chegada de um filho','Vocês ajustam o orçamento e a rotina. A previsibilidade alivia a cabeça, mas reduz o tempo de treino livre.',{family:7,mental:5,training:-3},{planChild:true,relation:7,tags:['family','familyPlanning']}),
    option('nao','Não seguir com o plano','Você ganha liberdade de agenda e deixa claro que a prioridade agora é outra. O casal vai precisar se entender.',{form:4,morale:-3,family:-4},{relation:-3})]},
+ {id:'familia-mais-um-na-equipe',familyStage:'planning',kind:'misto',person:'partner',title:'A família pode crescer de novo',
+  description:'Vocês já cuidam de {child}. {partner} quer conversar sobre ter mais um filho e sobre o tempo que isso pede durante a temporada.',
+  choices:[option('planejar','Planejar a chegada de outro filho','Toda a família se prepara para uma nova rotina. A agenda de treinos extras vai ficar menor.',{family:6,morale:3,training:-4},{planChild:true,relation:7,tags:['family','familyPlanning']}),
+   option('nao','Manter a família como está','Vocês preservam a rotina atual, mas têm de conversar sobre expectativas diferentes.',{mental:3,family:-3,morale:-2},{familyDeclined:true,relation:-3})]},
+ {id:'familia-chegada-segundo-filho',familyStage:'birth',kind:'misto',person:'partner',title:'A família tem mais um integrante',
+  description:'{partner} avisa que o bebê está para nascer. {child} também precisa de companhia. Seu clube tem jogo fora e espera sua decisão.',
+  choices:[option('voltar','Pedir folga para ficar com a família','Você acompanha o nascimento e ajuda na rotina do primeiro filho. A comissão precisa reorganizar a preparação.',{family:10,morale:6,form:-5,coach:-2},{children:1,relation:7,childRelation:6,tags:['family']}),
+   option('apoio','Organizar apoio em casa e chegar após a partida','O clube mantém seu plano para o jogo. Você banca a rede de apoio e perde o primeiro dia com o bebê.',{coach:4,training:2,condition:-3,family:-4},{children:1,relation:-4,cashMonths:-.12,tags:['professional']})]},
  {id:'familia-mensagem-da-maternidade',familyStage:'birth',kind:'misto',person:'partner',title:'A mensagem que chegou na concentração',
-  description:'Seu filho está para nascer. {partner} pede uma resposta antes da reunião da equipe. Você pode viajar para o parto ou ficar para o jogo.',
+  description:'O bebê da família está para nascer. {partner} pede uma resposta antes da reunião da equipe. Você pode viajar para o parto ou ficar para o jogo.',
   choices:[option('viajar','Viajar e acompanhar o parto','Você está presente no nascimento, mas perde parte da preparação e precisa acertar transporte.',{family:10,morale:7,form:-5,coach:-3},{children:1,relation:10,cashMonths:-.1,tags:['family']}),
    option('acordo','Combinar a viagem com o treinador','A comissão aceita ajustar sua rotina; você chega à família com menos descanso.',{family:8,coach:2,condition:-6},{children:1,relation:7,tags:['family','leadership']}),
    option('jogar','Ficar para o jogo e mandar apoio','Você prioriza a escalação e mantém a palavra com o clube. A ausência no parto pesa em casa.',{coach:5,form:3,family:-5,morale:-5},{children:1,relation:-6,tags:['professional']})]},
@@ -100,8 +109,8 @@ export const FAMILY_EVENTS:readonly FamilyEvent[]=[
    option('recuperar','Preservar a recuperação no CT','Suas pernas chegam melhor ao clube, mas o passeio prometido fica sem data.',{condition:5,family:-5,morale:-2},{childRelation:-6,relation:-3,tags:['professional']})]},
 ]
 
-/** O painel de consequência é privado; a imprensa só recebe um anúncio autorizado. */
+/** Marcos públicos só expõem o fato; detalhes das escolhas familiares ficam privados. */
 export function familyChoicePublic(eventId:string,choice:string){
  if(!eventId.startsWith('vida-ligada-familia-'))return true
- return FAMILY_EVENTS.some(e=>'vida-ligada-'+e.id===eventId&&e.choices.some(x=>x.label===choice&&!!x.news))
+ return FAMILY_EVENTS.some(e=>'vida-ligada-'+e.id===eventId&&e.choices.some(x=>x.label===choice&&Boolean(x.news||familyHeadlineTopic(x))))
 }

@@ -32,6 +32,8 @@ test('planejamento familiar exige decisão anterior e registra filho e vínculo'
  const plan=scene(c,'vida-planejar-filho')
  assert.ok(plan)
  c=E.acknowledgeNews(E.applyCareerSideDecision(c,plan,0,-121))
+ assert.ok(!scene(c,'vida-chegada-filho'))
+ c={...c,year:c.year+1,age:c.age+1}
  const arrival=scene(c,'vida-chegada-filho')
  assert.ok(arrival)
  const next=E.applyCareerSideDecision(c,arrival,0,-122)
@@ -68,12 +70,14 @@ test('boletim grave abre tratamento uma vez e registra jogos de recuperação',(
  assert.equal(treated.year,c.year)
  assert.equal(treated.injuries,c.injuries+1)
  assert.equal(treated.recovery.approach,'cirurgia')
+ assert.ok(treated.money<c.money)
+ assert.ok(treated.finance.movements.some(m=>m.amount===treated.money-c.money&&m.label.startsWith('Despesas médicas')))
  assert.match(treated.pendingNews.summary,/Cirurgia.*sem\./)
  const after=E.acknowledgeNews(treated)
  assert.equal(injuryForCalendar(after),undefined)
  const base={kind:'knee',severity:'grave',gamesRemaining:17,overallPenalty:9}
  const first=recoveryDecision(base,'conservadora',35,49,0).recovery.gamesRemaining
- const second=recoveryDecision(base,'cirurgia',35,49,0).recovery.gamesRemaining
+ const second=recoveryDecision(base,'cirurgia',35,49,.20).recovery.gamesRemaining
  const third=recoveryDecision(base,'conservadora',35,49,.99).recovery.gamesRemaining
  assert.ok(third<second&&second<first)
 })
@@ -86,4 +90,23 @@ test('potencial muda com bons treinos e minutos sem saltar mais de um ponto',()=
   assert.ok(c.evolution.potential>=before.evolution.potential&&c.evolution.potential<=before.evolution.potential+1)
  }
  assert.ok(c.evolution.potential>initial)
+})
+
+test('cirurgia de lesão moderada tem custo, mais jogos iniciais e menor chance de recaída',()=>{
+ const c=Array.from({length:260},(_,i)=>({...athlete(i),age:27,year:11,phase:8,rapidPersonalSeason:12}))
+  .find(c=>{const injury=injuryForCalendar(c);return injury?.severity==='moderada'&&injury.kind!=='concussion'&&E.rapidSeasonOffice(c)?.id===INJURY_CARE_EVENT})
+ const event=medicalReturnEvent(c)
+ const decision=event.choices.findIndex(x=>x.recoveryApproach==='cirurgia')
+ assert.ok(decision>=0)
+ assert.match(event.choices[decision].label,/Fazer cirurgia/)
+ const diagnosed=E.resolveRapidSeasonOffice(c,decision)
+ assert.equal(diagnosed.money,c.money+event.choices[decision].money)
+ assert.equal(diagnosed.recovery.approach,'cirurgia')
+ const base={kind:'ankle',severity:'moderada',gamesRemaining:8,overallPenalty:5}
+ const rolls=Array.from({length:100},(_,i)=>i/100)
+ const setbacks=a=>rolls.filter(r=>recoveryDecision(base,a,33,50,r).setback).length
+ const initial=a=>recoveryDecision(base,a,33,50,.99).recovery.gamesRemaining
+ assert.ok(setbacks('cirurgia')>0&&setbacks('cirurgia')<setbacks('conservadora'))
+ assert.ok(initial('cirurgia')>initial('conservadora'))
+ assert.equal(medicalReturnEvent({...c,recovery:{...base,kind:'concussion'}}).choices.some(x=>x.recoveryApproach==='cirurgia'),false)
 })

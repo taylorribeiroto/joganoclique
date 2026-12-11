@@ -1,3 +1,6 @@
+import {familyStatus,familyHome} from './life-career'
+import {CareerTraitList} from './CareerTraitNotice'
+import { careerShirtNumber } from './field-career.ts'
 import { fameRating, prestigeRating } from './engine'
 import { useState } from 'react'
 import { ArrowDown, ChartNoAxesColumnIncreasing, ShieldCheck, Trophy } from 'lucide-react'
@@ -13,7 +16,6 @@ import './player-profile.css'
 
 const tabs=['Perfil','Atributos','Conquistas'] as const
 const attributeNames:Record<Stat,string>={talento:'Técnica',fisico:'Físico',mental:'Mental',reputacao:'Imagem',familia:'Família',disciplina:'Disciplina'}
-const relationships={solteiro:'Solteiro',namorando:'Namorando',casado:'Casado'}
 
 export default function PlayerProfile({career}:{career:Career}){
  const [tab,setTab]=useState<typeof tabs[number]>('Perfil')
@@ -38,9 +40,9 @@ export default function PlayerProfile({career}:{career:Career}){
     </div>
    </div>
    {appearance?<figure className="vc-profile-portrait">
-    <AthletePortrait appearance={appearance} number={career.shirtNumber||10}/>
-    <figcaption>#{career.shirtNumber||10}{career.shirtName?' · '+career.shirtName:''}</figcaption>
-   </figure>:<div className="vc-profile-jersey"><PlayerJersey name={career.shirtName||career.name} number={career.shirtNumber||10}/></div>}
+    <AthletePortrait appearance={appearance} number={careerShirtNumber(career)}/>
+    <figcaption>#{careerShirtNumber(career)}{career.shirtName?' · '+career.shirtName:''}</figcaption>
+   </figure>:<div className="vc-profile-jersey"><PlayerJersey name={career.shirtName||career.name} number={careerShirtNumber(career)}/></div>}
   </div>
   <nav className="vc-profile-nav" aria-label="Seções do perfil">
    {tabs.map((panel,i)=>{
@@ -51,8 +53,10 @@ export default function PlayerProfile({career}:{career:Career}){
   </nav>
   {tab==='Perfil'&&<div className="vc-profile-content">
    <PlayerRatings career={career}/>
+   <CareerTraitList career={career}/>
    <div className="vc-profile-life"><span>Fama <strong>{fameRating(career)}/10</strong></span><span>Prestígio <strong>{prestigeRating(career)}/10</strong></span>
-    <span>Vida pessoal <strong>{relationships[career.relationship??'solteiro']}</strong></span>
+    <span>Família <strong>{familyStatus(career)}</strong></span>
+    <span>Moradia <strong>{familyHome(career)}</strong></span>
     {career.nextMatchReadiness!==undefined&&career.nextMatchReadiness!==0&&<span>Preparação para o próximo jogo <strong>{career.nextMatchReadiness>0?'+':''}{career.nextMatchReadiness}</strong></span>}
    </div>
   </div>}

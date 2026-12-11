@@ -1,6 +1,6 @@
 export type PublicMetric='image'|'engagement'|'directors'|'heat'|'followers'|'coach'|'fans'|'family'|'mental'|'focus'|'fame'
 export type PublicTag='romance'|'controversy'|'discretion'|'party'|'example'
-export type PublicAction='flirt'|'private'|'announce'|'split'|'distance'|'familyDeal'|'viralDeal'|'declineOffer'|'affair'|'reconcile'|'endCommitment'
+export type PublicAction='flirt'|'private'|'announce'|'split'|'distance'|'familyDeal'|'viralDeal'|'declineOffer'|'affair'|'reconcile'|'endCommitment'|'partyPublic'|'partyPrivate'|'partyTogether'|'partyDrink'|'partySober'
 export type PublicChoice={
  id:string;label:string;detail:string;changes:Partial<Record<PublicMetric,number>>;relationship?:number;
  tags?:PublicTag[];headline?:string;action?:PublicAction;cost?:'legalWages'|'clubFineWages'|'repairWages'
@@ -8,7 +8,7 @@ export type PublicChoice={
 export type PublicEvent={
  id:string;title:string;story:string;kind:'convite'|'romance'|'polemica'|'publi';fame?:number;heat?:number;contact?:number;
  relationship?:'flertando'|'privado'|'publico';family?:boolean;timed?:boolean;choices:PublicChoice[];
- arc?:'romance-invite'|'crisis';needs?:PublicTag;avoids?:PublicTag;incident?:'party'|'purchase'|'media'|'training'
+ arc?:'romance-invite'|'crisis'|'party-invite'|'party-follow-up';party?:string;host?:RegExp;needs?:PublicTag;avoids?:PublicTag;incident?:'party'|'purchase'|'media'|'training'
 }
 const option=(id:string,label:string,detail:string,changes:PublicChoice['changes'],extra:Omit<PublicChoice,'id'|'label'|'detail'|'changes'>={}):PublicChoice=>({id,label,detail,changes,...extra})
 export const FICTIONAL_CELEBRITIES=[
@@ -30,6 +30,14 @@ export const FICTIONAL_CELEBRITIES=[
  ['jade-rioalto','Jade Rioalto','Atleta de skate','ousada e leal',24,'🛹'],
  ['ana-telvani','Ana Telvani','Cantora e compositora','organizada e avessa a fofocas',36,'🎹'],
  ['leo-miraflo','Léo Miraflô','Comediante','irônico e expansivo',22,'🎟️'],
+ ['lorena-vilaroz','Lorena Vilaroz','Atriz de novela','bem-humorada e próxima da família',29,'🎬'],
+ ['teca-novaris','Teca Novaris','Cantora pop','expansiva, mas cuidadosa com o trabalho',32,'🎤'],
+ ['dalia-rosavel','Dália Rosavel','Pilota de Fórmula 1','persistente e avessa a holofotes fora da pista',52,'🏎️'],
+ ['kiara-montecim','Kiara Montecim','Influenciadora','criativa e impaciente com boatos',17,'📱'],
+ ['eva-jardelis','Eva Jardelis','Modelo','prática e reservada',20,'📸'],
+ ['mila-douraven','Mila Douraven','Apresentadora de TV','espontânea e cuidadosa com convidados',24,'🎙️'],
+ ['noemi-feltraz','Noemi Feltraz','Atriz de novela','observadora e competitiva',22,'🎭'],
+ ['gaia-norvel','Gaia Norvel','Cantora pop','curiosa e boa de improviso',19,'🎤'],
 ] as const
 export type CelebrityId=typeof FICTIONAL_CELEBRITIES[number][0]
 export const celebrityInfo=(id?:string)=>FICTIONAL_CELEBRITIES.find(x=>x[0]===id)
@@ -314,3 +322,38 @@ export const NEW_ROMANCE_FOLLOWUPS:readonly PublicEvent[]=[
   ],
  },
 ]
+
+
+type PartyPlan={id:string;title:string;detail:string;host:RegExp;fame:number;timed?:boolean}
+const partyPlans:readonly PartyPlan[]=[
+ {id:'estreia-em-festa',title:'A festa depois da estreia',detail:'A festa depois da estreia continua até perto da madrugada.',host:/Atriz|Ator|Apresentad/,fame:8},
+ {id:'show-na-folga',title:'Convite para a confraternização depois do show',detail:'A equipe reservou uma sala depois do último show da turnê.',host:/Cantor|DJ|Rapper/,fame:8,timed:true},
+ {id:'viagem-paddock',title:'Uma festa depois do fim de semana no autódromo',detail:'O encontro é na cidade vizinha, depois dos compromissos no autódromo.',host:/Fórmula 1/,fame:35},
+ {id:'festa-dos-criadores',title:'Uma festa com conhecidos das redes',detail:'O evento reúne criadores e amigos da cidade; alguns pretendem gravar trechos.',host:/Influenciadora|Criadora|Modelo/,fame:7,timed:true},
+ {id:'convidados-da-galeria',title:'Uma noite depois da abertura da galeria',detail:'A inauguração termina cedo, mas um grupo menor quer continuar a comemoração.',host:/Modelo|Jornalista|Atriz/,fame:8},
+ {id:'festa-da-equipe-de-tv',title:'Festa de encerramento do programa',detail:'A equipe de TV vai se reunir depois da gravação para marcar o fim da temporada.',host:/Apresentad/,fame:9},
+]
+export const PARTY_INVITATIONS:readonly PublicEvent[]=partyPlans.map(a=>({
+ id:a.id,title:a.title,kind:'convite',arc:'party-invite',host:a.host,fame:a.fame,timed:a.timed,
+ story:'{nome} deixou seu nome na lista. '+a.detail+' Seu clube tem jogo nesta semana.',
+ choices:[
+  option('publico','Ir publicamente, sem esconder o convite','Você estreita amizades e aceita aparecer nos registros do evento. Sobra menos tempo para descansar.',
+   {mental:3,focus:-3,followers:160,heat:4},{action:'partyPublic',relationship:7,tags:['party'],headline:'{atleta} participa de evento a convite de {nome}'}),
+  option('privado','Ir discretamente, sem postar nas redes','Você encontra o grupo com menos exposição. Mesmo sem câmera, a saída encurta seu descanso.',
+   {mental:3,focus:-3,heat:-3},{action:'partyPrivate',relationship:5,tags:['party','discretion']}),
+  option('junto','Ir com minha parceira','Vocês aproveitam a noite juntos. A programação de treino continua a mesma e a folga fica mais curta.',
+   {family:4,mental:2,focus:-3,heat:-2},{action:'partyTogether',relationship:4,tags:['party']}),
+  option('recusar','Agradecer e não ir','Você protege o descanso e o próximo treino, mas perde a oportunidade de estar com o grupo.',
+   {focus:4,coach:2,mental:-1},{relationship:-2,tags:['discretion']}),
+ ],
+}))
+export const PARTY_FOLLOWUPS:readonly PublicEvent[]=partyPlans.map(a=>({
+ id:a.id+'-na-festa',title:'Na festa: beber ou não beber?',kind:'convite',arc:'party-follow-up',party:a.id,
+ story:'Você chegou ao evento de {nome}. Na roda, oferecem bebida alcoólica. Há treino cedo e jogo nesta semana.',
+ choices:[
+  option('beber','Beber','A escolha atrapalha o sono e a recuperação. Pode haver registro da noite, cobrança no clube ou uma conversa difícil em casa.',
+   {focus:-9,coach:-5,directors:-3,image:-2,mental:-2},{action:'partyDrink'}),
+  option('nao-beber','Não beber','Você fica no encontro sem comprometer tanto a preparação. Sem se expor, a noite rende menos nas redes.',
+   {focus:4,image:3,coach:2,followers:-20},{action:'partySober',tags:['example']}),
+ ],
+}))

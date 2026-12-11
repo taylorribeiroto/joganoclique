@@ -1,5 +1,6 @@
+import {PARTY_BALANCE} from './celebrity-balance.ts'
 import {seasonArcEvent} from './season-arc-schedule.ts'
-import {celebrityEventFor} from './celebrity-world.ts'
+import {celebrityEventFor,celebrityPartyInvitation,invitedToPartyThisSeason} from './celebrity-world.ts'
 import {financeDecisionFor} from './life-finance.ts'
 import {lifeEventFor} from './life-career.ts'
 import type { Career,Event } from './engine.ts'
@@ -31,6 +32,8 @@ export function rapidSeasonPersonal(c:Career):Event|undefined{
  if(opening)return opening
  const arc=seasonArcEvent(c,'rapid')
  if(arc)return arc
+ const party=c.year%3!==0?celebrityPartyInvitation(c,'rapido'):undefined
+ if(party)return party
  const finance=c.life&&c.year%5===2?financeDecisionFor(c):undefined
  if(finance)return finance
  const publicEvent=c.year%3!==0?celebrityEventFor(c,'rapido'):undefined
@@ -48,6 +51,13 @@ export function rapidSeasonPersonal(c:Career):Event|undefined{
  const pool=c.year%2===0&&timed.length?timed:invited.length&&!recent?invited:
   c.year%3!==0&&adult.length?adult:variety.length?variety:adult.length?adult:RAPID_LIFE_OPENERS
  return pool[varietyHash(c.seed+'|rapido-temporada|'+c.year+'|'+c.club)%pool.length]
+}
+
+/** Up to three side invitations in a full short career; life milestones retain their original slot. */
+export function rapidShowcaseParty(c:Career):Event|undefined{
+ if(!rapidSeasonReady(c)||!rapidPersonalDone(c)||invitedToPartyThisSeason(c)||
+  !(PARTY_BALANCE.rapidShowcaseSeasons as readonly number[]).includes(c.year+1))return
+ return celebrityPartyInvitation(c,'convite-da-temporada')
 }
 
 export function rapidMatchMoment(f:Fixture,available:boolean,goalkeeper=false){

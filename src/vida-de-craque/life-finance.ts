@@ -2,7 +2,7 @@ import type { Career, Choice, Event } from './engine.ts'
 import { clubById,clubByName } from './clubs.ts'
 import { LIFE_FINANCE_BALANCE as B } from './life-finance-balance.ts'
 import { transferMoney } from './transfer-currency.ts'
-import { FINANCE_STORIES,type FinanceStoryAction } from './finance-stories.ts'
+import { FINANCE_STORIES,type FinanceStoryAction,type VentureKind } from './finance-stories.ts'
 import { FAMILY_BALANCE } from './family-balance.ts'
 import type {LifeHome} from './life-events.ts'
 
@@ -10,12 +10,12 @@ export type FinanceCostBreakdown={housing:number;transport:number;staff:number;t
 export type FinanceEntry={
  season:number; club:string; country?:string; grossSalary:number; sponsors:number; withheldSalary:number; recoveredSalary:number;
  openingCash?:number; tax:number; costs:number; familyCosts?:number; debtPaid:number; investmentGain:number; choiceChange:number; closingCash:number;
- recurring?:FinanceCostBreakdown; personalDebtPaid?:number; interest?:number; ventureChange?:number;
+ recurring?:FinanceCostBreakdown; personalDebtPaid?:number; interest?:number; ventureChange?:number;ventureKind?:VentureKind;riskChange?:number;
 }
 export type FinanceMovement={season:number;label:string;amount:number;country?:string;atClosing?:true}
 export type LifeFinance={
  movements?:FinanceMovement[]; riskPortfolio?:number; propertyAssets?:number;
- personalDebt?:number; venture?:{amount:number;agentTrust:number;season:number}; lastStorySeason?:number; seenStories?:string[];
+ personalDebt?:number; venture?:{amount:number;agentTrust:number;season:number;kind?:VentureKind;reviewed?:true}; lastStorySeason?:number; seenStories?:string[];
  version:1; portfolio:number; assets:number; familySupport:number; lastDecisionSeason:number; history:FinanceEntry[];
 }
 export type FinanceSeasonInput={
@@ -50,6 +50,19 @@ export function financeSigning(c:FinanceCareer,offer:{club:string;country?:strin
  p.finance=financeMovement(p,'Imposto retido sobre luvas · '+offer.club,-tax,{country:offer.country})
  p.finance=financeMovement(p,'Comissão sobre luvas · '+offer.club,-commission,{country:offer.country})
  return {finance:p.finance,net:offer.bonus-tax-commission,tax}
+}
+export const VENTURE_LABELS:Record<VentureKind,string>={amigo:'Negócio de um amigo',empresa:'Empresa indicada pelo representante',
+ cripto:'Criptoativo fictício Rota',restaurante:'Restaurante Mesa do Bairro','casa-noturna':'Casa noturna Porta Azul'}
+export function ventureExplanation(kind:VentureKind|undefined,change:number){
+ if(!kind)return change<0?'As despesas e perdas do negócio superaram o rendimento da temporada.':'O negócio fechou a temporada acima do valor do aporte.'
+ const result={
+  amigo:['O negócio teve vendas abaixo do previsto e as contas não fecharam.','O negócio melhorou vendas e cobriu seus gastos.'],
+  empresa:['A empresa perdeu clientes e os custos consumiram parte do aporte.','A empresa conquistou clientes e a receita superou os custos.'],
+  cripto:['A cotação fictícia caiu e o ativo perdeu valor no fechamento.','A cotação fictícia subiu antes do fechamento.'],
+  restaurante:['Mesas vazias e aluguel alto apertaram o caixa do restaurante.','O movimento no restaurante superou a previsão de despesas.'],
+  'casa-noturna':['O público caiu; aluguel e custos de operação consumiram parte do aporte.','A casa cobriu os custos de operação e obteve lucro.'],
+ }[kind]
+ return result[change>0?1:0]
 }
 function annualReturn(seed:number,season:number,table:readonly number[]){
  let h=(seed>>>0)^Math.imul(season+1,0x9e3779b1)
@@ -105,8 +118,13 @@ export function settleSeasonFinances(previous:LifeFinance|undefined,input:Financ
  const newRisk=safe(variable*(1+annualReturn(seed^0x719, input.season,B.investment.variable)))
  const venture=f.venture
  const matured=!!venture&&venture.season<=input.season
- const ventureRisk=venture&&venture.agentTrust>=B.investment.trustedAgent?B.investment.audited:B.investment.unverified
- const ventureChange=matured&&venture?signed(venture.amount*(annualReturn(seed^0x4b2d,input.season,ventureRisk)-B.investment.marketCost)):0
+ const reviewed=!!venture&&(venture.reviewed||venture.agentTrust>=B.investment.trustedAgent)
+ const legacyBusiness=venture?.kind==='empresa'||venture?.kind==='amigo'
+ const ventureRisk=reviewed&&(!venture?.kind||legacyBusiness)?B.investment.audited:
+  venture?.kind?B.investment.ventures[venture.kind]:B.investment.unverified
+ const forecast=annualReturn(seed^0x4b2d,input.season,ventureRisk)
+ const correction=venture?.kind&&!legacyBusiness&&reviewed&&forecast<0?B.investment.reviewDownside:1
+ const ventureChange=matured&&venture?signed(venture.amount*(forecast*correction-B.investment.marketCost)):0
  const portfolio=safe(newRisk+(f.portfolio-variable)*(1+annualReturn(seed,input.season,B.investment.conservative))+
   (matured&&venture?venture.amount+ventureChange:0))
  const investmentGain=portfolio-f.portfolio-(matured&&venture?venture.amount:0)
@@ -116,7 +134,8 @@ export function settleSeasonFinances(previous:LifeFinance|undefined,input:Financ
  const closingCash=safe(usable-costs-familyCosts-debtPaid-personalDebtPaid)
  const statement:FinanceEntry={season:input.season,club:input.club,country:input.country,openingCash:opening,grossSalary,sponsors,withheldSalary,recoveredSalary,
   tax,costs,familyCosts,debtPaid,investmentGain,choiceChange,closingCash,recurring,personalDebtPaid:personalDebtPaid||undefined,
-  interest:interest||undefined,ventureChange:matured?ventureChange:undefined}
+  interest:interest||undefined,ventureChange:matured?ventureChange:undefined,ventureKind:matured?venture?.kind:undefined,
+  riskChange:variable?newRisk-variable:undefined}
  return {finance:{...f,portfolio,riskPortfolio:newRisk||undefined,propertyAssets:property||undefined,assets,personalDebt:personalDebt||undefined,
   venture:matured?undefined:venture,
   history:[...f.history,statement].slice(-B.historyLimit)},cash:closingCash,debtPaid}
@@ -142,7 +161,8 @@ export function validLifeFinance(v:unknown):v is LifeFinance{
  if(f.seenStories!==undefined&&(!Array.isArray(f.seenStories)||f.seenStories.length>FINANCE_STORIES.length||
    new Set(f.seenStories).size!==f.seenStories.length||!f.seenStories.every(id=>FINANCE_STORIES.some(s=>id===s.id))))return false
  if(f.venture!==undefined&&(!f.venture||!amount(f.venture.amount)||!amount(f.venture.agentTrust)||f.venture.agentTrust>100||
-   !amount(f.venture.season,1)||f.venture.season>100))return false
+   !amount(f.venture.season,1)||f.venture.season>100||
+   (f.venture.kind!==undefined&&!Object.hasOwn(VENTURE_LABELS,f.venture.kind))||(f.venture.reviewed!==undefined&&f.venture.reviewed!==true)))return false
  let season=0
  return f.history.every(entry=>{
   if(!entry||!Number.isInteger(entry.season)||entry.season<=season||entry.season>100||
@@ -155,6 +175,8 @@ export function validLifeFinance(v:unknown):v is LifeFinance{
    r.housing+r.transport+r.staff+r.travel+r.commission===entry.costs)&&
    (entry.personalDebtPaid===undefined||amount(entry.personalDebtPaid))&&(entry.interest===undefined||amount(entry.interest))&&
    (entry.ventureChange===undefined||amount(entry.ventureChange,-B.maxValue))&&
+   (entry.ventureKind===undefined||entry.ventureChange!==undefined&&Object.hasOwn(VENTURE_LABELS,entry.ventureKind))&&
+   (entry.riskChange===undefined||amount(entry.riskChange,-B.maxValue))&&
    (entry.openingCash===undefined||amount(entry.openingCash))&&(entry.familyCosts===undefined||amount(entry.familyCosts))&&
    amount(entry.investmentGain,-B.maxValue)&&unsigned.every(k=>amount(entry[k]))&&amount(entry.choiceChange,-B.maxValue)&&entry.withheldSalary<=entry.grossSalary
  })
@@ -164,7 +186,7 @@ export const FINANCE_EVENT='vida-financas-planejamento'
 export type FinanceAction='investir'|'investir-risco'|'retirar'|'familia'|'preservar'
 type FinanceChoice=Choice&{financeAction:FinanceAction}
 export const FINANCE_STORY_PREFIX='vida-financas-historia-'
-type StoryChoice=Choice&{financeStory:FinanceStoryAction;agentAudit?:boolean;principal?:number}
+type StoryChoice=Choice&{financeStory:FinanceStoryAction;agentAudit?:boolean;principal?:number;vehicle?:VentureKind}
 const monthlyWage=(c:FinanceCareer)=>Math.max(1500,c.monthlySalary??(clubById(c.clubId??'')??clubByName(c.club))?.salary??2500)
 const available=(c:FinanceCareer)=>{
  const f=profile(c.finance)
@@ -193,10 +215,10 @@ export function financeStoryFor(c:FinanceCareer):Event|undefined{
   if(principal&&debt+principal>month*B.lifestyle.overdraftCapWages)return []
   const amount=p.action==='quitar'?Math.min(debt,desired):desired
   if(p.cost&&!amount)return []
-  const audit=p.action==='oportunidade'&&(i>0||selected.id==='amizade-negocio')
+  const audit=p.action==='oportunidade'&&(p.audited===true||i>0||selected.id==='amizade-negocio')
   return [{label:p.label,description:p.detail+(amount?' Caixa: −'+transferMoney(amount)+'.':'')+
     (principal?' Principal financiado: '+transferMoney(principal)+'.':''),effects:p.effects,money:amount?-amount:undefined,
-    coachTrust:p.coachTrust,fanImpact:p.fanImpact,fame:p.fame,financeStory:p.action,principal:principal||undefined,agentAudit:audit||undefined}]
+    coachTrust:p.coachTrust,fanImpact:p.fanImpact,fame:p.fame,financeStory:p.action,principal:principal||undefined,agentAudit:audit||undefined,vehicle:selected.vehicle}]
  })
  if(choices.length<2)return
  return {id:FINANCE_STORY_PREFIX+selected.id,title:selected.title,story:selected.story,category:'pessoal',visual:'career',choices}
@@ -231,7 +253,7 @@ export function financeAfterChoice(c:FinanceCareer,eventId:string,choice:Choice)
     f.personalDebt=safe((f.personalDebt??0)+(selected.principal??0));f.assets=safe(f.assets+amount+(selected.principal??0));break
    case 'oportunidade':
     f.venture={amount:safe(amount*(selected.agentAudit?1-B.investment.auditFee:1)),
-     agentTrust:selected.agentAudit?100:safe(between(c.agentTrust??55,0,100)),season:c.year+1};break
+     agentTrust:selected.agentAudit?100:safe(between(c.agentTrust??55,0,100)),season:c.year+1,kind:selected.vehicle,reviewed:selected.agentAudit?true:undefined};break
   }
   return f
  }
@@ -297,6 +319,9 @@ export function choiceExpenseLabel(eventId:string,label:string,n:number){
  if(n>=0)return label
  const normalized=eventId.toLocaleLowerCase()
  const category=/divorc|separa/.test(normalized)?'Separação e divisão de bens':
+  /cirurgia|especialista/i.test(label)&&/medico|lesao/.test(normalized)?'Despesas médicas':
+  /casam|vida-casar/.test(normalized)?'Cerimônia de casamento':
+  /maternidade|chegada-(filho|jogo|segundo)/.test(normalized)?'Chegada de filho':
   /advog|process|jur[ií]d|defesa-direitos/.test(normalized+' '+label.toLocaleLowerCase())?'Honorários jurídicos':
   /fam[ií]lia|fam-obra/.test(normalized)?'Família':
   /multa|forcar-saida|rescis/.test(normalized)?'Multas e rescisões':

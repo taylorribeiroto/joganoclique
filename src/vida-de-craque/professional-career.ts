@@ -1,9 +1,11 @@
+import {conductEventFor,conductFollowUpEvent} from './conduct-events.ts'
+import { pendingCelebrityPartyEvent } from './celebrity-world.ts'
 import {seasonArcEvent} from './season-arc-schedule.ts'
 import {CAREER_ARC_BALANCE} from './career-balance.ts'
 import {activateCelebrityWorld,celebrityEventFor} from './celebrity-world.ts'
 import { healthCalendarEnabled } from './injury-care.ts'
 import {financeDecisionFor,financeMovement} from './life-finance.ts'
-import {activateCareerLife,applyLinkedChoice,contractRaiseEvent,lifeEventFor} from './life-career.ts'
+import {activateCareerLife,applyLinkedChoice,contractRaiseEvent,fieldRoleEventFor,lifeEventFor} from './life-career.ts'
 import { earnedFame,resolveContractRaise } from './engine.ts'
 import { activateCareerEvolution,evolutionSignals } from './career-evolution.ts'
 import { activateCareerChronology } from './career-chronology.ts'
@@ -12,9 +14,10 @@ import { BENCH_CONVERSATION_ID, benchConversationEvent } from './bench-conversat
 import { transferMoney } from './transfer-currency.ts'
 import { lockerMedicineEvent, lockerMedicineId } from './locker-medicine.ts'
 import { medicalReturnEvent } from './story-football.ts'
+import { fieldMatchEffectText, type FieldMatchAction } from './field-career.ts'
 import { activeClubArrival, validClubArrival, type ClubArrival } from './club-arrival.ts'
 import { choicePhoto, type PhotoScene } from './career-visuals.ts'
-import { resolvePostMatchPress, stampDecisionPresentation } from './press-pacing.ts'
+import { preserveCareerHeadlines, resolvePostMatchPress, stampDecisionPresentation } from './press-pacing.ts'
 import { postMatchPressEvent, queuePostMatchPress } from './post-match-press.ts'
 import { athleticStats } from './veteran-development.ts'
 import { bootSponsorshipEvent } from './boot-sponsorship.ts'
@@ -24,12 +27,12 @@ import { drawCareerVariety, varietyHash } from './career-variety.ts'
 import { podcastInviteFor, podcastReplyFor } from './variety-podcast.ts'
 import {
  acknowledgeNews,activateCareerVariety,activateDilemmas,activateStoryPack,activeRecovery,applyCareerSideDecision,resolveBenchConversation,canRetireCareer,careerRoleThresholds,
- createCareer,currentEvent,decide,decideVeteran,earlyForeignOfferFor,featuredAbsenceLine,featuredMatchParticipation,finishAutomaticMatch,MAX_RETIREMENT_AGE,NEWS_LIMIT,
+ createCareer,currentEvent,decide,decideVeteran,earlyForeignOfferFor,featuredAbsenceLine,featuredMatchParticipation,featuredSuspended,finishAutomaticMatch,MAX_RETIREMENT_AGE,NEWS_LIMIT,
  eligibleMarketOffers,offerDuration,playerOverall,resolveDebutMemory,resolveNationalMoment,resolveEarlyForeignOffer,resolveMarket,resolveNaturalization,resolveRivalWindow,resolveRoleDecision,
  retireCareer,rivalWindowFor,ROLE_CHOICES,totalSteps,validCareer,veteranEvent,
  type Career,type Event,type FeaturedParticipation,type NewsOutcome,type Offer,type RoleChoice,
 } from './engine.ts'
-import { finalMatchReport, fullMatchView, offersLateChance, offersSetPiece, prepareMatchView, previewSeasonChoice, professionalTactics, replaySeasonChoice, validMatchView, validPendingMatch,
+import { finalMatchReport, fullMatchView, offersLateChance,professionalFieldScene, offersSetPiece, prepareMatchView, previewSeasonChoice, professionalTactics, replaySeasonChoice, validMatchView, validPendingMatch,
  type PendingProfessionalMatch,type ProfessionalMatchView } from './professional-matches.ts'
 import { derbyPreparations, isDerbyPreparation, lateChanceOptions, setPieceOptions, type MatchAction,type MatchChoice,type SetPieceChoice } from './matches.ts'
 import { applyGoalCelebration, celebrationOptions, goalMomentFor, goalMomentStory, goalMomentTitle, validGoalMoment, type GoalMoment } from './goal-moments.ts'
@@ -95,7 +98,7 @@ function keepProfessionalArchive(before:Career,after:Career):Career{
   if(keep.size>=NEWS_LIMIT)break
   keep.add(n.id)
  }
- return {...after,newsArchive:combined.filter(n=>keep.has(n.id))}
+ return preserveCareerHeadlines(before,{...after,newsArchive:combined.filter(n=>keep.has(n.id))})
 }
 
 export function createProfessionalCareer(career:Career,enhanced=false):ProfessionalSave{
@@ -283,6 +286,10 @@ function eventCategory(e:Event):ProfessionalCategory{
 
 function sideScene(s:ProfessionalSave):Event|undefined {
  const c=s.career,progress=s.seasonProgress
+ const conductFollowUp=conductFollowUpEvent(c)
+ if(conductFollowUp)return conductFollowUp
+ const party=pendingCelebrityPartyEvent(c)
+ if(party)return party
  const followup=c.lockerMedicine?.stage==='followup'&&!activeRecovery(c)?lockerMedicineEvent(c,progress,false):undefined
  if(followup)return followup
  const recovery=healthCalendarEnabled(c)||c.healthStoryVersion===1?medicalReturnEvent(c):undefined
@@ -307,12 +314,18 @@ function sideScene(s:ProfessionalSave):Event|undefined {
   const invite=podcastInviteFor(c)
   if(invite)return invite
  }
+ if(progress===14||progress===34){
+  const conduct=conductEventFor(c,'professional')
+  if(conduct)return conduct
+ }
  // Troca uma rotina de calendário por um arco. Não aumenta a meta da temporada.
  if((CAREER_ARC_BALANCE.professionalSlots as readonly number[]).includes(progress)){
   const arc=seasonArcEvent(c,'long')
   if(arc)return arc
  }
  // More timed choices without adding to the season's workload or cloud saves.
+ const roleStory=progress===14?fieldRoleEventFor(c):undefined
+ if(roleStory)return roleStory
  const finance=c.life&&progress===22?financeDecisionFor(c):undefined
  if(finance)return finance
  const publicEvent=(progress===10||progress===26||progress===34)?celebrityEventFor(c,'profissional-'+progress):undefined
@@ -342,13 +355,17 @@ function matchDecision(s:ProfessionalSave,plan:PendingProfessionalMatch):Interna
  const match=prepareMatchView(s.career,prepared,plan)
  const participation=featuredMatchParticipation(prepared,prepared.pendingFixture!)
  if(participation!=='on-field')return {key:'partida-'+match.season+'-automatico',category:'clube',
-  title:participation==='bench'?'Você ficou no banco':'Fora da partida',context:featuredAbsenceLine(participation),
+  title:participation==='bench'?'Você ficou no banco':'Fora da partida',context:featuredAbsenceLine(participation,featuredSuspended(prepared,match)),
   actions:[option('match','automatico','Partida simulada','Placar registrado no calendário.','automatico')],match,automaticMatch:true}
  const during=match.status==='live'
  if(match.status==='week')return {key:'partida-'+match.season+'-semana',category:'clube',
   title:'Semana de clássico contra '+match.opponent,
   context:'O próximo adversário é o '+match.opponent+'. A comissão organiza o treino, a imprensa quer uma declaração e você ainda tem o vídeo do rival para estudar.',
   actions:derbyPreparations.map(t=>option('match',t.id,t.label,t.detail,t.id)),match}
+ const featured=professionalFieldScene(prepared,plan)
+ if(featured)return {key:'partida-'+match.season+'-'+featured.minute+'-'+featured.kind,category:'clube',
+  title:featured.minute+' minutos: '+featured.title,context:featured.story,
+  actions:featured.options.map(t=>option('match',t.id,t.label,t.detail,t.id)),match}
  if(match.nextMinute===81)return {key:'partida-'+match.season+'-81',category:'clube',
   title:'81 minutos: a bola vem numa altura difícil',
   context:'O placar segue 0 a 0. O cruzamento cai entre o peito e o pé, com um marcador fechando o espaço. Dá para tentar de primeira, servir alguém ou guardar a posse.',
@@ -386,7 +403,8 @@ function internal(s:ProfessionalSave):Internal|null{
   const market=c.pendingMarket,contract=!!market.storyContract
   return {key:'mercado-'+market.season,category:'mercado',
    title:contract?'Propostas após o pedido de contrato':'Janela de transferências',
-   context:contract?'Sua conversa abriu estas propostas. Seu vínculo não muda sem a sua confirmação.':'Compare as propostas para o próximo período. É possível manter seu vínculo atual.',
+   context:market.conductDismissal?'O clube rescindiu seu contrato. Compare as propostas sem taxa; a suspensão continua em vigor.':
+    contract?'Sua conversa abriu estas propostas. Seu vínculo não muda sem a sua confirmação.':'Compare as propostas para o próximo período. É possível manter seu vínculo atual.',
    actions:[...eligibleMarketOffers(c).map(offer=>option('market',offer.id,marketLabel(offer),renderOffer(offer),offer.id)),...retirement(c)]}
  }
  const abroad=earlyForeignOfferFor(c)
@@ -406,6 +424,10 @@ function internal(s:ProfessionalSave):Internal|null{
   actions:[option('rival','aceitar',marketLabel(rival.offer),renderOffer(rival.offer),'accept'),
    option('rival','recusar','Continuar no '+c.club,'Segue com seu contrato atual; a proposta não muda o time sozinha.','decline'),
    ...(rival.revised?[]:[option('rival','negociar','Pedir condições melhores','O rival pode melhorar ou retirar a proposta. Você não muda de time só por negociar.','counter')])]}
+ const conductFollowUp=conductFollowUpEvent(c)
+ if(conductFollowUp)return fromEvent(conductFollowUp,'side')
+ const party=pendingCelebrityPartyEvent(c)
+ if(party)return fromEvent(party,'side')
  const veteran=c.phase>=totalSteps(c)
  const followup=c.lockerMedicine?.stage==='followup'&&!activeRecovery(c)?lockerMedicineEvent(c,s.seasonProgress,false):undefined
  if(followup)return fromEvent(followup,'side')
@@ -454,7 +476,7 @@ function finishedMatch(career:Career,plan:PendingProfessionalMatch) {
  const result=career.matchHistory?.at(-1),record=career.pressMatches?.at(-1)
  if(!result||!record||result.season!==plan.season||record.season!==result.season||record.opponent!==result.opponent)
   throw Error('A simulação não entregou o resultado desta partida')
- return {view:fullMatchView({...result,club:record.club,round:record.round}),record}
+ return {view:fullMatchView({...result,club:record.club,round:record.round}),record,matchEffects:fieldMatchEffectText(result)}
 }
 
 export function applyProfessionalChoice(s:ProfessionalSave,id:string,enhanced=false,request?:NegotiationRequest):ProfessionalSave{
@@ -506,7 +528,7 @@ function applyChoice(s:ProfessionalSave,id:string,enhanced:boolean,automatic:boo
    absence=participation
    career=replaySeasonChoice(career,plan,{tactics:[]})
    matchResult=finishedMatch(career,plan).view
-   routineResult=featuredAbsenceLine(participation)+' '+finalMatchReport(matchResult,true)
+   routineResult=featuredAbsenceLine(participation,featuredSuspended(prepared,fixture))+' '+finalMatchReport(matchResult,true)
   }
  }
  if(action.kind==='match'&&s.pendingMatch){
@@ -530,12 +552,12 @@ function applyChoice(s:ProfessionalSave,id:string,enhanced:boolean,automatic:boo
     match,atDecision:decisionCount}}
   }
   if(selected!=='automatico'&&plan.opening&&!plan.during){
-   const pendingMatch:PendingProfessionalMatch={...plan,during:selected as MatchChoice|SetPieceChoice}
+   const pendingMatch:PendingProfessionalMatch={...plan,during:selected as MatchChoice|SetPieceChoice|FieldMatchAction}
    if(offersLateChance(prepared,pendingMatch)){
     const match=prepareMatchView(career,prepared,pendingMatch)
     const decisionCount=s.decisionCount+1
     return {...s,matchChoicesVersion,pendingMatch,decisionCount,lastOutcome:{category:'clube',choice:action.label,
-     title:'O 0 a 0 continua',summary:'A partida segue sem gols depois do lance dos 57 minutos. Ainda há uma chance aos 81.',match,atDecision:decisionCount}}
+     title:match.scoreUs===match.scoreThem?'O jogo continua empatado':'O placar segue apertado',summary:'Depois do lance dos 57 minutos, ainda há uma chance aos 81.',match,atDecision:decisionCount}}
    }
   }
   // A resuming legacy save may contain choices for a player who never entered.
@@ -549,8 +571,9 @@ function applyChoice(s:ProfessionalSave,id:string,enhanced:boolean,automatic:boo
    career={...career,pressMatches:[...career.pressMatches.slice(0,-1),{...recorded.record,featured:true}]}
   }
   if(absent)absence=participation
-  routineResult=(absence?featuredAbsenceLine(absence)+' ':'')+
-   finalMatchReport(matchResult,selected==='automatico',absent?undefined:plan.derbyPrep)
+  const disciplinary=career.newsArchive?.find(n=>n.id===career.seed+'-campo-'+matchResult!.season+'-expulsao')?.future
+  routineResult=(absence?featuredAbsenceLine(absence,featuredSuspended(prepared,matchResult))+' ':'')+
+   finalMatchReport(matchResult,selected==='automatico',absent?undefined:plan.derbyPrep)+(disciplinary?' '+disciplinary:'')+(recorded.matchEffects?' '+recorded.matchEffects:'')
  }else if(action.kind==='routine'){
   const chosen=previewRoutine(s,action.impact??{},action.cost??0)
   const sceneId=d.key.slice('rotina-'.length)

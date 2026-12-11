@@ -1,3 +1,7 @@
+import CareerStoryLegacy from './CareerStoryLegacy'
+import CareerTraitNotice from './CareerTraitNotice'
+import { professionalResultKey } from './decision-result'
+import { alreadyReadHeadline, rememberHeadline } from './headline-receipt'
 import CareerLifeLegacy from './CareerLifeLegacy'
 import {takeLifeFinance} from './life-finance'
 import {choosePostCareer} from './progression'
@@ -238,8 +242,13 @@ export default function ProfessionalCareer({draft,onBack,onBackToCover,onChooseM
  }
  const displayOutcome=state?.lastOutcome
  const clubArrival=career&&activeClubArrival(career,displayOutcome?.clubArrival)
- const resultKey=displayOutcome?sessionUser+':'+displayOutcome.atDecision:undefined
- const showingResult=!career?.completed&&!!displayOutcome&&!simulateMatch&&!state?.pendingCelebration&&!career?.pendingPostMatchPress&&dismissed!==resultKey
+ const resultReceipt=career&&displayOutcome?professionalResultKey(career,displayOutcome.atDecision,[displayOutcome.title,displayOutcome.summary,displayOutcome.match?.season,displayOutcome.match?.round,displayOutcome.match?.status].join('|')):undefined
+ const resultKey=resultReceipt?sessionUser+':'+resultReceipt:undefined
+ const dismissResult=()=>{
+  if(career&&resultReceipt)rememberHeadline('professional',career,resultReceipt)
+  setDismissed(resultKey)
+ }
+ const showingResult=!!career&&!career.completed&&!!displayOutcome&&!simulateMatch&&!state?.pendingCelebration&&!career?.pendingPostMatchPress&&dismissed!==resultKey&&(!resultReceipt||!alreadyReadHeadline('professional',career,resultReceipt))
  const editorialCareer=career&&state?.pendingCelebration?{...career,pendingGoalMoment:state.pendingCelebration}:career
  const resultStory=useMemo(()=>showingResult&&career&&!state?.pendingMatch?currentEditorialStory(career):undefined,[showingResult,career,state?.pendingMatch])
  const automaticRevision=simulateMatch&&sessionUser&&record?sessionUser+':'+record.revision+':'+decision?.id:undefined
@@ -385,6 +394,7 @@ export default function ProfessionalCareer({draft,onBack,onBackToCover,onChooseM
      <div><span>VIDA DE CRAQUE</span><h1>Modo Profissional</h1></div>
      <small>Temporada {season} · Bloco {blockOfSeason}/10</small>
     </header>
+    <CareerTraitNotice career={career}/>
     {feedback&&<p className="vc-pro-feedback" role={feedback.error?'alert':'status'}>{feedback.text}</p>}
     {onCareer&&<div className="vc-pro-panel vc-pro-decision">
      <div className="vc-pro-meter" aria-label="Progresso da carreira" aria-live="polite"><span><CalendarDays size={20} aria-hidden="true"/> {state.decisionCount} decisões na carreira</span><b><InfinityIcon size={22} aria-hidden="true"/> Sem limite diário</b></div>
@@ -394,16 +404,16 @@ export default function ProfessionalCareer({draft,onBack,onBackToCover,onChooseM
      </div>}
      {showingResult&&displayOutcome?<div ref={resultAnchor} tabIndex={-1} className="vc-pro-result-anchor">
        {displayOutcome.match?.status==='live'?<ProfessionalMatchBoard key={resultKey} match={displayOutcome.match} title={displayOutcome.title}
-         detail={displayOutcome.summary} onContinue={()=>setDismissed(resultKey)}/>:
+         detail={displayOutcome.summary} onContinue={dismissResult}/>:
        <DecisionConsequence key={resultKey} career={career} title={displayOutcome.title} detail={displayOutcome.summary}
         choice={displayOutcome.choice} tone={displayOutcome.tone} impacts={state.pendingMatch?[]:career.decisionPresentation?.impacts??[]}
         teamTitles={state.pendingMatch?undefined:career.decisionPresentation?.teamTitles} trophyScope="professional"
         arrival={clubArrival} arrivalKey={String(displayOutcome.atDecision)}
         feature={displayOutcome.match?<ProfessionalMatchBoard match={displayOutcome.match} title={displayOutcome.title} detail={displayOutcome.summary}/>:undefined}
-        story={resultStory} onContinue={()=>setDismissed(resultKey)} onOpenJournal={()=>onTab('midia')}/>}
+        story={resultStory} onContinue={dismissResult} onOpenJournal={()=>onTab('midia')}/>}
      </div>:null}
      {!showingResult&&(!decision?<><h2>Seu legado ficou registrado</h2><p>Confira as temporadas e as notícias que marcaram sua carreira.</p>{career.completed&&<CareerFinishActions onNew={prepareNewJourney} onHome={onBackToCover} disabled={busy}/>}
-     {onAccountHistory&&<button className="vc-pro-primary" type="button" disabled={busy} onClick={onAccountHistory}>Guardar carreira no meu histórico</button>}{career.completed&&<><LegacyCard career={career}/><PublicLifeLegacy career={career}/><CareerLifeLegacy career={career} busy={busy||cloud.status!=='ready'}
+     {onAccountHistory&&<button className="vc-pro-primary" type="button" disabled={busy} onClick={onAccountHistory}>Guardar carreira no meu histórico</button>}{career.completed&&<><LegacyCard career={career}/><CareerStoryLegacy career={career}/><PublicLifeLegacy career={career}/><CareerLifeLegacy career={career} busy={busy||cloud.status!=='ready'}
        onChoose={id=>void run(()=>cloud.commit(updateProfessionalCareerLife(state,c=>choosePostCareer(c,id)),'progress'))}/></>}</>:
       decision.celebration?<GoalCelebration key={decision.id} moment={decision.celebration} title={decision.title}
        context={decision.context} choices={decision.choices} selected={selected} onSelect={setSelected}

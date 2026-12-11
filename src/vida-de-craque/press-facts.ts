@@ -9,6 +9,9 @@ import { sponsorshipByName } from './sponsorship.ts'
 import { activeFamilySponsor } from './celebrity-world.ts'
 import { recordedRivalryName } from './rival-transfers.ts'
 import { financeDebt,financeInvestments } from './life-finance.ts'
+import { restoreHeadline,type RadarTag } from './headline-archive.ts'
+import { isHeadlineTopic,type HeadlineTopic } from './career-news-topics.ts'
+import type { PublicStory } from './celebrity-world.ts'
 import { familyChoicePublic } from './family-events.ts'
 
 export const PRESS_CATEGORIES=['Mercado','Partidas','Lesões','Polêmicas','Vida pessoal','Seleção','Prêmios','Temporada','Patrocínios','Bastidores','Legado'] as const
@@ -29,6 +32,7 @@ export type PressFact={
  tone:NewsOutcome['tone'];visual:PhotoScene;art?:string;news?:NewsOutcome;impacts:PressImpact[];scope?:'transition'|'season'|'match';seq:number
  offers?:string[]
  details?:PressDetails
+ editorial?:HeadlineTopic;radar?:RadarTag;archived?:true
 }
 export type PressMeta={season:number;phase?:number;round?:number;country?:string;fame?:number;impacts?:PressImpact[];scope?:PressFact['scope']}
 type PressStamp=PressMeta
@@ -110,7 +114,7 @@ function seasonByAge(c:Career,age:number):number{
  const start=c.startAge??(first?first.age-first.season+1:!c.completed?c.age-c.year:undefined)
  return start!==undefined&&start>=15&&start<=17?Math.min(c.year+1,Math.max(1,age-start+1)):0
 }
-function knownSeason(c:Career,n:NewsOutcome):number{
+export function knownSeason(c:Career,n:NewsOutcome):number{
  const stored=(n as PressNews).press?.season
  if(Number.isInteger(stored)&&stored!>=1&&stored!<=c.year+1)return stored!
  const encoded=n.id.match(/-(?:premios|convocacao|naturalizacao|veterano|rival|market|loan-return)-(\d+)(?:-decisao)?$/)
@@ -177,7 +181,58 @@ export function stampPressTransition(before:Career,after:Career):Career{
 const familiar=new Set(['noitada','familia','saudade','estudos','investimento','educacao-financeira','midia','instituto','auge-comunidade','veterano-despedida',...QUICK_EVENTS.map(e=>e.id)])
 const relationships=new Set(['convite-modelo','vida-modelo','vida-casamento','ctx-atriz-novela'])
 export const isNationalMatchEdition=(id:string)=>id==='estreia-pela-selecao-confirmada'||id==='amistoso-da-selecao'
-function classify(n:NewsOutcome):[PressKind,PressCategory]{
+const partyEvent=/festa|camarote|balada|noitada|estreia-das-luzes|saída tardia|festival/i
+export function publicStoryForNews(c:Career,n:NewsOutcome):PublicStory|undefined {
+ if(n.injury||!n.eventId.startsWith('celebridade-'))return
+ return c.publicLife?.stories.find(s=>s.age===n.age&&s.choice===n.choice&&s.id.replace(/-\d+$/,'')===n.eventId.replace(/^celebridade-/,''))
+}
+export function topicForNews(c:Career,n:NewsOutcome):HeadlineTopic|undefined {
+ if(n.injury)return 'lesao'
+ if(n.editorial)return n.editorial
+ if(n.eventId==='campo-marco-gol-decisivo')return 'golDecisivo'
+ if(n.eventId==='campo-marco-erro-decisivo')return 'erroDecisivo'
+ if(/^campo-marco-penalti-/.test(n.eventId))return 'penalti'
+ if(/^campo-marco-falta-/.test(n.eventId))return 'falta'
+ if(n.eventId==='campo-marco-expulsao')return 'expulsao'
+ if(n.eventId==='campo-marco-provocacao')return 'polemica'
+ const id=n.eventId
+ const story=publicStoryForNews(c,n)
+ if(story?.published){
+  if('editorial' in story&&isHeadlineTopic(story.editorial))return story.editorial
+  if(story.kind==='romance')return 'romance'
+  if(story.kind==='polemica')return 'polemica'
+  if(story.kind==='convite'&&partyEvent.test(story.id+' '+story.headline))return 'festa'
+ }
+ if(id==='aposentadoria')return 'aposentadoria'
+ if(id==='transferencia'&&/^(renovar|ficar em |continuar)/i.test(n.choice)&&/renova/i.test(n.headline))return 'renovacao'
+ if(/^transferencia(?:-|$)/.test(id)&&/^(?:Assinar com |Ir por empréstimo|Retornar ao |Voltar ao )/i.test(n.choice))return 'transferencia'
+ if(id==='vida-ligada-pro-arc-salario'||id.endsWith('salario-contraproposta')){
+  const wage=n.press?.impacts?.find(i=>i.key==='wage')
+  if(wage&&wage.after>wage.before||/aumento (?:confirmado|aprovado)|reajuste (?:confirmado|aprovado)|sal[aá]rio (?:sobe|aumenta)/i.test(n.headline))return 'aumento'
+ }
+ if((id==='capitania'||id==='vida-ligada-pro-arc-capitao-pacto')&&
+    /entrega a braçadeira|elenco ganha novo capit[aã]o/i.test(n.headline))return 'capitania'
+ if(id.startsWith('vida-ligada-familia-')&&familyChoicePublic(id,n.choice)){
+  if(/familia-casamento/.test(id)&&/casamento|casou/i.test(n.headline))return 'casamento'
+  if(/familia-chegada/.test(id)&&/nascimento|nasce|filh[oa]/i.test(n.headline))return 'filho'
+ }
+ if(id==='convite-modelo'&&n.edition==='polemica')return 'romance'
+ if(n.edition==='polemica'&&partyEvent.test(n.headline))return 'festa'
+}
+export function publishablePressNews(c:Career,n:NewsOutcome):boolean{
+ if(n.injury)return true
+ if(n.eventId.startsWith('celebridade-'))return publicStoryForNews(c,n)?.published===true
+ return !!n.editorial||familyChoicePublic(n.eventId,n.choice)
+}
+
+function classify(n:NewsOutcome,topic?:HeadlineTopic):[PressKind,PressCategory]{
+ if(topic==='camisa10'||topic==='capitania')return ['coach','Bastidores']
+ if(topic==='renovacao'||topic==='aumento'||topic==='transferencia')return ['transfer','Mercado']
+ if(topic==='golDecisivo'||topic==='erroDecisivo'||topic==='penalti'||topic==='falta'||topic==='expulsao')return ['choice','Partidas']
+ if(topic==='doping'||topic==='antidopingInvestigacao'||topic==='antidopingInocente'||topic==='politica'||topic==='politicaNeutro'||topic==='polemica')return ['controversy','Polêmicas']
+ if(topic==='noivado'||topic==='casamento'||topic==='filho'||topic==='separacao'||topic==='romance')return ['relationship','Vida pessoal']
+ if(topic==='festa')return ['choice','Vida pessoal']
+
  const id=n.eventId
  if(id==='coletiva-pos-jogo')return ['choice','Partidas']
  if(id==='story-vida-publica-marca-cuecas')return ['sponsor','Patrocínios']
@@ -212,11 +267,19 @@ function pressCopy(s:string){
 }
 const historicClub=(c:Career,age:number)=>c.seasonHistory?.find(s=>s.age===age)?.club
 export function pressFactForNews(c:Career,n:NewsOutcome,seq=0):PressFact{
- const [kind,category]=classify(n)
+ const publicStory=publicStoryForNews(c,n)
+ const editorial=topicForNews(c,n)
+ const radar:RadarTag|undefined=publicStory?.published?[publicStory.kind,publicStory.star]:undefined
+ const [kind,category]=classify(n,editorial)
  const st=(n as PressNews).press
- const exact=knownImpacts(st?.impacts)
- const summary=pressCopy(n.summary)
- const extra=/^A preparação (?:sobe|cai) /i.test(n.future)?'':n.future.trim()
+ const privateFamily=editorial==='casamento'||editorial==='noivado'||editorial==='filho'||editorial==='separacao'
+ const exact=privateFamily?[]:knownImpacts(st?.impacts)
+ const safeFamilyCopy=editorial==='casamento'?'O atleta se casou. A família manteve os detalhes da cerimônia em particular.':
+  editorial==='noivado'?'O atleta confirmou o noivado. Os detalhes ficam com a família.':
+  editorial==='filho'?'O atleta confirmou o nascimento de um filho. A família pediu privacidade.':
+  editorial==='separacao'?'O atleta confirmou a separação. Os detalhes do acordo permanecem privados.':undefined
+ const summary=safeFamilyCopy??pressCopy(n.summary)
+ const extra=privateFamily?'':/^A preparação (?:sobe|cai) /i.test(n.future)?'':n.future.trim()
  const sponsor=kind==='sponsor'&&n.eventId==='patrocinio'&&n.edition==='mercado'?sponsorshipByName(n.choice):undefined
  const bonus=n.sponsorBonus??sponsor?.money
  const sponsorBonus=kind==='sponsor'&&typeof bonus==='number'&&Number.isFinite(bonus)&&bonus>0?' Bônus anunciado no simulador: '+pressMoney(bonus)+'.':''
@@ -226,16 +289,19 @@ export function pressFactForNews(c:Career,n:NewsOutcome,seq=0):PressFact{
  const urgent=(kind==='injury'&&n.injury)||kind==='selection'||kind==='retirement'||valuableTransfer
  const report=(kind==='selection'||kind==='award')?c.seasonReports?.find(report=>report.season===knownSeason(c,n)):undefined
  const contractSeasons=valuableTransfer?Number(n.summary.match(/\b(\d+)\s*temporada/i)?.[1])||undefined:undefined
- const details:PressDetails|undefined=valuableTransfer?{
+ const markedMatch=typeof st?.round==='number'&&(/^campo-marco-/.test(n.eventId)||editorial==='golDecisivo'||editorial==='erroDecisivo')?
+  c.pressMatches?.find(m=>m.season===st.season&&m.round===st.round&&m.club===club):undefined
+ const details:PressDetails|undefined=markedMatch?{score:{home:markedMatch.scoreUs,away:markedMatch.scoreThem},
+  goalMinute:markedMatch.goalMinute,featured:true,playerGoals:markedMatch.playerGoals}:valuableTransfer?{
   transferType:/^Ir por empréstimo/i.test(n.choice)?'loan':'transfer',contractSeasons,
  }:kind==='sponsor'&&bonus&&Number.isFinite(bonus)&&bonus>0?{sponsor:sponsor?.sponsor.name??n.choice,bonus}:
   kind==='selection'&&report?.nationalTeam?{nationalTeam:nationalTeamName(report.nationalTeam)}:
   kind==='award'&&(n.editionItems?.length||report?.awards?.length)?{prizes:n.editionItems??report?.awards?.filter(v=>v!=='Convocação para a seleção')}:undefined
  return {id:'news-'+newsKey(n),kind,category,headline:n.headline,summary,
   body:[summary+sponsorBonus,extra].filter(Boolean).join(' '),
-  age:n.age,season:knownSeason(c,n),club,country,phase:st?.phase,round:st?.round,fame:st?.fame,urgent,tone:n.tone,visual:newsPhoto(n),
+  age:n.age,season:knownSeason(c,n),club,country,opponent:markedMatch?.opponent,phase:st?.phase,round:st?.round,fame:st?.fame,urgent,tone:n.tone,visual:newsPhoto(n),
   art:valuableTransfer?'vida-de-craque-media/imprensa-apresentacao.webp':undefined,
-  news:n,impacts:exact,scope:st?.scope,seq,details}
+  news:n,impacts:exact,scope:st?.scope,seq,details,editorial,radar}
 }
 function clubFact(x:Omit<PressFact,'impacts'>&{impacts?:PressImpact[]}):PressFact{
  return {...x,country:x.country??clubByName(x.club)?.country,impacts:x.impacts??[]}
@@ -254,8 +320,22 @@ export function collectPressFacts(c:Career):PressFact[]{
  const auditRead=(c as AuditedCareer).pressAudit
  const audit=new Map((Array.isArray(auditRead)?auditRead:[]).filter(x=>x&&typeof x.key==='string'&&x.stamp).map(x=>[x.key,x]))
  const archive=[...new Map([...(c.newsArchive??[]),...(c.newsQueue??[]),...(c.pendingNews?[c.pendingNews]:[])].filter(n=>n&&typeof n.id==='string'&&typeof n.summary==='string'&&
-  familyChoicePublic(n.eventId,n.choice)).map(n=>[newsKey(n),n])).values()]
+  publishablePressNews(c,n)).map(n=>[newsKey(n),n])).values()]
  const facts=archive.map((n,i)=>pressFactForNews(c,n,100+i))
+ const livePublic=new Set(archive.map(n=>publicStoryForNews(c,n)?.id))
+ const archivedPublic=new Set((c.headlineArchive??[]).filter(r=>r[12]?.radar).map(r=>[r[1],r[7]].join('|')))
+ for(const story of c.publicLife?.stories??[]){
+  if(!story.published||livePublic.has(story.id)||archivedPublic.has([story.season,story.headline].join('|')))continue
+  const club=c.seasonHistory?.find(s=>s.season===story.season)?.club??(story.season===c.year+1?c.club:'')
+  const newNews:NewsOutcome={id:'radar-'+story.id,age:story.age,eventId:'celebridade-'+story.id.replace(/-\d+$/,''),
+   club,choice:story.choice,headline:story.headline,summary:story.detail,future:'',tone:'mista',impacts:[],injury:false,
+   press:{season:story.season},edition:story.kind==='polemica'?'polemica':undefined}
+  facts.push(pressFactForNews(c,newNews,95))
+ }
+ // Exact current records take precedence over compact copies of the same article.
+ for(const [i,record] of (c.headlineArchive??[]).entries()){
+  if(!facts.some(f=>f.id===record[0]))facts.push(restoreHeadline(record,100+i/10000))
+ }
  const starts=c.clubPath?.[0]??c.seasonHistory?.[0]?.club??(c.year===0?c.club:undefined)
  if(starts)facts.push(newFact({id:'start',kind:'start',category:'Bastidores',headline:c.name+' inicia trajetória no '+starts,
   summary:'A carreira começou nas categorias de base do '+starts+'. A vaga no elenco é disputada ao longo da trajetória.',
@@ -345,7 +425,7 @@ export function collectPressFacts(c:Career):PressFact[]{
  const detailed=new Set(matchRows.filter(m=>resultKey(m)!==legacyResultKey(m)).map(comparable))
  const storedMatches=[...new Map(matchRows.filter(m=>resultKey(m)!==legacyResultKey(m)||!detailed.has(comparable(m))).map(m=>[resultKey(m),m])).values()]
  for(const r0 of storedMatches){
-  const m=r0 as typeof r0&{round?:number;club?:string;minutes?:number;press?:PressMeta;featured?:true}
+  const m=r0 as typeof r0&{round?:number;club?:string;minutes?:number;press?:PressMeta;featured?:true;competition?:string}
   if(!m||!Number.isInteger(m.season)||!Number.isInteger(m.scoreUs)||!Number.isInteger(m.scoreThem))continue
   const s=seasonByNumber.get(m.season),r=reportBySeason.get(m.season)
   const log=[...(c.history??[])].reverse().find(h=>h.title?.startsWith('Rodada ')&&h.title.endsWith(' x '+m.opponent)&&h.choice==='Placar '+m.scoreUs+' x '+m.scoreThem)
@@ -360,11 +440,11 @@ export function collectPressFacts(c:Career):PressFact[]{
   const featured=m.featured===true
   const recordedClub=m.club??roundMatch?.[2]
   const rivalry=recordedClub?recordedRivalryName(recordedClub,m.opponent):undefined
-  const context=club?club+' '+score+' '+m.opponent:'Placar de '+score+' contra '+m.opponent
+  const context=(m.competition==='cup'?'Final da copa: ':'')+(club?club+' '+score+' '+m.opponent:'Placar de '+score+' contra '+m.opponent)
   facts.push(newFact({id:resultKey(m),kind:wins?'match-win':loss?'match-loss':'match-draw',category:'Partidas',
    headline:rivalry?rivalry+': '+context:featured?context:
     performance?c.name+' registra '+performance+' contra '+m.opponent:club?club+(wins?' vence ':loss?' perde para ':' empata com ')+m.opponent:context,
-   summary:context+'.'+(performance?' Na partida, '+c.name+' somou '+performance+'.':'')+(typeof m.minutes==='number'&&Number.isFinite(m.minutes)&&m.minutes>=0?' Minutagem do atleta: '+span(m.minutes,'minuto','minutos')+'.':'')+' '+span(m.points,'ponto','pontos')+' na rodada.',
+   summary:context+'.'+(performance?' Na partida, '+c.name+' somou '+performance+'.':'')+(typeof m.minutes==='number'&&Number.isFinite(m.minutes)&&m.minutes>=0?' Minutagem do atleta: '+span(m.minutes,'minuto','minutos')+'.':'')+(m.competition==='cup'?'':' '+span(m.points,'ponto','pontos')+' na rodada.'),
    age,season:m.season,club,country:stamp?.country,opponent:m.opponent,opponentCountry:clubByName(m.opponent)?.country,round,urgent:false,
    tone:wins?'boa':loss?'ruim':'mista',visual:loss?'bench':'training-drill',impacts:knownImpacts(stamp?.impacts),scope:stamp?.scope,fame:stamp?.fame,seq:60,
    details:{rivalry,featured:featured||undefined,score:{home:m.scoreUs,away:m.scoreThem},playerGoals:m.playerGoals,playerAssists:m.playerAssists,minutes:m.minutes}}))
@@ -413,5 +493,5 @@ export function collectPressFacts(c:Career):PressFact[]{
    headline:h.title,summary:h.choice+'. '+pressCopy(h.outcome||'Decisão registrada no diário.'),age:h.age,season,club:s?.club??'',
    urgent:false,tone:'mista',visual:market?'press-room':'career',seq:10+i*.1}))
  }
- return facts.sort((a,b)=>b.season-a.season||b.age-a.age||Number(b.urgent)-Number(a.urgent)||b.seq-a.seq||a.id.localeCompare(b.id,'pt-BR'))
+ return [...new Map(facts.map(f=>[f.id,f])).values()].sort((a,b)=>b.season-a.season||b.age-a.age||Number(b.urgent)-Number(a.urgent)||b.seq-a.seq||a.id.localeCompare(b.id,'pt-BR'))
 }

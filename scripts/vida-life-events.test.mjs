@@ -84,9 +84,11 @@ test('noivado precisa de decisão real, casamento troca a moradia e separação 
  assert.equal(engaged.life.family.marital,'namorando')
  assert.equal(engaged.year,start.year)
  assert.ok(validCareerLife(engaged.life))
- const marriage=find(engaged,'vida-casar-acordo-viagens','marcos')
+ assert.equal(find(engaged,'vida-casar-acordo-viagens','marcos'),undefined)
+ const nextYear={...engaged,year:engaged.year+1,age:engaged.age+1}
+ const marriage=find(nextYear,'vida-casar-acordo-viagens','marcos')
  assert.match(marriage.choices[0].description,/Custo: R\$/)
- const married=applyCareerSideDecision(acknowledge(engaged),marriage,0,64)
+ const married=applyCareerSideDecision(acknowledge(nextYear),marriage,0,64)
  assert.deepEqual([married.life.family.marital,married.life.family.engaged,married.life.family.children,married.life.family.home],['casado',undefined,0,'parceiro'])
  assert.equal(married.money,engaged.money-5000)
  married.life.people.partner.level=45

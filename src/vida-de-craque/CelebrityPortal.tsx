@@ -1,10 +1,15 @@
-import {useId,useState} from 'react'
+import {useId,useMemo,useState} from 'react'
 import {Camera,Mic2,Newspaper,Radio,Sparkles} from 'lucide-react'
 import type {Career} from './engine'
 import {celebrityInfo,FICTIONAL_CELEBRITIES} from './celebrity-events'
 import {publicAdEligibility,publicOf,publicTraits} from './celebrity-world'
 import {transferMoney} from './transfer-currency'
 import WorldPressDesk from './WorldPressDesk'
+import {collectCareerHeadlines} from './press-pacing'
+import {careerHeadlineCopy} from './career-news-ui'
+import {pressDateLabel} from './press-facts'
+import {pressCategoryLabel} from './press-locales'
+import {ImpactAudit} from './WorldPressDesk'
 import './celebrity-portal.css'
 
 const number=(n:number)=>n.toLocaleString('pt-BR')
@@ -45,9 +50,14 @@ export default function CareerMediaDesk({career}:{career:Career}){
  </div>
 }
 function CelebrityPortal({career}:{career:Career}){
- const [filter,setFilter]=useState<'tudo'|keyof typeof kinds>('tudo')
+ const [filter,setFilter]=useState<'tudo'|'carreira'|keyof typeof kinds>('tudo')
  const p=publicOf(career),ad=publicAdEligibility(career,p)
- const posts=[...p.stories].reverse().filter(s=>s.published&&(filter==='tudo'||s.kind===filter)),traits=publicTraits(p)
+ const facts=useMemo(()=>collectCareerHeadlines(career),[career])
+ const lifeTopic=new Set(['romance','festa','politica','politicaNeutro','noivado','casamento','filho','separacao','polemica','doping','antidopingInvestigacao','antidopingInocente'])
+ const posts=facts.filter(f=>{
+  const life=f.radar?.[0]??(f.kind==='controversy'?'polemica':f.kind==='relationship'?'romance':f.editorial==='festa'?'convite':undefined)
+  return filter==='carreira'||(filter==='tudo'?(!!life||!!f.editorial&&lifeTopic.has(f.editorial)):life===filter)
+ }),traits=publicTraits(p)
  return <section className="vc-public-portal" aria-label="Radar de Cena, portal de celebridades">
   <header className="vc-public-banner"><span><Radio size={17} aria-hidden="true"/> VIDA PÚBLICA · PORTAL FICTÍCIO</span>
    <h2>Radar de Cena</h2><p>Os bastidores de uma carreira que não acaba no apito.</p>
@@ -57,15 +67,17 @@ function CelebrityPortal({career}:{career:Career}){
   <div className="vc-public-content">
    <div className="vc-public-feed">
     <label>Filtrar matérias <select value={filter} onChange={e=>setFilter(e.currentTarget.value as typeof filter)}>
-     <option value="tudo">Tudo</option>{Object.entries(kinds).map(([id,label])=><option value={id} key={id}>{label}</option>)}
+     <option value="tudo">Vida pública</option><option value="carreira">Todas as manchetes da carreira</option>{Object.entries(kinds).map(([id,label])=><option value={id} key={id}>{label}</option>)}
     </select></label>
-    {posts.length?posts.map(s=>{
-     const star=celebrityInfo(s.star)
-     return <article key={s.id}><small>{kinds[s.kind]} · Temporada {s.season}</small><h3>{s.headline}</h3><p>{s.detail}</p>
+    {posts.length?posts.map(f=>{
+     const copy=careerHeadlineCopy(career,f),star=f.radar?.[1]?celebrityInfo(f.radar[1]):undefined
+     const lang={lang:copy.locale.code,dir:copy.locale.dir}
+     return <article key={f.id}><small>{f.radar?kinds[f.radar[0]]:pressCategoryLabel('br',f.category)} · {pressDateLabel(f)}</small>
+      <h3 {...lang}>{copy.headline}</h3><p {...lang}>{copy.deck}</p>
+      {copy.body&&copy.body!==copy.deck&&<p {...lang}>{copy.body}</p>}
       {star&&<span className="vc-public-person"><span aria-hidden="true">{star[5]}</span> {star[1]} · {star[2]}</span>}
-      {s.impacts.length>0&&<details><summary>O que mudou</summary><ul className="vc-public-log">
-       {s.impacts.map((i,index)=><li key={i.label+index}>{i.label}: <strong>{number(i.before)} → {number(i.after)}</strong></li>)}
-      </ul></details>}
+      {copy.source&&<details><summary>Ler texto em português</summary><p lang="pt-BR">{copy.source}</p></details>}
+      {f.impacts.length>0&&<details><summary>O que mudou</summary><ImpactAudit fact={f}/></details>}
      </article>
     }):<p>Ainda não há matérias nesta seção. Convites e decisões particulares ficam fora do portal.</p>}
    </div>

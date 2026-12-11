@@ -4,6 +4,8 @@ import { PRESS_DETAIL_KEYS, PRESS_DETAIL_DATA, type PressDetailKey } from './pre
 import { PRESS_STORY_CONTEXT_KEYS, PRESS_STORY_CONTEXT_DATA, type PressStoryContext } from './press-story-context-data.ts'
 import type { PressBrand } from './press-brands.ts'
 import type { PressFact, PressImpact } from './press-facts.ts'
+import { localizedCareerTopic } from './career-news-locales.ts'
+import { celebrityInfo } from './celebrity-events.ts'
 
 type Vehicle=Pick<PressBrand,'id'>|string
 type Values=Record<string,string|number>
@@ -206,6 +208,14 @@ export function localizedPressStory(fact:PressFact,brand:PressBrand,athleteName?
  if(locale.group==='pt-BR'){
   const source=cleanup(fact.body===fact.summary?'':fact.body.startsWith(fact.summary)?fact.body.slice(fact.summary.length):fact.body)
   return {headline:fact.headline,deck:fact.summary,body:source,source:''}
+ }
+ if(fact.editorial&&!['transferencia','lesao','aposentadoria'].includes(fact.editorial)){
+  const star=fact.radar?.[1]?celebrityInfo(fact.radar[1])?.[1]:undefined
+  const score=detail?.score&&fact.opponent?fact.club+' '+pressNumber(brand,detail.score.home)+'–'+pressNumber(brand,detail.score.away)+' '+fact.opponent:undefined
+  const suffix=score?['golDecisivo','erroDecisivo','penalti','falta','expulsao'].includes(fact.editorial)?score:undefined:undefined
+  const heading=localizedCareerTopic(locale.group,fact.editorial)
+  return {headline:heading+' · '+data.athlete+(star?' / '+star:''),deck:suffix??star??fact.club,
+   body:pressLocalizedDate(brand,fact),source:fact.body}
  }
  if(fact.kind==='first-goal'){
   const score=detail?.score

@@ -111,8 +111,8 @@ test('estilo de vida famoso e gastador custa mais; a folha detalhada contabiliza
  assert.equal(validLifeFinance({...b.finance,history:[{...e,costs:e.costs+1}]}),false)
 })
 
-test('10 novas cenas financeiras com 2–4 escolhas, zero repetição e preço proporcional',()=>{
- assert.equal(new Set(FINANCE_STORIES.map(s=>s.id)).size,10)
+test('catálogo de cenas financeiras com 2–4 escolhas, zero repetição e preço proporcional',()=>{
+ assert.equal(new Set(FINANCE_STORIES.map(s=>s.id)).size,13)
  assert.ok(FINANCE_STORIES.every(s=>s.options.length>=2&&s.options.length<=4))
  const c={...createCareer('Atleta','Centroavante','rapido',18,'ATLETA','Direita',9,'flamengo','Brasil'),
   age:25,year:9,money:2_500_000,monthlySalary:35_000,fame:100}
@@ -148,4 +148,26 @@ test('financiamento pode deixar dívida no legado; aporte pode quase zerar se o 
  assert.ok(Math.min(...returns(audited))>-.35)
  assert.ok(Math.max(...returns(raw))>0&&Math.max(...returns(audited))>0)
  assert.ok(closing.finance.history[0].personalDebtPaid<=2000)
+})
+
+test('ativos fictícios e negócios de rua podem ter perda ou ganho, sem mudar o caixa no fechamento',()=>{
+ for(const kind of ['cripto','restaurante','casa-noturna']){
+  const c={...createCareer('Atleta','Centroavante','rapido',18,'ATLETA','Direita',9,'flamengo','Brasil'),
+   age:27,year:11,money:200_000,monthlySalary:22_000,fame:77,agentTrust:25}
+  const id=FINANCE_STORIES.find(x=>x.vehicle===kind).id
+  const player=Array.from({length:512},(_,seed)=>({...c,seed})).find(c=>financeStoryFor(c)?.id.endsWith(id))
+  const event=financeStoryFor(player),finance=financeAfterChoice(player,event.id,event.choices[0])
+  assert.equal(finance.venture.kind,kind)
+  const input={season:12,age:28,club:c.club,country:'Brasil',cash:50_000,grossSalary:45_000,sponsors:0}
+  const simulated=Array.from({length:40},(_,marketSeed)=>settleSeasonFinances(finance,{...input,marketSeed}))
+  assert.ok(simulated.some(x=>x.finance.history[0].ventureChange<0))
+  assert.ok(simulated.some(x=>x.finance.history[0].ventureChange>0))
+  for(const x of simulated){
+   const e=x.finance.history[0]
+   assert.equal(e.ventureKind,kind)
+   assert.equal(e.investmentGain,e.ventureChange)
+   assert.equal(x.cash,settleSeasonFinances(undefined,input).cash)
+   assert.ok(validLifeFinance(JSON.parse(JSON.stringify(x.finance))))
+  }
+ }
 })

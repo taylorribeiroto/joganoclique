@@ -1,3 +1,4 @@
+import { careerShirtNumber } from './field-career.ts'
 import { memo } from 'react'
 import { positionInfo, shirtLabel, type Career, type Foot } from './engine'
 import './stadium.css'
@@ -40,6 +41,6 @@ export const StadiumScene = memo(function StadiumScene({ name, shirtName, shirtN
 
 export function CareerIdentity({career}:{career: Career}) {
   return <div className="craque-identity">
-    <StadiumScene name={career.name} shirtName={career.shirtName || career.name} shirtNumber={career.shirtNumber || 10} position={career.position} foot={career.dominantFoot || 'Direita'} age={career.age} club={career.club} compact/>
+    <StadiumScene name={career.name} shirtName={career.shirtName || career.name} shirtNumber={careerShirtNumber(career)} position={career.position} foot={career.dominantFoot || 'Direita'} age={career.age} club={career.club} compact/>
   </div>
 }

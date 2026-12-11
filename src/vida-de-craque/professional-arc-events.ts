@@ -3,11 +3,12 @@ import type {LifeChoice,LifeEvent,LifeEffects} from './life-events.ts'
 import {marketOpenForProfessional} from './career-chronology.ts'
 import {clubById,clubByName} from './clubs.ts'
 import {roundTransferQuote,transferMoney} from './transfer-currency.ts'
+import {FIELD_BALANCE,isOfficialKicker,wearsTen} from './field-career.ts'
 import {CAREER_BALANCE} from './career-balance.ts'
 
 export const PROFESSIONAL_ARC_KINDS=['raise','exit','bench','captain','coach','rival','reconcileCoach','reconcileRival','course','club'] as const
 export type ProfessionalArcKind=typeof PROFESSIONAL_ARC_KINDS[number]
-type OfficeAction='raiseData'|'raiseFirm'|'raiseDefer'|'acceptCounter'|'rejectCounter'|'exitPush'|'benchDemand'|'coachOpen'|'coachResolve'|'rivalOpen'|'rivalResolve'
+type OfficeAction='raiseData'|'raiseFirm'|'raiseDefer'|'acceptCounter'|'rejectCounter'|'exitPush'|'benchDemand'|'coachOpen'|'coachResolve'|'rivalOpen'|'rivalResolve'|'shirtTen'|'officialKicker'|'mentorYoung'
 export type OfficeEffect={action?:OfficeAction;directors?:number;plan?:Choice['footballPlan']}
 export type CareerOffice={
  lastRaiseSeason?:number
@@ -99,6 +100,25 @@ export const PROFESSIONAL_ARC_EVENTS:readonly OfficeEvent[]=[
    p('grupo','Concluir a etapa prática com a base','O certificado fica completo e você aprende com o grupo, em troca de dinheiro e preparo individual.',{training:5,condition:-4,family:-2,discipline:4},{cashMonths:-.12,coachCourses:1,relation:5,tags:['leadership','professional']}),
    p('adiar','Descansar para competir na rodada','Você protege o próximo jogo. A formação para o pós-carreira permanece incompleta.',{condition:5,form:3,training:-3},{relation:-2,tags:['professional']}),
   ],{minAge:28,minCourses:1,maxCourses:1}),
+ e('camisa-dez','club','coach','A camisa 10 ficou livre',
+  'Depois da saída do antigo dono, {coach} chama você para falar do número 10. A camisa aumenta o peso de cada partida aos olhos do clube e da imprensa.',
+  [
+   p('assumir','Pedir a camisa 10','Você passa a usar o número 10 no clube. A atenção aumenta seu valor; derrotas trazem cobrança extra.',{morale:5,image:4,fans:4,mental:-4},{office:{action:'shirtTen',directors:2},relation:3,tags:['leadership'],news:'Clube confirma seu novo camisa 10'}),
+   p('recusar','Manter meu número','Você reduz a cobrança e preserva o foco, mas abre mão da vitrine da 10.',{mental:4,form:2,morale:-2},{office:{directors:-1},relation:1,tags:['professional']}),
+  ]),
+ e('bola-parada','club','coach','Quem vai cobrar as bolas paradas?',
+  '{coach} está fechando a ordem para faltas diretas e pênaltis. Depois da sua sequência em campo, o clube oferece a primeira cobrança a você.',
+  [
+   p('assumir','Assumir pênaltis e faltas','A comissão coloca você na primeira posição. A responsabilidade aumenta e as cobranças terão resultado e repercussão próprios.',{coach:4,training:3,morale:4,condition:-3},{office:{action:'officialKicker',directors:3},relation:4,tags:['leadership'],news:'Comissão define novo cobrador oficial de pênaltis e faltas'}),
+   p('ceder','Deixar as cobranças com o companheiro','Você respeita a divisão do grupo e preserva energia, mas abre mão da primeira cobrança.',{mental:3,friendships:4,morale:-2},{office:{directors:-1},relation:1,tags:['professional']}),
+  ]),
+ e('jovem-vestiario','club','rival','O garoto da base ficou sozinho no vestiário',
+  'Depois de um erro no treino, um atleta recém-promovido recebe cobranças duras. {rival} quer endurecer; você pode intervir ou seguir sua rotina.',
+  [
+   p('mentoria','Ajudar o jovem a rever a jogada','O grupo nota sua postura; você abre mão de parte da recuperação para apoiar o garoto.',{friendships:6,coach:3,morale:3,condition:-3},{office:{action:'mentorYoung',directors:2},relation:4,tags:['leadership','support']}),
+   p('grupo','Conduzir uma conversa com o grupo','Você divide a responsabilidade e ganha voz, mas precisa abrir espaço na agenda de treino.',{friendships:5,mental:-3,form:-2,fans:2},{office:{action:'mentorYoung',directors:3},relation:2,tags:['leadership']}),
+   p('briga','Bater boca no vestiário','A discussão divide o elenco. Alguns aprovam a cobrança; a comissão não gosta da exposição.',{coach:-5,friendships:-6,morale:3,discipline:-4},{office:{action:'rivalOpen',directors:-2},relation:-8,tags:['rivalConflict','unstable']}),
+  ]),
  e('capt-lista','club','agent','O bônus tem uma regra escondida',
   '{agent} descobriu que o clube só paga o bônus projetado se você atingir a meta de minutos. Você pode pedir transparência antes de planejar seu ano.',
   [
@@ -147,6 +167,10 @@ const tenure=(c:Career)=>{
 export function professionalArcAllowed(c:Career,e:OfficeEvent){
  if(c.completed||!c.life||!marketOpenForProfessional(c)||c.age<B.contractAge)return false
  const o=c.life.office,season=professionalArcSeason(c),trust=c.coachTrust??50
+ const overall=c.evolution?.seasonOverall??Math.round((c.stats.talento+c.stats.mental+c.stats.fisico)/3)
+ if(e.id==='pro-arc-camisa-dez')return c.position!=='Goleiro'&&c.squadRole==='titular'&&trust>=FIELD_BALANCE.shirtTrust&&overall>=FIELD_BALANCE.shirtOverall&&!wearsTen(c)
+ if(e.id==='pro-arc-bola-parada')return c.position!=='Goleiro'&&c.squadRole!=='reserva'&&!c.recovery&&trust>=52&&!isOfficialKicker(c)
+ if(e.id==='pro-arc-jovem-vestiario')return c.age>=22&&!o?.rivalConflict
  switch(e.arc){
  case 'raise':return !!c.monthlySalary&&!c.loanParentClub&&!c.wageArrears&&!currentCounter(c)&&o?.lastRaiseSeason!==season
  case 'exit':return !c.loanParentClub&&!c.wageArrears&&(c.contractUntilSeason??season)>=season&&
@@ -252,6 +276,21 @@ export function settleProfessionalArc(before:Career,after:Career,choice:LifeChoi
    'O representante pediu a abertura do mercado. Você continua no clube até aceitar uma proposta.'
   break
  }
+ case 'shirtTen':{
+  const field=career.fieldCareer??{}
+  career={...career,fieldCareer:{...field,shirtClub:before.club,shirtEver:true},
+   marketValue:Math.min(FIELD_BALANCE.marketCap,Math.round((career.marketValue??career.valueHistory?.at(-1)?.value??Math.max(5_000,(career.monthlySalary??2500)*72))*FIELD_BALANCE.shirtValue))}
+  detail='O clube confirmou a camisa 10. A visibilidade valorizou seu passe; derrotas pesam mais na torcida e na imprensa.'
+  break
+ }
+ case 'officialKicker':{
+  const field=career.fieldCareer??{}
+  career={...career,fieldCareer:{...field,kickerClub:before.club,kickerEver:true},
+   sportingState:{...career.sportingState,freeKicks:'direta'}}
+  detail='Você virou o cobrador oficial no clube. A comissão vai dar prioridade a você nas faltas diretas e nos pênaltis.'
+  break
+ }
+ case 'mentorYoung':career={...career,fieldCareer:{...career.fieldCareer,leadership:Math.min(100,(career.fieldCareer?.leadership??0)+1)}};break
  case 'coachOpen':o.coachConflict=season;break
  case 'coachResolve':o.coachConflict=undefined;break
  case 'rivalOpen':o.rivalConflict=season;break

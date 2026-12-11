@@ -15,6 +15,7 @@ import './press-front-page.css'
 import './press-tv.css'
 import './press-photo-framing.css'
 import './press-reading.css'
+import './press-responsive-news.css'
 
 export interface WorldPressStory {
  id:string

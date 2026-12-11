@@ -187,7 +187,10 @@ test('primeiro gol real oferece comemoração persistente, efeitos distintos e n
  assert.equal(pending.pendingCelebration.kind,'first')
  assert.ok(pending.career.goals>0)
  assert.ok(collectEditorialFacts({...pending.career,pendingPostMatchPress:undefined}).some(f=>f.season===pending.pendingCelebration.season&&f.kind==='first-goal'))
- assert.ok(collectEditorialFacts({...pending.career,pendingGoalMoment:pending.pendingCelebration}).every(f=>f.season!==pending.pendingCelebration.season))
+ const whileCelebrating=collectEditorialFacts({...pending.career,pendingGoalMoment:pending.pendingCelebration})
+ assert.ok(whileCelebrating.every(f=>f.season!==pending.pendingCelebration.season||
+  f.kind!=='first-goal'&&!f.kind.startsWith('match-')&&!f.news?.eventId.startsWith('campo-marco-')),
+  'A carreira pode manter outras notícias da temporada, mas não pode antecipar o jogo nem a notícia do gol')
  assert.ok(celebrationOptions(pending.pendingCelebration).some(o=>o.id==='adversaria'))
  const chooseGroup=tactic(pending,'grupo')
  const group=hydrate(choose(pending,chooseGroup))
@@ -241,7 +244,8 @@ test('modo local salva o primeiro gol e a comemoração não muda fase, gols ou 
  assert.ok(pending&&validCareer(pending))
  assert.equal(pending.pendingGoalMoment.kind,'first')
  assert.ok(pending.pendingNews)
- assert.ok(collectEditorialFacts(pending).every(f=>f.season!==pending.pendingGoalMoment.season))
+ assert.ok(collectEditorialFacts(pending).every(f=>f.season!==pending.pendingGoalMoment.season||
+  f.kind!=='first-goal'&&!f.kind.startsWith('match-')&&!f.news?.eventId.startsWith('campo-marco-')))
  const options=celebrationOptions(pending.pendingGoalMoment)
  assert.ok(options.length>=7&&options.some(o=>o.id==='adversaria'))
  const done=hydrate(resolveOfflineGoalMoment(pending,'grupo'))

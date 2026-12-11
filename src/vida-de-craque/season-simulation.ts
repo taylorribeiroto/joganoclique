@@ -7,7 +7,7 @@ export type LeagueProduction={goals:number;assists:number}
 export type ScoringAppearance={competition:keyof CompetitionLoad;round:number;goals:number;minutes:number;club?:string;match?:CalendarScore}
 export type SeasonWorkload={
  squadTrack?:'academy'|'senior';scoringAppearances?:ScoringAppearance[];
- clubMatches:number;matches:number;starts:number;minutes:number;gamesMissed:number;goals:number;assists:number;
+ clubMatches:number;matches:number;starts:number;minutes:number;gamesMissed:number;suspensionGames?:number;goals:number;assists:number;
  calendar:CompetitionLoad;appearances:CompetitionLoad;
  leagueProduction?:LeagueProduction;
  clubSpells?:{club:string;matches:number;minutes:number;goals:number;assists:number;leagueProduction?:LeagueProduction}[];
@@ -16,7 +16,7 @@ type ModelInput={
  squadTrack?:'academy'|'senior';clubName?:string;developmentOverall?:number;opponents?:readonly string[];fixtureSeed?:number;
  age:number;role:SquadRole;quality:number;fitness:number;discipline:number;
  clubLeague?:string;clubTier:number;trust:number;goalsPer90:number;assistsPer90:number;
- injuryGames?:number;dominantFoot?:string;
+ injuryGames?:number;suspensionGames?:number;dominantFoot?:string;
  selectionBoost?:number;startBoost?:number;minutesAdjustment?:number;
  segment?:'first'|'second';
 }
@@ -75,7 +75,8 @@ export function simulateSeason(input:ModelInput,rng:()=>number):SeasonWorkload{
  const startOfSegment=input.segment==='second'?breakIndex:0
  const endOfSegment=input.segment==='first'?breakIndex:competitions.length
  const clubMatches=endOfSegment-startOfSegment
- const gamesMissed=clamp(Math.trunc(input.injuryGames??0),0,clubMatches)
+ const suspensionGames=clamp(Math.trunc(input.suspensionGames??0),0,clubMatches)
+ const gamesMissed=clamp(Math.trunc(input.injuryGames??0),0,clubMatches-suspensionGames)
  const calendar=split(0,0,0)
  for(let i=startOfSegment;i<endOfSegment;i++)calendar[competitions[i]]++
  let matches=0,starts=0,minutes=0,goals=0,assists=0
@@ -88,7 +89,7 @@ export function simulateSeason(input:ModelInput,rng:()=>number):SeasonWorkload{
   // Cada jogo consome as mesmas cinco rolagens, inclusive se o atleta não entra.
   // Trocar um plano não reembaralha os minutos e resultados dos outros jogos.
   const lineup=rng(),firstTeam=rng(),playingTime=rng(),finishing=rng(),creation=rng()
-  if(i<startOfSegment||i>=endOfSegment||i-startOfSegment<gamesMissed||lineup>=chance)continue
+  if(i<startOfSegment||i>=endOfSegment||i-startOfSegment<gamesMissed+suspensionGames||lineup>=chance)continue
   const start=firstTeam<clamp((role==='titular'?.90:role==='disputa'?.55:.24)+(trust-.5)*.18+(competition==='cup'?.1:0)+(input.startBoost??0),(input.startBoost??0)<0?.04:.10,.98)
   const baseMinutes=start?70+playingTime*20-(age>=35?3:0):11+playingTime*24
   const played=Math.round(clamp(baseMinutes+(input.minutesAdjustment??0)*(start?1:.65),1,90))
@@ -105,7 +106,7 @@ export function simulateSeason(input:ModelInput,rng:()=>number):SeasonWorkload{
   assists+=matchAssists
   if(competition==='league'){leagueProduction.goals+=matchGoals;leagueProduction.assists+=matchAssists}
  }
- return {clubMatches,matches,starts,minutes,gamesMissed,goals,assists,calendar,appearances,leagueProduction,
+ return {clubMatches,matches,starts,minutes,gamesMissed,...(suspensionGames?{suspensionGames}:{}),goals,assists,calendar,appearances,leagueProduction,
   ...(input.squadTrack?{squadTrack:input.squadTrack,scoringAppearances}:{})}
 }
 

@@ -1,3 +1,4 @@
+import { careerShirtNumber } from './field-career.ts'
 import { useId } from 'react'
 import { shirtLabel, type Career } from './engine'
 import { clubByName } from './clubs'
@@ -23,7 +24,7 @@ export default function ProfessionalShirt({career,variant='arena'}:{career:Caree
  const market=variant==='market'
  const name=shirtLabel(market?career.name.trim().split(/\s+/).at(-1)??career.name:career.name,career.shirtName)
  const label=name.toLocaleUpperCase('pt-BR')
- const number=career.shirtNumber??10
+ const number=careerShirtNumber(career)
  const vitoria=market&&(career.clubId??clubByName(career.club)?.id)==='por-vitoria'
  const kit=vitoria?{primary:'#eef0ea'}:professionalShirtKit(career.club)
  const ink=vitoria?'dark':'light'

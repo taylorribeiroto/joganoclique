@@ -75,3 +75,30 @@
  .vc-arena-rail-photo{height:94px}
  .vida-craque-shell .vc-arena-rail-link{min-height:44px}
 }
+
+.vc-arena-news-archive{
+ color:#eef5ff;background:none;border:0;width:min(660px,calc(100% - 20px));max-height:min(85dvh,760px);padding:0;
+ border-radius:16px;max-width:none;box-shadow:0 20px 65px #030712a0
+}
+.vc-arena-news-archive::backdrop{background:#03091aba;backdrop-filter:blur(4px)}
+.vc-arena-news-archive-main{
+ display:grid;grid-template-rows:auto minmax(0,1fr) auto;max-height:min(85dvh,760px);min-width:0;
+ border:1px solid #5b718d;border-radius:16px;background:#111c2d
+}
+.vc-arena-news-archive-main>header{display:flex;gap:12px;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid #465773}
+.vc-arena-news-archive-main>header p{font-size:10px;font-weight:850;letter-spacing:.12em;color:#a9bfdc}
+.vc-arena-news-archive-main>header h2{font-size:clamp(19px,4vw,27px);font-weight:900;line-height:1.15}
+.vc-arena-news-archive-main>header button{display:grid;place-items:center;flex:none;width:44px;height:44px;color:#fff;border-radius:8px;border:1px solid #566985;background:#1f304a}
+.vc-arena-news-archive-list{overflow:auto;padding:10px 15px;min-width:0;overscroll-behavior:contain}
+.vc-arena-news-archive-list section+section{margin-top:14px}
+.vc-arena-news-archive-list h3{font-size:14px;font-weight:850;color:#c9dafa;margin:0 0 5px}
+.vc-arena-news-archive-list h3 small{padding:0 6px;color:#b2c7ee}
+.vc-arena-news-archive-list ol{list-style:none;margin:0;padding:0;display:grid;gap:4px}
+.vc-arena-news-archive-list li{border:1px solid #384b67;border-radius:7px;background:#182740;padding:7px 9px;min-width:0}
+.vc-arena-news-archive-list summary{cursor:pointer;min-height:44px;padding:3px 0;min-width:0}
+.vc-arena-news-archive-list summary span,.vc-arena-news-archive-list summary strong{display:block;overflow-wrap:break-word}
+.vc-arena-news-archive-list summary span{color:#b3c6e4;font-size:11px}
+.vc-arena-news-archive-list summary strong{font-size:15px;line-height:1.3}
+.vc-arena-news-archive-list p{font-size:14px;line-height:1.45;color:#e1eafb;padding:5px 0;overflow-wrap:break-word}
+.vc-arena-news-archive-list details details{padding:3px 7px;border-left:2px solid #9ebbe1}
+.vc-arena-news-archive-main>footer{padding:7px 14px 12px;border-top:1px solid #465773}

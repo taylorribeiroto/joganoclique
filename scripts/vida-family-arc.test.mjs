@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createCareer,applyCareerSideDecision } from '../src/vida-de-craque/engine.ts'
-import { activateCareerLife, familyChildren,familyEventFor,recordLifeTransfer,settleLifeSeason,validCareerLife } from '../src/vida-de-craque/life-career.ts'
+import { activateCareerLife, familyChildren,familyEventFor,recordLifeTransfer,settleLifeSeason,validCareerLife,familyStatus,familyHome } from '../src/vida-de-craque/life-career.ts'
 import { activateCelebrityWorld } from '../src/vida-de-craque/celebrity-world.ts'
 import { FAMILY_EVENTS } from '../src/vida-de-craque/family-events.ts'
 import { collectPressFacts,capturePressChanges } from '../src/vida-de-craque/press-facts.ts'
@@ -28,6 +28,9 @@ test('namoro, noivado, casamento, planejamento e nascimento dependem de escolhas
   assert.equal(c.life.family.marital,'namorando')
   assert.equal(current(c),undefined)
   c=rest(c)
+  assert.equal(current(c),undefined)
+  c=rest(c)
+  if(!current(c))c=rest(c)
   c=select(c,current(c),/pedido|noivar e combinar/i)
   assert.equal(c.life.family.engaged,true)
   assert.equal(current(c),undefined)
@@ -79,16 +82,51 @@ test('menores não recebem romance; após perda de vínculo, há oportunidade de
  assert.match(resolved.life.family.lastFamilyReason,/tempo juntos/)
 })
 
-test('cerimônia reservada tem consequência privada; festa autorizada rende manchete e seguidores medidos',()=>{
+test('cerimônia reservada destaca só a confirmação; festa autorizada rende seguidores medidos',()=>{
  const c=begin()
  c.life.family={...c.life.family,marital:'namorando',engaged:true,engagedSince:c.year-1}
  c.life.people.partner.level=77
  const event=current(c)
  const secret=select(c,event,/segredo|sem convidados/i)
  assert.ok(secret.pendingNews)
- assert.equal(collectPressFacts(secret).some(f=>f.news?.eventId===event.id),false)
+ assert.equal(collectPressFacts(secret).some(f=>f.news?.eventId===event.id),true)
+ assert.match(secret.pendingNews.headline,/confirma casamento/)
+ assert.doesNotMatch(secret.pendingNews.headline,/convidados|segredo/)
  assert.equal(secret.publicLife.followers,c.publicLife.followers)
  const publicParty=select(c,event,/festa grande|fazer a festa/i)
  assert.equal(collectPressFacts(publicParty).some(f=>f.news?.eventId===event.id),true)
  assert.ok(capturePressChanges(c,publicParty).some(x=>x.key==='followers'&&x.after>x.before))
+})
+
+test('segunda gestação mantém os filhos com nomes e a moradia ao casar',()=>{
+ let c=begin()
+ c.life.family={...c.life.family,home:'mansao',marital:'namorando',engaged:true,engagedSince:c.year-1}
+ c.life.people.partner.level=76
+ c=select(c,current(c),/festa grande|fazer a festa/i)
+ assert.equal(c.life.family.home,'mansao')
+ c=rest(c)
+ c=select(c,current(c),/ter um filho|planejar a chegada/i)
+ c=rest(c)
+ c=select(c,current(c),/acompanhar o parto|ir para a maternidade/i)
+ assert.equal(familyStatus(c),'Casado · 1 filho')
+ assert.equal(current(rest(c)),undefined)
+ c=rest(rest(rest(c)))
+ c=select(c,current(c),/planejar a chegada de outro filho/i)
+ c=rest(c)
+ c=select(c,current(c),/pedir folga para ficar com a família/i)
+ assert.equal(familyStatus(c),'Casado · 2 filhos')
+ assert.equal(familyHome(c),'Mansão com cônjuge e filhos')
+ assert.equal(new Set(familyChildren(c).map(x=>x.name)).size,2)
+ assert.match(c.pendingNews.headline,/chegada de um filho/)
+ assert.ok(validCareerLife(c.life))
+})
+test('noitadas recorrentes aparecem como causa explícita de crise familiar',()=>{
+ const c=begin()
+ c.life.family={...c.life.family,marital:'casado',marriedSince:1,home:'parceiro',seasonPartyTotal:0}
+ c.life.people.partner.level=55
+ c.life.tags.party=4
+ const settled=settleLifeSeason(c,rest(c),{season:c.year+1,matches:18,goals:4,assists:1,minutes:1050})
+ assert.match(settled.life.family.lastFamilyReason,/noitadas/)
+ assert.ok(settled.life.people.partner.level<43)
+ assert.match(current(settled).title,/divórcio/i)
 })

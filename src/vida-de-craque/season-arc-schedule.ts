@@ -1,6 +1,6 @@
 import {CAREER_ARC_BALANCE as B} from './career-balance.ts'
 import {celebrityEventFor,publicArcCounts} from './celebrity-world.ts'
-import {familyEventFor,professionalMilestoneFor} from './life-career.ts'
+import {familyEventFor,familyEventStage,professionalMilestoneFor} from './life-career.ts'
 import {professionalMilestoneKind} from './professional-arc-events.ts'
 import {financeStoryFor} from './life-finance.ts'
 import {varietyHash} from './career-variety.ts'
@@ -62,8 +62,11 @@ export function seasonArcEvent(c:Career,mode:'rapid'|'long'):Event|undefined{
     (last?.track===track&&last.season>=season-1?B.sameArcPenalty:0)
   if(track==='family'){
    const event=familyEventFor(c,key,'arc')
-   const birth=event&&/familia-(mensagem-da-maternidade|chegada-jogo-fora)$/.test(event.id)
-   offer(event,'family',birth?B.followupPriority+2:count>=policy.min?Math.min(2.8,urgency):urgency)
+   const stage=familyEventStage(event)
+   // Marcos já habilitados disputam o slot existente, não um evento a mais no Rápido.
+   const milestone=stage==='engagement'||stage==='wedding'||stage==='planning'||stage==='crisis'
+   offer(event,'family',stage==='birth'?B.followupPriority+3:milestone?Math.max(urgency,B.followupPriority-.6):
+    count>=policy.min?Math.min(2.8,urgency):urgency)
   }
   else if(track==='scandal'||track==='romance')
    offer(celebrityEventFor(c,key,true,track==='scandal'?'scandal':'romance-invite'),track,urgency)
