@@ -1,3 +1,7 @@
+import SocialNetworkPanel from './SocialNetworkPanel'
+import {publishSocialPost} from './social-network'
+import CareerPillars from './CareerPillars'
+import FameHub from './FameHub'
 import {offPitchMediaEvent} from './off-pitch-media'
 import FinanceManagement from './FinanceManagement'
 import {takeWealthOrder} from './life-wealth'
@@ -36,7 +40,7 @@ import RapidMatchMoment from './RapidMatchMoment'
 import { DEFAULT_PRESS_LANGUAGE,type PressLanguage } from './press-language'
 import type { RenownedAgentId } from './renowned-agents'
 import ArenaRightRail from './ArenaRightRail'
-import { ArenaFooterGuide, ArenaOptions, ArenaRail, ArenaSeason, ArenaTopNav, type ArenaDestination } from './ArenaNavigation'
+import { ArenaFooterGuide, ArenaOptions, ArenaRail, ArenaSeason, type ArenaDestination } from './ArenaNavigation'
 import { DEFAULT_ATHLETE_APPEARANCE, type AthleteAppearance } from './athlete-appearance'
 import NationalMomentHeading from './NationalMomentHeading'
 import { isNationalMoment, nationalMomentEvent } from './national-moments'
@@ -252,7 +256,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
    desempenho:['atleta','vc-arena-performance'],financas:['atleta','vc-arena-finance'],
    relacionamentos:['atleta','vc-arena-life'],historico:['clube','vc-arena-history'],
    treino:['atleta','vc-arena-training'],contratos:['atleta','vc-arena-contracts'],patrocinios:['atleta','vc-arena-sponsors'],vida:['atleta','vc-arena-life'],
-   midia:['jornal','vc-screen-jornal'],estatisticas:['atleta','vc-arena-statistics'],conquistas:['clube','vc-arena-achievements'],
+   fama:['atleta','vc-arena-fame'],midia:['jornal','vc-screen-jornal'],estatisticas:['atleta','vc-arena-statistics'],conquistas:['clube','vc-arena-achievements'],
   }
   const [next,anchor]=routes[destination]
   selectTab(next);setArenaNav(destination)
@@ -424,7 +428,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
  </Suspense>
  const scene=career?.pendingNews?'news':firstPersonal?'pessoal':rapidMatch?'field':(career?.pendingMarket||rival||earlyOffer||event?.id==='patrocinio')?'deal':recovery?'health':event?.category??'field'
  return <div className="vc-console-scene vc-pro-arena"><main className={'vida-craque-shell vc-compact-shell vc-gameface vc-console vc-arena-unified'+(career&&!choosingMode?'':' vc-setup-shell')+(career&&!showCover&&!choosingMode?' vc-arena-broadcast-menu':'')+(showCover?' vc-title-shell':'')} data-game-scene={scene} aria-label="Vida de Craque">
-   {!showCover&&<CareerMasthead career={choosingMode?undefined:career??undefined} onExit={goHome} onProfessional={professionalSaveEnabled&&career?()=>openProfessional():undefined} navigation={career&&!choosingMode?<><CareerTabs tab={tab} select={selectTab} listRef={tabList}/><ArenaTopNav active={arenaNav} go={goArena}/></>:undefined} actions={career&&!choosingMode?<ArenaSeason career={career} season={careerUiSeason(career)} go={goArena}/>:undefined}/>}
+   {!showCover&&<CareerMasthead career={choosingMode?undefined:career??undefined} onExit={goHome} onProfessional={professionalSaveEnabled&&career?()=>openProfessional():undefined} navigation={career&&!choosingMode?<><div hidden className="vc-career-legacy-tabs"><CareerTabs tab={tab} select={selectTab} listRef={tabList}/></div><CareerPillars active={arenaNav} go={goArena}/></>:undefined} actions={career&&!choosingMode?<ArenaSeason career={career} season={careerUiSeason(career)} go={goArena}/>:undefined}/>}
    {showCover ? <GameCover challenge={challenge} hasSave={!!career&&!career.completed} onPlay={openGame} onExit={goHome} onChooseMode={career&&!career.completed?chooseMode:undefined} onLastLegacy={!career&&recentLegacy?openLegacy:undefined} onAccountHistory={accountsEnabled?onAccountHistory:undefined}/> :
     !career||choosingMode ? <div className="vc-setup-anchor" ref={setupAnchor} tabIndex={-1}>
      {challenge!==undefined&&<div className="vc-challenge-live"><strong>DESAFIO · {challenge} OVR</strong><span>Crie o jogador para começar</span></div>}
@@ -445,7 +449,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
      mode={mode} setMode={setMode} professional={professionalSaveEnabled} onStart={start} onStartRapid={startRapid} onBackToCover={returnToCover} onExit={goHome}
    /></div> : <>
       <div className="vc-arena-desk">
-       <ArenaRail active={arenaNav} go={goArena}/>
+       <ArenaRail active={arenaNav} go={goArena} showFame/>
        <ConsoleSidebar career={career} open={openPanel} broadcast/>
        <div className="vc-arena-main">
        <CareerFeature career={career}/>
@@ -584,6 +588,14 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
          name={arenaNav==='vida'?'Vida pessoal':'Relacionamentos'} headingId="vc-arena-life" onBack={()=>goArena('inicio')}
          onPendingChoice={event?.category==='pessoal'?()=>goArena('carreira'):undefined}
          onChooseLifestyle={value=>setCareer(prev=>prev?chooseLifestyle(prev,value):prev)}/>}
+        {arenaNav==='fama'&&<FameHub career={career} headingId="vc-arena-fame" onBack={()=>goArena('carreira')} onMedia={()=>goArena('midia')}>
+         <SocialNetworkPanel career={career} onPost={kind=>{
+          const next=publishSocialPost(career,kind)
+          if(next===career)return false
+          commitCareer(prev=>prev===career?next:prev)
+          return true
+         }}/>
+        </FameHub>}
         {arenaNav==='estatisticas'&&<StatisticsScreen career={career} season={careerUiSeason(career)} headingId="vc-arena-statistics" onBack={()=>goArena('inicio')}/>}
         {arenaNav==='patrocinios'&&<div id="vc-arena-sponsors" tabIndex={-1}>
          <SponsorshipPanel career={career} onBack={()=>goArena('inicio')} campaign={campaign}

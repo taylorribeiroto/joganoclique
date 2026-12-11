@@ -1,3 +1,5 @@
+import './vida-career-pillars.test.mjs'
+import "./vida-social-network.test.mjs"
 import './vida-off-pitch-media.test.mjs'
 import './vida-wealth-lifestyle.test.mjs'
 import './vida-personal-team.test.mjs'

@@ -1,0 +1,40 @@
+.vc-social-network{--social-border:#ffffff25;--social-muted:#c3d3e2;display:grid;min-width:0;gap:.75rem;color:#f4fbff;margin:0 0 1rem}
+.vc-social-top,.vc-social-indicators>div,.vc-social-post,.vc-social-composer,.vc-social-empty{background:#0e1e30;border:1px solid var(--social-border);border-radius:.75rem}
+.vc-social-top{padding:1rem;display:flex;gap:.8rem;align-items:flex-start;justify-content:space-between}
+.vc-social-top h3{font-size:clamp(1.35rem,5vw,1.85rem);margin:.15rem 0;line-height:1.1}
+.vc-social-top p,.vc-social-top .vc-social-profile span,.vc-social-post small,.vc-social-fame,.vc-social-composer p{font-size:.81rem;color:var(--social-muted)}
+.vc-social-kicker{display:inline-flex;align-items:center;gap:.4rem;color:#a9e9cb;letter-spacing:.1em;font-size:.65rem;font-weight:800}
+.vc-social-profile{text-align:right;max-width:40%;line-height:1.3;overflow-wrap:anywhere}
+.vc-social-profile strong,.vc-social-profile span{display:block}
+.vc-social-indicators{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0;gap:.5rem}
+.vc-social-indicators>div{padding:.65rem;min-width:0}
+.vc-social-indicators dt{font-size:.72rem;color:var(--social-muted)}
+.vc-social-indicators dd{margin:0;font-weight:800;font-size:1.08rem;overflow-wrap:anywhere}
+.vc-social-fame{display:flex;align-items:center;gap:.4rem;margin:0}
+.vc-social-fame svg{flex:none}
+.vc-social-composer,.vc-social-post,.vc-social-empty{padding:.8rem}
+.vc-social-composer summary,.vc-social-post summary{font-weight:750;cursor:pointer;min-height:2.5rem;align-content:center}
+.vc-social-composer summary small{display:block;color:var(--social-muted);font-size:.71rem;margin-left:1rem;font-weight:500}
+.vc-social-options,.vc-social-filters{display:flex;flex-wrap:wrap;gap:.45rem}
+.vc-social-options button,.vc-social-filters button{border:1px solid var(--social-border);background:#17283b;color:inherit;border-radius:.45rem;padding:.5rem .7rem;font-weight:700;font-size:.82rem;min-height:42px}
+.vc-social-options button[aria-pressed=true],.vc-social-filters button[aria-pressed=true]{background:#194337;border-color:#83dfbd;color:#d9ffe9}
+.vc-social-options button:focus-visible,.vc-social-filters button:focus-visible,.vc-social-network summary:focus-visible{outline:2px solid #9febcf;outline-offset:2px}
+.vc-social-options button small{display:block;color:var(--social-muted);font-size:.68rem;font-weight:500}
+.vc-social-composer p,.vc-social-post p{margin:.45rem 0;overflow-wrap:anywhere}
+.vc-social-composer .vc-social-confirm{margin-top:.65rem;padding-top:.6rem;border-top:1px solid var(--social-border)}
+.vc-social-receipt{margin:0;color:#acffcc;font-size:.82rem}
+.vc-social-stream{display:grid;gap:.75rem}
+.vc-social-post header{display:flex;align-items:center;gap:.55rem}
+.vc-social-post header h4{margin:0;font-size:.9rem;overflow-wrap:anywhere}
+.vc-social-avatar{width:2rem;height:2rem;display:grid;place-items:center;border-radius:50%;background:#263c53;color:#bde4f4;font-size:.78rem;font-weight:800;flex:none}
+.vc-social-tone{display:inline-block;border-radius:.35rem;padding:.2rem .4rem;background:#163b36;color:#b8f1da;font-size:.67rem;font-weight:750}
+.vc-social-tone.critica,.vc-social-tone.mista{color:#ffe3ba;background:#422d20}
+.vc-social-reactions,.vc-social-effects,.vc-social-comments{display:flex;flex-wrap:wrap;gap:.4rem .7rem;margin:.55rem 0 0;padding:0;list-style:none;font-size:.76rem;color:var(--social-muted)}
+.vc-social-reactions li,.vc-social-effects li{display:inline-flex;align-items:center;gap:.29rem}
+.vc-social-effects li{background:#273a4a;border-radius:.4rem;padding:.2rem .35rem}
+.vc-social-effects b,.vc-social-effects strong{color:#f4fbff}
+.vc-social-comments{display:grid;gap:.55rem}
+.vc-social-comments li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.55rem}
+.vc-social-comments li strong{color:#c5ecf6}
+@media(max-width:560px){.vc-social-indicators{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:360px){.vc-social-top{display:grid}.vc-social-profile{text-align:left;max-width:100%}.vc-social-comments li{grid-template-columns:1fr;gap:.05rem}}

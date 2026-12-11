@@ -1,0 +1,41 @@
+.vc-pillars-shell{min-width:0}
+.vc-career-pillars{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;min-width:0;
+}
+.vc-career-pillars button{
+ --pillar-color:#ff6684;min-width:0;min-height:47px;padding:6px 9px;display:flex;align-items:center;justify-content:center;gap:7px;
+ border:1px solid #3a506b;border-radius:8px;color:#eef5ff;background:#101b29;cursor:pointer;text-align:left;
+}
+.vc-career-pillars button[data-pillar=financas]{--pillar-color:#a4ed77}
+.vc-career-pillars button[data-pillar=fama]{--pillar-color:#c5b2ff}
+.vc-career-pillars button[aria-current]{border-color:var(--pillar-color);box-shadow:inset 0 -2px var(--pillar-color);background:#23324a}
+.vc-career-pillars button:is(:hover,:focus-visible){background:#2b3d53}
+.vc-career-pillars button:focus-visible,.vc-fame-hub:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.vc-career-pillars svg{flex:none;color:var(--pillar-color)}
+.vc-career-pillars button>span{display:grid;min-width:0;gap:1px}
+.vc-career-pillars strong{font-size:.9rem;line-height:1.1}
+.vc-career-pillars small{color:#c5d5e9;font-size:.67rem;line-height:1.15}
+.vc-career-legacy-tabs[hidden]{display:none!important}
+.vc-fame-hub{display:grid;gap:10px;min-width:0}
+.vc-fame-hero{
+ padding:clamp(10px,2vw,19px);border-radius:10px;border:1px solid #615d98;
+ background:radial-gradient(ellipse at 85% 10%,#51407e 0%,transparent 68%),#141e32;color:#f5f5ff
+}
+.vc-fame-hero h2{font-size:clamp(1.45rem,6vw,2.75rem);margin:3px 0;font-weight:900;line-height:1.12}
+.vc-fame-hero p{font-size:.84rem;color:#e4e5f7;margin:4px 0 10px}
+.vc-fame-header{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.vc-fame-header span,.vc-fame-hero button{display:inline-flex;align-items:center;gap:6px;font-size:.77rem;font-weight:750}
+.vc-fame-header span{color:#e8dcff}
+@media(max-width:1179px){.vc-console-mast>.vc-pillars-shell,.vc-pro-broadcast-mast>.vc-pillars-shell{grid-column:1/-1;grid-row:2}}
+@media(max-width:380px){
+ .vc-career-pillars{gap:4px}.vc-career-pillars button{padding-inline:4px;gap:5px}
+ .vc-career-pillars svg{width:15px;height:15px}.vc-career-pillars strong{font-size:.82rem}.vc-career-pillars small{font-size:.6rem}
+}
+
+.vc-pillar-shortcuts{display:flex;gap:5px;flex-wrap:wrap;justify-content:center;padding-top:3px}
+.vc-pillar-shortcuts button{
+ border-radius:5px;border:1px solid transparent;min-height:34px;padding:3px 8px;line-height:1.15;
+ color:#cbdaf0;font-size:clamp(.71rem,2.5vw,.82rem);font-weight:720;cursor:pointer
+}
+.vc-pillar-shortcuts button[aria-current]{color:#fff;border-color:#677e9e;background:#243650}
+.vc-pillar-shortcuts button:is(:hover,:focus-visible){color:#fff;outline:1px solid #cbdaf0}
