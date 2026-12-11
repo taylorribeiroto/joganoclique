@@ -247,7 +247,7 @@ function classify(n:NewsOutcome,topic?:HeadlineTopic):[PressKind,PressCategory]{
  if(topic==='renovacao'||topic==='aumento'||topic==='transferencia')return ['transfer','Mercado']
  if(topic==='golDecisivo'||topic==='erroDecisivo'||topic==='penalti'||topic==='falta'||topic==='expulsao')return ['choice','Partidas']
  if(topic==='midiaPolemica')return ['controversy','Polêmicas']
- if(topic==='projetoSocial'||topic==='debatePublico'||topic==='midiaEsportiva')return ['choice','Vida pessoal']
+ if(topic==='projetoSocial'||topic==='debatePublico'||topic==='midiaEsportiva'||topic==='vidaLuxo')return ['choice','Vida pessoal']
  if(topic==='doping'||topic==='antidopingInvestigacao'||topic==='antidopingMedicacao'||topic==='antidopingInocente'||topic==='politica'||topic==='politicaNeutro'||topic==='polemica')return ['controversy','Polêmicas']
  if(topic==='noivado'||topic==='casamento'||topic==='filho'||topic==='separacao'||topic==='romance')return ['relationship','Vida pessoal']
  if(topic==='festa')return ['choice','Vida pessoal']

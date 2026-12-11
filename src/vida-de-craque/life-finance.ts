@@ -450,7 +450,8 @@ export function financeMovement(c:FinanceCareer,label:string,n:number,meta?:{cou
 export function choiceExpenseLabel(eventId:string,label:string,n:number){
  if(n>=0)return label
  const normalized=eventId.toLocaleLowerCase()
- const category=/divorc|separa/.test(normalized)?'Separação e divisão de bens':
+ const category=normalized.startsWith('vida-extracampo-luxo-')?'Agenda de luxo':
+  /divorc|separa/.test(normalized)?'Separação e divisão de bens':
   /cirurgia|especialista/i.test(label)&&/medico|lesao/.test(normalized)?'Despesas médicas':
   /casam|vida-casar/.test(normalized)?'Cerimônia de casamento':
   /maternidade|chegada-(filho|jogo|segundo)/.test(normalized)?'Chegada de filho':

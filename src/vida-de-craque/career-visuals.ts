@@ -75,6 +75,7 @@ export function choicePhoto(event:Pick<Event,'id'|'title'|'visual'>,choice:Pick<
 const nightHeadlines=new Set(['convite-modelo','ctx-atriz-novela','perfil-festa-amigos','evento-premiacao','noitada'])
 export function newsPhoto(news:NewsOutcome):PhotoScene{
  if(news.injury||news.edition==='lesao'||news.eventId==='lesao'||news.eventId==='recuperacao')return 'health'
+ if(news.eventId.startsWith('vida-extracampo-luxo-')&&news.visual)return news.visual
  if(news.edition==='premio')return 'trophy'
  if(news.edition==='selecao')return 'training'
  if(news.edition==='mercado'&&news.eventId.startsWith('transferencia'))return 'press-room'

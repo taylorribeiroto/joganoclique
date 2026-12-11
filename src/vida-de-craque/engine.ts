@@ -2357,7 +2357,8 @@ export function decide(c: Career, index: number,featured?:SeasonFixtureControl):
  */
 export function applyCareerSideDecision(c:Career,event:Event,index:number,serial:number,limit:Partial<Record<Stat,number>>={},contractProgress?:ContractProgress):Career {
  const selected=event.choices[index]
- if(!selected||c.completed||c.pendingNews||c.pendingMarket||c.pendingRoleDecision||c.pendingFixture)
+ if(!selected||c.completed||c.pendingNews||c.pendingMarket||c.pendingRoleDecision||c.pendingFixture||
+  event.id.startsWith('vida-extracampo-luxo-')&&(c.pendingGoalMoment||c.pendingPostMatchPress||c.publicLife?.offPitchSeen?.includes(event.id)))
   throw new Error('Escolha adicional indisponível')
  if(isPrivateSocialDecision(event.id)){
   const recorded=commitPrivateSocial(c,event,selected,serial,requested=>earnedFame(c,requested),NEWS_LIMIT)

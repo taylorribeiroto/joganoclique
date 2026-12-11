@@ -2,14 +2,16 @@ import type {Career,Choice,Event} from './engine.ts'
 import type {HeadlineTopic} from './career-news-topics.ts'
 import {varietyHash} from './career-variety.ts'
 import {transferMoney} from './transfer-currency.ts'
+import {VETERAN_LUXURY_SCENES,veteranLuxurySceneFits,type VeteranLuxuryScene} from './veteran-luxury-scenes.ts'
+import {financeNetWorth} from './life-finance.ts'
 
 const PREFIX='vida-extracampo-'
 type Tier='local'|'nacional'|'internacional'
-type Kind='social'|'debate'|'midia'
+type Kind='social'|'debate'|'midia'|'luxo'
 type Scene={
  id:string;kind:Kind;tier:Tier;title:string;context:string;
  publicLabel:string;publicResult:string;cooperativeLabel:string;cooperativeResult:string;
- trigger?:'press'|'spending'|'sport';adult?:true
+ trigger?:'press'|'spending'|'sport';adult?:true;luxury?:VeteranLuxuryScene
 }
 type MediaTerms={
  followers:number;image:number;heat:number;engagement:number;directors:number;sponsor:number;fame:number;mental:number;readiness:number;fans:number
@@ -87,6 +89,7 @@ const scenes=[
  media({id:'documentario-tv',tier:'internacional',title:'O programa quer mais do que futebol',context:'Uma plataforma fictícia procura um tema forte para um especial. A proposta principal paga mais para gravar uma mesa de provocações em vez de um perfil esportivo.',
   publicLabel:'Participar da mesa de provocações',publicResult:'A mesa de provocações foi exibida e gerou debate. O atleta recebeu o cachê, mas recebeu críticas pela participação.',
   cooperativeLabel:'Gravar somente o perfil esportivo',cooperativeResult:'A plataforma exibiu um perfil esportivo gravado pelo atleta, que recebeu o cachê do formato curto.'}),
+ ...VETERAN_LUXURY_SCENES.map(luxury=>({...luxury,kind:'luxo' as const,tier:'nacional' as const,luxury})),
 ] satisfies Scene[]
 const catalog=new Map<string,Scene>(scenes.map(x=>[x.id,x]))
 const tiers={local:0,nacional:1,internacional:2} as const
@@ -101,6 +104,11 @@ const terms:Record<Kind,readonly [MediaTerms,MediaTerms,MediaTerms]>={
   {followers:500,image:4,heat:-8,engagement:2,directors:2,sponsor:3,fame:2,mental:2,readiness:0,fans:2},
   {followers:0,image:0,heat:0,engagement:0,directors:0,sponsor:0,fame:0,mental:0,readiness:0,fans:0},
  ],
+ luxo:[
+  {followers:0,image:0,heat:3,engagement:3,directors:0,sponsor:0,fame:4,mental:0,readiness:0,fans:0},
+  {followers:0,image:0,heat:0,engagement:0,directors:0,sponsor:0,fame:0,mental:1,readiness:0,fans:0},
+  {followers:0,image:0,heat:0,engagement:0,directors:0,sponsor:0,fame:0,mental:0,readiness:0,fans:0},
+ ],
  midia:[
   {followers:3450,image:-6,heat:9,engagement:6,directors:-3,sponsor:-5,fame:7,mental:-4,readiness:-6,fans:-3},
   {followers:1100,image:3,heat:0,engagement:3,directors:1,sponsor:2,fame:3,mental:-1,readiness:-2,fans:1},
@@ -108,6 +116,7 @@ const terms:Record<Kind,readonly [MediaTerms,MediaTerms,MediaTerms]>={
  ],
 }
 export const OFF_PITCH_EVENT_IDS=scenes.map(x=>PREFIX+x.id)
+export const VETERAN_LUXURY_PREFIX=PREFIX+'luxo-'
 export const isOffPitchMedia=(eventId:unknown)=>typeof eventId==='string'&&eventId.startsWith(PREFIX)&&catalog.has(eventId.slice(PREFIX.length))
 type CommercialChoice='public'|'cooperative'|'decline'
 const reviewedChoices=new Set<CommercialChoice>(['public','cooperative','decline'])
@@ -118,7 +127,7 @@ export function offPitchMediaOutcome(event:Event,choice:Choice){
  if(!v||event.id!==PREFIX+v.scene||!(v.slot==='early'||v.slot==='late')||!reviewedChoices.has(v.action))return
  const scene=catalog.get(v.scene)
  if(!scene)return
- return {...v,kind:scene.kind,viral:v.action==='public'&&scene.kind!=='social'}
+ return {...v,kind:scene.kind,viral:v.action==='public'&&(scene.kind==='midia'||scene.kind==='debate'||(scene.luxury?.image??0)<0)}
 }
 export function offPitchPublicSummary(eventId:string,choiceLabel:string,editorial?:HeadlineTopic){
  if(!isOffPitchMedia(eventId)||!editorial)return
@@ -127,7 +136,8 @@ export function offPitchPublicSummary(eventId:string,choiceLabel:string,editoria
  if(choiceLabel===s.cooperativeLabel&&editorial===storyType(s,'cooperative'))return s.cooperativeResult
 }
 function storyType(scene:Scene,action:CommercialChoice):HeadlineTopic|undefined{
- if(action==='decline'||(scene.kind==='social'&&action==='cooperative'))return
+ if(action==='decline'||((scene.kind==='social'||scene.kind==='luxo')&&action==='cooperative'))return
+ if(scene.kind==='luxo')return 'vidaLuxo'
  if(scene.kind==='social')return 'projetoSocial'
  if(scene.kind==='debate')return action==='public'?'polemica':'debatePublico'
  return action==='public'?'midiaPolemica':'midiaEsportiva'
@@ -135,6 +145,7 @@ function storyType(scene:Scene,action:CommercialChoice):HeadlineTopic|undefined{
 const range=(n:number,min:number,max:number)=>Math.max(min,Math.min(max,n))
 const recent=(c:Input)=>c.history.slice(-18)
 function sceneFits(c:Input,s:Scene){
+ if(s.luxury)return veteranLuxurySceneFits(c,s.luxury)
  const f=c.fame,p=c.publicLife,a=c.age,t=tiers[s.tier]
  if(s.adult&&a<18)return false
  if(t===1&&(f<34||((p?.followers??0)<1800&&c.level<2)))return false
@@ -145,13 +156,17 @@ function sceneFits(c:Input,s:Scene){
  return true
 }
 function publicHeadline(c:Career,s:Scene,action:CommercialChoice){
+ if(s.kind==='luxo')return c.name+' · '+s.title
  if(s.kind==='social')return c.name+' apoia iniciativa comunitária: '+s.title
  if(s.kind==='debate')return action==='public'?c.name+' repercute após resposta incisiva: '+s.title:c.name+' responde em público: '+s.title
  return action==='public'?'Aparição de '+c.name+' gera debate: '+s.title:c.name+' participa de gravação esportiva: '+s.title
 }
 function optionFor(c:Career,s:Scene,i:number,professional:boolean,slot:Slot):Option|undefined{
  const [action]=(['public','cooperative','decline'] as const).slice(i,i+1)
- const termsForAction=terms[s.kind][i]!
+ const luxury=s.luxury
+ const original=terms[s.kind][i]!
+ const termsForAction=luxury&&action==='public'?{...original,followers:luxury.exposure,image:luxury.image,
+  heat:luxury.image<0?8:3,readiness:luxury.prep,mental:luxury.image<0?-2:0,sponsor:luxury.image<0?-3:1}:original
  const t=tiers[s.tier]
  const showUp=action!=='decline'
  const impact={...termsForAction,followers:Math.round(termsForAction.followers*(1+t*.85)*range(1+(c.publicLife?.followers??0)/190_000,1,4)),
@@ -160,7 +175,13 @@ function optionFor(c:Career,s:Scene,i:number,professional:boolean,slot:Slot):Opt
  const wage=Math.max(0,c.monthlySalary??0)
  const reserve=Math.max(700,wage*.75)
  let cash=0
- if(s.kind==='social'&&action==='public'){
+ if(luxury&&action==='public'){
+  const followers=c.publicLife?.followers??0
+  if(luxury.cost){
+   cash=-Math.round(range(wage*.32+c.money*.004,luxury.cost[0],luxury.cost[1])/100)*100
+   if(c.money+cash<Math.max(reserve,wage*1.5)||financeNetWorth(c.finance,c.money,c.rapidLuxuryDebt)<0)return
+  }else if(luxury.fee)cash=Math.round(range(wage*.13+followers*.08,luxury.fee[0],luxury.fee[1])/100)*100
+ }else if(s.kind==='social'&&action==='public'){
   const ticket=Math.max([240,1700,11_000][t]!,Math.min([3000,45_000,180_000][t]!,wage*[.17,.32,.55][t]!+c.money*[.007,.013,.022][t]!))
   cash=-Math.round(ticket/10)*10
   if(c.money+cash<reserve)return
@@ -177,6 +198,7 @@ function optionFor(c:Career,s:Scene,i:number,professional:boolean,slot:Slot):Opt
  const description=action==='decline'?result:(cash<0?'Custo imediato: '+transferMoney(-cash)+'.':cash>0?'Cachê líquido: '+transferMoney(cash)+'.':'Sem custo direto.')+estimate+prep
  return {label,description,money:cash||undefined,fame:impact.fame,readiness:impact.readiness||undefined,fanImpact:impact.fans||undefined,
   effects:showUp?{mental:impact.mental,reputacao:Math.round(impact.image*.75)}:{},
+  ...(luxury?{visual:action==='public'?luxury.visual:action==='cooperative'?'home':'rest'} as const:{}),
   storyResult:result+outcomeCash,headline:publicTopic?publicHeadline(c,s,action):undefined,editorial:publicTopic,
   offPitch:{scene:s.id,slot,action,terms:impact}}
 }
@@ -198,15 +220,16 @@ export function offPitchMediaEvent(c:Career,intensity:'intermediario'|'profissio
  const last=seen.at(-1)
  const previous=last&&catalog.get(last.slice(PREFIX.length))?.kind
  const focus=(['social','debate','midia'] as const)[(season+(slot==='late'?1:0))%3]!
- const available=scenes.filter(s=>!used.has(PREFIX+s.id)&&sceneFits(c,s))
+ const luxuryUsedThisSeason=slot==='late'&&yearSlots?.early&&!!last?.startsWith(VETERAN_LUXURY_PREFIX)
+ const available=scenes.filter(s=>!used.has(PREFIX+s.id)&&(!s.luxury||!luxuryUsedThisSeason)&&sceneFits(c,s))
   .map(s=>({s,choices:[0,1,2].flatMap(i=>{const o=optionFor(c,s,i,pro,slot);return o?[o]:[]}),
    score:varietyHash([c.seed,'vida-extracampo',season,slot,s.id].join('|'))/4294967296+
-    (s.kind===focus ? .8 : 0)+(s.kind!==previous ? .7 : 0)+tiers[s.tier]*.33}))
+    (s.kind===focus ? .8 : 0)+(s.kind!==previous ? .7 : 0)+tiers[s.tier]*.33+(s.luxury?4:0)}))
   .filter(x=>x.choices.length>=2)
   .sort((a,b)=>b.score-a.score||a.s.id.localeCompare(b.s.id))
  const selected=available[0]
  if(!selected)return
  const {s,choices}=selected
- return {id:PREFIX+s.id,title:s.title,story:s.context,visual:s.kind==='social'?'social':'career',
+ return {id:PREFIX+s.id,title:s.title,story:s.context,visual:s.luxury?.visual??(s.kind==='social'?'social':'career'),
   category:'imagem',choices}
 }
