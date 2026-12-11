@@ -23,3 +23,16 @@ const dictionary=Object.fromEntries(Object.entries(labels).map(([lang,line])=>{
 })) as Record<PressLanguage,Record<HeadlineTopic,string>>
 
 export const localizedCareerTopic=(locale:PressLanguage,topic:HeadlineTopic)=>dictionary[locale][topic]
+
+const kickResults:Record<PressLanguage,readonly [string,string]>={
+ 'pt-BR':['convertido','perdido'],'pt-PT':['convertido','falhado'],
+ 'en-GB':['scored','missed'],'en-US':['scored','missed'],
+ 'es-ES':['convertido','fallado'],'es-AR':['convertido','errado'],
+ 'it-IT':['segnato','sbagliato'],'fr-FR':['réussi','manqué'],
+ 'de-DE':['verwandelt','vergeben'],'nl-NL':['benut','gemist'],
+ ar:['سُجّلت','ضاعت'],'ja-JP':['成功','失敗'],'ko-KR':['성공','실패']
+}
+export function localizedKickResult(locale:PressLanguage,eventId:string|undefined){
+ if(!eventId||!/^campo-marco-(?:penalti|falta)-(?:gol|perdid[oa])$/.test(eventId))return
+ return kickResults[locale][eventId.endsWith('-gol')?0:1]
+}

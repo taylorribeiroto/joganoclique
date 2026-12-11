@@ -4,7 +4,7 @@ import { PRESS_DETAIL_KEYS, PRESS_DETAIL_DATA, type PressDetailKey } from './pre
 import { PRESS_STORY_CONTEXT_KEYS, PRESS_STORY_CONTEXT_DATA, type PressStoryContext } from './press-story-context-data.ts'
 import type { PressBrand } from './press-brands.ts'
 import type { PressFact, PressImpact } from './press-facts.ts'
-import { localizedCareerTopic } from './career-news-locales.ts'
+import { localizedCareerTopic,localizedKickResult } from './career-news-locales.ts'
 import { celebrityInfo } from './celebrity-events.ts'
 
 type Vehicle=Pick<PressBrand,'id'>|string
@@ -214,7 +214,8 @@ export function localizedPressStory(fact:PressFact,brand:PressBrand,athleteName?
   const score=detail?.score&&fact.opponent?fact.club+' '+pressNumber(brand,detail.score.home)+'–'+pressNumber(brand,detail.score.away)+' '+fact.opponent:undefined
   const suffix=score?['golDecisivo','erroDecisivo','penalti','falta','expulsao'].includes(fact.editorial)?score:undefined:undefined
   const heading=localizedCareerTopic(locale.group,fact.editorial)
-  return {headline:heading+' · '+data.athlete+(star?' / '+star:''),deck:suffix??star??fact.club,
+  const kick=localizedKickResult(locale.group,fact.news?.eventId)
+  return {headline:heading+(kick?' ('+kick+')':'')+' · '+data.athlete+(star?' / '+star:''),deck:suffix??star??fact.club,
    body:pressLocalizedDate(brand,fact),source:fact.body}
  }
  if(fact.kind==='first-goal'){
