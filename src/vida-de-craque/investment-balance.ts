@@ -3,6 +3,10 @@ export const INVESTMENT_BALANCE={
  minimumAge:18,
  reserveSalaryMonths:1.2,
  maxCashShare:.48,
+ expansion:{minimumAge:21,minimumCompany:180_000,minimumProfitableSeasons:2,founderCashShare:.32,
+  loanMultiple:5,maximumLoan:22_000_000,billionaire:1_000_000_000,renegotiatedInterest:.06,
+  bankruptcy:.085,returns:[-.58,-.37,-.08,.14,.37,.78,1.26,2.45]},
+
  headlines:{minimumClosedCapital:10_000},
  legacy:{minimumPositiveSeasons:2,minimumMonthsCapital:8,minimumBusinessSeasons:2,minimumMonthsLiquidBuffer:2,minimumMonthsCapitalFloor:2500},
  options:{

@@ -1,3 +1,4 @@
+import './vida-private-social.test.mjs'
 import './vida-investment-portfolio.test.mjs'
 import './vida-romance-legacy.test.mjs'
 import './vida-personality-growth.test.mjs'
@@ -1346,7 +1347,12 @@ test('o novo banco diferencia carreiras sem repetir a mesma pergunta na partida'
   let c=engineCreateCareer('Atleta',POSITIONS[seed%POSITIONS.length].name,MODES[seed%MODES.length].id,seed)
   const route=[]
   while(c.phase<totalSteps(c)){
-   if(c.pendingMarket)c=resolveMarket(c,'stay')
+   if(c.pendingMarket){
+    const eligible=c.pendingMarket.offers
+    const offer=eligible.find(o=>o.isStay)??eligible[0]
+    assert.ok(offer,'o próximo clube é obrigatório quando não há renovação')
+    c=resolveMarket(c,offer.id)
+   }
    c=acknowledgeNews(ready(c))
    const event=currentEvent(c)
    assert.equal(currentEvent(JSON.parse(JSON.stringify(c))).id,event.id)

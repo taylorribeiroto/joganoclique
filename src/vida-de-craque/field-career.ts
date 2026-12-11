@@ -6,6 +6,8 @@ import { publicOf } from './celebrity-world.ts'
 import { CELEBRITY_BALANCE } from './celebrity-balance.ts'
 import { financeMovement } from './life-finance.ts'
 import { transferMoney } from './transfer-currency.ts'
+import { lifeStateOf } from './variety-life.ts'
+import { rapidPlayVariant } from './rapid-play-actions.ts'
 import { recordedRivalryName } from './rival-transfers.ts'
 import { decisiveKeyGoals, isDecisiveFixture, matchWinningGoal } from './decisive-trait.ts'
 
@@ -76,6 +78,11 @@ const choices = {
   {id:'arbitro-dialogar',label:'Pedir explicação sem cercar o juiz',detail:'O lance não volta. A conversa evita uma sanção e dá ao time tempo para se organizar.'},
   {id:'arbitro-voltar',label:'Voltar imediatamente à posição',detail:'Reduza o risco de contra-ataque, ainda que parte da torcida espere uma reação.'},
  ],
+ teammate:[
+  {id:'companheiro-discutir',label:'Discutir com o companheiro',detail:'Você rebate a cobrança. O grupo perde entrosamento, o técnico cobra sua postura e aumenta o risco de o adversário aproveitar a desorganização.'},
+  {id:'companheiro-ajudar',label:'Ajudar o companheiro a se recompor',detail:'Você conversa e reorganiza o setor com ele. A parceria melhora e o time pode criar, sem garantia de gol.'},
+  {id:'companheiro-foco',label:'Manter distância e voltar à posição',detail:'Você evita a discussão e fecha seu espaço. A defesa fica mais protegida, mas a relação com o colega não melhora.'},
+ ],
  rival:[
   {id:'rival-provocar',label:'Provocar a torcida adversária',detail:'A própria torcida pode gostar e a repercussão cresce. Você pode levar amarelo, vaias e multa.'},
   {id:'rival-respeitar',label:'Responder jogando e respeitar a torcida',detail:'Guarde o foco para a rodada. Sua imagem melhora, mas você abre mão da repercussão provocada pela rivalidade.'},
@@ -83,13 +90,15 @@ const choices = {
 } as const
 export type FieldSceneKind=keyof typeof choices
 export type FieldMatchAction=(typeof choices)[FieldSceneKind][number]['id']
-const sceneOf=(a:FieldMatchAction):FieldSceneKind=>a.startsWith('penalti')?'penalty':a.startsWith('decisivo')?'decisive':a.startsWith('arbitro')?'referee':'rival'
+export const isTeammateMatchAction=(v:unknown):v is (typeof choices.teammate)[number]['id']=>choices.teammate.some(o=>o.id===v)
+const sceneOf=(a:FieldMatchAction):FieldSceneKind=>a.startsWith('penalti')?'penalty':a.startsWith('decisivo')?'decisive':a.startsWith('arbitro')?'referee':isTeammateMatchAction(a)?'teammate':'rival'
 export const isFieldMatchAction=(v:unknown):v is FieldMatchAction=>Object.values(choices).some(rows=>rows.some(o=>o.id===v))
 const refereeContext=(f:Fixture)=>f.competition==='cup'?'final':recordedRivalryName(f.club,f.opponent)?'clássico':undefined
 const textByScene={
  penalty:['Pênalti para seu time','Falta dentro da área. Quem vai assumir a cobrança?'],
  decisive:['A chance que pode decidir o jogo','O placar está apertado e o jogo entra na reta final. Você pode assumir o risco ou dividir a jogada.'],
  referee:['O árbitro dá sequência ao lance','O juiz viu o contato, mas não marcou a falta. A arquibancada protesta enquanto a bola volta a rolar.'],
+ teammate:['Um companheiro cobra a jogada','Um passe sai errado e, na interrupção, um companheiro cobra você em voz alta. Dá para rebater, conversar com ele ou voltar à posição antes de a bola rolar.'],
  rival:['A arquibancada do rival provoca você','A torcida rival tenta tirar você do jogo. Sua resposta pode incendiar a arquibancada ou recolocar o foco na partida.'],
 } as const
 
@@ -110,6 +119,10 @@ export function fieldMatchScene(c:Career,f:Fixture){
   else if(close&&(variance===3||variance===9||!!refereeContext(f)&&variance===4))kind='referee'
   else if((variance===5||variance===11)&&close)kind='rival'
   else if(scheduledOfficialSetPiece(c,f)==='penalti-assumir')kind='penalty'
+  // Ocupa só uma janela livre dos 57′, sem tomar o lugar de arbitragem, rivalidade ou bola parada.
+  else if(close&&(variance===1||variance===10)&&!scheduledOfficialSetPiece(c,f)&&
+   (c.position==='Goleiro'||(c.mode==='rapido'?rapidPlayVariant(f)%2!==0:f.seed%4>=(c.sportingState?.freeKicks!==undefined?2:1)))&&
+   !c.matchHistory?.some(m=>m?.season>=f.season-3&&m.line?.some(l=>isTeammateMatchAction(l.fieldAction))))kind='teammate'
  }else if(close&&c.position!=='Goleiro'&&(variance%4!==0||wearsTen(c)||c.captainClub===c.club))kind='decisive'
  if(!kind)return
  const context=kind==='referee'?refereeContext(f):undefined
@@ -131,9 +144,14 @@ export function fieldAttempt(choice:FieldMatchAction,f:Fixture,talent:number,men
   choice==='decisivo-responsa'?.13+talent/480+mental/1500-f.opponentTier*.018:
   choice==='decisivo-time'?.15+talent/610+mental/1200-f.opponentTier*.014:
   choice==='decisivo-recuar'?.08+mental/1800:
+  choice==='companheiro-discutir'?.10+mental/2000:
+  choice==='companheiro-ajudar'?.25+talent/1000+mental/1800-f.opponentTier*.009:
+  choice==='companheiro-foco'?.15+mental/1700:
   choice==='rival-provocar'?.19+mental/1050:.16+mental/1150
  const danger=k==='penalty'?.11:choice==='decisivo-responsa'?.32:choice==='decisivo-time'?.24:
-  choice==='decisivo-recuar'?.10:card==='vermelho'?.50:choice==='arbitro-discutir'||choice==='rival-provocar'?.33:.18
+  choice==='decisivo-recuar'?.10:choice==='companheiro-discutir'?.34+f.opponentTier*.012:
+  choice==='companheiro-ajudar'?.19:choice==='companheiro-foco'?.11:
+  card==='vermelho'?.50:choice==='arbitro-discutir'||choice==='rival-provocar'?.33:.18
  return {attack:Math.max(.08,Math.min(.89,attack)),danger,card}
 }
 export function fieldMatchLine(choice:FieldMatchAction,minute:number,attack:boolean,card?:MatchLine['card']):MatchLine{
@@ -146,9 +164,12 @@ export function fieldMatchLine(choice:FieldMatchAction,minute:number,attack:bool
    personal?'Você procurou a finalização, mas não acertou a rede.':assist?'Você acionou o companheiro, mas a defesa fechou o ângulo.':'Você recuou para proteger o time. A chance terminou sem gol.'):
   k==='referee'?(choice==='arbitro-discutir'?(card==='vermelho'?'Vermelho! Você foi expulso por reclamar.':card==='amarelo'?'O árbitro mostrou amarelo pela reclamação.':'O árbitro advertiu você verbalmente.'):
     choice==='arbitro-dialogar'?'Você pediu explicações e a partida seguiu.':'Você voltou à posição e o jogo seguiu.'):
+  k==='teammate'?(choice==='companheiro-discutir'?'Você rebateu a cobrança, e o time demorou a se reorganizar.':
+   choice==='companheiro-ajudar'?'Você acalmou o companheiro e os dois reorganizaram o setor.':
+    'Você não entrou na discussão e voltou à posição para fechar o espaço.'):
    choice==='rival-provocar'?(card?'Sua provocação acendeu a torcida e rendeu cartão amarelo.':'Sua provocação arrancou vaias da arquibancada rival.'):'Você ignorou a provocação e manteve o foco.';
  return {minute,text:text+(k!=='penalty'&&k!=='decisive'&&attack?' Na sequência, seu time marcou.':''),
-  kind:attack?'goal':k==='referee'||k==='rival'?'event':'chance',fieldAction:choice,
+  kind:attack?'goal':k==='referee'||k==='rival'||k==='teammate'?'event':'chance',fieldAction:choice,
   ...(card?{card}:{}),...(attack?{scorer:personal?'athlete':'teammate',...(assist?{assisted:true}:{})}:{})}
 }
 
@@ -162,7 +183,7 @@ export function recordFieldMatch(c:Career,f:Fixture,participated:boolean,previou
  const unchanged=()=>({career:backfilled?{...c,fieldCareer:x}:c,stories:[],details:''})
  if(!c.life||!participated)return unchanged()
  const stories:FieldPublication[]=[]
- let trust=0,form=0,morale=0,fans=0,directors=0,followers=0,image=0,fine=0,discipline=0,value=0
+ let trust=0,form=0,morale=0,fans=0,directors=0,followers=0,image=0,fine=0,discipline=0,value=0,locker=0
  const details:string[]=[]
  const base=f.club+' '+f.scoreUs+' × '+f.scoreThem+' '+f.opponent
  const publish=(id:string,topic:FieldPublication['topic'],headline:string,summary:string,tone:FieldPublication['tone'])=>{
@@ -223,6 +244,18 @@ export function recordFieldMatch(c:Career,f:Fixture,participated:boolean,previou
    }
   }else if(l.fieldAction==='arbitro-dialogar'){trust+=3;discipline+=2;morale-=1}
   else if(l.fieldAction==='arbitro-voltar'){discipline+=3;form+=2;fans-=1}
+  if(l.fieldAction==='companheiro-discutir'){
+   x.incidents=Math.min(100,(x.incidents??0)+1)
+   locker-=8;trust-=5;morale-=3
+   details.push('O bate-boca abalou o entrosamento, e o técnico cobrou sua postura.')
+   publish('discussao-colega','polemica','Atleta e companheiro discutem durante a partida',line,'ruim')
+  }else if(l.fieldAction==='companheiro-ajudar'){
+   locker+=7;trust+=4;morale+=2
+   details.push('A conversa aproximou você do elenco, e o técnico valorizou a reação.')
+  }else if(l.fieldAction==='companheiro-foco'){
+   trust+=1
+   details.push('Você protegeu seu setor sem entrar na discussão; a relação com o colega ficou como estava.')
+  }
   if(l.fieldAction==='rival-provocar'){
    x.incidents=(x.incidents??0)+1
    fans+=4;followers+=2200;image-=5;directors-=3;discipline-=3;trust-=2
@@ -238,8 +271,8 @@ export function recordFieldMatch(c:Career,f:Fixture,participated:boolean,previou
   details.push(lost?'A derrota trouxe cobrança extra pela braçadeira.':'Como capitão, você responde pelo grupo na avaliação do jogo.')
  }
  if(wearsTen(c)&&(f.scoreUs<f.scoreThem||f.finalWinner==='opponent')){fans-=2;image-=2;details.push('A camisa 10 aumentou a cobrança após a derrota.')}
- if(![trust,form,morale,fans,directors,followers,image,fine,discipline,value].some(Boolean)&&!details.length&&!stories.length)return unchanged()
- const publicLife=publicOf(c)
+ if(![trust,form,morale,fans,directors,followers,image,fine,discipline,value,locker].some(Boolean)&&!details.length&&!stories.length)return unchanged()
+ const publicLife=publicOf(c),group=lifeStateOf(c)
  const availableFine=Math.min(c.money,Math.max(0,Math.round((c.monthlySalary??0)*fine)))
  if(availableFine)details.push('Multa debitada: '+transferMoney(availableFine,'Brasil')+'.')
  const evolution=c.evolution?{...c.evolution,form:score(c.evolution.form+form),morale:score(c.evolution.morale+morale)}:undefined
@@ -247,6 +280,7 @@ export function recordFieldMatch(c:Career,f:Fixture,participated:boolean,previou
   discipline:score(c.life.metrics.discipline+discipline),image:score(c.life.metrics.image+image),
   fans:score((c.fanAffinity??50)+fans),coach:score((c.coachTrust??45)+trust)}
  return {career:{...c,fieldCareer:x,coachTrust:metrics.coach,fanAffinity:metrics.fans,evolution,
+  ...(locker?{lifeState:{...group,lockerRoom:score(group.lockerRoom+locker)}}:{}),
   life:{...c.life,metrics},stats:{...c.stats,disciplina:score(c.stats.disciplina+discipline),reputacao:score(c.stats.reputacao+image)},
   publicLife:{...publicLife,image:score(publicLife.image+image),directors:score(publicLife.directors+directors),
    followers:score(publicLife.followers+followers,FIELD_BALANCE.followersCap)},
@@ -256,7 +290,7 @@ export function recordFieldMatch(c:Career,f:Fixture,participated:boolean,previou
 }
 
 
-const matchEffectKeys=['fans','coach','market','publicImage','directors','followers','cash','preparation','mental','discipline']
+const matchEffectKeys=['locker','fans','coach','market','publicImage','directors','followers','cash','preparation','mental','discipline']
 export function fieldMatchEffectText(result:Pick<Result,'line'>&{press?:PressMeta}){
  if(!result.line.some(l=>l.fieldAction||l.setPiece))return ''
  const stats=(result.press?.impacts??[]).filter(i=>matchEffectKeys.includes(i.key))

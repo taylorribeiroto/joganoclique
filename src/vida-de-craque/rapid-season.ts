@@ -1,3 +1,4 @@
+import { privateSocialInvite } from './private-social-event.ts'
 import {PARTY_BALANCE} from './celebrity-balance.ts'
 import {seasonArcEvent} from './season-arc-schedule.ts'
 import {celebrityEventFor,celebrityPartyInvitation,invitedToPartyThisSeason} from './celebrity-world.ts'
@@ -36,6 +37,8 @@ export function rapidSeasonPersonal(c:Career):Event|undefined{
  if(party)return party
  const finance=c.life&&c.year%5===2?financeDecisionFor(c):undefined
  if(finance)return finance
+ const privateInvite=privateSocialInvite(c)
+ if(privateInvite)return privateInvite
  const publicEvent=c.year%3!==0?celebrityEventFor(c,'rapido'):undefined
  if(publicEvent)return publicEvent
  const linked=c.year%3!==1?lifeEventFor(c,'rapido'):undefined

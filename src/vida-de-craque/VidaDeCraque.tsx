@@ -68,7 +68,7 @@ import { resolvePostMatchPress, stampDecisionPresentation } from './press-pacing
 import LegacyCard from './LegacyCard'
 import SponsorshipDesk from './SponsorshipDesk'
 import ContractDesk from './ContractDesk'
-import {resolveContractRaise} from './engine'
+import {resolveContractRaise,resolveVoluntaryRelease} from './engine'
 import CareerMediaDesk,{PublicLifeLegacy} from './CelebrityPortal'
 import PlayerProfile from './PlayerProfile'
 import { careerStage } from './progression'
@@ -550,8 +550,16 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
          onChooseLifestyle={value=>setCareer(prev=>prev?chooseLifestyle(prev,value):prev)}/>}
         {arenaNav==='estatisticas'&&<StatisticsScreen career={career} season={careerUiSeason(career)} headingId="vc-arena-statistics" onBack={()=>goArena('inicio')}/>}
         {arenaNav==='contratos'&&<div id="vc-arena-contracts" tabIndex={-1} className="vc-panel vc-broadcast-finances"><h3>Contratos e patrocínios</h3>
-          <p>Vínculo com {career.club}{career.contractUntilSeason?' até a temporada '+career.contractUntilSeason:''}.</p>
-          <ContractDesk career={career} onChoose={index=>setCareer(prev=>prev&&prev===career?resolveContractRaise(prev,index):prev)} onResult={()=>goArena('carreira')}/>
+          <p>{career.pendingMarket?.voluntaryRelease||career.pendingMarket?.dismissal||career.pendingMarket?.conductDismissal?'Sem clube · Último contrato: '+career.club+'.':
+           'Vínculo com '+career.club+(career.contractUntilSeason?' até a temporada '+career.contractUntilSeason:'')+'.'}</p>
+          <ContractDesk career={career} onChoose={index=>setCareer(prev=>prev&&prev===career?resolveContractRaise(prev,index):prev)}
+           onRelease={()=>{
+            const next=resolveVoluntaryRelease(career)
+            if(next===career)return false
+            setCareer(prev=>prev===career?next:prev)
+            goArena('carreira')
+            return true
+           }} onResult={()=>goArena('carreira')}/>
           <SponsorshipDesk career={career} event={event}/>
          </div>}
         {arenaNav==='desempenho'&&<>

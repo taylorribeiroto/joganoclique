@@ -1,3 +1,4 @@
+import {isPrivateSocialDecision} from './private-social-event.ts'
 import type {Career} from './engine.ts'
 import {acknowledgeKeepingClubArrivals} from './club-arrival.ts'
 import {queuedImportantHeadline} from './press-pacing.ts'
@@ -5,7 +6,7 @@ import {queuedImportantHeadline} from './press-pacing.ts'
 /** The same transition can produce both a consequence and several newspaper editions. */
 export function isSecondaryEdition(career:Career):boolean{
  const result=career.decisionPresentation?.resultId
- return !!result&&!!career.pendingNews&&result!==career.pendingNews.id
+ return !!result&&!!career.pendingNews&&!isPrivateSocialDecision(career.pendingNews.eventId)&&result!==career.pendingNews.id
 }
 
 export function finishDecisionResult(career:Career):Career{

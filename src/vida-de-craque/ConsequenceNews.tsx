@@ -1,3 +1,4 @@
+import { isPrivateSocialDecision } from './private-social-event'
 import { ArrowRight, ClipboardCheck, Newspaper } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { playerOverall, type Career, type NewsOutcome } from './engine'
@@ -141,7 +142,9 @@ export function DecisionConsequence({career,title,detail,choice,tone,impacts,sto
 export default function ConsequenceNews({career,news,onContinue,onOpenJournal}:{career:Career;news:NewsOutcome;onContinue:()=>void;onOpenJournal?:()=>void}){
  const presentation=career.decisionPresentation
  const arrival=activeClubArrival(career,news.clubArrival)
- const story=currentEditorialStory(career,news)
+ const privateReceipt=isPrivateSocialDecision(news.eventId)
+ // Older presentation metadata must never turn a private diary into a newspaper story.
+ const story=!privateReceipt||presentation?.resultId===news.id?currentEditorialStory(career,news):undefined
  if(isSecondaryEdition(career)){
   if(arrival&&!alreadyReadHeadline('offline',career,'club-arrival:'+news.id)){
    return <section className="vc-result-sheet vc-arrival-result" aria-label="Anúncio oficial da transferência">
@@ -158,7 +161,7 @@ export default function ConsequenceNews({career,news,onContinue,onOpenJournal}:{
   </section>
  }
  const measured=presentation?.resultId===news.id?presentation.impacts:news.press?.impacts??[]
- return <DecisionConsequence key={news.id} career={career} title={news.choice}
+ return <DecisionConsequence key={news.id} career={career} title={privateReceipt?news.headline:news.choice} choice={privateReceipt?news.choice:undefined}
   detail={news.summary} tone={news.tone} impacts={measured}
   arrival={arrival} arrivalKey={news.id}
   teamTitles={presentation?.resultId===news.id?presentation.teamTitles:undefined}

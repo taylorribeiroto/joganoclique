@@ -2,10 +2,10 @@ import {INVESTMENT_BALANCE as B} from './investment-balance.ts'
 import {transferMoney} from './transfer-currency.ts'
 
 export type InvestmentCategory=keyof typeof B.options
-export type InvestmentPosition={value:number;opened:number;lastOrder:number}
+export type InvestmentPosition={value:number;opened:number;lastOrder:number;inception?:number}
 export type InvestmentPortfolio=Partial<Record<InvestmentCategory,InvestmentPosition>>
 export type InvestmentReceipt={category:InvestmentCategory;before:number;after:number;change:number;failure?:true}
-export type InvestmentOrder={category:InvestmentCategory;action:'investir'|'resgatar';amount:number}
+export type InvestmentOrder={category:InvestmentCategory;action:'investir'|'resgatar'|'expandir'|'renegociar';amount:number}
 export const INVESTMENT_CATEGORIES=Object.keys(B.options) as InvestmentCategory[]
 export const investmentProduct=(category:InvestmentCategory)=>B.options[category]
 export const investmentCategory=(v:unknown):v is InvestmentCategory=>typeof v==='string'&&Object.hasOwn(B.options,v)
@@ -22,30 +22,34 @@ function sample(seed:number,season:number,category:InvestmentCategory,salt:strin
  h=Math.imul(h^(h>>>16),0x45d9f3b)
  return ((h^(h>>>16))>>>0)/4294967296
 }
-export function settleInvestments(current:InvestmentPortfolio|undefined,season:number,seed:number){
+export function settleInvestments(current:InvestmentPortfolio|undefined,season:number,seed:number,expandedCompany=false){
  if(!current)return {portfolio:undefined,receipts:[] as InvestmentReceipt[],change:0}
  const portfolio={...current},receipts:InvestmentReceipt[]=[]
  for(const category of INVESTMENT_CATEGORIES){
   const holding=current[category]
   if(!holding||holding.value<=0)continue
   const product=B.options[category]
-  const failure=sample(seed,season,category,'encerrar')<product.bankruptcy
-  const rate=product.returns[Math.floor(sample(seed,season,category,'balanco')*product.returns.length)]
-  const after=failure?0:cap(Math.round(holding.value*(1+rate)))
+  const expanded=expandedCompany&&category==='empresa-propria'
+  const results=expanded?B.expansion:product
+  const failure=sample(seed,season,category,expanded?'encerrar-expansao':'encerrar')<results.bankruptcy
+  const rate=results.returns[Math.floor(sample(seed,season,category,expanded?'mercados-novos':'balanco')*results.returns.length)]
+  // An already huge company has less room to multiply than a young operation.
+  const growth=expanded&&rate>0?rate/(1+holding.value/B.expansion.billionaire):rate
+  const after=failure?0:cap(Math.round(holding.value*(1+growth)))
   portfolio[category]={...holding,value:after}
   receipts.push({category,before:holding.value,after,change:after-holding.value,...(failure?{failure:true as const}:{})})
  }
- return {portfolio,receipts,change:receipts.reduce((total,row)=>total+row.change,0)}
+ return {portfolio,receipts,change:Math.min(Number.MAX_SAFE_INTEGER,Math.max(-Number.MAX_SAFE_INTEGER,receipts.reduce((total,row)=>total+row.change,0)))}
 }
-export const investmentBook=(p?:InvestmentPortfolio)=>INVESTMENT_CATEGORIES.reduce((total,category)=>total+(p?.[category]?.value??0),0)
+export const investmentBook=(p?:InvestmentPortfolio)=>INVESTMENT_CATEGORIES.reduce((total,category)=>cap(total+(p?.[category]?.value??0)),0)
 
-type QuoteInput={portfolio?:InvestmentPortfolio;category:InvestmentCategory;cash:number;wage:number;season:number;age:number;completed:boolean}
-export function investmentQuote({portfolio,category,cash,wage,season,age,completed}:QuoteInput){
+type QuoteInput={portfolio?:InvestmentPortfolio;category:InvestmentCategory;cash:number;wage:number;season:number;age:number;completed:boolean;allowDeposit?:boolean}
+export function investmentQuote({portfolio,category,cash,wage,season,age,completed,allowDeposit=true}:QuoteInput){
  const product=B.options[category],holding=portfolio?.[category],value=holding?.value??0
  const eligible=!completed&&age>=B.minimumAge&&holding?.lastOrder!==season
  const room=cap(Math.min(wage*product.wageCap,cash*B.maxCashShare,cash-wage*B.reserveSalaryMonths))
  const locked=!!holding&&value>0&&season-holding.opened<product.lock
- return {minimum:product.minimum,max:eligible&&room>=product.minimum?room:0,eligible,locked,value,
+ return {minimum:product.minimum,max:eligible&&allowDeposit&&room>=product.minimum?room:0,eligible,locked,value,
   canRedeem:eligible&&value>0&&!locked,net:cap(Math.round(value*(1-product.exitFee)))}
 }
 export function commitInvestment(input:QuoteInput,order:InvestmentOrder){
@@ -55,7 +59,8 @@ export function commitInvestment(input:QuoteInput,order:InvestmentOrder){
  if(!q.eligible)return
  if(order.action==='investir'&&whole(order.amount,q.minimum)&&order.amount<=q.max){
   if(!whole(q.value+order.amount))return
-  return {portfolio:{...p,[category]:{value:q.value+order.amount,opened:input.season,lastOrder:input.season}},
+  return {portfolio:{...p,[category]:{value:q.value+order.amount,opened:input.season,lastOrder:input.season,
+    ...(category==='empresa-propria'?{inception:q.value>0?before?.inception??before?.opened??input.season:input.season}:{})}},
    movement:-order.amount,label:'Aporte · '+B.options[category].title}
  }
  if(order.action==='resgatar'&&order.amount===0&&before&&q.canRedeem){
@@ -66,7 +71,8 @@ export function commitInvestment(input:QuoteInput,order:InvestmentOrder){
 export function validInvestmentPortfolio(raw:unknown):raw is InvestmentPortfolio{
  if(!raw||typeof raw!=='object'||Array.isArray(raw))return false
  return Object.entries(raw).every(([key,v])=>investmentCategory(key)&&!!v&&typeof v==='object'&&whole(v.value)&&
-  whole(v.opened,1)&&v.opened<=100&&whole(v.lastOrder,v.opened)&&v.lastOrder<=100)
+  whole(v.opened,1)&&v.opened<=100&&whole(v.lastOrder,v.opened)&&v.lastOrder<=100&&
+  (v.inception===undefined||key==='empresa-propria'&&whole(v.inception,1)&&v.inception<=v.opened))
 }
 export function validInvestmentReceipts(raw:unknown):raw is InvestmentReceipt[]{
  if(!Array.isArray(raw)||raw.length>INVESTMENT_CATEGORIES.length)return false

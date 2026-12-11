@@ -2,7 +2,7 @@ import type {Career} from './engine'
 import {uniqueLifeHistory} from './life-history'
 import {peopleInLegacy} from './legacy-people'
 import {familyChildren,legacyLifePaths,lifeOf} from './life-career'
-import {careerInvestmentLegacy,financeNetWorth} from './life-finance'
+import {careerInvestmentLegacy,financeCareerStatus} from './life-finance'
 import {transferMoney} from './transfer-currency'
 import './career-life-screens.css'
 
@@ -12,13 +12,17 @@ export default function CareerLifeLegacy({career,onChoose,busy=false}:{career:Ca
  const close=(value:number)=>value+'/100'
  const people=peopleInLegacy(career),choices=uniqueLifeHistory(l.history)
  const children=familyChildren(career)
- const investments=careerInvestmentLegacy(career)
+ const investments=careerInvestmentLegacy(career), financial=financeCareerStatus(career)
  return <section className="vc-life-box vc-life-legacy" aria-label="Legado além do campo">
   <h3>A vida depois das chuteiras</h3>
   <p>{l.traits.length?l.traits.join(' · '):'Uma carreira sem rótulos'} · {career.trophies} {career.trophies===1?'título':'títulos'}</p>
   <dl className="vc-life-metrics">
    <div><dt>Caixa final</dt><dd>{amount(career.money)}</dd></div>
-   <div><dt>Patrimônio líquido</dt><dd>{amount(financeNetWorth(career.finance,career.money,career.rapidLuxuryDebt))}</dd></div>
+   <div><dt>Patrimônio líquido</dt><dd>{amount(financial.worth)}</dd></div>
+   {(financial.insolvent||financial.firstNegative!==undefined)&&<div><dt>Insolvência financeira</dt><dd>{financial.firstNegative!==undefined?
+    'Temporada '+financial.firstNegative+(financial.recovered!==undefined?' · recuperou na temporada '+financial.recovered:''):'Registrada'}</dd></div>}
+   {(financial.billionaire||financial.firstBillion!==undefined)&&<div><dt>Patrimônio bilionário</dt><dd>{financial.firstBillion!==undefined?
+    'Alcançado na temporada '+financial.firstBillion:'Alcançado'}</dd></div>}
    {(investments.capital>0||investments.net!==0||investments.bankruptcies>0)&&<>
     <div><dt>Saldo da carteira de investimentos</dt><dd>{amount(investments.capital)}</dd></div>
     <div><dt>Resultado acumulado da carteira</dt><dd>{amount(investments.net)}</dd></div>

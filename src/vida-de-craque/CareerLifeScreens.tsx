@@ -10,7 +10,7 @@ import { compactTransferMoney, transferMoney } from './transfer-currency'
 import { ArenaFinances } from './ArenaNavigation'
 import { lifeMatchModifiers, lifeOf, lifeTrainingQuote, type TrainingAction } from './life-career'
 import type { LifePerson } from './life-events'
-import { financeNetWorth } from './life-finance'
+import { financeCareerStatus } from './life-finance'
 import { AthleteLifestyle, LifestyleSummary } from './LifestylePicker'
 import {familyChildren,familyHome,familyStatus} from './life-career'
 import type { Lifestyle } from './lifestyle'
@@ -115,6 +115,7 @@ export function TrainingScreen({career,onPendingChoice,onTraining,trainingBusy=f
 
 export function FinanceScreen({career,onPendingChoice,onFinance,onInvest,financeBusy=false,details,...screen}:ScreenProps&{onPendingChoice?:()=>void;onFinance?:(index:number)=>unknown;onInvest?:(order:InvestmentOrder)=>void;financeBusy?:boolean;details?:ReactNode}){
  const financeActions=onFinance?financeDecisionFor(career):undefined
+ const status=financeCareerStatus(career)
  const [seasonFilter,setSeasonFilter]=useState<number>()
  const [receipt,setReceipt]=useState<{season:number;label:string;before:number;after:number;oldInvest:number;invest:number}>()
  const fiscalSeasons=[...new Set([...(career.finance?.history.map(e=>e.season)??[]),...(career.finance?.movements?.map(m=>m.season)??[])])].sort((a,b)=>b-a)
@@ -132,11 +133,14 @@ export function FinanceScreen({career,onPendingChoice,onFinance,onInvest,finance
   </Box>
   <Box title="Patrimônio" Icon={Coins}>
    <Metrics items={[
-    {label:'Patrimônio líquido',value:transferMoney(financeNetWorth(career.finance,career.money,career.rapidLuxuryDebt))},
+    {label:'Patrimônio líquido',value:transferMoney(status.worth)},
     {label:'Investimentos',value:transferMoney(financeInvestments(career.finance))},{label:'Bens',value:transferMoney(career.finance?.assets??0)},
     {label:'Ajuda à família',value:transferMoney(career.finance?.familySupport??0)},
     {label:'Saldo devedor',value:transferMoney(financeDebt(career.finance,career.rapidLuxuryDebt))}
    ]}/>
+   {status.insolvent?<p className="vc-life-preview"><b>Insolvência na carreira</b> · As dívidas superam o seu dinheiro, aplicações e bens. A carreira continua; abra o plano de recuperação em Opções de investimento.</p>:
+    status.billionaire?<p className="vc-life-preview"><b>Patrimônio bilionário</b> · Seu patrimônio líquido simulado chegou a R$ 1 bilhão ou mais. Isso não significa que o dinheiro todo está em caixa.</p>:
+    status.recovered!==undefined?<p>Você saiu da insolvência na temporada {status.recovered}.</p>:null}
    <p>O valor de mercado do passe é uma estimativa de transferência, não faz parte do patrimônio do atleta.</p>
   </Box>
   {financeActions&&<Box title="Planejamento do caixa" Icon={Coins}>
@@ -188,7 +192,8 @@ function FinanceStatement({entry,movements}:{entry?:FinanceEntry;movements:Finan
   ...(entry.riskChange!==undefined?[{label:'Parcela volátil · já incluída acima',value:money(entry.riskChange)}]:[]),
   ...(entry.ventureChange!==undefined?[{label:(entry.ventureKind?VENTURE_LABELS[entry.ventureKind]:'Negócio particular')+' · já incluído acima',value:money(entry.ventureChange)}]:[]),
   ...(entry.choiceChange?[{label:'Movimentações no fechamento (detalhes abaixo)',value:money(entry.choiceChange)}]:[]),
-  {label:'Caixa no encerramento',value:money(entry.closingCash)}
+  {label:'Caixa no encerramento',value:money(entry.closingCash)},
+  ...(entry.netWorth===undefined?[]:[{label:'Patrimônio líquido no encerramento',value:money(entry.netWorth)}])
  ]:[]
  return <>
   {entry?<><p>Folha encerrada · {entry.club}</p><Metrics items={items}/>
