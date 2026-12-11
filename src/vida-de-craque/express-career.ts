@@ -299,3 +299,12 @@ export function validExpressCareer(value:unknown):value is ExpressCareer{
  return last.fromAge===c.age-(retirement?0:EXPRESS_BLOCK_YEARS)&&last.salary===money&&
   Object.entries(actual).every(([k,total])=>last[k as keyof ExpressOutcome]===total)
 }
+
+
+export function readExpressCareer():ExpressCareer|null{
+ try{
+  const raw=window.localStorage.getItem(EXPRESS_SAVE_KEY)
+  const value:unknown=raw?JSON.parse(raw):null
+  return validExpressCareer(value)?value:null
+ }catch{return null}
+}

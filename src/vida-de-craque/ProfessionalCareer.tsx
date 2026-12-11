@@ -92,7 +92,7 @@ function SeasonParticipation({reports,performance=false}:{reports:readonly Seaso
  </ol>
 }
 
-export default function ProfessionalCareer({draft,onBack}:{draft?:Career;onBack:()=>void}){
+export default function ProfessionalCareer({draft,onBack,onChooseMode}:{draft?:Career;onBack:()=>void;onChooseMode?:()=>void}){
  const visible=useCareerTabVisible()
  const cloud=useProfessionalSave<ProfessionalSave>(validProfessionalSave)
  const [login,setLogin]=useState<'login'|'register'|'reset'>('login')
@@ -448,7 +448,7 @@ export default function ProfessionalCareer({draft,onBack}:{draft?:Career;onBack:
     {tab==='opcoes'&&<section className="vc-pro-panel vc-pro-broadcast-settings">
      <h2>Opções da carreira</h2><p>O Profissional salva suas escolhas na sua conta, separadas da carreira sem cadastro.</p>
      <div className="vc-pro-rows">
-      <button type="button" className="vc-pro-secondary" onClick={onBack} disabled={busy}><ArrowLeft size={17} aria-hidden="true"/> Voltar aos modos sem cadastro</button>
+      <button type="button" className="vc-pro-secondary" onClick={onChooseMode??onBack} disabled={busy}><ArrowLeft size={17} aria-hidden="true"/> Escolher modo</button>
       <button type="button" className="vc-pro-secondary" onClick={()=>void run(cloud.refresh)} disabled={busy}>Atualizar progresso</button>
       {cloud.user?.emailVerified&&<button type="button" className="vc-pro-secondary" onClick={()=>void run(cloud.signOut)} disabled={busy}>Sair da conta</button>}
      </div>

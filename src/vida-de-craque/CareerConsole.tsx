@@ -33,11 +33,11 @@ export function MarketValueIndicator({value,className}:{value?:number;className:
 
 export const careerModeLabel=(career:Career)=>MODES.find(mode=>mode.id===career.mode)?.name??'Modo carreira'
 
-export function CareerMasthead({career,onExit,onProfessional,navigation,actions}:{career?:Career;onExit:()=>void;onProfessional?:()=>void;navigation?:ReactNode;actions?:ReactNode}){
+export function CareerMasthead({career,onExit,onProfessional,navigation,actions,modeLabel}:{career?:Career;modeLabel?:string;onExit:()=>void;onProfessional?:()=>void;navigation?:ReactNode;actions?:ReactNode}){
  return <header className="vc-console-mast">
   <div className="vc-console-brand">
    <strong className="vc-arena-logomark" aria-hidden="true">VC</strong>
-   <div><p><strong>VIDA DE CRAQUE</strong></p><span className="vc-console-overline">{career?'MODO '+careerModeLabel(career):'MODO CARREIRA'}</span></div>
+   <div><p><strong>VIDA DE CRAQUE</strong></p><span className="vc-console-overline">{modeLabel?'MODO '+modeLabel:career?'MODO '+careerModeLabel(career):'MODO CARREIRA'}</span></div>
   </div>
   {navigation}
   <div className="vc-arena-mast-actions">
@@ -57,9 +57,9 @@ export function ArenaPlayerPortrait({career,onClub}:{career:Career;onClub?:()=>v
  </div>
 }
 
-export function CareerFeature({career}:{career:Career}){
+export function CareerFeature({career,modeLabel}:{career:Career;modeLabel?:string}){
  return <header className="vc-pro-feature vc-arena-feature">
-  <div><span>{career.completed?'TRAJETÓRIA DO ATLETA':'VIDA DE CRAQUE'}</span><h1>{career.completed?'Legado da carreira':'Modo '+careerModeLabel(career)}</h1></div>
+  <div><span>{career.completed?'TRAJETÓRIA DO ATLETA':'VIDA DE CRAQUE'}</span><h1>{career.completed?'Legado da carreira':'Modo '+(modeLabel??careerModeLabel(career))}</h1></div>
   <div className="vc-arena-round"><CalendarDays size={19} aria-hidden="true"/>{career.completed?(career.rapidSprint?'Campanha concluída':'Carreira encerrada'):'Temporada '+(career.pendingMarket?.season??(career.year+1))}</div>
  </header>
 }
@@ -119,13 +119,13 @@ export function ClubOverview({career}:{career:Career}){
  </section>
 }
 
-export function ConsoleSidebar({career,open,broadcast=false}:{career:Career;open:(tab:CareerTab)=>void;broadcast?:boolean}){
+export function ConsoleSidebar({career,open,broadcast=false,overall}:{career:Career;open:(tab:CareerTab)=>void;broadcast?:boolean;overall?:number}){
  const latest=career.newsArchive?.at(-1)
  return <aside className="vc-console-side vc-arena-side" aria-label="Resumo da carreira">
   <div className="vc-pro-status vc-arena-player">
    <ArenaPlayerPortrait career={career} onClub={()=>open('clube')}/>
    <dl className="vc-pro-stats" aria-label="Indicadores da carreira">
-    <div className="vc-pro-stat-ovr"><dt>Overall</dt><dd>{playerOverall(career)}</dd></div>
+    <div className="vc-pro-stat-ovr"><dt>Overall</dt><dd>{overall??playerOverall(career)}</dd></div>
     <div><dt>Fama</dt><dd>{fameRating(career)}/10</dd></div>
     {broadcast?<MarketValueIndicator className="vc-console-value" value={career.marketValue}/>:<>
      <div><dt>Prestígio</dt><dd>{prestigeRating(career)}/10</dd></div>

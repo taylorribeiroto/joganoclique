@@ -50,7 +50,7 @@ export type Scene=PhotoScene
 export function DecisionPhoto({scene}:{scene:Scene}){
  return <div className="vc-choice-media"><CareerPhoto scene={scene}/></div>
 }
-export default function DecisionCards({event,onSelect}:{event:Event;onSelect:(index:number)=>void}){
+export default function DecisionCards({event,onSelect,choiceHint}:{event:Event;onSelect:(index:number)=>void;choiceHint?:string}){
  if(event.id==='patrocinio'||event.id===BOOT_SPONSORSHIP_EVENT_ID)return <SponsorOffers event={event} onSelect={onSelect}/>
  const options=event.choices.map((choice,i)=>({choice,effects:effectsFor(choice),scene:choicePhoto(event,choice,i)}))
  return <div className="vc-decision-deck">
@@ -63,9 +63,9 @@ export default function DecisionCards({event,onSelect}:{event:Event;onSelect:(in
      <span className="vc-play-image"><CareerPhoto scene={scene}/><span className="vc-play-index" aria-hidden="true">{String(i+1).padStart(2,'0')}</span></span>
      <span className="vc-play-info">
       <strong>{choice.label}</strong>
-      {(choice.habitShift||choice.recoveryApproach||medicalLockerChoice(choice)||event.id==='coletiva-pos-jogo')&&<span className="vc-play-training-copy">{choice.description}</span>}
+      {(choice.habitShift||choice.recoveryApproach||medicalLockerChoice(choice)||event.id==='coletiva-pos-jogo'||choiceHint)&&<span className="vc-play-training-copy">{choice.description}</span>}
       <span className="vc-play-trades">
-       {preview.length?preview.map(e=><EffectChip key={e.key} effect={e}/>):<span className="vc-impact neutral">Sem mudança imediata</span>}
+       {preview.length?preview.map(e=><EffectChip key={e.key} effect={e}/>):<span className="vc-impact neutral">{choiceHint??'Sem mudança imediata'}</span>}
       </span>
      </span>
      <ArrowUpRight className="vc-play-arrow" size={16} aria-hidden="true"/>
@@ -79,7 +79,7 @@ export default function DecisionCards({event,onSelect}:{event:Event;onSelect:(in
      <strong>{choice.label}</strong>
      <p>{choice.description}</p>
      <div className="vc-impact-list" aria-label="Impactos conhecidos da escolha">
-      {effects.length?effects.map(e=><EffectChip key={e.key} effect={e} expanded/>):<span className="vc-impact neutral">Sem mudança imediata</span>}
+      {effects.length?effects.map(e=><EffectChip key={e.key} effect={e} expanded/>):<span className="vc-impact neutral">{choiceHint??'Sem mudança imediata'}</span>}
      </div>
      {choice.habitShift&&<p className="vc-play-habit-effects">{habitText(choice.habitShift)}</p>}
     </li>)}
