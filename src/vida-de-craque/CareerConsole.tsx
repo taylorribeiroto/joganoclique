@@ -108,8 +108,13 @@ export function ClubOverview({career}:{career:Career}){
    <h3><UsersRound size={18} aria-hidden="true"/> Espaço no elenco</h3>
    <p className="vc-desk-role">{roleName(career.squadRole)}{career.captainClub===career.club?' · Capitão':''}</p>
    <RoleGoal career={career}/>
+   {!career.completed&&career.loanParentClub&&<section aria-label="Empréstimo em vigor">
+    <h3>Empréstimo em vigor</h3>
+    <p>Seu vínculo é com o {career.loanParentClub}. Você joga pelo {career.club}{career.loanUntilSeason?' até o fim da temporada '+career.loanUntilSeason:''}.</p>
+    <p>{career.loanBuyOption?'A opção de compra depende de atingir os critérios de minutos e confiança; você ainda decide se aceita a transferência.':'O acordo não tem opção de compra.'} Sem compra, o retorno ao clube de origem é automático.</p>
+   </section>}
    <h3><Trophy size={18} aria-hidden="true"/> Última temporada disputada</h3>
-   {last?<><p className="vc-desk-last">{last.club} · Temporada {last.season}{report?.leagueStatus?' · '+report.leagueStatus:''}</p>
+   {last?<><p className="vc-desk-last">{last.club} · Temporada {last.season}{report?.leaguePosition?' · '+report.leaguePosition+'º lugar':''}{report?.leagueStatus?' · '+report.leagueStatus:''}</p>
     <dl className="vc-desk-grid">
      <div><dt>Jogos</dt><dd>{last.matches}</dd></div><div><dt>Gols</dt><dd>{last.goals}</dd></div><div><dt>Assistências</dt><dd>{last.assists}</dd></div>
     </dl></>:<p className="vc-desk-last">Seus números aparecem aqui depois da primeira temporada.</p>}

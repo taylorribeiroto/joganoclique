@@ -72,7 +72,7 @@ export const pressTagline=(brand:PressBrand)=>TAGLINES[brand.id]??brand.tagline
 export function pressCategoryLabel(brand:Vehicle,key:string){
  return key==='Todas'?pressUI(brand,'cover'):key==='Boas notícias'?pressUI(brand,'good'):pressLocaleForBrand(brand).sections[key as keyof ReturnType<typeof pressLocaleForBrand>['sections']]??key
 }
-export const pressMetricLabel=(brand:Vehicle,metric:PressImpact)=>pressLocaleForBrand(brand).metrics[metric.key]??metric.label
+export const pressMetricLabel=(brand:Vehicle,metric:PressImpact)=>(pressLocaleForBrand(brand).metrics as Partial<Record<PressImpact["key"],string>>)[metric.key]??metric.label
 export function pressNumber(brand:Vehicle,n:number){
  return n.toLocaleString(pressLocaleForBrand(brand).code,{maximumFractionDigits:2})
 }
@@ -207,8 +207,13 @@ export function localizedPressStory(fact:PressFact,brand:PressBrand,athleteName?
   const source=cleanup(fact.body===fact.summary?'':fact.body.startsWith(fact.summary)?fact.body.slice(fact.summary.length):fact.body)
   return {headline:fact.headline,deck:fact.summary,body:source,source:''}
  }
- if(fact.kind==='first-goal')return {headline:fill(firstGoalHeadline[locale.group],data),deck:fact.club,
-  body:pressLocalizedDate(brand,fact),source:fact.body}
+ if(fact.kind==='first-goal'){
+  const score=detail?.score
+  const at=detail?.goalMinute
+  return {headline:fill(firstGoalHeadline[locale.group],data),
+   deck:score&&fact.opponent?`${fact.club} ${pressNumber(brand,score.home)} × ${pressNumber(brand,score.away)} ${fact.opponent}${at?' · '+pressNumber(brand,at)+'′':''}`:fact.club,
+   body:pressLocalizedDate(brand,fact),source:fact.body}
+ }
  if(fact.kind==='national-match')return {headline:nationalMatchHeadlines[locale.group][fact.news?.eventId==='estreia-pela-selecao-confirmada'?0:1],
   deck:fact.headline,body:pressLocalizedDate(brand,fact),source:fact.body}
  const salt=seedHash(fact.id+'|'+brand.id)

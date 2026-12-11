@@ -1,12 +1,13 @@
 import { earnedFame } from './engine.ts'
 import type { Career, Log, SeasonSummary } from './engine.ts'
+import { validCalendarScore } from './scoring-match.ts'
 import type { ScoringAppearance } from './season-simulation.ts'
 import type { MatchLine } from './matches.ts'
 import { lifeStateOf } from './variety-life.ts'
 import { recordedRivalryName } from './rival-transfers.ts'
 
 export type GoalMoment = {
- kind:'first'|'decisive'; rivalAudience?:true; season:number; club:string; opponent?:string; minute?:number; calendarMatch?:ScoringAppearance; turningPoint?:'winner'|'equalizer';
+ kind:'first'|'decisive'; rivalAudience?:true; season:number; club:string; opponent?:string; minute?:number; scoreUs?:number; scoreThem?:number; calendarMatch?:ScoringAppearance; turningPoint?:'winner'|'equalizer';
 }
 type RecordedMatch={season:number;round?:number;club:string;opponent:string;scoreUs:number;scoreThem:number;line:MatchLine[]}
 type CelebrationChoice={id:string;label:string;description:string;reaction:string;fame?:number;fans?:number;locker?:number;coach?:number;family?:number;}
@@ -27,6 +28,8 @@ export const goalMomentTitle=(m:GoalMoment)=>m.kind==='first'?'Seu primeiro gol 
 export function goalMomentStory(m:GoalMoment):string{
  const label=m.kind==='first'?'O primeiro gol da sua carreira ficou confirmado':
    m.turningPoint==='equalizer'?'Seu gol de empate garantiu um ponto':'Seu gol decidiu a vitória'
+ if(m.minute&&m.opponent&&m.scoreUs!==undefined&&m.scoreThem!==undefined)
+  return label+' aos '+m.minute+' minutos contra '+m.opponent+'. Placar final: '+m.club+' '+m.scoreUs+' × '+m.scoreThem+' '+m.opponent+'. Como você vai comemorar?'
  if(m.calendarMatch){
   const r=m.calendarMatch
   const competition=r.competition==='league'?'da liga':r.competition==='cup'?'da copa nacional':'do continental'
@@ -43,8 +46,11 @@ export function validGoalMoment(v:unknown,c:Career):v is GoalMoment {
   (m.kind==='first'||m.kind==='decisive')&&m.season===c.year&&typeof m.club==='string'&&m.club.length>0&&m.club.length<=80&&
   (m.opponent===undefined||typeof m.opponent==='string'&&m.opponent.length>0&&m.opponent.length<=80)&&
   (m.minute===undefined||typeof m.minute==='number'&&Number.isInteger(m.minute)&&m.minute>=1&&m.minute<=90&&!!m.opponent)&&
+  (m.scoreUs===undefined&&m.scoreThem===undefined||Number.isInteger(m.scoreUs)&&Number.isInteger(m.scoreThem)&&
+    m.scoreUs!>=1&&m.scoreUs!<=30&&m.scoreThem!>=0&&m.scoreThem!<=30&&!!m.opponent&&!!m.minute)&&
   (m.calendarMatch===undefined||m.kind==='first'&&!!c.seasonHistory?.find(s=>s.season===m.season)?.scoringAppearances?.some(
-    r=>r.competition===m.calendarMatch!.competition&&r.round===m.calendarMatch!.round&&r.minutes===m.calendarMatch!.minutes&&r.goals===m.calendarMatch!.goals&&r.club===m.calendarMatch!.club))&&
+    r=>r.competition===m.calendarMatch!.competition&&r.round===m.calendarMatch!.round&&r.minutes===m.calendarMatch!.minutes&&r.goals===m.calendarMatch!.goals&&r.club===m.calendarMatch!.club&&
+    (m.calendarMatch!.match===undefined||validCalendarScore(r)&&r.match.opponent===m.opponent&&r.match.minute===m.minute&&r.match.we===m.scoreUs&&r.match.they===m.scoreThem)))&&
   (m.kind==='first'?m.turningPoint===undefined:
     (m.turningPoint==='winner'||m.turningPoint==='equalizer')&&m.minute!==undefined)
 }
@@ -52,7 +58,7 @@ export function validGoalMoment(v:unknown,c:Career):v is GoalMoment {
  * not an arbitrary opponent/score inferred from an end-of-season total. */
 export function calendarScoringEvidence(season:SeasonSummary,featured?:{club?:string;round?:number;playerGoals:number}){
  return season.scoringAppearances?.find(r=>r.goals>0&&r.minutes>0&&
-  !(r.competition==='league'&&r.club===featured?.club&&r.round===featured?.round&&featured?.playerGoals===0))
+  !(r.competition==='league'&&r.club===featured?.club&&r.round===featured?.round))
 }
 export function goalMomentFor(before:Career,after:Career,match?:RecordedMatch):GoalMoment|undefined{
  if(after.year<=before.year)return
@@ -65,10 +71,15 @@ export function goalMomentFor(before:Career,after:Career,match?:RecordedMatch):G
   // are assigned to this known match; otherwise the scorer is known but the first fixture isn't.
   const inMatch=match&&owned.length>0&&owned.length===season.goals&&club===match.club
   if(season.squadTrack){
-   if(inMatch)return {kind:'first',season:season.season,club,minute:owned[0].minute,opponent:match.opponent}
    const r=calendarScoringEvidence(season,match?{...match,playerGoals:owned.length}:undefined)
-   if(r)return {kind:'first',season:season.season,club:r.club??club,calendarMatch:r}
-   if(match&&owned.length>0)return {kind:'first',season:season.season,club:match.club,minute:owned[0].minute,opponent:match.opponent}
+   if(match&&owned.length>0&&(inMatch||!r||(!r.club||r.club===match.club)&&(match.round??Infinity)<=(r.match?.leagueRound??(r.competition==='league'?r.round:0)))){
+    return {kind:'first',season:season.season,club:match.club,minute:owned[0].minute,opponent:match.opponent,scoreUs:match.scoreUs,scoreThem:match.scoreThem}
+   }
+   if(r){
+    return {kind:'first',season:season.season,club:r.club??club,calendarMatch:r,...(validCalendarScore(r)?{
+     opponent:r.match.opponent,minute:r.match.minute,scoreUs:r.match.we,scoreThem:r.match.they,
+    }:{})}
+   }
    return
   }
   return {kind:'first',season:season.season,club,...(inMatch?{minute:owned[0].minute,opponent:match.opponent}:{})}
@@ -112,10 +123,10 @@ export function queueOfflineGoalMoment(before:Career,after:Career):Career {
  const distance=recorded?.line.find(l=>l.distanceChance)
  // Não atrelar a comemoração a chute errado ou passe. Gols nas outras partidas
  // continuam no total da temporada, sem inventar quem marcou nesta jogada.
- if(rapidFeatured&&!after.seasonHistory?.at(-1)?.squadTrack&&distance&&distance.scorer!=='athlete'&&
+ if(after.completed||rapidFeatured&&!after.seasonHistory?.at(-1)?.squadTrack&&distance&&distance.scorer!=='athlete'&&
    !recorded?.line.some(l=>l.kind==='goal'&&l.scorer==='athlete'))return after
  const moment=goalMomentFor(before,after,first||noteworthy||rapidFeatured?recorded:undefined)
- const pendingGoalMoment=moment&&rapidFeatured&&moment.minute&&moment.opponent?{...moment,rivalAudience:true as const}:moment
+ const pendingGoalMoment=moment&&!moment.calendarMatch&&rapidFeatured&&moment.minute&&moment.opponent?{...moment,rivalAudience:true as const}:moment
  return pendingGoalMoment?{...after,pendingGoalMoment}:after
 }
 export function resolveOfflineGoalMoment(c:Career,choice:string):Career{

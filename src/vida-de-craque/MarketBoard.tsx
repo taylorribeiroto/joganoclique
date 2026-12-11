@@ -1,3 +1,4 @@
+import {careerUiAge} from './career-chronology'
 import { compactTransferMoney, transferCurrency, transferMoney, transferSalaryEquivalent } from './transfer-currency'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Activity, ArrowDownRight, ArrowRight, ArrowUpRight, BarChart3, BookOpen, CalendarDays, Check, ChevronRight, Coins, FileText, Goal, Newspaper, Scale, Shield, Star, Trophy, UserRound, Wallet, X } from 'lucide-react'
@@ -66,7 +67,7 @@ function Terms({offer,currentSalary,currentCountry,career}:{offer:Offer;currentS
     {transferMoney(offer.loanBuyOption.fee,offer.country)} entre clubes, com oferta de {transferMoney(offer.loanBuyOption.salary,offer.country)}/mês por {period(offer.loanBuyOption.seasons)}.
     <small>Se você jogar {Math.round(CONTRACT_BALANCE.loanEligibleMinutesShare*100)}% dos minutos disponíveis ou mais e chegar a {CONTRACT_BALANCE.loanEligibleTrust}/100 de confiança, o clube pode exercer a compra. Você ainda decide se assina.</small>
    </>:'Sem opção de compra nesta proposta.'}</dd></div>
-   <div><dt>Cláusula de volta</dt><dd>Retorno ao {career.club} no fim da próxima temporada. O contrato de origem fica ativo.</dd></div>
+   <div><dt>Cláusula de volta</dt><dd>O contrato com o {career.club} continua ativo. A volta no fim da temporada {career.year+offerDuration(offer)} é automática se a compra não for concluída.</dd></div>
   </>}
  </dl>
 }
@@ -147,7 +148,7 @@ export default function MarketBoard({career,onAccept,onRetire,onAthlete,onJourna
      <div className="vc-transfer-player-card">
       <div className="vc-transfer-card-id">
        <div className="vc-transfer-ovr"><small>Overall</small><strong>{playerOverall(career)}</strong></div>
-       <div className="vc-transfer-card-name"><strong>{career.name}</strong><span>{career.position} · {career.age} anos</span></div>
+       <div className="vc-transfer-card-name"><strong>{career.name}</strong><span>{career.position} · {careerUiAge(career)} anos</span></div>
        {career.nationality&&<CountryFlag country={career.nationality}/>}
       </div>
       <div className="vc-transfer-card-club">

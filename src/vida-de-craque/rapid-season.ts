@@ -1,3 +1,5 @@
+import {financeDecisionFor} from './life-finance.ts'
+import {lifeEventFor} from './life-career.ts'
 import type { Career,Event } from './engine.ts'
 import { varietyHash } from './career-variety.ts'
 import { rapidAdultLife,rapidOpeningLife,RAPID_LIFE_OPENERS } from './rapid-life-opening.ts'
@@ -25,6 +27,10 @@ export function rapidSeasonPersonal(c:Career):Event|undefined{
  if(required)return required
  const opening=rapidOpeningLife(c)
  if(opening)return opening
+ const finance=c.life&&c.year%5===2?financeDecisionFor(c):undefined
+ if(finance)return finance
+ const linked=c.year%3!==1?lifeEventFor(c,'rapido'):undefined
+ if(linked)return linked
  const titles=new Set(c.history.map(log=>log.title))
  const seen=new Set(c.newsArchive?.map(n=>n.eventId))
  const fresh=(event:Event)=>!titles.has(event.title)&&!seen.has(event.id)

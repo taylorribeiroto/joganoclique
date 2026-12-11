@@ -152,3 +152,5 @@
   width:38%;right:3%;font-size:clamp(12px,1.03vw,16px);text-wrap:balance
  }
 }
+.vc-broadcast-nav>button>span{min-width:0}
+@media(min-width:1180px){.vc-broadcast-nav>button>span{overflow-wrap:anywhere}}

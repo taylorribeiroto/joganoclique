@@ -1,9 +1,10 @@
 import { CAREER_BALANCE } from './career-balance.ts'
+import { simulateScoringMatch, type CalendarScore } from './scoring-match.ts'
 import type { SquadRole } from './engine.ts'
 
 export type CompetitionLoad={league:number;cup:number;continental:number}
 export type LeagueProduction={goals:number;assists:number}
-export type ScoringAppearance={competition:keyof CompetitionLoad;round:number;goals:number;minutes:number;club?:string}
+export type ScoringAppearance={competition:keyof CompetitionLoad;round:number;goals:number;minutes:number;club?:string;match?:CalendarScore}
 export type SeasonWorkload={
  squadTrack?:'academy'|'senior';scoringAppearances?:ScoringAppearance[];
  clubMatches:number;matches:number;starts:number;minutes:number;gamesMissed:number;goals:number;assists:number;
@@ -12,7 +13,7 @@ export type SeasonWorkload={
  clubSpells?:{club:string;matches:number;minutes:number;goals:number;assists:number;leagueProduction?:LeagueProduction}[];
 }
 type ModelInput={
- squadTrack?:'academy'|'senior';clubName?:string;developmentOverall?:number;
+ squadTrack?:'academy'|'senior';clubName?:string;developmentOverall?:number;opponents?:readonly string[];fixtureSeed?:number;
  age:number;role:SquadRole;quality:number;fitness:number;discipline:number;
  clubLeague?:string;clubTier:number;trust:number;goalsPer90:number;assistsPer90:number;
  injuryGames?:number;dominantFoot?:string;
@@ -96,7 +97,10 @@ export function simulateSeason(input:ModelInput,rng:()=>number):SeasonWorkload{
   const matchAssists=sampleCount(input.assistsPer90*share*assistsFactor,creation)
   matches++;appearances[competition]++;minutes+=played
   if(start)starts++
-  if(input.squadTrack&&matchGoals>0&&scoringAppearances.length<2)scoringAppearances.push({competition,round,goals:matchGoals,minutes:played,...(input.clubName?{club:input.clubName}:{})})
+  if(input.squadTrack&&matchGoals>0&&scoringAppearances.length<2){
+   const match=input.fixtureSeed===undefined?undefined:simulateScoringMatch(input.opponents??[],input.fixtureSeed,i+1,competition,rounds.league,matchGoals,matchAssists,played,start)
+   scoringAppearances.push({competition,round,goals:matchGoals,minutes:played,...(input.clubName?{club:input.clubName}:{}),...(match?{match}:{})})
+  }
   goals+=matchGoals
   assists+=matchAssists
   if(competition==='league'){leagueProduction.goals+=matchGoals;leagueProduction.assists+=matchAssists}

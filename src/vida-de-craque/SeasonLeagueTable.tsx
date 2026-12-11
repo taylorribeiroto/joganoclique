@@ -1,6 +1,6 @@
 import { useId, useMemo, useState } from 'react'
 import type { Career } from './engine'
-import { leagueStandings } from './league-standings'
+import { leagueStandings, recordedLeaguePoints } from './league-standings'
 import { validNationalCampaign } from './national-competitions'
 import { nationalTeamName } from './national-teams'
 import './season-league-table.css'
@@ -18,6 +18,8 @@ export default function SeasonLeagueTable({career}:{career:Pick<Career,'seasonRe
  const rows=useMemo(()=>table?leagueStandings(table):[],[table])
  const campaign=report?.nationalCampaign
  const international=validNationalCampaign(campaign)?campaign:undefined
+ const credited=table?.featured&&table.featured.contributions!==undefined?recordedLeaguePoints(table.featured):undefined
+ const scoredPoints=table?.scoringMatch?recordedLeaguePoints(table.scoringMatch):undefined
  const athleteRow=rows.findIndex(row=>row.club===report?.club)
  return <section className="vc-panel vc-season-league" aria-labelledby={id+'-title'}>
   <header className="vc-season-league-header">
@@ -28,8 +30,11 @@ export default function SeasonLeagueTable({career}:{career:Pick<Career,'seasonRe
   </header>
   {!report?<p>Dispute uma temporada para ver a classificação final da liga.</p>:
    !table||!rows.length?<p>O relatório antigo desta temporada não guardou a tabela completa. O resultado original foi preservado.</p>:<>
-    <p className="vc-season-verdict"><strong>{table.league}</strong> · {report.club} em {athleteRow+1}º · {table.outcome}</p>
+    <p className="vc-season-verdict"><strong>{table.league}</strong> · {report.club} em {athleteRow+1}º de {rows.length} · {table.outcome}</p>
     {table.featured&&<p className="vc-season-spotlight">Placar em destaque incluído: <strong>{report.club} {table.featured.we} × {table.featured.they} {table.featured.opponent}</strong>.</p>}
+    {table.athlete&&<p className="vc-season-spotlight">Sua contribuição na liga pelo {report.club}: <strong>{table.athlete.goals} gol(s) e {table.athlete.assists} assistência(s)</strong>. A produção do atleta pesa na força de ataque simulada.</p>}
+    {credited!==undefined&&credited>0&&<p className="vc-season-spotlight">Sem os gols com sua participação na partida em destaque, o clube teria conquistado <strong>{credited} ponto(s) a menos</strong> neste placar.</p>}
+    {table.scoringMatch&&<p className="vc-season-spotlight">Outro jogo registrado: <strong>{report.club} {table.scoringMatch.we} × {table.scoringMatch.they} {table.scoringMatch.opponent}</strong>{scoredPoints!==undefined&&scoredPoints>0?` · seus gols valeram ${scoredPoints} ponto(s) neste placar`:''}.</p>}
     <div className="vc-season-league-scroll" tabIndex={0} role="region" aria-label="Tabela completa; deslize para ver as colunas">
      <table>
       <caption className="sr-only">Classificação final da {table.league} · Temporada {report.season}</caption>

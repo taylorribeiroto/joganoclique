@@ -1,3 +1,5 @@
+import {financeDecisionFor} from './life-finance.ts'
+import {activateCareerLife,applyLinkedChoice,lifeEventFor} from './life-career.ts'
 import { earnedFame } from './engine.ts'
 import { activateCareerEvolution,evolutionSignals } from './career-evolution.ts'
 import { activateCareerChronology } from './career-chronology.ts'
@@ -100,7 +102,7 @@ export function createProfessionalCareer(career:Career,enhanced=false):Professio
   career.shirtName,career.dominantFoot,career.shirtNumber,career.clubId,
   career.nationality,career.startAge,career.agent,career.lifestyle,career.renownedAgentId),
   ...(career.pressLanguage!==undefined?{pressLanguage:career.pressLanguage}:{}),negotiationPriority:career.negotiationPriority}
- return {version:1,routineQualityVersion:1,benchConversationVersion:1,career:activateStoryPack(activateDilemmas(enhanced?activateCareerEvolution(activateCareerChronology(activateCareerVariety(independent))):independent)),decisionCount:0,
+ return {version:1,routineQualityVersion:1,benchConversationVersion:1,career:activateStoryPack(activateDilemmas(enhanced?activateCareerLife(activateCareerEvolution(activateCareerChronology(activateCareerVariety(independent)))):independent)),decisionCount:0,
   seasonProgress:0,routine:fresh(),recentRoutine:[],seasonRoutine:[],...(enhanced?{matchChoicesVersion:1}:{})}
 }
 
@@ -260,9 +262,9 @@ function eventCategory(e:Event):ProfessionalCategory{
 function sideScene(s:ProfessionalSave):Event|undefined {
  const c=s.career,progress=s.seasonProgress
  if(progress>=PROFESSIONAL_SEASON_TARGET)return
+ const recovery=c.life||c.healthStoryVersion===1?medicalReturnEvent(c):undefined
+ if(recovery)return recovery
  if(c.healthStoryVersion===1){
-  const recovery=medicalReturnEvent(c)
-  if(recovery)return recovery
   const locker=lockerMedicineEvent(c,progress,progress>=4&&progress<=15)
   if(locker)return locker
  }
@@ -282,8 +284,12 @@ function sideScene(s:ProfessionalSave):Event|undefined {
   if(invite)return invite
  }
  // More timed choices without adding to the season's workload or cloud saves.
+ const finance=c.life&&progress===22?financeDecisionFor(c):undefined
+ if(finance)return finance
  const slot=progress%8
  if(progress>=2&&(slot===2||slot===4||slot===6||slot===7)){
+  const linked=slot===2||slot===6?lifeEventFor(c,'profissional-'+progress):undefined
+  if(linked)return linked
   const shouldBeQuick=slot===4||slot===7
   if(shouldBeQuick&&slot===7&&varietyHash(c.seed+'|'+c.year+'|'+progress)%3===0)return
   // A primeira decisão social não precisa esperar o fim da primeira temporada.
@@ -330,13 +336,13 @@ function matchDecision(s:ProfessionalSave,plan:PendingProfessionalMatch):Interna
 
 function internal(s:ProfessionalSave):Internal|null{
  const c=s.career
+ if(c.completed)return null
  if(s.pendingCelebration){
   const m=s.pendingCelebration
   return {key:'comemoracao-'+m.kind+'-'+m.season,category:'clube',title:goalMomentTitle(m),context:goalMomentStory(m),celebration:m,
    actions:celebrationOptions(m).map(o=>({...option('celebration',o.id,o.label,o.description,o.id),photo:'trophy'}))}
  }
  if(c.pendingPostMatchPress)return fromEvent(postMatchPressEvent(c.pendingPostMatchPress),'post-match-press')
- if(c.completed)return null
  if(s.pendingMatch)return matchDecision(s,s.pendingMatch)
  const debut=debutMemoryEvent(c)
  if(debut)return fromEvent(debut,'debut-memory')
@@ -514,6 +520,13 @@ function applyChoice(s:ProfessionalSave,id:string,enhanced:boolean,automatic:boo
   const chosen=previewRoutine(s,action.impact??{},action.cost??0)
   const sceneId=d.key.slice('rotina-'.length)
   career=chosen.career;routine=chosen.state;routineResult=chosen.description
+  if(career.life){
+   const e:Event={id:sceneId,title:d.title,category:d.category==='vida-pessoal'?'pessoal':'campo',story:d.context,choices:[]}
+   const choice={label:action.label,description:action.description,effects:{
+    disciplina:(career.evolution?.training??50)-(s.career.evolution?.training??50), mental:0,
+   },readiness:(career.nextMatchReadiness??0)-(s.career.nextMatchReadiness??0)}
+   career=applyLinkedChoice(s.career,career,e,choice)
+  }
   seasonRoutine=[...s.seasonRoutine,sceneId]
   recentRoutine=[...s.recentRoutine.filter(id=>id!==sceneId),sceneId].slice(-RECENT_LIMIT)
  }else if(!absence){
@@ -543,13 +556,13 @@ function applyChoice(s:ProfessionalSave,id:string,enhanced:boolean,automatic:boo
  if(career===s.career)throw new Error('Não foi possível aplicar a decisão profissional')
  const newSeason=career.year!==s.career.year
  const settled=unpackNews(stampDecisionPresentation(s.career,finishAutomaticMatch(career),true))
- career=keepProfessionalArchive(s.career,enhanced?activateCareerEvolution(activateCareerChronology(activateCareerVariety(settled.career))):settled.career)
+ career=keepProfessionalArchive(s.career,enhanced?activateCareerLife(activateCareerEvolution(activateCareerChronology(activateCareerVariety(settled.career)))):settled.career)
  const lastArticle=settled.headlines[0]??(career.completed&&career.newsArchive?.at(-1)?{
   ...career.newsArchive.at(-1)!,
  }:undefined)
  const clubArrival=settled.headlines.map(article=>activeClubArrival(career,article.clubArrival)).find(Boolean)
  const decisionCount=s.decisionCount+Number(!automatic)
- const pendingCelebration=matchResult&&(enhanced||s.pendingMatch?.goalMoments)?
+ const pendingCelebration=!career.completed&&matchResult&&(enhanced||s.pendingMatch?.goalMoments)?
   goalMomentFor(s.career,career,matchResult):undefined
  if(matchResult||newSeason)career=queuePostMatchPress(s.career,career)
  const incident=!!(pendingCelebration||clubArrival||career.decisionPresentation?.teamTitles?.length||lastArticle?.injury||career.completed)
@@ -571,4 +584,10 @@ function applyChoice(s:ProfessionalSave,id:string,enhanced:boolean,automatic:boo
  return {...s,career,routineQualityVersion:1,benchConversationVersion:1,matchChoicesVersion,pendingMatch:undefined,pendingCelebration,decisionCount,seasonProgress:newSeason?0:
   (action.kind==='debut-memory'||action.kind==='national-moment')?s.seasonProgress:Math.min(MAX_LOCAL_PROGRESS,s.seasonProgress+1),
   routine:newSeason?fresh():routine,sideGrowth:newSeason?undefined:sideGrowth,recentRoutine,seasonRoutine:newSeason?[]:seasonRoutine,lastOutcome}
+}
+
+export function updateProfessionalCareerLife(s:ProfessionalSave,action:(career:Career)=>Career):ProfessionalSave{
+ if(s.pendingMatch||s.pendingCelebration||s.career.pendingPostMatchPress)return s
+ const career=action(s.career)
+ return career===s.career?s:{...s,career}
 }

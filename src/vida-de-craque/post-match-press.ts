@@ -40,7 +40,7 @@ function significantLoss(row:ResultRow,match:Result){
 }
 /** Only use the just-committed result. An aggregate first goal never gains a fake fixture or minute. */
 export function queuePostMatchPress(before:Career,after:Career):Career{
- if(after.pendingPostMatchPress||after.pendingFixture||after.year<=before.year)return after
+ if(after.completed||after.pendingPostMatchPress||after.pendingFixture||after.year<=before.year)return after
  const row=after.pressMatches?.at(-1),match=after.matchHistory?.at(-1)
  if(!row||row.participated===false||!match||row.season!==after.year||row.season!==match.season||row.opponent!==match.opponent||
     row.scoreUs!==match.scoreUs||row.scoreThem!==match.scoreThem||before.pressMatches?.some(r=>r.season===row.season&&r.round===row.round&&r.club===row.club&&r.opponent===row.opponent))return after
@@ -50,7 +50,7 @@ export function queuePostMatchPress(before:Career,after:Career):Career{
  // Separate the first career goal from a verifiable winning/equalizing goal in this match.
  const first=reliable?goalMomentFor(before,after,actual):undefined
  const late=reliable?goalMomentFor({...before,goals:Math.max(1,before.goals)},after,actual):undefined
- const m=first?.minute?first:late
+ const m=first?.minute&&!first.calendarMatch&&first.opponent===row.opponent?first:late
  const star=row.scoreUs>row.scoreThem&&!!reliable&&credited>=2&&row.playerGoals+row.playerAssists===credited
  const kind=significantLoss(row,match)?'loss':star?'star':m?.minute?'goal':undefined
  if(!kind)return after

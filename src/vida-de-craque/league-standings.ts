@@ -7,9 +7,14 @@ type Participant=readonly [name:string,tier:number]
 export type LeagueSnapshot={
  league:string; season:number; drawSeed:number; club:string; clubs:readonly Participant[];
  rounds:number; outcome:LeagueOutcome; relegationPlaces:number;
- featured?:{opponent:string;we:number;they:number;round:number}
+ featured?:FixedMatch; scoringMatch?:FixedMatch; athlete?:LeagueContribution
 }
-type FixedMatch=NonNullable<LeagueSnapshot['featured']>
+type FixedMatch={opponent:string;we:number;they:number;round:number;contributions?:number}
+type LeagueContribution={goals:number;assists:number;minutes:number;edge:number}
+const matchPoints=(a:number,b:number)=>a>b?3:a===b?1:0
+/** Points directly affected by goal actions in a recorded game, not a career forecast. */
+export const recordedLeaguePoints=(m:FixedMatch)=>matchPoints(m.we,m.they)-matchPoints(Math.max(0,m.we-(m.contributions??0)),m.they)
+
 type FixtureScore={a:number;b:number;ga:number;gb:number;frozen?:true}
 const BAL=COMPETITION_BALANCE.league
 const clamp=(n:number,a:number,b:number)=>Math.max(a,Math.min(n,b))
@@ -18,18 +23,23 @@ function seeded(seed:number){
  let v=seed>>>0||1
  return ()=>{v^=v<<13;v^=v>>>17;v^=v<<5;return (v>>>0)/4294967296}
 }
-export function saveLeagueSnapshot({league,season,seed,team,roster,rounds,outcome,relegation,featured}:{
+export function saveLeagueSnapshot({league,season,seed,team,roster,rounds,outcome,relegation,featured,scoringMatch,athlete}:{
  league:string;season:number;seed:number;team:Club;roster:readonly Club[];rounds:number;
- outcome:LeagueOutcome;relegation:boolean;featured?:FixedMatch
+ outcome:LeagueOutcome;relegation:boolean;featured?:FixedMatch;scoringMatch?:FixedMatch;athlete?:Omit<LeagueContribution,'edge'>
 }):LeagueSnapshot|undefined{
  const clubs=[...new Map([team,...roster.filter(c=>c.league===team.league)].map(c=>[c.name,c])).values()]
   .sort((a,b)=>a.name.localeCompare(b.name,'pt-BR')).map(c=>[c.name,c.tier] as const)
  if(clubs.length<4||clubs.length>36||!Number.isInteger(rounds)||rounds<BAL.minRounds||rounds>BAL.maxRounds)return
  // An odd number of clubs cannot each play an odd number of matches.
  const balancedRounds=clubs.length%2&&rounds%2?rounds-1:rounds
+ const context=(m?:FixedMatch)=>m&&clubs.some(entry=>entry[0]===m.opponent)&&m.opponent!==team.name?m:undefined
+ const featuredFixture=context(featured), scored=context(scoringMatch)
+ const production=athlete&&{...athlete,
+  edge:Math.round(1000*Math.min(BAL.athleteMaxEdge,(athlete.goals+athlete.assists*BAL.athleteAssistWeight)/balancedRounds*BAL.athleteEdge))/1000}
  return {league,season,drawSeed:hash([seed,'liga',season,league,team.name].join('|')),club:team.name,clubs,
   rounds:balancedRounds,outcome,relegationPlaces:relegation?Math.min(BAL.relegationPlaces,clubs.length-2):0,
-  ...(featured&&clubs.some(entry=>entry[0]===featured.opponent)&&featured.opponent!==team.name?{featured}:{})}
+  ...(featuredFixture?{featured:featuredFixture}:{}),
+  ...(scored&&scored.round!==featuredFixture?.round?{scoringMatch:scored}:{}),...(production?{athlete:production}:{})}
 }
 const integer=(n:unknown,min:number,max:number):n is number=>typeof n==='number'&&Number.isInteger(n)&&n>=min&&n<=max
 export function validLeagueSnapshot(value:unknown):value is LeagueSnapshot{
@@ -42,8 +52,13 @@ export function validLeagueSnapshot(value:unknown):value is LeagueSnapshot{
     new Set(v.clubs.map(x=>x[0])).size!==v.clubs.length||!v.clubs.some(x=>x[0]===v.club)||
     !['Campeão','Permaneceu','Rebaixado'].includes(v.outcome)||!integer(v.relegationPlaces,0,v.clubs.length-2)||
     v.outcome==='Rebaixado'&&v.relegationPlaces===0)return false
- return v.featured===undefined||!!v.featured&&v.featured.opponent!==v.club&&
-  v.clubs.some(x=>x[0]===v.featured?.opponent)&&integer(v.featured.we,0,15)&&integer(v.featured.they,0,15)&&integer(v.featured.round,1,90)
+ const validFixed=(m?:FixedMatch)=>m===undefined||!!m&&m.opponent!==v.club&&v.clubs.some(x=>x[0]===m.opponent)&&
+  integer(m.we,0,15)&&integer(m.they,0,15)&&integer(m.round,1,90)&&
+  (m.contributions===undefined||integer(m.contributions,0,m.we))
+ return validFixed(v.featured)&&validFixed(v.scoringMatch)&&(v.athlete===undefined||!!v.athlete&&
+  integer(v.athlete.goals,0,200)&&integer(v.athlete.assists,0,200)&&integer(v.athlete.minutes,0,9000)&&
+  Number.isFinite(v.athlete.edge)&&v.athlete.edge>=0&&v.athlete.edge<=.2)
+
 }
 const zero=(club:string):TableRow=>({club,played:0,win:0,draw:0,loss:0,goals:0,conceded:0,points:0})
 function summarize(clubs:readonly Participant[],fixtures:readonly FixtureScore[]){
@@ -70,14 +85,19 @@ function score(x:number){
  */
 export function leagueStandings(input:LeagueSnapshot):TableRow[]{
  if(!validLeagueSnapshot(input))return []
- const {clubs,club,featured,outcome,drawSeed,rounds,relegationPlaces}=input
- const n=clubs.length, ours=clubs.findIndex(x=>x[0]===club), theirs=featured?clubs.findIndex(x=>x[0]===featured.opponent):-1
- const offsets=Array.from({length:n-1},(_,i)=>i+1)
- if(theirs>=0){const forced=(theirs-ours+n)%n;offsets.splice(offsets.indexOf(forced),1);offsets.unshift(forced)}
+ const {clubs,club,featured,scoringMatch,outcome,drawSeed,rounds,relegationPlaces,athlete}=input
+ const n=clubs.length, ours=clubs.findIndex(x=>x[0]===club)
+ const fixed=[featured,scoringMatch].flatMap(m=>m?[{match:m,theirs:clubs.findIndex(x=>x[0]===m.opponent)}]:[])
+ const firstOffsets=[...new Set(fixed.map(x=>(x.theirs-ours+n)%n))]
+ const offsets=[...firstOffsets,...Array.from({length:n-1},(_,i)=>i+1).filter(i=>!firstOffsets.includes(i))]
  const schedule:[number,number][]=[]
  for(let r=0;r<Math.floor(rounds/2);r++)for(let a=0;a<n;a++)schedule.push([a,(a+offsets[r%offsets.length])%n])
  if(rounds%2)for(let a=0;a<n;a+=2)schedule.push([a,a+1])
- const pinned=featured?schedule.findIndex(([a,b])=>(a===ours&&b===theirs)||(a===theirs&&b===ours)):-1
+ const pinned=new Map<number,FixedMatch>()
+ for(const {match,theirs} of fixed){
+  const slot=schedule.findIndex(([a,b],i)=>!pinned.has(i)&&((a===ours&&b===theirs)||(a===theirs&&b===ours)))
+  if(slot>=0)pinned.set(slot,match)
+ }
  const low=outcome==='Campeão'?0:outcome==='Rebaixado'?n-relegationPlaces:1
  const high=outcome==='Campeão'?0:outcome==='Rebaixado'?n-1:n-relegationPlaces-1
  const position=(rows:TableRow[])=>rows.findIndex(row=>row.club===club)
@@ -89,10 +109,11 @@ export function leagueStandings(input:LeagueSnapshot):TableRow[]{
  for(let attempt=0;attempt<BAL.attempts;attempt++){
   const roll=seeded(drawSeed^Math.imul(attempt+1,0x9e3779b1))
   const power=clubs.map(([_,tier],i)=>tier*BAL.tierEdge+(roll()-.5)*BAL.tierEdge*3+
-   (i===ours?outcome==='Campeão'?BAL.championEdge:outcome==='Rebaixado'?BAL.relegatedEdge:relegationPlaces?BAL.protectedEdge:0:0))
+   (i===ours?(athlete?.edge??0)+(outcome==='Campeão'?BAL.championEdge:outcome==='Rebaixado'?BAL.relegatedEdge:relegationPlaces?BAL.protectedEdge:0):0))
   const candidate=schedule.map(([a,b],i):FixtureScore=>{
    const advantage=power[a]-power[b]+BAL.bigClubEdge
-   if(i===pinned&&featured)return {a,b,ga:a===ours?featured.we:featured.they,gb:b===ours?featured.we:featured.they,frozen:true}
+   const known=pinned.get(i)
+   if(known)return {a,b,ga:a===ours?known.we:known.they,gb:b===ours?known.we:known.they,frozen:true}
    return {a,b,ga:score(clamp(roll()+advantage,0,.999)),gb:score(clamp(roll()-advantage,0,.999))}
   })
   const rows=summarize(clubs,candidate),delta=penalty(position(rows))

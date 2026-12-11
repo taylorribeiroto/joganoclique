@@ -1,0 +1,20 @@
+/** Valores de dinheiro em BRL interno. Impostos e custos são regras do jogo, não cálculo fiscal real. */
+export const LIFE_FINANCE_BALANCE={
+ opening:{portfolio:0,assets:0,familySupport:0,lastDecisionSeason:-1},
+ historyLimit:40,
+ maxValue:10_000_000_000,
+ incomeBands:[{until:72_000,rate:0},{until:180_000,rate:.09},{until:540_000,rate:.16},{until:1_800_000,rate:.23},{until:Infinity,rate:.29}],
+ taxFactors:{'Brasil':.90,'Portugal':1.15,'Espanha':1.20,'Inglaterra':1.24,'Países Baixos':1.20,'Alemanha':1.20,'França':1.20,'Itália':1.12,
+  'Estados Unidos':1.05,'Canadá':1.04,'Argentina':.85,'Arábia Saudita':.10,'Catar':.10,'Emirados Árabes Unidos':.10,'Japão':1.02,'Coreia do Sul':.95},
+ livingFactors:{'Brasil':1,'Portugal':1.09,'Espanha':1.16,'Inglaterra':1.44,'Países Baixos':1.29,'Alemanha':1.28,'França':1.25,'Itália':1.15,
+  'Estados Unidos':1.32,'Canadá':1.34,'Argentina':.87,'Arábia Saudita':1.11,'Catar':1.20,'Emirados Árabes Unidos':1.24,'Japão':1.30,'Coreia do Sul':1.24},
+ annualLivingFloor:10_800,
+ annualLivingRate:{academy:.09,adult:.16,lavish:.24},
+ maxLivingShare:.42,
+ lowAge:18,
+ annualAssetDepreciation:.10,
+ annualInvestmentReturn:.035,
+ debtPaymentShare:.40,
+ event:{firstSeason:2,repeatAfter:3,reserveWages:1.2,investWages:2,aidWages:.65,depositCapShare:.36},
+ veteran:{start:31,primeOVR:78,lowOVR:66,decayPerYear:.069,maxDecay:.64,markedDemandDecay:.022,rolePenalty:.12},
+} as const

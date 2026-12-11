@@ -1,3 +1,4 @@
+import { validCalendarScore } from './scoring-match.ts'
 import { calendarScoringEvidence } from './goal-moments.ts'
 import { activeRecovery, careerMarketValue, fameRating, playerOverall, prestigeRating, QUICK_EVENTS, type Career, type NewsOutcome } from './engine.ts'
 import { clubByName } from './clubs.ts'
@@ -10,10 +11,10 @@ import { recordedRivalryName } from './rival-transfers.ts'
 export const PRESS_CATEGORIES=['Mercado','Partidas','Lesões','Polêmicas','Vida pessoal','Seleção','Prêmios','Temporada','Patrocínios','Bastidores','Legado'] as const
 export type PressCategory=typeof PRESS_CATEGORIES[number]
 export type PressKind='start'|'debut'|'first-goal'|'transfer'|'sponsor'|'injury'|'selection'|'national-match'|'naturalization'|'award'|'title'|'relegation'|'season'|'strong-form'|'weak-form'|'match-win'|'match-draw'|'match-loss'|'market-value'|'offers'|'controversy'|'relationship'|'coach'|'retirement'|'choice'
-type Metric='cash'|'friends'|'locker'|'fans'|'fame'|'exposure'|'reputation'|'mental'|'fitness'|'market'|'coach'|'recovery'|'rating'|'prestige'|'technique'|'discipline'|'family'|'preparation'|'offers'
+type Metric='cash'|'friends'|'locker'|'fans'|'fame'|'exposure'|'reputation'|'mental'|'fitness'|'market'|'coach'|'recovery'|'rating'|'prestige'|'technique'|'discipline'|'family'|'preparation'|'offers'|'wellbeing'|'adaptation'
 export type PressImpact={key:Metric;label:string;before:number;after:number;delta:number;unit:'pts'|'R$'|'jogos'|'clubes';direction:'up'|'down'}
 export type PressDetails={
- score?:{home:number;away:number}
+ score?:{home:number;away:number}; goalMinute?:number
  rivalry?:string;featured?:boolean
  playerGoals?:number;playerAssists?:number;minutes?:number;matches?:number;gamesMissed?:number;averageRating?:number
  prizes?:readonly string[];competitions?:readonly string[];nationalTeam?:string
@@ -61,10 +62,12 @@ export function capturePressChanges(before:Career,after:Career):PressImpact[]{
   after.fanAffinity!==undefined?impact('fans','Relação com a torcida',before.fanAffinity??50,after.fanAffinity):undefined,
   impact('technique','Técnica',before.stats.talento,after.stats.talento),
   impact('discipline','Disciplina',before.stats.disciplina,after.stats.disciplina),
-  impact('family','Família',before.stats.familia,after.stats.familia),
+  impact('family','Família',before.life?.metrics.family??before.stats.familia,after.life?.metrics.family??after.stats.familia),
+  impact('wellbeing','Saúde mental',before.life?.metrics.mental??before.stats.mental,after.life?.metrics.mental??after.stats.mental),
+  impact('adaptation','Adaptação',before.life?.metrics.adaptation??76,after.life?.metrics.adaptation??76),
   impact('preparation',after.evolution?'Forma':'Preparação',before.evolution?.form??before.nextMatchReadiness??0,after.evolution?.form??after.nextMatchReadiness??0),
   impact('cash','Caixa',before.money,after.money,'R$'),
-  impact('friends','Amizades',before.lifeState?.friends??50,after.lifeState?.friends??50),
+  impact('friends','Amizades',before.life?.metrics.friendships??before.lifeState?.friends??50,after.life?.metrics.friendships??after.lifeState?.friends??50),
   impact('locker','Entrosamento',before.lifeState?.lockerRoom??50,after.lifeState?.lockerRoom??50),
  ]
  return result.filter((p):p is PressImpact=>p!==undefined)
@@ -249,15 +252,23 @@ export function collectPressFacts(c:Career):PressFact[]{
  if(c.goals>0&&firstGoal){
   const featured=c.pressMatches?.find(m=>m.season===firstGoal.season&&m.club===firstGoal.club)
   const appearance=calendarScoringEvidence(firstGoal,featured)
-  const scored=featured&&featured.playerGoals>0?featured:undefined
-  const club=appearance?.club??scored?.club??firstGoal.clubSpells?.find(s=>s.goals>0)?.club??firstGoal.club
+  const sampled=appearance&&validCalendarScore(appearance)?appearance.match:undefined
+  const scored=featured&&featured.playerGoals>0&&(!appearance||(!appearance.club||appearance.club===featured.club)&&featured.round<=(sampled?.leagueRound??(appearance.competition==='league'?appearance.round:0)))?featured:undefined
+  const club=scored?.club??appearance?.club??firstGoal.clubSpells?.find(s=>s.goals>0)?.club??firstGoal.club
   const stamp=audit.get('season-'+firstGoal.season)?.stamp
-  const where=appearance?' na partida '+appearance.round+' '+(appearance.competition==='league'?'da liga':appearance.competition==='cup'?'da copa nacional':'do continental'):
-   scored?' contra '+scored.opponent:' na temporada '+firstGoal.season
+  const where=scored?' contra '+scored.opponent+(scored.goalMinute?' aos '+scored.goalMinute+' minutos':''):
+   sampled?' contra '+sampled.opponent+' aos '+sampled.minute+' minutos':
+   appearance?' na partida '+appearance.round+' '+(appearance.competition==='league'?'da liga':appearance.competition==='cup'?'da copa nacional':'do continental'):
+   ' na temporada '+firstGoal.season
+  const score=scored?' Placar final: '+club+' '+scored.scoreUs+' × '+scored.scoreThem+' '+scored.opponent+'.':
+   sampled?' Placar final: '+club+' '+sampled.we+' × '+sampled.they+' '+sampled.opponent+'.':''
+  const opponent=scored?.opponent??sampled?.opponent
+  const goalMinute=scored?.goalMinute??sampled?.minute
+  const scoreNumbers=scored?{home:scored.scoreUs,away:scored.scoreThem}:sampled?{home:sampled.we,away:sampled.they}:undefined
   if(!firstGoal.squadTrack||appearance||scored)facts.push(newFact({id:'first-goal-'+firstGoal.season,kind:'first-goal',category:'Partidas',
    headline:c.name+' marca o primeiro gol da carreira',
-   summary:'O primeiro gol de '+c.name+' ficou registrado'+where+', pelo '+club+'.',
-   age:firstGoal.age,season:firstGoal.season,club,fame:stamp?.fame,urgent:false,tone:'boa',visual:'training-drill',seq:71}))
+   summary:'O primeiro gol de '+c.name+' ficou registrado'+where+', pelo '+club+'.'+score,
+   age:firstGoal.age,season:firstGoal.season,club,opponent,details:{score:scoreNumbers,goalMinute},fame:stamp?.fame,urgent:false,tone:'boa',visual:'training-drill',seq:71}))
  }
  for(const season of new Set([...reportBySeason.keys(),...seasonByNumber.keys()])){
   const s=seasonByNumber.get(season),r=reportBySeason.get(season)
