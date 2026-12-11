@@ -13,6 +13,8 @@ import { restoreHeadline,type RadarTag } from './headline-archive.ts'
 import { isHeadlineTopic,type HeadlineTopic } from './career-news-topics.ts'
 import type { PublicStory } from './celebrity-world.ts'
 import { familyChoicePublic } from './family-events.ts'
+import {investmentProduct} from './investment-portfolio.ts'
+import {INVESTMENT_BALANCE} from './investment-balance.ts'
 
 export const PRESS_CATEGORIES=['Mercado','Partidas','Lesões','Polêmicas','Vida pessoal','Seleção','Prêmios','Temporada','Patrocínios','Bastidores','Legado'] as const
 export type PressCategory=typeof PRESS_CATEGORIES[number]
@@ -229,7 +231,7 @@ function classify(n:NewsOutcome,topic?:HeadlineTopic):[PressKind,PressCategory]{
  if(topic==='camisa10'||topic==='capitania')return ['coach','Bastidores']
  if(topic==='renovacao'||topic==='aumento'||topic==='transferencia')return ['transfer','Mercado']
  if(topic==='golDecisivo'||topic==='erroDecisivo'||topic==='penalti'||topic==='falta'||topic==='expulsao')return ['choice','Partidas']
- if(topic==='doping'||topic==='antidopingInvestigacao'||topic==='antidopingInocente'||topic==='politica'||topic==='politicaNeutro'||topic==='polemica')return ['controversy','Polêmicas']
+ if(topic==='doping'||topic==='antidopingInvestigacao'||topic==='antidopingMedicacao'||topic==='antidopingInocente'||topic==='politica'||topic==='politicaNeutro'||topic==='polemica')return ['controversy','Polêmicas']
  if(topic==='noivado'||topic==='casamento'||topic==='filho'||topic==='separacao'||topic==='romance')return ['relationship','Vida pessoal']
  if(topic==='festa')return ['choice','Vida pessoal']
 
@@ -342,6 +344,22 @@ export function collectPressFacts(c:Career):PressFact[]{
   age:c.startAge??c.seasonHistory?.[0]?.age??c.age,season:1,club:starts,urgent:false,tone:'mista',visual:'training',seq:0}))
  const reportBySeason=new Map((c.seasonReports??[]).filter(r=>r&&Number.isInteger(r.season)).map(r=>[r.season,r]))
  const seasonByNumber=new Map((c.seasonHistory??[]).filter(s=>s&&Number.isInteger(s.season)).map(s=>[s.season,s]))
+ for(const statement of c.finance?.history??[]){
+  for(const failure of statement.investments??[]){
+   if(!failure.failure||failure.before<INVESTMENT_BALANCE.headlines.minimumClosedCapital)continue
+   const id='investimento-quebra-'+statement.season+'-'+failure.category
+   if(facts.some(f=>f.id===id))continue
+   const product=investmentProduct(failure.category)
+   const season=statement.season
+   const age=seasonByNumber.get(season)?.age??Math.max(16,c.age-c.year+season-1)
+   const investment=impact('investment',product.title,failure.before,failure.after,'R$')
+   const summary=product.failure+'.'
+   facts.push(newFact({id,kind:'choice',category:'Mercado',editorial:'investimentoQuebra',
+    headline:product.failure,summary,body:summary+' Perda registrada: '+pressMoney(-failure.change)+'.',
+    age,season,club:statement.club,country:statement.country,urgent:false,tone:'ruim',visual:'career',seq:82,
+    scope:'season',impacts:investment?[investment]:[]}))
+  }
+ }
  const debut=(c.milestones??[]).find(m=>m.title==='Estreia profissional')
  if(debut){
   const club=seasonByNumber.get(debut.season)?.club??reportBySeason.get(debut.season)?.club??historicClub(c,debut.age)??''

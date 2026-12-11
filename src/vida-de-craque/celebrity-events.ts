@@ -1,6 +1,6 @@
 export type PublicMetric='image'|'engagement'|'directors'|'heat'|'followers'|'coach'|'fans'|'family'|'mental'|'focus'|'fame'
 export type PublicTag='romance'|'controversy'|'discretion'|'party'|'example'
-export type PublicAction='flirt'|'private'|'announce'|'split'|'distance'|'familyDeal'|'viralDeal'|'declineOffer'|'affair'|'reconcile'|'endCommitment'|'partyPublic'|'partyPrivate'|'partyTogether'|'partyDrink'|'partySober'
+export type PublicAction='flirt'|'casual'|'private'|'announce'|'split'|'distance'|'familyDeal'|'viralDeal'|'declineOffer'|'affair'|'reconcile'|'endCommitment'|'partyPublic'|'partyPrivate'|'partyTogether'|'partyDrink'|'partySober'
 export type PublicChoice={
  id:string;label:string;detail:string;changes:Partial<Record<PublicMetric,number>>;relationship?:number;
  tags?:PublicTag[];headline?:string;action?:PublicAction;cost?:'legalWages'|'clubFineWages'|'repairWages'
@@ -8,7 +8,7 @@ export type PublicChoice={
 export type PublicEvent={
  id:string;title:string;story:string;kind:'convite'|'romance'|'polemica'|'publi';fame?:number;heat?:number;contact?:number;
  relationship?:'flertando'|'privado'|'publico';family?:boolean;timed?:boolean;choices:PublicChoice[];
- arc?:'romance-invite'|'crisis'|'party-invite'|'party-follow-up';party?:string;host?:RegExp;needs?:PublicTag;avoids?:PublicTag;incident?:'party'|'purchase'|'media'|'training'
+ minAge?:number;arc?:'romance-invite'|'crisis'|'party-invite'|'party-follow-up';party?:string;host?:RegExp;needs?:PublicTag;avoids?:PublicTag;incident?:'party'|'purchase'|'media'|'training'
 }
 const option=(id:string,label:string,detail:string,changes:PublicChoice['changes'],extra:Omit<PublicChoice,'id'|'label'|'detail'|'changes'>={}):PublicChoice=>({id,label,detail,changes,...extra})
 export const FICTIONAL_CELEBRITIES=[
@@ -83,6 +83,7 @@ export const PUBLIC_EVENTS:readonly PublicEvent[]=[
    option('flerte','Retribuir o flerte','A proximidade aumenta, mas sua vida pessoal pede limites mais claros.',{mental:5,focus:-3,heat:3},{relationship:12,tags:['romance'],action:'flirt'}),
    option('amizade','Deixar claro que é amizade','Vocês não alimentam rumor, mas o encontro perde o tom de romance.',{image:2,mental:1,followers:-45},{relationship:4,tags:['discretion'],action:'distance'}),
    option('sair','Recusar para preservar minha rotina','Você mantém a privacidade, mas diminui a proximidade.',{focus:4,mental:-2},{relationship:-5,tags:['discretion']}),
+   option('leve','Viver um romance discreto, sem compromisso','Vocês combinam algo leve e privado. O encontro melhora seu ânimo, mas usa tempo da folga.',{mental:5,focus:-4,heat:-1},{relationship:12,action:'casual',tags:['discretion']}),
   ],
  },
  {
@@ -169,9 +170,9 @@ export const CONTROVERSY_EVENTS:readonly PublicEvent[]=[
  },
 ]
 
-type Invitation = {id:string;title:string;story:string;engage:string;result:string;fame:number;family?:boolean;needs?:PublicTag;avoids?:PublicTag;timed?:boolean}
+type Invitation = {id:string;title:string;story:string;engage:string;result:string;fame:number;family?:boolean;needs?:PublicTag;avoids?:PublicTag;timed?:boolean;minAge?:number}
 const invitation=(a:Invitation):PublicEvent=>({
- id:a.id,title:a.title,story:a.story,kind:'romance',arc:'romance-invite',fame:a.fame,family:a.family,needs:a.needs,avoids:a.avoids,timed:a.timed,
+ id:a.id,title:a.title,story:a.story,kind:'romance',arc:'romance-invite',fame:a.fame,family:a.family,needs:a.needs,avoids:a.avoids,timed:a.timed,minAge:a.minAge,
  choices:[
   option('aceitar',a.engage,a.result,a.family?
     {heat:3,mental:-4,focus:-5,engagement:2}:{mental:5,focus:-4,engagement:2},
@@ -180,6 +181,8 @@ const invitation=(a:Invitation):PublicEvent=>({
    {image:3,focus:-2,followers:60},{relationship:3,tags:['discretion']}),
   option('nao','Agradecer e recusar','Você protege a rotina de treino, mas a pessoa pode interpretar a recusa como falta de interesse.',
    {focus:5,coach:2,mental:-2},{relationship:-4,tags:['discretion']}),
+  ...(!a.family?[option('leve','Aceitar um romance sem compromisso','Vocês aceitam se ver sem chamar de namoro. O tempo a dois melhora sua moral, mas reduz o descanso.',
+   {mental:5,focus:-4,heat:-1},{relationship:12,action:'casual',tags:['discretion']})]:[]),
  ],
 })
 export const NEW_ROMANCE_INVITES:readonly PublicEvent[]=[
@@ -210,6 +213,12 @@ export const NEW_ROMANCE_INVITES:readonly PublicEvent[]=[
  invitation({id:'convite-depois-do-encontro',title:'Um convite pessoal após o evento comunitário',
   story:'{nome} te chamou para conversar a sós depois de um evento na cidade. Você já tem um relacionamento e a intenção parece romântica.',
   engage:'Ir ao encontro em segredo',result:'O encontro acontece sem anúncio. Esconder a escolha pode pesar na próxima folga e no seu relacionamento.',fame:6,family:true}),
+ invitation({id:'depois-do-homenagem',title:'Um convite depois da homenagem',minAge:33,
+  story:'Vocês se cruzaram durante uma homenagem à sua trajetória. {nome} sugeriu jantar longe da imprensa e conversar sobre o que vem depois do futebol.',
+  engage:'Aceitar e descobrir se há algo sério',result:'Vocês abrem espaço para um vínculo, mas a viagem aperta a agenda de recuperação.',fame:8}),
+ invitation({id:'convite-na-despedida',title:'A vida depois do último contrato',minAge:33,
+  story:'{nome} convida você para uma caminhada após o evento da cidade. A conversa não é sobre seu próximo contrato, e sim sobre vocês.',
+  engage:'Aceitar e conversar com calma',result:'Vocês descobrem interesses em comum. A folga rende uma história nova, mas menos descanso.',fame:8}),
  invitation({id:'som-passagem',title:'Convite para a passagem de som',
   story:'{nome} te chamou para encontrar a equipe na passagem de som, com tempo reservado para conversar a sós no final.',
   engage:'Aceitar e ficar para conversar',result:'A conversa abre espaço para um romance, mas você volta tarde para a rotina do clube.',fame:17,avoids:'discretion'}),
@@ -297,6 +306,8 @@ export const NEW_ROMANCE_FOLLOWUPS:readonly PublicEvent[]=[
     {followers:1000,engagement:6,heat:7,focus:-3,mental:3},{relationship:9,action:'announce',headline:'{atleta} e {nome} confirmam namoro em nota conjunta'}),
    option('mudar-de-ideia','Não seguir com o romance','Ficar só na amizade deixa a agenda mais simples, mas o afastamento dói.',
     {focus:4,mental:-4,heat:-2},{relationship:-7,tags:['discretion'],action:'split'}),
+   option('leve','Seguir sem compromisso','Vocês mantêm o vínculo leve e falam com clareza. Ainda assim, a folga fica mais curta.',
+    {mental:4,focus:-3,heat:-2},{relationship:5,tags:['discretion'],action:'casual'}),
   ],
  },
  {

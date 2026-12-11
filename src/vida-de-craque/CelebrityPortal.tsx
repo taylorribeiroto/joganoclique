@@ -1,8 +1,9 @@
+import {careerTraits} from './career-traits'
 import {useId,useMemo,useState} from 'react'
 import {Camera,Mic2,Newspaper,Radio,Sparkles} from 'lucide-react'
 import type {Career} from './engine'
 import {celebrityInfo,FICTIONAL_CELEBRITIES} from './celebrity-events'
-import {publicAdEligibility,publicOf,publicTraits} from './celebrity-world'
+import {publicAdEligibility,publicOf} from './celebrity-world'
 import {transferMoney} from './transfer-currency'
 import WorldPressDesk from './WorldPressDesk'
 import {collectCareerHeadlines} from './press-pacing'
@@ -14,6 +15,7 @@ import './celebrity-portal.css'
 
 const number=(n:number)=>n.toLocaleString('pt-BR')
 const kinds={convite:'Bastidores',romance:'Relacionamentos',polemica:'Repercussão',publi:'Publicidade'}
+const publicProfileTraits=new Set(['Galã','Polêmico','Discreto','Rei da balada','Ídolo exemplar','Político','Manchado pelo doping'])
 const bond={flertando:'Flertando',privado:'Em privado',publico:'Público',encerrado:'Encerrado'}
 export function FamePanel({career,compact=false}:{career:Career;compact?:boolean}){
  const p=publicOf(career)
@@ -26,7 +28,7 @@ export function FamePanel({career,compact=false}:{career:Career;compact?:boolean
 }
 export function PublicLifeLegacy({career}:{career:Career}){
  if(!career.completed||!career.publicLife?.stories.length)return null
- const p=career.publicLife,traits=publicTraits(p)
+ const p=career.publicLife,traits=careerTraits(career).filter(t=>publicProfileTraits.has(t))
  const milestones=p.stories.filter(s=>s.kind==='romance'||s.kind==='polemica').filter(s=>s.published)
  const relationships=Object.entries(p.contacts).filter(([,c])=>c.romance&&c.romance!=='flertando')
  return <section className="vc-public-legacy" aria-label="Legado de imagem pública">
@@ -53,11 +55,11 @@ function CelebrityPortal({career}:{career:Career}){
  const [filter,setFilter]=useState<'tudo'|'carreira'|keyof typeof kinds>('tudo')
  const p=publicOf(career),ad=publicAdEligibility(career,p)
  const facts=useMemo(()=>collectCareerHeadlines(career),[career])
- const lifeTopic=new Set(['romance','festa','politica','politicaNeutro','noivado','casamento','filho','separacao','polemica','doping','antidopingInvestigacao','antidopingInocente'])
+ const lifeTopic=new Set(['romance','festa','politica','politicaNeutro','noivado','casamento','filho','separacao','polemica','doping','antidopingInvestigacao','antidopingInocente','antidopingMedicacao'])
  const posts=facts.filter(f=>{
   const life=f.radar?.[0]??(f.kind==='controversy'?'polemica':f.kind==='relationship'?'romance':f.editorial==='festa'?'convite':undefined)
   return filter==='carreira'||(filter==='tudo'?(!!life||!!f.editorial&&lifeTopic.has(f.editorial)):life===filter)
- }),traits=publicTraits(p)
+ }),traits=careerTraits(career).filter(t=>publicProfileTraits.has(t))
  return <section className="vc-public-portal" aria-label="Radar de Cena, portal de celebridades">
   <header className="vc-public-banner"><span><Radio size={17} aria-hidden="true"/> VIDA PÚBLICA · PORTAL FICTÍCIO</span>
    <h2>Radar de Cena</h2><p>Os bastidores de uma carreira que não acaba no apito.</p>

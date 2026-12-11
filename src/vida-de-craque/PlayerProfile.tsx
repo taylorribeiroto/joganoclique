@@ -1,3 +1,4 @@
+import TraitProgress from './TraitProgress'
 import {familyStatus,familyHome} from './life-career'
 import {CareerTraitList} from './CareerTraitNotice'
 import { careerShirtNumber } from './field-career.ts'
@@ -54,6 +55,7 @@ export default function PlayerProfile({career}:{career:Career}){
   {tab==='Perfil'&&<div className="vc-profile-content">
    <PlayerRatings career={career}/>
    <CareerTraitList career={career}/>
+   <TraitProgress career={career}/>
    <div className="vc-profile-life"><span>Fama <strong>{fameRating(career)}/10</strong></span><span>Prestígio <strong>{prestigeRating(career)}/10</strong></span>
     <span>Família <strong>{familyStatus(career)}</strong></span>
     <span>Moradia <strong>{familyHome(career)}</strong></span>

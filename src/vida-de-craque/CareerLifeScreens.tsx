@@ -1,5 +1,7 @@
 import {LIFE_CAST} from './life-events'
 import {financeDebt,financeDecisionFor,financeInvestments,takeLifeFinance,VENTURE_LABELS,ventureExplanation,type FinanceEntry,type FinanceMovement} from './life-finance'
+import FinanceInvestmentDesk from './FinanceInvestmentDesk'
+import {investmentProduct,investmentResultCopy,type InvestmentOrder} from './investment-portfolio'
 import { useId, useState, type ReactNode } from 'react'
 import { Activity, ArrowLeft, ArrowRight, BarChart3, Coins, Dumbbell, Heart, HeartPulse, Shield, UsersRound, type LucideIcon } from 'lucide-react'
 import { activeRecovery, injuryLabel, playerOverall, type Career } from './engine'
@@ -111,7 +113,7 @@ export function TrainingScreen({career,onPendingChoice,onTraining,trainingBusy=f
  </Screen>
 }
 
-export function FinanceScreen({career,onPendingChoice,onFinance,financeBusy=false,details,...screen}:ScreenProps&{onPendingChoice?:()=>void;onFinance?:(index:number)=>unknown;financeBusy?:boolean;details?:ReactNode}){
+export function FinanceScreen({career,onPendingChoice,onFinance,onInvest,financeBusy=false,details,...screen}:ScreenProps&{onPendingChoice?:()=>void;onFinance?:(index:number)=>unknown;onInvest?:(order:InvestmentOrder)=>void;financeBusy?:boolean;details?:ReactNode}){
  const financeActions=onFinance?financeDecisionFor(career):undefined
  const [seasonFilter,setSeasonFilter]=useState<number>()
  const [receipt,setReceipt]=useState<{season:number;label:string;before:number;after:number;oldInvest:number;invest:number}>()
@@ -151,6 +153,9 @@ export function FinanceScreen({career,onPendingChoice,onFinance,financeBusy=fals
    <p role="status">{receipt.label}. Caixa: {transferMoney(receipt.before)} → {transferMoney(receipt.after)}
     {receipt.oldInvest!==receipt.invest&&<>. Investimentos: {transferMoney(receipt.oldInvest)} → {transferMoney(receipt.invest)}</>}.</p>
   </Box>}
+  <Box title="Opções de investimento" Icon={Coins}>
+   <FinanceInvestmentDesk key={career.seed} career={career} onOrder={onInvest} busy={financeBusy}/>
+  </Box>
   <Box title="Extrato por temporada" Icon={Coins}>
    {shown!==undefined?<><label className="vc-life-select">Temporada do extrato
     <select value={shown} onChange={e=>setSeasonFilter(Number(e.currentTarget.value))}>{fiscalSeasons.map(s=>
@@ -188,7 +193,12 @@ function FinanceStatement({entry,movements}:{entry?:FinanceEntry;movements:Finan
  return <>
   {entry?<><p>Folha encerrada · {entry.club}</p><Metrics items={items}/>
    {entry.riskChange!==undefined&&entry.riskChange<0&&<p>A parte variável sofreu queda na cotação no fechamento. Essa perda reduziu o valor investido, não o saldo em dinheiro.</p>}
-   {entry.ventureChange!==undefined&&<p>{ventureExplanation(entry.ventureKind,entry.ventureChange)} O resultado já está no total dos investimentos.</p>}</>:<p>Folha ainda não fechada. Veja as movimentações já registradas.</p>}
+   {entry.ventureChange!==undefined&&<p>{ventureExplanation(entry.ventureKind,entry.ventureChange)} O resultado já está no total dos investimentos.</p>}
+   {!!entry.investments?.length&&<><h4 className="vc-life-ledger-heading">Resultado por investimento</h4>
+    <ul className="vc-life-ledger-lines">{entry.investments.map(row=><li key={row.category}>
+     <span><b>{investmentProduct(row.category).title}</b><br/>{investmentResultCopy(row)}</span>
+     <strong>{money(row.before)} → {money(row.after)}</strong>
+    </li>)}</ul></>}</>:<p>Folha ainda não fechada. Veja as movimentações já registradas.</p>}
   {!!movements.length&&<><h4 className="vc-life-ledger-heading">Movimentações da temporada</h4>
    {entry&&<p>Lançamentos anteriores ao fechamento já estão incluídos no caixa de abertura.</p>}
    <ul className="vc-life-ledger-lines">{[...movements].reverse().map((m,i)=><li key={i}>

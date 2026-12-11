@@ -1,3 +1,4 @@
+import {personalityTransition,validPersonalityGrowth,type PersonalityGrowth} from './personality-growth.ts'
 import {commitConductChoice,conductCanRetire,conductEventFor,conductSerial,conductSuspendedGames,isConductEvent,settleConductSeason,validConduct,type CareerConduct} from './conduct-events.ts'
 import { celebrityPartyPerformance } from './celebrity-world.ts'
 import type { HeadlineTopic } from './career-news-topics.ts'
@@ -144,6 +145,7 @@ export type SeasonSummary = Partial<Omit<SeasonWorkload,'matches'|'goals'|'assis
 export type MarketValuePoint={season:number;age:number;club:string;value:number;previousValue?:number}
 export type Market = { season: number; summary: SeasonSummary; offers: Offer[]; storyContract?:StoryMarketTag; dismissal?:RapidDismissal; loanBuyout?:true; declinedRenewal?:true; conductDismissal?:true }
 export type Career = {
+  personalityGrowth?:PersonalityGrowth;
   publicLife?:CelebrityWorld;
   conduct?:CareerConduct;
   seasonArcs?:SeasonArcSchedule;
@@ -367,12 +369,23 @@ function recordCareer(before:Career,next:Career,conduct?:Choice['effects']):Care
  const written=updated.pendingNews
  if(updated.year===before.year&&written&&!written.press&&written.id!==before.pendingNews?.id&&fanShift(written))
   updated.fanAffinity=clamp((before.fanAffinity??50)+fanShift(written))
+ const fresh=written&&written.id!==before.pendingNews?.id?written:undefined
+ const changes=personalityTransition(before,updated,{label:fresh?.choice??'',event:fresh?.eventId,
+  public:!!fresh&&(fresh.edition==='polemica'||!!fresh.editorial),
+  loyalty:!!fresh&&fresh.id===before.seed+'-rival-'+(before.year+1)&&/^Continuar no /.test(fresh.choice)})
+ Object.assign(updated,changes.career)
+ if(fresh&&changes.detail){
+  const receipt={...fresh,summary:(fresh.summary+changes.detail).slice(0,649)}
+  updated.pendingNews=receipt
+  updated.newsArchive=updated.newsArchive?.map(n=>n.id===receipt.id?receipt:n)
+ }
+ const stamped=updated.pendingNews
  // Crossing a season has its own stamps for the decision, match and call-up.
- if(updated.year===before.year&&written&&!written.press&&written.id!==before.pendingNews?.id&&written.edition!=='premio'&&written.edition!=='selecao'){
+ if(updated.year===before.year&&stamped&&!stamped.press&&stamped.id!==before.pendingNews?.id&&stamped.edition!=='premio'&&stamped.edition!=='selecao'){
   const stamp=pressMeta(before,updated,Math.max(1,before.pendingMarket?.season??updated.pendingMarket?.season??before.year+1))
-  const article={...written,press:stamp}
+  const article={...stamped,press:stamp}
   updated.pendingNews=article
-  updated.newsArchive=updated.newsArchive?.map(n=>n.id===written.id?article:n)
+  updated.newsArchive=updated.newsArchive?.map(n=>n.id===stamped.id?article:n)
  }
  const nationalMoments=recordNationalMoments(before,updated)
  if(nationalMoments)updated.nationalMoments=nationalMoments
@@ -948,7 +961,7 @@ function storyForClub(c:Career,e:Event){
   return 'Uma revista regional quer contar sua trajetória. A equipe pode fazer a foto de capa hoje à noite ou esperar o fim da rodada.'
  return e.story
 }
-export function currentEvent(c: Career): Event {
+export function currentEvent(c: Career,skipConduct=false,replayEventId?:string): Event {
   if(firstContractDue(c)){
     const event=EVENTS.find(e=>e.id===FIRST_PRO_CONTRACT)!
     return {...event,category:'campo',
@@ -960,7 +973,7 @@ export function currentEvent(c: Career): Event {
      ].map(tradeoff)}
   }
 
-  if(c.mode!=='rapido'){
+  if(!skipConduct&&c.mode!=='rapido'){
    const conduct=conductEventFor(c,'normal')
    if(conduct)return conduct
   }
@@ -969,7 +982,7 @@ export function currentEvent(c: Career): Event {
   if(c.mode!=='rapido'&&c.phase>0&&!activeRecovery(c)){
     const owedMedical=medicalReturnEvent(c)
     if(owedMedical)return {...owedMedical,choices:owedMedical.choices.map(tradeoff)}
-    const arc=seasonArcEvent(c,'long');if(arc)return arc
+    const arc=seasonArcEvent(c,'long');if(arc&&(!replayEventId||arc.id===replayEventId))return arc
   }
   if(c.dilemmaVersion===1){
    const event=nextDilemma(c)
@@ -977,7 +990,7 @@ export function currentEvent(c: Career): Event {
     if(c.mode!=='rapido'&&c.year>=2&&c.phase%3===1&&event.category==='pessoal'&&!event.quick){
      const publicEvent=celebrityEventFor(c,'principal-'+c.phase)
      const linked=publicEvent?.id!=='celebridade-campanha-sem-atalho'&&publicEvent||lifeEventFor(c,'principal-'+c.phase)
-     if(linked)return linked
+     if(linked&&(!replayEventId||linked.id===replayEventId))return linked
     }
     const kind=event.id==='lesao'?injuryKind(c):undefined
     return {...event,injuryKind:kind,story:kind?INJURY_PROFILES[kind].diagnosis+' O departamento médico confirmou o diagnóstico. Como vai lidar com a recuperação?':storyForClub(c,event),choices:(event.id==='patrocinio'?publicSponsorsOffered(c,sponsorshipChoices(c.seed,c.varietyVersion===1)):kind?medicalDiagnosisChoices(c,{gamesRemaining:INJURY_PROFILES[kind].games,overallPenalty:INJURY_PROFILES[kind].overall}):event.choices).map(tradeoff)}
@@ -1672,8 +1685,13 @@ export function resolveFixture(c:Career,choice:MatchAction,manual=true):Career {
     history:[...c.history,...(weekLog?[weekLog]:[]),log].slice(-120)}
   const field=recordFieldMatch(next,{...f,line},available)
   next=field.career
+  const act=available?line.find(x=>x.fieldAction&&['rival-provocar','rival-respeitar','arbitro-discutir','arbitro-dialogar','penalti-ceder'].includes(x.fieldAction)):undefined
+  const posture=act?personalityTransition(c,next,{label:act.text,event:act.fieldAction,public:true,
+   points:act.fieldAction==='rival-provocar'||act.fieldAction==='arbitro-discutir'?-16:12,
+   respect:act.fieldAction==='rival-respeitar'}):undefined
+  if(posture)next=posture.career
   if(next.fieldCareer!==c.fieldCareer)next={...next,squadRole:roleFromTrust(next.coachTrust??trust,next)}
-  if(field.details)next.history=next.history.map((row,i)=>i===next.history.length-1?{...row,outcome:row.outcome+' '+field.details}:row)
+  if(field.details||posture?.detail)next.history=next.history.map((row,i)=>i===next.history.length-1?{...row,outcome:row.outcome+' '+field.details+(posture?.detail??'')}:row)
   result.press=pressMeta(c,next,f.season,'match',f.round)
   const pubBefore=c.publicLife,pubAfter=next.publicLife
   if(pubBefore&&pubAfter&&result.press.impacts){
@@ -1800,9 +1818,9 @@ const veteranFallback:Event={
 /** Duas decisões por ano. A primeira fica marcada no save antes de exibir a manchete. */
 export const veteranStage=(c:Career):1|2=>c.veteranPreparationYear!==undefined&&c.veteranPreparationYear===c.year?2:1
 
-export function veteranEvent(c:Career):Event|undefined{
+export function veteranEvent(c:Career,skipConduct=false):Event|undefined{
  if(c.completed||c.age>=MAX_RETIREMENT_AGE||c.phase<totalSteps(c)||c.pendingMarket||c.pendingNews||c.pendingRoleDecision||c.pendingFixture)return
- if(c.mode!=='rapido'){
+ if(!skipConduct&&c.mode!=='rapido'){
   const conduct=conductEventFor(c,'normal')
   if(conduct)return conduct
  }
@@ -1858,7 +1876,7 @@ export function veteranEvent(c:Career):Event|undefined{
 }
 
 export function decideVeteran(c:Career,index:number,featured?:SeasonFixtureControl):Career {
- const event=veteranEvent(c)
+ const event=featured?.eventOverride??veteranEvent(c)
  const selected=event?.choices[index]
  if(!event||!selected)throw Error('Escolha veterana inválida ou pendência em aberto')
  if(isConductEvent(event.id))return applyCareerSideDecision(c,event,index,conductSerial(c,event))
@@ -2626,6 +2644,7 @@ export function validCareer(v: unknown): v is Career {
     (c.rivalSeason===undefined||(validRivalSeason(c.rivalSeason)&&c.rivalSeason.season===c.lastRivalSeason&&
       (c.rivalSeason.season===c.year!+1||!!c.pendingFixture&&c.rivalSeason.season===c.year)))&&
     (c.fieldCareer===undefined||validFieldCareer(c.fieldCareer,c.year??0))&&
+    (c.personalityGrowth===undefined||validPersonalityGrowth(c.personalityGrowth))&&
     (c.captainClub===undefined||(typeof c.captainClub==='string'&&c.captainClub.length<=80&&c.captainClub===c.club))&&
     (c.footballPlan===undefined||isFootballPlan(c.footballPlan))&&
     (c.wageArrears===undefined||(!!c.wageArrears&&Number.isInteger(c.wageArrears.amount)&&c.wageArrears.amount>0&&c.wageArrears.amount<=10000000&&

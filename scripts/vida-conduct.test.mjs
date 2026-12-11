@@ -11,14 +11,20 @@ import {choosePostCareer} from '../src/vida-de-craque/progression.ts'
 import {conductEventFor,conductFollowUpEvent,conductNewsInternational,conductNewsPublic,conductSerial,
  conductSummary,conductSuspendedGames,conductTraits,FICTIONAL_CAMPAIGNS,settleConductSeason,validConduct} from '../src/vida-de-craque/conduct-events.ts'
 
-function athlete(mode='rapido',seed=133,{year=9,form=37,fame=75,club='santos'}={}){
+const cleanRecord={version:1,offers:0,cleanChoices:0,cases:0,acquittals:0,playedSuspended:0,politicsInvites:0,political:0,endorsements:0}
+function athlete(mode='rapido',seed=133,{year=9,form=37,fame=75,club='santos',scheduled=true}={}){
  let c=createCareer('Alex Figueira','Centroavante',mode,seed,'FIGUEIRA','Direita',9,club,'Brasil',16)
  c=acknowledgeNews(resolveRoleDecision(activateCelebrityWorld(activateCareerLife(activateCareerEvolution(activateCareerChronology(activateCareerVariety(c))))),'disputar'),true)
- return {...c,year,age:16+year,phase:Math.min(year,c.decisionLimit),medicalForecastSeason:year+1,professionalContractSeason:2,contractUntilSeason:year+2,money:320000,monthlySalary:45000,
+ return {...c,conduct:scheduled?{...cleanRecord,nextTest:year+2}:undefined,year,age:16+year,phase:Math.min(year,c.decisionLimit),medicalForecastSeason:year+1,professionalContractSeason:2,contractUntilSeason:year+2,money:320000,monthlySalary:45000,
   rapidPersonalSeason:mode==='rapido'?year+1:undefined,marketValue:2250000,sponsor:'Marca sem nome',fame,coachTrust:68,
   evolution:{...c.evolution,form},life:{...c.life,metrics:{...c.life.metrics,form}}}
 }
 const read=c=>acknowledgeNews(c,true)
+const select=(c,e,index)=>applyCareerSideDecision(c,e,index,conductSerial(c,e))
+const testedFor=(c,e,index)=>{const exposed=read(select(c,e,index));const exam=conductEventFor(exposed,'rapid')
+ return exam?.id.endsWith('exame')?select(exposed,exam,0):undefined}
+const deliberate=(c,e)=>testedFor(c,e,2)?.conduct?.pending?.kind==='intentional'
+const routine=(c,index=0)=>{const event=conductEventFor(c,'rapid');assert.match(event?.id??'',/exame$/);return select(c,event,index)}
 const find=(suffix,params={},testFn=()=>true)=>{
  for(let i=1;i<3000;i++){
   const c=athlete(params.mode??'rapido',i,params)
@@ -28,16 +34,21 @@ const find=(suffix,params={},testFn=()=>true)=>{
  throw Error('não há cenário para '+suffix)
 }
 test('Rápido: aceitar oferta arriscada abre uma apuração que não avança idade nem dias',()=>{
- const [c]=find('proposta',{},(c,e)=>!!applyCareerSideDecision(c,e,2,conductSerial(c,e)).conduct?.pending)
+ const [c]=find('proposta',{},deliberate)
  assert.equal(rapidSeasonOffice(c).id,'conduta-antidoping-proposta')
  const result=resolveRapidSeasonOffice(c,2)
  assert.equal(result.year,c.year)
- assert.equal(result.conduct.pending.kind,'intentional')
+ assert.equal(result.conduct.exposure.kind,'intentional')
+ assert.equal(result.conduct.pending,undefined)
  assert.equal(conductNewsPublic(result.pendingNews),false)
  assert.equal(result.evolution.condition<c.evolution.condition,true)
  assert.equal(canRetireCareer({...read(result),age:36}),false)
- const ready=read(result)
+ const screened=resolveRapidSeasonOffice(read(result),0)
+ assert.equal(screened.conduct.pending.kind,'intentional')
+ assert.equal(screened.pendingNews.editorial,'antidopingInvestigacao')
+ const ready=read(screened)
  assert.equal(rapidSeasonOffice(ready).id,'conduta-antidoping-suspensao')
+ assert.deepEqual(rapidSeasonOffice(ready).choices.map(x=>x.label),['Assumir o erro','Provar que foi remédio','Negar e recorrer'])
  const final=resolveRapidSeasonOffice(ready,0)
  assert.ok(validCareer(JSON.parse(JSON.stringify(final))))
  assert.ok(conductNewsInternational(final.pendingNews))
@@ -57,11 +68,13 @@ test('Rápido: aceitar oferta arriscada abre uma apuração que não avança ida
 })
 test('a diretoria pode rescindir: propostas sem ficar, sem taxa, e a troca não apaga a sanção',()=>{
  const [c]=find('proposta',{},(c,e)=>{
-  const preliminary=read(applyCareerSideDecision(c,e,2,conductSerial(c,e)))
-  const review=conductFollowUpEvent(preliminary)
-  return !!(review&&applyCareerSideDecision(preliminary,review,0,conductSerial(c,review)).pendingMarket?.conductDismissal)
+  const result=testedFor(c,e,2)
+  if(result?.conduct?.pending?.kind!=='intentional')return false
+  const preliminary=read(result),review=conductFollowUpEvent(preliminary)
+  return !!select(preliminary,review,0).pendingMarket?.conductDismissal
  })
- const final=resolveRapidSeasonOffice(read(resolveRapidSeasonOffice(c,2)),0)
+ const offered=read(resolveRapidSeasonOffice(c,2))
+ const final=resolveRapidSeasonOffice(read(resolveRapidSeasonOffice(offered,0)),0)
  assert.match(final.pendingNews.headline,/rescinde/)
  assert.equal(final.monthlySalary,0)
  assert.ok(final.pendingMarket.offers.every(o=>!o.isStay&&o.fee===0&&o.club!==c.club))
@@ -72,15 +85,14 @@ test('a diretoria pode rescindir: propostas sem ficar, sem taxa, e a troca não 
  assert.ok(validCareer(JSON.parse(JSON.stringify(signed))))
 })
 test('a investigação de contaminação não atribui infração nem registra suspensão; inocência confirmada',()=>{
- let c,e
+ let c,provisional
  for(let i=1;i<3000;i++){
-  const x=athlete('rapido',i,{year:10,form:73,fame:0})
+  const x=athlete('rapido',i,{year:10,form:73,fame:0,scheduled:false})
   x.medicalForecastSeason=x.year
-  const event=conductEventFor(x,'rapid')
-  if(event?.id.endsWith('investigacao')){c=x;e=event;break}
+  const result=routine(x,1)
+  if(result.conduct.pending?.kind==='contamination'){c=x;provisional=result;break}
  }
- assert.ok(e)
- const provisional=applyCareerSideDecision(c,e,1,conductSerial(c,e))
+ assert.ok(provisional)
  assert.equal(provisional.conduct.pending.kind,'contamination')
  assert.match(provisional.pendingNews.headline,/preliminar/)
  assert.ok(!provisional.pendingNews.headline.includes('doping'))
@@ -102,7 +114,7 @@ test('recusar/denunciar protege a carreira e concede o traço exemplar depois da
  assert.equal(conductNewsPublic(refused.pendingNews),false)
  let later,follow
  for(let i=1;i<3000;i++){
-  const x={...athlete('rapido',i,{year:17,form:34,fame:0}),conduct:refused.conduct}
+  const x={...athlete('rapido',i,{year:17,form:34,fame:0}),conduct:{...refused.conduct,nextTest:20}}
   const ev=conductEventFor(x,'rapid')
   if(ev?.id.endsWith('proposta')){later=x;follow=ev;break}
  }
@@ -121,7 +133,7 @@ test('campanhas fictícias: neutralidade, apoio que divide torcida, e convite de
  assert.ok(supported.publicLife.followers>c.publicLife.followers)
  assert.ok(conductNewsPublic(supported.pendingNews))
  assert.equal(conductSummary(supported).political,1)
- const veteran={...athlete('rapido',c.seed,{year:19,form:80}),conduct:supported.conduct}
+ const veteran={...athlete('rapido',c.seed,{year:19,form:80}),conduct:{...supported.conduct,nextTest:22}}
  const invite=conductEventFor(veteran,'rapid')
  assert.match(invite.id,/pos-carreira$/)
  const entered=applyCareerSideDecision(veteran,invite,0,conductSerial(veteran,invite))
@@ -150,8 +162,8 @@ test('Profissional e Intermediário aplicam pauta pessoal sem fechar temporada',
 })
 
 test('uma pena ainda aberta não invalida save anterior nem legado aos 40; serve apenas a parte simulada',()=>{
- const [c,e]=find('proposta',{},(c,e)=>!!applyCareerSideDecision(c,e,2,conductSerial(c,e)).conduct?.pending)
- const disclosed=read(applyCareerSideDecision(c,e,2,conductSerial(c,e)))
+ const [c,e]=find('proposta',{},deliberate)
+ const disclosed=read(testedFor(c,e,2))
  const verdict=conductFollowUpEvent(disclosed)
  const punished=applyCareerSideDecision(disclosed,verdict,0,conductSerial(disclosed,verdict))
  const saved={...punished,pendingMarket:undefined,pendingNews:undefined,year:23,age:39}
@@ -163,8 +175,9 @@ test('uma pena ainda aberta não invalida save anterior nem legado aos 40; serve
 })
 
 test('calendário real debita punições de campo e do antidoping sem inflar os jogos perdidos por lesão',()=>{
- const [c]=find('proposta',{},(c,e)=>!!applyCareerSideDecision(c,e,2,conductSerial(c,e)).conduct?.pending)
- let punished=read(resolveRapidSeasonOffice(read(resolveRapidSeasonOffice(c,2)),0))
+ const [c]=find('proposta',{},deliberate)
+ const preparedTest=read(resolveRapidSeasonOffice(c,2))
+ let punished=read(resolveRapidSeasonOffice(read(resolveRapidSeasonOffice(preparedTest,0)),0))
  if(punished.pendingMarket)punished=read(resolveMarket(punished,punished.pendingMarket.offers[0].id))
  assert.equal(conductSummary(punished).pendingGames,8)
  const season=c.year+1
@@ -181,4 +194,83 @@ test('calendário real debita punições de campo e do antidoping sem inflar os 
  assert.equal(conductSummary(played).suspensionGames,8)
  assert.equal(conductSummary(played).pendingGames,0)
  assert.ok(validCareer(JSON.parse(JSON.stringify(played))))
+})
+
+test('exames começam nas temporadas 4–6, têm intervalos imprevisíveis e o negativo não vira notícia',()=>{
+ const starts=new Set(),gaps=new Set()
+ for(let seed=1;seed<=48;seed++){
+  let conduct
+  for(let year=2;year<22;year++){
+   const c={...athlete('rapido',seed,{year,form:80,fame:0,scheduled:false}),medicalForecastSeason:undefined,conduct}
+   const exam=conductEventFor(c,'rapid')
+   if(!exam?.id.endsWith('exame'))continue
+   if(!conduct)starts.add(year+1)
+   else gaps.add(year+1-conduct.lastTest)
+   const result=routine(c,seed%2)
+   assert.equal(result.conduct.tests,result.conduct.negatives)
+   assert.equal(conductNewsPublic(result.pendingNews),false)
+   assert.equal(result.sponsor,c.sponsor)
+   assert.equal(result.money,c.money)
+   assert.equal(result.conduct.pending,undefined)
+   conduct=result.conduct
+  }
+  assert.ok(conduct.tests>=4)
+ }
+ assert.deepEqual([...starts].sort(),[4,5,6])
+ assert.deepEqual([...gaps].sort(),[3,4,5])
+})
+test('consultar o médico garante laudo negativo no jogo; automedicação pode exigir provas ou sofrer sanções',()=>{
+ const [c,e]=find('remedio',{form:80,fame:0},(c,e)=>testedFor(c,e,1)?.conduct?.pending?.kind==='medicine')
+ assert.deepEqual(e.choices.map(x=>x.label),['Consultar o médico do clube','Tomar por conta própria'])
+ const cleared=testedFor(c,e,0)
+ assert.equal(cleared.conduct.negatives,1)
+ assert.match(cleared.pendingNews.summary,/médico do clube/)
+ assert.equal(conductNewsPublic(cleared.pendingNews),false)
+ const provisional=testedFor(c,e,1)
+ assert.equal(provisional.conduct.pending.kind,'medicine')
+ assert.equal(provisional.sponsor,c.sponsor)
+ assert.equal(provisional.money,c.money)
+ const ready=read(provisional),response=conductFollowUpEvent(ready)
+ const proof=select(ready,response,1),admit=select(ready,response,0),appeal=select(ready,response,2)
+ assert.equal(proof.conduct.medicineExonerations,1)
+ assert.equal(proof.sponsor,c.sponsor)
+ assert.equal(proof.money,c.money)
+ assert.equal(admit.conduct.medicineCases,1)
+ assert.equal(admit.pendingNews.editorial,'antidopingMedicacao')
+ assert.ok(admit.money<c.money&&admit.sponsor===undefined)
+ assert.ok(admit.publicLife.image<c.publicLife.image)
+ assert.ok(!conductTraits(admit).includes('Manchado pelo doping'))
+ assert.equal(conductSummary(admit).pendingGames,4)
+ assert.ok(appeal.finance.movements.some(x=>x.label.startsWith('Honorários')))
+ for(const r of [proof,admit,appeal])assert.ok(validCareer(JSON.parse(JSON.stringify(r))))
+})
+test('consulta particular não muda laudo e uso intencional não é apagado por alegar remédio',()=>{
+ const [c,e]=find('proposta',{},deliberate)
+ const exposure=read(select(c,e,2))
+ const publicResult=routine(exposure,0),privateResult=routine(exposure,1)
+ assert.deepEqual(publicResult.conduct.pending,privateResult.conduct.pending)
+ const ready=read(privateResult),review=conductFollowUpEvent(ready)
+ const proof=select(ready,review,1),appeal=select(ready,review,2)
+ assert.equal(proof.conduct.cases,1)
+ assert.match(proof.pendingNews.summary,/não encontrou provas/)
+ assert.equal(conductSummary(proof).pendingGames,14)
+ assert.ok(appeal.finance.movements.some(x=>x.label.startsWith('Honorários')))
+})
+
+test('Profissional oferece retomar uma prévia antiga incompatível sem avançar ou apagar resultados',async()=>{
+ const P=await import('../src/vida-de-craque/professional-career.ts')
+ const E=await import('../src/vida-de-craque/engine.ts')
+ let saved=P.createProfessionalCareer(E.createCareer('Carreira antiga','Volante','lenda',22),true)
+ const role=P.professionalDecision(saved)
+ saved=P.applyProfessionalChoice(saved,role.choices[1].id,true)
+ const old={...saved,pendingMatch:{stage:'central',season:1,index:0,event:'pauta-antiga-nao-esta-disponivel'}}
+ assert.ok(P.validProfessionalSave(old))
+ const decision=P.professionalDecision(old)
+ assert.match(decision.title,/Retomar a preparação/)
+ const next=P.applyProfessionalChoice(old,decision.choices[0].id,true)
+ assert.equal(next.pendingMatch,undefined)
+ assert.deepEqual(next.career,old.career)
+ assert.equal(next.decisionCount,old.decisionCount)
+ assert.equal(next.seasonProgress,old.seasonProgress)
+ assert.ok(P.validProfessionalSave(next))
 })

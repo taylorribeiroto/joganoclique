@@ -7,10 +7,10 @@ import {activateCelebrityWorld} from './celebrity-world'
 import CareerFinishActions from './CareerFinishActions'
 import { readLocalCareerSaves,writeLocalCareerSave } from './local-career-save'
 import CareerLifeLegacy from './CareerLifeLegacy'
-import {takeLifeFinance} from './life-finance'
+import {takeCareerInvestment,takeLifeFinance} from './life-finance'
 import {activateCareerLife} from './life-career'
 import { CareerCondition } from './OverallProgress'
-import SeasonLeagueTable, { NationalCampaignArchive } from './SeasonLeagueTable'
+import SeasonPositionSummary, { NationalCampaignArchive } from './SeasonPositionSummary'
 import { activateCareerEvolution,weeksForGames } from './career-evolution'
 import { activateCareerChronology,careerUiSeason,seasonSquadTrack } from './career-chronology'
 import type { ContractPriority } from './contract-negotiation'
@@ -539,6 +539,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
         {arenaNav==='financas'&&<FinanceScreen career={career} season={careerUiSeason(career)} headingId="vc-arena-finance" onBack={()=>goArena('inicio')}
          financeBusy={!!(career.pendingMarket||career.pendingNews||career.pendingFixture||career.pendingRoleDecision)}
          onFinance={index=>commitCareer(prev=>prev?takeLifeFinance(prev,index):prev)}
+         onInvest={order=>commitCareer(prev=>prev?takeCareerInvestment(prev,order):prev)}
          onPendingChoice={career.pendingMarket||event?.id==='vida-financas-planejamento'?()=>goArena('carreira'):undefined}
          details={<><button type="button" className="vc-life-action" onClick={()=>goArena('contratos')}>Abrir contratos e negociação salarial</button>
           <SponsorshipDesk career={career} event={event}/></>}/>}
@@ -580,7 +581,7 @@ export default function VidaDeCraque({goHome}:{goHome:()=>void}){
          <div id="vc-arena-calendar" tabIndex={-1} className="vc-panel vc-broadcast-finances">
           <h3>Calendário da carreira</h3><p>Temporada {career.pendingMarket?.season??career.year+1} · {stage}</p>
           <MatchHistory matches={career.matchHistory||[]}/>
-          <SeasonLeagueTable career={career}/>
+          <SeasonPositionSummary career={career}/>
          </div>
         </div>
        </>}

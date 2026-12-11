@@ -5,17 +5,21 @@ import { transferMoney } from './transfer-currency.ts'
 import { FINANCE_STORIES,type FinanceStoryAction,type VentureKind } from './finance-stories.ts'
 import { FAMILY_BALANCE } from './family-balance.ts'
 import type {LifeHome} from './life-events.ts'
+import {commitInvestment,investmentBook,investmentCategory,investmentLegacy,investmentQuote,settleInvestments,
+ validInvestmentPortfolio,validInvestmentReceipts,type InvestmentCategory,type InvestmentOrder,type InvestmentPortfolio,type InvestmentReceipt} from './investment-portfolio.ts'
 
 export type FinanceCostBreakdown={housing:number;transport:number;staff:number;travel:number;commission:number}
 export type FinanceEntry={
  season:number; club:string; country?:string; grossSalary:number; sponsors:number; withheldSalary:number; recoveredSalary:number;
  openingCash?:number; tax:number; costs:number; familyCosts?:number; debtPaid:number; investmentGain:number; choiceChange:number; closingCash:number;
  recurring?:FinanceCostBreakdown; personalDebtPaid?:number; interest?:number; ventureChange?:number;ventureKind?:VentureKind;riskChange?:number;
+ investments?:InvestmentReceipt[];
 }
 export type FinanceMovement={season:number;label:string;amount:number;country?:string;atClosing?:true}
 export type LifeFinance={
  movements?:FinanceMovement[]; riskPortfolio?:number; propertyAssets?:number;
  personalDebt?:number; venture?:{amount:number;agentTrust:number;season:number;kind?:VentureKind;reviewed?:true}; lastStorySeason?:number; seenStories?:string[];
+ investments?:InvestmentPortfolio;
  version:1; portfolio:number; assets:number; familySupport:number; lastDecisionSeason:number; history:FinanceEntry[];
 }
 export type FinanceSeasonInput={
@@ -127,7 +131,8 @@ export function settleSeasonFinances(previous:LifeFinance|undefined,input:Financ
  const ventureChange=matured&&venture?signed(venture.amount*(forecast*correction-B.investment.marketCost)):0
  const portfolio=safe(newRisk+(f.portfolio-variable)*(1+annualReturn(seed,input.season,B.investment.conservative))+
   (matured&&venture?venture.amount+ventureChange:0))
- const investmentGain=portfolio-f.portfolio-(matured&&venture?venture.amount:0)
+ const investments=settleInvestments(f.investments,input.season,seed)
+ const investmentGain=portfolio-f.portfolio-(matured&&venture?venture.amount:0)+investments.change
  const openingProperty=Math.min(f.assets,f.propertyAssets??0)
  const property=safe(openingProperty*(1-B.annualPropertyMaintenanceWeight))
  const assets=safe(property+(f.assets-openingProperty)*(1-B.annualAssetDepreciation))
@@ -135,9 +140,9 @@ export function settleSeasonFinances(previous:LifeFinance|undefined,input:Financ
  const statement:FinanceEntry={season:input.season,club:input.club,country:input.country,openingCash:opening,grossSalary,sponsors,withheldSalary,recoveredSalary,
   tax,costs,familyCosts,debtPaid,investmentGain,choiceChange,closingCash,recurring,personalDebtPaid:personalDebtPaid||undefined,
   interest:interest||undefined,ventureChange:matured?ventureChange:undefined,ventureKind:matured?venture?.kind:undefined,
-  riskChange:variable?newRisk-variable:undefined}
+  riskChange:variable?newRisk-variable:undefined,investments:investments.receipts.length?investments.receipts:undefined}
  return {finance:{...f,portfolio,riskPortfolio:newRisk||undefined,propertyAssets:property||undefined,assets,personalDebt:personalDebt||undefined,
-  venture:matured?undefined:venture,
+  venture:matured?undefined:venture,investments:investments.portfolio,
   history:[...f.history,statement].slice(-B.historyLimit)},cash:closingCash,debtPaid}
 }
 
@@ -145,7 +150,7 @@ export function settleSeasonFinances(previous:LifeFinance|undefined,input:Financ
 export function financeNetWorth(f:LifeFinance|undefined,cash:number,externalDebt=0){
  return safe(cash)+financeInvestments(f)+(f?.assets??0)-financeDebt(f,externalDebt)
 }
-export const financeInvestments=(f?:LifeFinance)=>safe((f?.portfolio??0)+(f?.venture?.amount??0))
+export const financeInvestments=(f?:LifeFinance)=>safe((f?.portfolio??0)+(f?.venture?.amount??0)+investmentBook(f?.investments))
 export const financeDebt=(f?:LifeFinance,externalDebt=0)=>safe(externalDebt+(f?.personalDebt??0))
 export function validLifeFinance(v:unknown):v is LifeFinance{
  if(!v||typeof v!=='object')return false
@@ -157,6 +162,7 @@ export function validLifeFinance(v:unknown):v is LifeFinance{
  if(f.propertyAssets!==undefined&&(!amount(f.propertyAssets)||f.propertyAssets>f.assets))return false
  if(f.riskPortfolio!==undefined&&(!amount(f.riskPortfolio)||f.riskPortfolio>f.portfolio))return false
  if(f.personalDebt!==undefined&&!amount(f.personalDebt))return false
+ if(f.investments!==undefined&&!validInvestmentPortfolio(f.investments))return false
  if(f.lastStorySeason!==undefined&&(!amount(f.lastStorySeason)||f.lastStorySeason>100))return false
  if(f.seenStories!==undefined&&(!Array.isArray(f.seenStories)||f.seenStories.length>FINANCE_STORIES.length||
    new Set(f.seenStories).size!==f.seenStories.length||!f.seenStories.every(id=>FINANCE_STORIES.some(s=>id===s.id))))return false
@@ -177,6 +183,7 @@ export function validLifeFinance(v:unknown):v is LifeFinance{
    (entry.ventureChange===undefined||amount(entry.ventureChange,-B.maxValue))&&
    (entry.ventureKind===undefined||entry.ventureChange!==undefined&&Object.hasOwn(VENTURE_LABELS,entry.ventureKind))&&
    (entry.riskChange===undefined||amount(entry.riskChange,-B.maxValue))&&
+   (entry.investments===undefined||validInvestmentReceipts(entry.investments))&&
    (entry.openingCash===undefined||amount(entry.openingCash))&&(entry.familyCosts===undefined||amount(entry.familyCosts))&&
    amount(entry.investmentGain,-B.maxValue)&&unsigned.every(k=>amount(entry[k]))&&amount(entry.choiceChange,-B.maxValue)&&entry.withheldSalary<=entry.grossSalary
  })
@@ -188,6 +195,24 @@ type FinanceChoice=Choice&{financeAction:FinanceAction}
 export const FINANCE_STORY_PREFIX='vida-financas-historia-'
 type StoryChoice=Choice&{financeStory:FinanceStoryAction;agentAudit?:boolean;principal?:number;vehicle?:VentureKind}
 const monthlyWage=(c:FinanceCareer)=>Math.max(1500,c.monthlySalary??(clubById(c.clubId??'')??clubByName(c.club))?.salary??2500)
+
+const investmentsEnabled=(c:Career)=>!!c.life&&!c.completed&&!c.pendingFixture&&!c.pendingGoalMoment&&!c.pendingPostMatchPress
+const investmentInput=(c:Career,category:InvestmentCategory)=>({portfolio:c.finance?.investments,category,
+ cash:c.money,wage:monthlyWage(c),season:c.year+1,age:c.age,completed:!investmentsEnabled(c)})
+export const quoteCareerInvestment=(c:Career,category:InvestmentCategory)=>investmentQuote(investmentInput(c,category))
+/** Carteira direta: uma ordem por produto e temporada. Não avança o calendário. */
+export function takeCareerInvestment(c:Career,order:InvestmentOrder):Career{
+ if(!investmentsEnabled(c)||!order||!investmentCategory(order.category))return c
+ const result=commitInvestment(investmentInput(c,order.category),order)
+ if(!result)return c
+ const cash=c.money+result.movement
+ if(!Number.isSafeInteger(cash)||cash<0)return c
+ const finance=financeMovement({...c,finance:{...profile(c.finance),investments:result.portfolio}},result.label,result.movement)
+ return {...c,finance,money:cash}
+}
+export const careerInvestmentLegacy=(c:Career)=>investmentLegacy(c.finance?.history.flatMap(e=>
+ (e.investments??[]).map(r=>({...r,season:e.season})))??[],
+ investmentBook(c.finance?.investments),c.money,financeDebt(c.finance,c.rapidLuxuryDebt),monthlyWage(c))
 const available=(c:FinanceCareer)=>{
  const f=profile(c.finance)
  const wage=monthlyWage(c)

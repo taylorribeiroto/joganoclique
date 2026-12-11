@@ -1,3 +1,4 @@
+import {personalityTransition} from './personality-growth.ts'
 import { earnedFame } from './engine.ts'
 import type { Career, Log, SeasonSummary } from './engine.ts'
 import { validCalendarScore } from './scoring-match.ts'
@@ -101,12 +102,15 @@ export function applyGoalCelebration(c:Career,m:GoalMoment,id:string):{career:Ca
  const summary=option.reaction
  const log:Log={age:c.seasonHistory?.at(-1)?.age??c.age,title:goalMomentTitle(m),choice:option.label,outcome:summary}
  const life=lifeStateOf(c)
- return {career:{...c,history:[...c.history,log].slice(-120),
+ const changed:Career={...c,history:[...c.history,log].slice(-120),
   ...(option.fans?{fanAffinity:Math.min(100,(c.fanAffinity??50)+option.fans)}:{}),
   ...(option.fame?{fame:c.evolution?earnedFame(c,c.fame+option.fame):c.fame+option.fame}:{}),
   ...(option.family?{stats:{...c.stats,familia:Math.min(100,c.stats.familia+option.family)}}:{}),
   ...(option.coach?{coachTrust:Math.max(0,Math.min(100,(c.coachTrust??50)+option.coach))}:{}),
-  ...(option.locker?{lifeState:{...life,lockerRoom:Math.min(100,life.lockerRoom+option.locker)}}:{})},summary}
+  ...(option.locker?{lifeState:{...life,lockerRoom:Math.min(100,life.lockerRoom+option.locker)}}:{})}
+ const next=personalityTransition(c,changed,{label:option.label,event:'comemoracao',public:true,respect:id==='grupo'||id==='arquibancada'})
+ if(next.detail)next.career.history=next.career.history.map((h,i,a)=>i===a.length-1?{...h,outcome:summary+next.detail}:h)
+ return {career:next.career,summary:summary+next.detail}
 }
 
 
