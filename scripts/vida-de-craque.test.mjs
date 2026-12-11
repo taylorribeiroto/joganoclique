@@ -3,6 +3,7 @@ import './vida-rapid-compact.test.mjs'
 import './vida-commercial-window-card.test.mjs'
 import './vida-career-pillars.test.mjs'
 import "./vida-social-network.test.mjs"
+import "./vida-public-reputation.test.mjs"
 import './vida-off-pitch-media.test.mjs'
 import './vida-wealth-lifestyle.test.mjs'
 import './vida-personal-team.test.mjs'

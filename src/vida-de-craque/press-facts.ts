@@ -18,6 +18,7 @@ import { isHeadlineTopic,type HeadlineTopic } from './career-news-topics.ts'
 import type { PublicStory } from './celebrity-world.ts'
 import { familyChoicePublic } from './family-events.ts'
 import {investmentProduct} from './investment-portfolio.ts'
+import {clubReturnMemory,previousTitleMemory,type PressMemory} from './press-memory.ts'
 import {INVESTMENT_BALANCE} from './investment-balance.ts'
 
 export const PRESS_CATEGORIES=['Mercado','Partidas','Lesões','Polêmicas','Vida pessoal','Seleção','Prêmios','Temporada','Patrocínios','Bastidores','Legado'] as const
@@ -30,6 +31,7 @@ export type PressDetails={
  rivalry?:string;featured?:boolean
  playerGoals?:number;playerAssists?:number;minutes?:number;matches?:number;gamesMissed?:number;averageRating?:number
  prizes?:readonly string[];competitions?:readonly string[];nationalTeam?:string
+ memory?:PressMemory
  publicEncounter?:PublicEncounter
  sponsor?:string;sponsorStory?:SponsorStory;bonus?:number;transferType?:'transfer'|'loan';contractSeasons?:number
 }
@@ -319,6 +321,8 @@ export function pressFactForNews(c:Career,n:NewsOutcome,seq=0):PressFact{
  const publicEncounter:PublicEncounter|undefined=!n.injury&&n.eventId===SOCIAL_PUBLIC_RUMOR&&n.choice==='Registro de repercussão pública'?'reported':
   !n.injury&&n.eventId==='celebridade-flagra-confirmado'&&publicStory?.published===true?'confirmed':
   !n.injury&&n.eventId==='story-vida-publica-trair-relacao'&&n.choice==='Aceitar o encontro escondido'&&n.headline.includes('termina o relacionamento')?'confirmed':undefined
+ const season=knownSeason(c,n)
+ const memory=kind==='transfer'?clubReturnMemory(c,n,season):undefined
  const details:PressDetails|undefined=publicEncounter?{publicEncounter}:markedMatch?{score:{home:markedMatch.scoreUs,away:markedMatch.scoreThem},
   goalMinute:markedMatch.goalMinute,featured:true,playerGoals:markedMatch.playerGoals}:valuableTransfer?{
   transferType:/^Ir por empréstimo/i.test(n.choice)?'loan':'transfer',contractSeasons,
@@ -327,9 +331,9 @@ export function pressFactForNews(c:Career,n:NewsOutcome,seq=0):PressFact{
   kind==='award'&&(n.editionItems?.length||report?.awards?.length)?{prizes:n.editionItems??report?.awards?.filter(v=>v!=='Convocação para a seleção')}:undefined
  return {id:'news-'+newsKey(n),kind,category,headline:n.headline,summary,
   body:[summary+sponsorBonus,extra].filter(Boolean).join(' '),
-  age:n.age,season:knownSeason(c,n),club,country,opponent:markedMatch?.opponent,phase:st?.phase,round:st?.round,fame:st?.fame,urgent,tone:n.tone,visual:newsPhoto(n),
+  age:n.age,season,club,country,opponent:markedMatch?.opponent,phase:st?.phase,round:st?.round,fame:st?.fame,urgent,tone:n.tone,visual:newsPhoto(n),
   art:valuableTransfer?'vida-de-craque-media/imprensa-apresentacao.webp':undefined,
-  news:publicNews,impacts:exact,scope:st?.scope,seq,details,editorial,radar}
+  news:publicNews,impacts:exact,scope:st?.scope,seq,details:memory?{...details,memory}:details,editorial,radar}
 }
 function clubFact(x:Omit<PressFact,'impacts'>&{impacts?:PressImpact[]}):PressFact{
  return {...x,country:x.country??clubByName(x.club)?.country,impacts:x.impacts??[]}
@@ -447,10 +451,10 @@ export function collectPressFacts(c:Career):PressFact[]{
    form==='strong-form'?c.name+' fecha temporada em alta':form==='weak-form'?c.name+' fecha temporada com nota média baixa':'Balanço da temporada de '+c.name,
    summary:seasonSummary,age,season,club,urgent:relegated||won,tone:relegated?'ruim':won||form==='strong-form'?'boa':form==='weak-form'?'ruim':'mista',
    visual:won?'trophy':relegated?'bench':'training',impacts:knownImpacts(stamp?.impacts),scope:stamp?.scope,fame:stamp?.fame,seq:70,
-   details:{competitions:titles,averageRating:note,matches:s?.matches,playerGoals:s?.goals,playerAssists:s?.assists,minutes:r?.minutes,gamesMissed:s?.gamesMissed}}))
+   details:{competitions:titles,memory:previousTitleMemory(c,titles,season),averageRating:note,matches:s?.matches,playerGoals:s?.goals,playerAssists:s?.assists,minutes:r?.minutes,gamesMissed:s?.gamesMissed}}))
   if(relegated&&titles.length)
    facts.push(newFact({id:'titles-'+season,kind:'title',category:'Temporada',headline:club+' conquista '+titles.join(' e '),
-    summary:'Apesar do rebaixamento na liga, o clube conquistou '+titles.join(' e ')+'.',age,season,club,urgent:true,tone:'boa',visual:'trophy',fame:stamp?.fame,seq:65,details:{competitions:titles}}))
+    summary:'Apesar do rebaixamento na liga, o clube conquistou '+titles.join(' e ')+'.',age,season,club,urgent:true,tone:'boa',visual:'trophy',fame:stamp?.fame,seq:65,details:{competitions:titles,memory:previousTitleMemory(c,titles,season)}}))
   if(r?.calledUp&&!facts.some(f=>f.kind==='selection'&&f.season===season)){
    const team=r.nationalTeam?nationalTeamName(r.nationalTeam):'seleção nacional'
    facts.push(newFact({id:'call-'+season,kind:'selection',category:'Seleção',headline:c.name+' recebe convocação da '+team,

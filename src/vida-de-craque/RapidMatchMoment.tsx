@@ -1,10 +1,11 @@
+import {isPositionalAction,positionalPhoto} from './positional-play'
 import { ArrowUpRight,BarChart3,ChevronDown,Swords } from 'lucide-react'
 import { CraqueCrest } from './CareerHub'
 import CareerPhoto from './CareerPhoto'
 import TimedDecision from './TimedDecision'
 import type { PhotoScene } from './career-visuals'
-import type { rapidSeasonMatch } from './engine'
-import type { MatchAction } from './matches'
+import { rapidBenchPlans,type rapidSeasonMatch } from './engine'
+import type { MatchAction,MatchChoice } from './matches'
 import { isFieldMatchAction, isTeammateMatchAction } from './field-career'
 import type { FieldMatchAction } from './field-career'
 import { isRapidPlayAction,rapidPlayOption,type RapidPlayAction } from './rapid-play-actions'
@@ -18,6 +19,7 @@ const art:Record<Exclude<MatchAction,RapidPlayAction|FieldMatchAction>,PhotoScen
  'chutar-de-longe':'jogo-finalizacao','tocar-na-infiltracao':'jogo-passe','girar-a-posse':'jogo-defesa',
 }
 function matchChoiceArt(choice:MatchAction):PhotoScene{
+ if(isPositionalAction(choice))return positionalPhoto(choice)
  if(isRapidPlayAction(choice))return rapidPlayOption(choice).photo
  if(isTeammateMatchAction(choice))return choice==='companheiro-foco'?'jogo-defesa':'coach-talk'
  if(isFieldMatchAction(choice)){
@@ -31,12 +33,18 @@ function matchChoiceArt(choice:MatchAction):PhotoScene{
  }
  return art[choice]
 }
-export default function RapidMatchMoment({match,onChoose,paused=false,onSimulate}:{
- match:NonNullable<ReturnType<typeof rapidSeasonMatch>>;onChoose:(action:MatchAction)=>void;paused?:boolean;onSimulate?:()=>void
+export default function RapidMatchMoment({match,onChoose,paused=false,onSimulate,onBenchPlan}:{
+ match:NonNullable<ReturnType<typeof rapidSeasonMatch>>;onChoose:(action:MatchAction)=>void;paused?:boolean;onSimulate?:()=>void;onBenchPlan?:(choice:MatchChoice)=>void
 }){
  const {fixture}=match
  if(match.kind==='automatic')return onSimulate?<div className="vc-rapid-dnp">
   <p className="vc-story-narrative">{match.story}</p>
+  {match.participation==='bench'&&onBenchPlan&&<details className="vc-play-details">
+   <summary>Dar uma sugestão do banco <small>Opcional</small></summary>
+   <p>A comissão pode seguir seu plano nos 57′. Você continua fora do jogo, sem gol ou assistência pessoal.</p>
+   {rapidBenchPlans.map(plan=><button className="vc-world-continue" type="button" key={plan.id} disabled={paused} onClick={()=>onBenchPlan(plan.id)}>
+    {plan.label}<ArrowUpRight size={17} aria-hidden="true"/></button>)}
+  </details>}
   <button type="button" className="vc-world-continue" onClick={onSimulate}>Simular a rodada <ArrowUpRight size={17} aria-hidden="true"/></button>
  </div>:<p role="status" className="vc-story-narrative">{match.story} Rodada sendo simulada automaticamente.</p>
  const sceneArt=match.options[0]?matchChoiceArt(match.options[0].id):'training'

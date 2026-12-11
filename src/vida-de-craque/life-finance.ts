@@ -7,7 +7,7 @@ import { transferMoney } from './transfer-currency.ts'
 import { FINANCE_STORIES,type FinanceStoryAction,type VentureKind } from './finance-stories.ts'
 import { INVESTMENT_BALANCE } from './investment-balance.ts'
 import { FAMILY_BALANCE } from './family-balance.ts'
-import {allocateWealthCosts,revalueWealthLife,validWealthLife,validWealthStatement,type WealthLife,type WealthStatement} from './wealth-life-model.ts'
+import {annualWealthAssetCost,allocateWealthCosts,revalueWealthLife,validWealthLife,validWealthStatement,type WealthLife,type WealthStatement} from './wealth-life-model.ts'
 import type {LifeHome} from './life-events.ts'
 import {commitInvestment,companyAction,investmentBook,investmentCategory,investmentLegacy,investmentQuote,settleInvestments,
  validInvestmentPortfolio,validInvestmentReceipts,type CompanyAction,type InvestmentCategory,type InvestmentOrder,type InvestmentPortfolio,type InvestmentReceipt} from './investment-portfolio.ts'
@@ -18,7 +18,7 @@ export type FinanceEntry={
  openingCash?:number; tax:number; costs:number; familyCosts?:number; debtPaid:number; investmentGain:number; choiceChange:number; closingCash:number;
  commercialGross?:number;commercialTax?:number;commercialTaxDebt?:number; wealthReceipt?:WealthStatement;
  recurring?:FinanceCostBreakdown; personalDebtPaid?:number; interest?:number; ventureChange?:number;ventureKind?:VentureKind;riskChange?:number;
- investments?:InvestmentReceipt[]; companyDividend?:number; netWorth?:number;
+ investments?:InvestmentReceipt[]; appearanceBonus?:number; companyDividend?:number; netWorth?:number;
 }
 export type FinanceMovement={season:number;label:string;amount:number;country?:string;atClosing?:true}
 export type LifeFinance={
@@ -30,7 +30,7 @@ export type LifeFinance={
 }
 export type FinanceSeasonInput={
  season:number; age:number; club:string; country?:string; cash:number;
- grossSalary:number;sponsors:number; withheldSalary?:number; recoveredSalary?:number;choiceChange?:number;
+ grossSalary:number;sponsors:number; appearanceBonus?:number; withheldSalary?:number; recoveredSalary?:number;choiceChange?:number;
  debt?:number;preset?:'equilibrada'|'farra'|'disciplinada';fame?:number;commission?:number;
  marketSeed?:number; commercialBudget?:number; quick?:boolean;
  family?:{marital:string;children:number;home:LifeHome};
@@ -103,6 +103,7 @@ export function settleSeasonFinances(previous:LifeFinance|undefined,input:Financ
  const f=profile(previous),latest=f.history.at(-1)
  if(latest&&latest.season>=input.season)return {finance:f,cash:safe(input.cash),debtPaid:0}
  const grossSalary=safe(input.grossSalary),sponsors=safe(input.sponsors)
+ const appearanceBonus=Math.min(grossSalary,safe(input.appearanceBonus??0))
  const withheldSalary=Math.min(grossSalary,safe(input.withheldSalary??0)),recoveredSalary=safe(input.recoveredSalary??0)
  const opening=safe(input.cash)
  const taxable=grossSalary-withheldSalary+sponsors+recoveredSalary
@@ -183,7 +184,7 @@ export function settleSeasonFinances(previous:LifeFinance|undefined,input:Financ
   ...(f.wealth||wealthPaid?{wealthReceipt:{...wealthCosts,valuation:appraised.deltaHome+appraised.deltaCar}}:{}),
   interest:interest||undefined,ventureChange:matured?ventureChange:undefined,ventureKind:matured?venture?.kind:undefined,
   riskChange:variable?newRisk-variable:undefined,investments:investments.receipts.length?investments.receipts:undefined,
-  companyDividend:investments.dividend||undefined,
+  companyDividend:investments.dividend||undefined,appearanceBonus:appearanceBonus||undefined,
   netWorth:financeNetWorth(finance,closingCash,Math.max(0,(input.debt??0)-debtPaid))}
  return {finance:{...finance,history:[...f.history,statement].slice(-B.historyLimit)},cash:closingCash,debtPaid}
 }
@@ -201,6 +202,14 @@ export function financeCareerStatus(c:Pick<Career,'finance'|'money'|'rapidLuxury
  const firstBillion=financials.find(e=>(e.netWorth??0)>=G.billionaire)?.season
  const recovered=firstNegative===undefined?undefined:financials.find(e=>e.season>firstNegative&&e.netWorth!==undefined&&e.netWorth>=0)?.season
  return {worth,insolvent:worth<0,billionaire:worth>=G.billionaire,firstNegative,firstBillion,recovered}
+}
+/** Liquidity is different from worth: a valuable home cannot pay today's expenses. */
+export function financeLiquidity(c:Career){
+ const upkeep=annualWealthAssetCost(c.finance?.wealth?.car)+annualWealthAssetCost(c.finance?.wealth?.home)
+ const team=Object.values(c.personalTeam?.staff??{}).reduce((sum,job)=>sum+job.monthly,0)
+ const reserve=Math.max(3_750,Math.round((c.monthlySalary??0)*1.5 + upkeep/4 + team*2))
+ return {reserve,low:c.money<reserve||financeCareerStatus(c).insolvent,
+  debt:financeDebt(c.finance,c.rapidLuxuryDebt)}
 }
 export function validLifeFinance(v:unknown):v is LifeFinance{
  if(!v||typeof v!=='object')return false
@@ -246,6 +255,7 @@ export function validLifeFinance(v:unknown):v is LifeFinance{
    (entry.ventureKind===undefined||entry.ventureChange!==undefined&&Object.hasOwn(VENTURE_LABELS,entry.ventureKind))&&
    (entry.riskChange===undefined||amount(entry.riskChange,-B.maxValue))&&
    (entry.investments===undefined||validInvestmentReceipts(entry.investments))&&
+   (entry.appearanceBonus===undefined||amount(entry.appearanceBonus,1)&&entry.appearanceBonus<=entry.grossSalary)&&
    (entry.companyDividend===undefined||amount(entry.companyDividend,1)&&entry.investments?.some(row=>row.category==='empresa-propria'&&row.change>0))&&(entry.netWorth===undefined||amount(entry.netWorth,-B.maxValue))&&
    (entry.openingCash===undefined||amount(entry.openingCash))&&(entry.familyCosts===undefined||amount(entry.familyCosts))&&
    amount(entry.investmentGain,-B.maxValue)&&unsigned.every(k=>amount(entry[k]))&&amount(entry.choiceChange,-B.maxValue)&&entry.withheldSalary<=entry.grossSalary
@@ -297,7 +307,7 @@ export function quoteCareerExpansion(c:Career,funding:'credito'|'proprio'='credi
   holding?.lastOrder===season?'A empresa já recebeu uma operação nesta temporada.':
   own&&contribution<capital*G.founderCashShare?'O caixa não cobre o aporte próprio mínimo sem comprometer a reserva.':
   c.money<contribution+monthlyWage(c)*INVESTMENT_BALANCE.reserveSalaryMonths?'O aporte próprio não pode consumir a reserva do atleta.':undefined
- const canRefinance=investmentsEnabled(c)&&insolvent&&!!f.personalDebt&&!f.refinancedSeason
+ const canRefinance=investmentsEnabled(c)&&financeLiquidity(c).low&&!!f.personalDebt&&!f.refinancedSeason
  return {available:!reason,reason,contribution,credit,active:!!f.companyExpansion&&!f.companyExpansion.ended,
   previouslyExpanded:!!f.companyExpansion,canRefinance,refinanced:!!f.refinancedSeason}
 }

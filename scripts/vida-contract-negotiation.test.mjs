@@ -2,6 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { acknowledgeNews,createCareer,eligibleMarketOffers,resolveMarket,validCareer,rapidSeasonMatch,resolveRapidSeasonMatch,representativeCommission } from '../src/vida-de-craque/engine.ts'
 import { applyProfessionalChoice,createProfessionalCareer,professionalDecision,validProfessionalSave } from '../src/vida-de-craque/professional-career.ts'
+import { appearancePayment,seasonAppearancePayment } from '../src/vida-de-craque/appearance-incentive.ts'
+import { settleSeasonFinances,validLifeFinance } from '../src/vida-de-craque/life-finance.ts'
 import { CONTRACT_PRIORITIES,clubFeeUnderClause,contractReleaseClause,isLoanOffer,loanMotive,loanReturnSeason,negotiatedContract } from '../src/vida-de-craque/contract-negotiation.ts'
 
 const setup=(mode='rapido')=>{
@@ -28,6 +30,8 @@ test('cada prioridade tem concessão, é determinística e só se aplica ao assi
  assert.ok(quotes.salario.salary>original.salary&&quotes.salario.bonus<original.bonus)
  assert.ok(quotes.luvas.bonus>original.bonus&&quotes.luvas.releaseClause>clause)
  assert.ok(quotes.prazo.seasons<original.seasons&&quotes.prazo.bonus<original.bonus)
+ assert.ok(quotes.jogos.salary<original.salary&&quotes.jogos.appearanceBonus>0)
+ assert.ok(quotes.estabilidade.seasons>original.seasons&&quotes.estabilidade.bonus<original.bonus)
  assert.ok(quotes.multa.releaseClause<clause&&quotes.multa.bonus<original.bonus)
  assert.deepEqual(negotiatedContract(c,original,'multa'),quotes.multa)
  assert.equal(c.pendingMarket.offers.find(o=>o.id===original.id),original)
@@ -140,4 +144,28 @@ test('motivo, prazo e retorno se mantêm fiéis à janela e ao vínculo original
  assert.equal(back.loanUntilSeason,undefined)
  assert.ok(!back.pendingMarket||back.pendingMarket.offers.find(o=>o.isStay)?.club===c.club)
  assert.equal(back.newsArchive.some(item=>item.id.endsWith('-loan-return-7')&&item.summary.includes('não previa opção')),true)
+})
+
+test('bônus por aparição concilia clube, jogos registrados, impostos e pagamento único',()=>{
+ const c=setup(),offer=offerFor(c)
+ const quote=negotiatedContract(c,offer,'jogos')
+ const signed=resolveMarket(c,offer.id,'jogos')
+ assert.equal(signed.money,resolveMarket(c,offer.id).money,'bônus variável não entra na assinatura')
+ assert.equal(signed.monthlySalary,quote.salary)
+ assert.equal(appearancePayment(signed,6,0),0)
+ assert.equal(appearancePayment(signed,5,20),0)
+ assert.equal(appearancePayment(signed,9,20),0)
+ assert.equal(appearancePayment({...signed,club:'Outro clube'},6,20),0)
+ const gross=appearancePayment(signed,6,20)
+ assert.equal(gross,20*quote.appearanceBonus)
+ const mixed={...signed,rivalSeason:{season:6,club:'Flamengo',appearanceEarned:600}}
+ assert.equal(seasonAppearancePayment(mixed,6,{matches:33,clubSpells:[{club:'Flamengo',matches:13},{club:'Cruzeiro',matches:20}]}),600+gross)
+ const ledger={season:6,age:21,club:signed.club,country:'Brasil',cash:signed.money,grossSalary:signed.monthlySalary*12+gross,appearanceBonus:gross,sponsors:0}
+ const result=settleSeasonFinances(undefined,ledger)
+ const entry=result.finance.history[0]
+ assert.equal(entry.appearanceBonus,gross)
+ assert.equal(entry.grossSalary,signed.monthlySalary*12+gross)
+ assert.ok(entry.tax>0&&validLifeFinance(result.finance))
+ assert.equal(settleSeasonFinances(result.finance,{...ledger,cash:result.cash}).cash,result.cash)
+ assert.ok(validCareer(JSON.parse(JSON.stringify(signed))))
 })

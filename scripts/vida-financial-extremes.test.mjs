@@ -203,3 +203,17 @@ test('crescer rápido aumenta potencial positivo, perdas e risco de fechamento s
  }
  assert.ok(beforeSame>50&&growth>0&&loss>0&&extraFailures>0)
 })
+
+test('dívida pessoal pode renegociar com patrimônio positivo e caixa apertado, sem criar crédito novo',()=>{
+ const startCareer=takeCareerInvestment(start(7),business)
+ const c={...startCareer,money:2_000,finance:{...startCareer.finance,personalDebt:28_000}}
+ assert.ok(!financeCareerStatus(c).insolvent)
+ assert.ok(quoteCareerExpansion(c).canRefinance)
+ const next=takeCareerInvestment(c,refinance)
+ assert.equal(next.money,c.money)
+ assert.equal(next.finance.personalDebt,c.finance.personalDebt)
+ assert.equal(next.finance.refinancedSeason,c.year+1)
+ assert.equal(next.year,c.year)
+ assert.equal(takeCareerInvestment(next,refinance),next)
+ assert.ok(validCareer(JSON.parse(JSON.stringify(next))))
+})

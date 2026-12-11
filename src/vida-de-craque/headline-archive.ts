@@ -1,3 +1,4 @@
+import { validPressMemory } from './press-memory.ts'
 import { validSponsorStory } from './sponsor-press.ts'
 import { isHeadlineTopic,type HeadlineTopic } from './career-news-topics.ts'
 import type { PressCategory, PressFact, PressKind, PressDetails } from './press-facts.ts'
@@ -35,6 +36,7 @@ export function validHeadlineArchive(v:unknown):v is HeadlineRecord[]{
       (extra.details.score===undefined||num(extra.details.score?.home,50)&&num(extra.details.score?.away,50))&&
       (extra.details.rivalry===undefined||text(extra.details.rivalry,100))&&
       (extra.details.sponsor===undefined||text(extra.details.sponsor,120))&&
+      (extra.details.memory===undefined||validPressMemory(extra.details.memory,season))&&
       (extra.details.sponsorStory===undefined||validSponsorStory(extra.details.sponsorStory))&&
       (extra.details.publicEncounter===undefined||extra.details.publicEncounter==='reported'||extra.details.publicEncounter==='confirmed')&&
       (extra.details.nationalTeam===undefined||text(extra.details.nationalTeam,80))&&

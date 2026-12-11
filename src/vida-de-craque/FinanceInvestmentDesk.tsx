@@ -1,6 +1,6 @@
 import {useId,useState} from 'react'
 import type {Career} from './engine'
-import {financeCareerStatus,quoteCareerCompany,quoteCareerExpansion,quoteCareerInvestment,takeCareerInvestment} from './life-finance'
+import {financeCareerStatus,financeLiquidity,quoteCareerCompany,quoteCareerExpansion,quoteCareerInvestment,takeCareerInvestment} from './life-finance'
 import {COMPANY_ACTIONS,companyAction,INVESTMENT_CATEGORIES,investmentProduct,type InvestmentOrder} from './investment-portfolio'
 import {transferMoney} from './transfer-currency'
 
@@ -31,9 +31,9 @@ export default function FinanceInvestmentDesk({career,onOrder,busy}:{career:Care
    career.finance.investments[receipt.order.category]?.value===receipt.holding)
  return <>
   <p>Carteira da simulação, em reais. Os resultados são apurados no fechamento de cada temporada; a valorização do patrimônio não é dinheiro em caixa.</p>
-  {finances.insolvent&&!career.completed&&<section className="vc-life-preview" aria-label="Reorganizar as dívidas">
+  {financeLiquidity(career).low&&!career.completed&&<section className="vc-life-preview" aria-label="Reorganizar as dívidas">
    <strong>Plano de recuperação</strong>
-   <p>Novos aportes ficam suspensos. Você ainda pode jogar, receber salário e resgatar posições desbloqueadas.</p>
+   <p>{finances.insolvent?'Novos aportes ficam suspensos enquanto o patrimônio é negativo. ':''}Você ainda pode jogar, receber salário e resgatar posições desbloqueadas.</p>
    {growth.refinanced?<p>Juros da dívida pessoal renegociados. O principal continua em aberto.</p>:growth.canRefinance&&<>
     <p>Renegociar reduz os juros anuais simulados da dívida pessoal. Não apaga o valor devido nem as parcelas em separado.</p>
     <button type="button" className="vc-life-action" disabled={!onOrder||busy} onClick={()=>send('renegociar')}>Renegociar dívida pessoal</button>

@@ -51,7 +51,7 @@ export type TableRow={ club:string; played:number; win:number; draw:number; loss
 export type Fixture={
   season:number; round:number; home:string; away:string; club:string; opponent:string; opponentTier:number;
   scoreUs:number; scoreThem:number; moment:number; finished:boolean;
-  line:MatchLine[]; standings:TableRow[]; seed:number; legacyPreparedCup?:true; competition?:'cup'; finalWinner?:'athlete-club'|'opponent'; readiness?:number; distanceScenario?:true; derbyPrep?:DerbyPreparation
+  line:MatchLine[]; standings:TableRow[]; seed:number; legacyPreparedCup?:true; competition?:'cup'; finalWinner?:'athlete-club'|'opponent'; readiness?:number; distanceScenario?:true; derbyPrep?:DerbyPreparation; positionalPlay?:1
 }
 export type Result={season:number;opponent:string;scoreUs:number;scoreThem:number;points:number; playerGoals:number;playerAssists:number;line:MatchLine[];standings:TableRow[];competition?:'cup';finalWinner?:'athlete-club'|'opponent'}
 
@@ -157,7 +157,7 @@ export function playMoment(f:Fixture,choice:MatchAction,talent:number,mental:num
   const line=[...f.line]
   if(attack)scoreUs++
   if(field){
-   line.push(fieldMatchLine(choice,minute,attack,specialAction?.card))
+   line.push(fieldMatchLine(choice,minute,attack,specialAction?.card,danger))
   }else if(isSetPiece){
    const text=choice==='bater-falta'?(attack?'GOL! Você acerta a cobrança direta.':'Sua cobrança direta não entra.'):
     choice==='ceder-falta'?(attack?'GOL! O cobrador do time converte a falta.':'O cobrador do time bate, mas não marca.'):

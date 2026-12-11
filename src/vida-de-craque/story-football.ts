@@ -1,3 +1,5 @@
+import {validVeteranRole,veteranRoleActionValid,veteranRoleImpact,type VeteranRole,type VeteranRoleAction} from './veteran-role.ts'
+import {type ReturnLoadChoice} from './return-load.ts'
 import {weeksForGames} from './career-evolution.ts'
 import {EVOLUTION_BALANCE as B} from './evolution-balance.ts'
 import {healthCalendarEnabled,INJURY_CARE_EVENT,injuryDescription,injuryForCalendar,injuryForChoice,injuryName,severityLabel,type InjuryKind,type InjuryMechanism,type InjurySeverity} from './injury-care.ts'
@@ -7,8 +9,8 @@ import { footballRole } from './football-decisions.ts'
 
 export type PlayingStyle='forte'|'tecnico'|'agressivo'
 export type FreeKickFocus='direta'|'levantamento'
-export type SportingState={style?:PlayingStyle;freeKicks?:FreeKickFocus;coachUntil?:number}
-export type SportingDecision={style?:PlayingStyle;freeKicks?:FreeKickFocus;outsideCoach?:true}
+export type SportingState={style?:PlayingStyle;freeKicks?:FreeKickFocus;coachUntil?:number;veteranRole?:VeteranRole}
+export type SportingDecision={style?:PlayingStyle;freeKicks?:FreeKickFocus;outsideCoach?:true;veteranRole?:VeteranRoleAction}
 export type RecoveryApproach='integral'|'adiantada'|'controlada'|'segunda-opiniao'|'conservadora'|'cirurgia'
 export type FootballStoryStage='regular'|'veteran-opening'|'veteran-training'
 
@@ -18,11 +20,12 @@ const STYLES:Record<PlayingStyle,{selection:number;minutes:number;goals:number;a
  agressivo:{selection:.026,minutes:-3,goals:1.10,assists:.98,wear:1.29},
 }
 const NEUTRAL={selection:0,minutes:0,goals:1,assists:1,wear:1}
-export function validSportingState(value:unknown,year:number){
+export function validSportingState(value:unknown,year:number,position?:string){
  if(!value||typeof value!=='object')return false
  const s=value as SportingState
  return (s.style===undefined||Object.hasOwn(STYLES,s.style))&&
   (s.freeKicks===undefined||s.freeKicks==='direta'||s.freeKicks==='levantamento')&&
+  (s.veteranRole===undefined||validVeteranRole(s.veteranRole,year,position))&&
   (s.coachUntil===undefined||(Number.isInteger(s.coachUntil)&&s.coachUntil>=1&&s.coachUntil<=year+2))
 }
 export function applySportingDecision(c:Career,decision?:SportingDecision):SportingState|undefined{
@@ -31,6 +34,8 @@ export function applySportingDecision(c:Career,decision?:SportingDecision):Sport
   ...(decision.style?{style:decision.style}:{}),
   ...(decision.freeKicks?{freeKicks:decision.freeKicks}:{}),
   ...(decision.outsideCoach?{coachUntil:c.year+2}:{}),
+  ...(decision.veteranRole!==undefined&&!c.sportingState?.veteranRole&&c.age>=30&&c.age<=37&&
+   veteranRoleActionValid(decision.veteranRole,c.position)?{veteranRole:{action:decision.veteranRole,season:c.year+1}}:{}),
  }
 }
 export function sportingModifiers(
@@ -38,11 +43,13 @@ export function sportingModifiers(
 ){
  const base=state?.style?STYLES[state.style]:NEUTRAL
  const coachActive=(state?.coachUntil??0)>=season
+ const role=veteranRoleImpact(c,season,state)
  const freeKick=trust>=52&&c.position!=='Goleiro'?state?.freeKicks:undefined
  return {
   ...base,
-  wear:base.wear*(coachActive?.73:1)*(c.age>=31&&state?.style==='agressivo'?1.07:1),
-  minutes:base.minutes+(coachActive?1:0),
+  selection:base.selection+role.selection,goals:base.goals*role.goals,assists:base.assists*role.assists,
+  wear:base.wear*role.wear*(coachActive?.73:1)*(c.age>=31&&state?.style==='agressivo'?1.07:1),
+  minutes:base.minutes+role.minutes+(coachActive?1:0),
   goalBonus:freeKick==='direta'?.032+talent*.00055:0,
   assistBonus:freeKick==='levantamento'?.04+talent*.00051:0,
   coachActive,
@@ -59,6 +66,7 @@ const hasCoach=(c:Career)=>(c.sportingState?.coachUntil??0)>c.year
 const canLead=(c:Career)=>c.age>=21&&c.squadRole!=='reserva'&&(c.coachTrust??0)>=54&&c.captainClub!==c.club
 export const SPORTING_CAPTAIN_EVENT_ID='story-campo-bracadeira'
 export const RETURN_TO_PLAY_ID='story-campo-volta-medica'
+export const RETURN_LOAD_EVENT_ID='story-campo-volta-minutos'
 
 function optionsForStyle(c:Career):Scene{
  const role=footballRole(c.position)
@@ -214,15 +222,18 @@ export function medicalDiagnosisChoices(c:Career,recovery:MedicalRecovery):Choic
  }
  if(healthCalendarEnabled(c)){
   const [wait,early,control]=MEDICAL_RETURN_CHOICES
-  const controlled={...control,footballPlan:c.footballPlan?undefined:'retorno' as const}
+  const controlled={...control,label:'Voltar por até 20 minutos',description:'Só depois da liberação. A primeira entrada tem limite de 20 minutos e existe risco residual de recaída, maior com carga alta ou condição baixa.',
+   returnLoad:'vinte' as const,footballPlan:c.footballPlan?undefined:'retorno' as const}
+  const waitExtra={...wait,label:'Esperar mais uma rodada após a liberação',description:'Troca um jogo a mais de recuperação por uma volta sem o limite especial de 20 minutos. A lesão não recai nesta fase de retorno.',
+   returnLoad:'esperar' as const}
   // Concussão não oferece retorno enquanto houver sintomas, mesmo em um jogo importante.
   if(recovery.kind==='concussion')return [
    {...wait,label:'Cumprir o protocolo do clube',description:'Afastamento integral até liberação. Preserva a recuperação, mesmo com o time desfalcado.'},
-   {...controlled,label:'Planejar uma volta gradual',description:'Cumpre o mesmo afastamento. Só depois da liberação a comissão limita seus minutos.'},
+   {...controlled,label:'Planejar uma volta gradual',description:'Cumpre o mesmo afastamento. Só depois da liberação, a primeira entrada dura no máximo 20 minutos.'},
    ...(specialist?[specialist]:[]),
   ]
   const risk={...early,label:'Tentar voltar mesmo com dor',description:'Você aceita um retorno antecipado só se passar pelo teste. Pode perder menos jogos ou agravar a mesma lesão e ficar mais tempo fora.'}
-  return [wait,risk,controlled,...(specialist?[specialist]:[])]
+  return [waitExtra,risk,controlled,...(specialist?[specialist]:[])]
  }
  if(c.healthStoryVersion!==1||!seriousRecovery(recovery))return MEDICAL_RETURN_CHOICES
  if(c.footballPlan){
@@ -244,7 +255,16 @@ export function medicalReturnEvent(c:Career):Event|undefined{
    story:injuryDescription(forecast.kind,forecast.mechanism)+' Afastamento previsto: '+recoveryWindow(diagnosed.gamesRemaining)+'. Qual é o plano?',
    choices:medicalDiagnosisChoices(c,diagnosed),visual:'health',category:'campo'}
  }
- if(c.recovery?.approach)return
+ if(c.recovery?.approach){
+  if(!healthCalendarEnabled(c)||!c.recovery.returnPlanPending||c.recovery.returnLoad||c.recovery.kind==='concussion'||
+   (c.recovery.approach!=='conservadora'&&c.recovery.approach!=='cirurgia'&&c.recovery.approach!=='segunda-opiniao'))return
+  return {id:RETURN_LOAD_EVENT_ID,title:'Depois do tratamento: como será a primeira volta?',
+   story:'Seu tratamento já foi definido. A volta só acontece quando o clube liberar. A comissão quer planejar seus primeiros minutos.',
+   choices:[
+    {...MEDICAL_RETURN_CHOICES[2],label:'Voltar por até 20 minutos',description:'A primeira entrada é no segundo tempo, com no máximo 20 minutos. Carga alta e condição baixa aumentam o risco residual de recaída.',returnLoad:'vinte',footballPlan:undefined},
+    {...MEDICAL_RETURN_CHOICES[0],label:'Esperar mais uma rodada após a liberação',description:'Fique fora uma rodada adicional; depois volta sem o limite especial de minutos.',returnLoad:'esperar'}
+   ],visual:'health',category:'campo'}
+ }
  if(requiresPlan(base))return {id:RETURN_TO_PLAY_ID,title:'Escolher o tratamento da lesão '+(base.severity??'moderada'),
    story:(base.kind&&base.mechanism?injuryDescription(base.kind,base.mechanism)+' ':'')+'O boletim prevê '+recoveryWindow(base.gamesRemaining)+' fora.',choices:medicalDiagnosisChoices(c,base),visual:'health',category:'campo'}
  const games=base.gamesRemaining
@@ -265,11 +285,18 @@ export function medicalReturnEvent(c:Career):Event|undefined{
    :x):MEDICAL_RETURN_CHOICES,visual:'health',category:'campo'}
 }
 
-export type MedicalRecovery={kind?:InjuryKind;severity?:InjurySeverity;mechanism?:InjuryMechanism;gamesRemaining:number;overallPenalty:number;approach?:RecoveryApproach}
-export function recoveryDecision<T extends MedicalRecovery>(base:T|undefined,approach:RecoveryApproach|undefined,age:number,fitness:number,roll:number,coachActive=false):{
+export type MedicalRecovery={kind?:InjuryKind;severity?:InjurySeverity;mechanism?:InjuryMechanism;gamesRemaining:number;overallPenalty:number;approach?:RecoveryApproach;returnLoad?:ReturnLoadChoice;returnPlanPending?:true}
+export function recoveryDecision<T extends MedicalRecovery>(base:T|undefined,approach:RecoveryApproach|undefined,age:number,fitness:number,roll:number,coachActive=false,dose?:ReturnLoadChoice,stagePlan=false):{
  recovery:T|undefined;setback:boolean;detail?:string
 }{
- if(!base||!approach||base.approach)return {recovery:base,setback:false}
+ if(!base||!approach)return {recovery:base,setback:false}
+ if(dose&&!base.returnLoad){
+  const selected=dose==='esperar'?Math.min(base.severity?B.injury.maximumGames:16,base.gamesRemaining+1):base.gamesRemaining
+  return {recovery:{...base,approach:base.approach??approach,gamesRemaining:selected,returnLoad:dose,returnPlanPending:undefined},setback:false,
+   detail:dose==='esperar'?'Liberação mantida; você combinou uma rodada adicional de recuperação. Prazo: '+selected+' jogos fora.':
+    'Liberação mantida. Na primeira entrada, o limite é de 20 minutos. O desfecho da volta será registrado no calendário.'}
+ }
+ if(base.approach)return {recovery:base,setback:false}
  const suffix=base.severity?recoveryWindow:(games:number)=>games+(games===1?' jogo':' jogos')
  if(approach==='conservadora'||approach==='cirurgia'){
   if(!requiresPlan(base))return {recovery:base,setback:false}
@@ -280,7 +307,7 @@ export function recoveryDecision<T extends MedicalRecovery>(base:T|undefined,app
   const extra=surgical?i.surgery.extraGames+(setback?i.surgery.relapseExtraGames:0):setback?p.extraGames:0
   const gamesRemaining=Math.min(i.maximumGames,base.gamesRemaining+extra)
   const overallPenalty=Math.min(i.maximumPenalty,base.overallPenalty+(surgical?i.surgery.extraPenalty:setback?p.extraPenalty:0))
-  return {recovery:{...base,gamesRemaining,overallPenalty,approach},setback,detail:
+  return {recovery:{...base,gamesRemaining,overallPenalty,approach,...(stagePlan?{returnPlanPending:true as const}:{})},setback,detail:
    (surgical?'Cirurgia realizada na simulação. ':'Tratamento conservador iniciado. ')+
    (setback?'A lesão recaiu durante a reabilitação e o afastamento aumentou. ':'Sem recaída na reabilitação. ')+'Previsão: '+suffix(gamesRemaining)+' fora.'}
  }
@@ -291,7 +318,7 @@ export function recoveryDecision<T extends MedicalRecovery>(base:T|undefined,app
   const detail=improved
    ?'Na simulação, a segunda avaliação revisou a previsão de '+suffix(base.gamesRemaining)+' para '+suffix(gamesRemaining)+' fora. A liberação continua gradual.'
    :'Na simulação, a segunda avaliação confirmou '+suffix(gamesRemaining)+' fora. Não houve antecipação nem recaída.'
-  return {recovery:{...base,gamesRemaining,approach},setback:false,detail}
+  return {recovery:{...base,gamesRemaining,approach,...(stagePlan&&base.kind!=='concussion'?{returnPlanPending:true as const}:{})},setback:false,detail}
  }
  if(approach!=='adiantada'){
   const detail=approach==='integral'

@@ -1,3 +1,4 @@
+import {recordAudience} from './follower-audience.ts'
 import { earnedFame, pressMeta, queueCareerNews, upcomingFeaturedCupFinal, type Career, type Event, type NewsOutcome, type SeasonSummary } from './engine.ts'
 import { financeMovement,seasonIncomeTax } from './life-finance.ts'
 import { CELEBRITY_BALANCE } from './career-balance.ts'
@@ -53,7 +54,7 @@ function applyCommercialTransition(c:Career,transition:CommercialTransition,seas
   if(reputation)next.stats={...c.stats,reputacao:bound(c.stats.reputacao+reputation)}
   if(fame)next.fame=earnedFame(c,c.fame+fame)
   if(c.publicLife)next.publicLife={...c.publicLife,image:bound(c.publicLife.image+reputation),
-   followers:bound(c.publicLife.followers+followers,0,CELEBRITY_BALANCE.followerCap)}
+   ...recordAudience(c.publicLife,bound(c.publicLife.followers+followers,0,CELEBRITY_BALANCE.followerCap),'entretenimento')}
   if(c.life&&(mental||physical||reputation))next.life={...c.life,metrics:{...c.life.metrics,
     image:bound(c.life.metrics.image+reputation),condition:bound(c.life.metrics.condition+physical),mental:bound(c.life.metrics.mental+mental)}}
   if(physical||mental)next.nextMatchReadiness=bound((c.nextMatchReadiness??0)+physical+mental,-20,20)

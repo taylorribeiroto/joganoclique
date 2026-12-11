@@ -1,3 +1,5 @@
+import ClubProjectFields from './ClubProjectFields'
+import type {Career} from './engine'
 import { localMoneyReference,transferMoney } from './transfer-currency'
 import { useEffect,useRef,useState } from 'react'
 import { ArrowDownRight,ArrowLeft,ArrowRight,ArrowUpRight,CalendarDays,Check,CircleMinus,FileSignature,HandCoins,Plane,Shield,ShieldCheck,UserRound,UsersRound } from 'lucide-react'
@@ -29,8 +31,8 @@ function ForeignClub({name,country,league,salary,destination}:ClubTile){
  </div>
 }
 
-export default function EarlyForeignOfferCard({proposal,onResolve}:{
- proposal:EarlyForeignOffer;onResolve:(action:EarlyForeignAction)=>void
+export default function EarlyForeignOfferCard({proposal,onResolve,career}:{
+ proposal:EarlyForeignOffer;career?:Career;onResolve:(action:EarlyForeignAction)=>void
 }){
  const {fromClub,currentSalary,offer,agentLabel,commission}=proposal
  const [review,setReview]=useState<EarlyForeignAction>()
@@ -78,6 +80,7 @@ export default function EarlyForeignOfferCard({proposal,onResolve}:{
    <dl className="vc-intl-terms" aria-label="Termos da proposta internacional">
     {offer.seasons!==undefined&&<div><CalendarDays size={18} aria-hidden="true"/><dt>Duração</dt><dd>{offer.seasons} {offer.seasons===1?'temporada':'temporadas'}</dd></div>}
     {offer.projectedRole&&<div><UsersRound size={18} aria-hidden="true"/><dt>Papel previsto</dt><dd>{offer.projectedRole}</dd><small>Sem vaga garantida</small></div>}
+    {career&&<ClubProjectFields career={career} offer={offer}/>}
     <div><HandCoins size={18} aria-hidden="true"/><dt>Luvas líquidas</dt><dd>{transferMoney(offer.bonus-commission)}</dd><small>Comissão: {transferMoney(commission)}, já descontada</small></div>
     <div><UserRound size={18} aria-hidden="true"/><dt>Novo representante</dt><dd>{agentLabel}</dd></div>
    </dl>

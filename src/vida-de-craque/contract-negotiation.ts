@@ -1,3 +1,4 @@
+import {MAX_APPEARANCE_BONUS} from './appearance-incentive.ts'
 import { CAREER_BALANCE } from './career-balance.ts'
 import type { Career, Offer } from './engine.ts'
 import { renownedAgentById } from './renowned-agents.ts'
@@ -10,6 +11,8 @@ export const CONTRACT_PRIORITIES={
  salario:{label:'Priorizar salário',detail:'Aumenta o mensal em troca de luvas menores ou um vínculo mais protegido.'},
  luvas:{label:'Priorizar luvas',detail:'Aumenta o pagamento na assinatura em troca de multa maior.'},
  prazo:{label:'Pedir contrato mais curto',detail:'Reduz uma temporada em troca de luvas menores ou multa maior.'},
+ jogos:{label:'Trocar parte do fixo por bônus por jogo',detail:'Menos fixo por mês e um bônus só nas partidas em que você entrar. Ficar no banco sem jogar não conta.'},
+ estabilidade:{label:'Pedir um contrato mais longo',detail:'Uma temporada extra, aceitando luvas menores ou um fixo ligeiramente menor.'},
  multa:{label:'Pedir multa menor',detail:'Facilita uma saída futura em troca de luvas menores ou mais tempo de contrato.'},
 } as const
 export type ContractPriority=keyof typeof CONTRACT_PRIORITIES
@@ -92,7 +95,7 @@ export function negotiatedContract(c:Career,offer:Offer,request:NegotiationReque
  const veteranRenewal=offer.isStay&&c.age>=CAREER_BALANCE.market.contracts.veteranAge
  const limited=veteranRenewal&&offer.projectedRole!=='Para o time titular'
  const wageMax=veteranRenewal?Math.max(offer.salary,Math.min(B.salaryMax,limited?c.monthlySalary??offer.salary:offer.salary*1.08)):B.salaryMax
- let salary=offer.salary,bonus=offer.bonus,seasons=offer.seasons??2,releaseClause=clause
+ let salary=offer.salary,bonus=offer.bonus,seasons=offer.seasons??2,releaseClause=clause,appearanceBonus=offer.appearanceBonus
  const higherClause=()=>strictUp(clause,clause*(1+B.protectedClauseBump),B.releaseMax,offer,'fee')
  switch(request){
   case 'salario':
@@ -113,6 +116,20 @@ export function negotiatedContract(c:Career,offer:Offer,request:NegotiationReque
    if(bonus>0)bonus=down(bonus,bonus*(1-B.shorterBonusCut),offer,'bonus')
    else {releaseClause=higherClause();if(releaseClause===clause)return}
    break
+  case 'jogos':{
+   const fixed=down(salary,salary*.88,offer,'monthly',Math.max(1500,Math.floor(salary*.72)))
+   if(fixed>=salary||offer.isStay&&c.loanParentClub)return
+   const unit=Math.max(1,Math.round((salary-fixed)*12/22))
+   if(unit>MAX_APPEARANCE_BONUS)return
+   salary=fixed;appearanceBonus=unit
+   break
+  }
+  case 'estabilidade':
+   if(seasons>=B.maxSeasons||c.age+seasons>=40)return
+   seasons++
+   if(bonus>0)bonus=down(bonus,bonus*.75,offer,'bonus')
+   else {salary=down(salary,salary*.955,offer,'monthly',1500);if(salary===offer.salary)return}
+   break
   case 'multa':
    releaseClause=down(clause,clause*(1-B.cheaperClause*leverage),offer,'fee',B.round)
    if(releaseClause>=clause)return
@@ -121,7 +138,7 @@ export function negotiatedContract(c:Career,offer:Offer,request:NegotiationReque
    else return
    break
  }
- return {...offer,salary,bonus,seasons,releaseClause}
+ return {...offer,salary,bonus,seasons,releaseClause,...(appearanceBonus?{appearanceBonus}:{})}
 }
 
 export function loanPurchaseAvailable(c:Pick<Career,'coachTrust'>,summary:{minutes?:number;clubMatches?:number}){

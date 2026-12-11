@@ -52,6 +52,7 @@ export default function PersonalTeamDesk({career,onAction,busy=false,elapsed}:Pr
    <button type="button" aria-pressed={view==='agent'} onClick={()=>{setView('agent');setChoice(undefined)}}><Briefcase size={16} aria-hidden="true"/> Empresário</button>
   </div>
   {view==='staff'? <div className="vc-team-roster">
+    <p>Escolha a ajuda para o seu momento. Cada salário sai do caixa; manter todos compromete a reserva mesmo numa temporada ruim.</p>
     {TEAM_ROLE_IDS.map(role=>{
      const job=staff?.[role],data=TEAM_ROLES[role]
      const quote=personalTeamQuote(career,{kind:'hire',role},elapsed)

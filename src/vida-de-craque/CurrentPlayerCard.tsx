@@ -1,3 +1,4 @@
+import {effectivePosition} from './veteran-role'
 import { careerShirtNumber } from './field-career.ts'
 import { Minus, TrendingDown, TrendingUp } from 'lucide-react'
 import AthletePortrait from './AthletePortrait'
@@ -27,7 +28,7 @@ export default function CurrentPlayerCard({career,showDelta=false,variant='compa
  const Trend=direction==='up'?TrendingUp:direction==='down'?TrendingDown:Minus
  const changeDescription=change===undefined?undefined:change===0?'Geral sem mudança':(change>0?'Geral subiu ':'Geral caiu ')+Math.abs(change)+(Math.abs(change)===1?' ponto':' pontos')
  const appearance=career.mode==='lenda'&&validAthleteAppearance(career.appearance)?career.appearance:undefined
- const position=positionInfo(career.position).name
+ const position=positionInfo(effectivePosition(career)).name
  const profile=variant==='profile'
  return <section className={'vc-live-card vc-live-card--'+variant} aria-label="Carta atual do jogador" data-overall={overall}>
   <div className="vc-live-card-inner">

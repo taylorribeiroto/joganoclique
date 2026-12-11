@@ -1,7 +1,8 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {acknowledgeNews, createCareer, playerOverall, representativeCommission, resolveRoleDecision, validCareer} from '../src/vida-de-craque/engine.ts'
-import {activateCareerLife,lifeMatchModifiers,recordLifeTransfer} from '../src/vida-de-craque/life-career.ts'
+import {activateCareerLife,lifeMatchModifiers,lifeTrainingQuote,recordLifeTransfer,takeLifeTraining} from '../src/vida-de-craque/life-career.ts'
+import {renownedMarketPreference} from '../src/vida-de-craque/renowned-agents.ts'
 import {financeNetWorth,settleSeasonFinances,validLifeFinance} from '../src/vida-de-craque/life-finance.ts'
 import {personalTeamQuote,retirePersonalTeam,seasonRepresentativeCommission,settlePersonalTeam,takePersonalTeamAction,teamClosingCost,teamMonthlyCost,validPersonalTeam} from '../src/vida-de-craque/personal-team.ts'
 
@@ -153,4 +154,26 @@ test('troca no meio da temporada preserva a comissão salarial dos meses anterio
  assert.equal(seasonRepresentativeCommission({...changed,year:c.year+1}),.045)
  assert.ok(validPersonalTeam(clone(changed).personalTeam))
  assert.equal(validPersonalTeam({...changed.personalTeam,wageTransition:{rate:.22,elapsed:6}}),false)
+})
+
+test('preparador dosando carga e psicólogo treinando foco não tornam toda sessão melhor',()=>{
+ const initial=active('lenda')
+ const prep=takePersonalTeamAction(initial,staff('hire','prep'))
+ const mental=takePersonalTeamAction(initial,staff('hire','mental'))
+ const press=takePersonalTeamAction(initial,staff('hire','press'))
+ assert.equal(lifeTrainingQuote(prep,'fisico').effects.condition,lifeTrainingQuote(initial,'fisico').effects.condition+2)
+ assert.equal(lifeTrainingQuote(mental,'mental').effects.mental,lifeTrainingQuote(initial,'mental').effects.mental+2)
+ assert.deepEqual(lifeTrainingQuote(prep,'mental').effects,lifeTrainingQuote(initial,'mental').effects)
+ assert.deepEqual(lifeTrainingQuote(press,'fisico').effects,lifeTrainingQuote(initial,'fisico').effects)
+ assert.equal(lifeTrainingQuote(prep,'fisico').cost,lifeTrainingQuote(initial,'fisico').cost)
+ assert.ok(teamClosingCost(prep)>0)
+ const control=takeLifeTraining(initial,'fisico'), tuned=takeLifeTraining(prep,'fisico')
+ assert.equal(tuned.life.metrics.condition,control.life.metrics.condition+2)
+ assert.equal(tuned.year,initial.year)
+ assert.ok(validCareer(clone(tuned)))
+ const event={...prep,pendingFixture:{}}
+ assert.equal(takeLifeTraining(event,'fisico'),event)
+ const brazil={country:'Brasil',tier:2}, abroad={country:'Portugal',tier:2}
+ assert.ok(renownedMarketPreference('helena-valverde',abroad,'Brasil',2)>renownedMarketPreference('helena-valverde',brazil,'Brasil',2))
+ assert.ok(renownedMarketPreference('livia-saldanha',brazil,'Brasil',2)>renownedMarketPreference('livia-saldanha',abroad,'Brasil',2))
 })

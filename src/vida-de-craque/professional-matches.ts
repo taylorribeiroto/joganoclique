@@ -5,7 +5,7 @@ import { BOOT_SPONSORSHIP_EVENT_ID, legacyBootSponsorshipEvent } from './boot-sp
 import { featuredMatchRivals } from './rival-transfers.ts'
 
 export type PendingProfessionalMatch = {
- stage:'central'|'veteran'; event:string; index:number; season:number; cupFormat?:1; bootOfferVersion?:1; opening?:MatchChoice; goalMoments?:true; featuredChoices?:true; derbyPrep?:DerbyPreparation; during?:MatchChoice|SetPieceChoice|FieldMatchAction
+ stage:'central'|'veteran'; event:string; index:number; season:number; cupFormat?:1; bootOfferVersion?:1; positionalPlay?:1; opening?:MatchChoice; goalMoments?:true; featuredChoices?:true; derbyPrep?:DerbyPreparation; during?:MatchChoice|SetPieceChoice|FieldMatchAction
 }
 export type ProfessionalMatchView = {
  club:string; opponent:string; competition?:'cup'; finalWinner?:Result['finalWinner']; derby?:string; season:number; round:number; status:'week'|'pre'|'live'|'full';nextMinute?:81
@@ -22,7 +22,7 @@ export function validPendingMatch(value:unknown,c:Career):value is PendingProfes
  const x=value as Partial<PendingProfessionalMatch>
  return (x.stage==='central'||x.stage==='veteran')&&short(x.event,100)&&numberIn(x.index,0,12)&&x.season===c.year+1&&
   (x.opening===undefined||validTactic(x.opening))&&(x.goalMoments===undefined||x.goalMoments===true)&&
-  (x.cupFormat===undefined||x.cupFormat===1)&&(x.bootOfferVersion===undefined||x.bootOfferVersion===1&&x.event===BOOT_SPONSORSHIP_EVENT_ID)&&(x.featuredChoices===undefined||x.featuredChoices===true)&&
+  (x.positionalPlay===undefined||x.positionalPlay===1)&&(x.cupFormat===undefined||x.cupFormat===1)&&(x.bootOfferVersion===undefined||x.bootOfferVersion===1&&x.event===BOOT_SPONSORSHIP_EVENT_ID)&&(x.featuredChoices===undefined||x.featuredChoices===true)&&
   (x.derbyPrep===undefined||(x.featuredChoices===true&&isDerbyPreparation(x.derbyPrep)))&&
   (x.during===undefined||(x.featuredChoices===true&&x.opening!==undefined&&(validTactic(x.during)||isSetPieceChoice(x.during)||isFieldMatchAction(x.during)&&!x.during.startsWith('decisivo'))))
 }
@@ -59,7 +59,7 @@ export function replaySeasonChoice(c:Career,plan:PendingProfessionalMatch,settin
  if(event?.id!==plan.event&&/^conduta-antidoping-(exame|remedio)$/.test(event?.id??''))event=find(true)
  if(event?.id!==plan.event)event=find(true,plan.event)
  if(event?.id!==plan.event||!event.choices[plan.index])throw new SavedPreparationUnavailable('A escolha que preparou esta partida não está mais disponível')
- const control:SeasonFixtureControl={...settings,derbyPrep:plan.derbyPrep,eventOverride:event,...(plan.cupFormat===undefined?{legacyPreparedCup:true}:{})}
+ const control:SeasonFixtureControl={...settings,derbyPrep:plan.derbyPrep,eventOverride:event,...(plan.positionalPlay===undefined?{legacyPositionChoices:true as const}:{}),...(plan.cupFormat===undefined?{legacyPreparedCup:true}:{})}
  return plan.stage==='central'?decide(c,plan.index,control):decideVeteran(c,plan.index,control)
 }
 export function previewSeasonChoice(c:Career,plan:PendingProfessionalMatch):Career {

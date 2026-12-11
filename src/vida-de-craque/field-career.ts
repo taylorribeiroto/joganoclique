@@ -1,3 +1,6 @@
+import {effectivePosition} from './veteran-role.ts'
+import {isPositionalAction,isPositionalScene,positionalOptions,positionalPlay,positionalRole,positionalText,type PositionalAction,type PositionalScene} from './positional-play.ts'
+import {recordAudience} from './follower-audience.ts'
 import type { PressMeta } from './press-facts.ts'
 import type { Career } from './engine.ts'
 import type { Fixture, MatchLine, Result } from './matches.ts'
@@ -88,11 +91,12 @@ const choices = {
   {id:'rival-respeitar',label:'Responder jogando e respeitar a torcida',detail:'Guarde o foco para a rodada. Sua imagem melhora, mas você abre mão da repercussão provocada pela rivalidade.'},
  ],
 } as const
-export type FieldSceneKind=keyof typeof choices
-export type FieldMatchAction=(typeof choices)[FieldSceneKind][number]['id']
+type ClassicScene=keyof typeof choices
+export type FieldSceneKind=ClassicScene|PositionalScene
+export type FieldMatchAction=(typeof choices)[ClassicScene][number]['id']|PositionalAction
 export const isTeammateMatchAction=(v:unknown):v is (typeof choices.teammate)[number]['id']=>choices.teammate.some(o=>o.id===v)
-const sceneOf=(a:FieldMatchAction):FieldSceneKind=>a.startsWith('penalti')?'penalty':a.startsWith('decisivo')?'decisive':a.startsWith('arbitro')?'referee':isTeammateMatchAction(a)?'teammate':'rival'
-export const isFieldMatchAction=(v:unknown):v is FieldMatchAction=>Object.values(choices).some(rows=>rows.some(o=>o.id===v))
+const sceneOf=(a:Exclude<FieldMatchAction,PositionalAction>):ClassicScene=>a.startsWith('penalti')?'penalty':a.startsWith('decisivo')?'decisive':a.startsWith('arbitro')?'referee':isTeammateMatchAction(a)?'teammate':'rival'
+export const isFieldMatchAction=(v:unknown):v is FieldMatchAction=>isPositionalAction(v)||Object.values(choices).some(rows=>rows.some(o=>o.id===v))
 const refereeContext=(f:Fixture)=>f.competition==='cup'?'final':recordedRivalryName(f.club,f.opponent)?'clássico':undefined
 const textByScene={
  penalty:['Pênalti para seu time','Falta dentro da área. Quem vai assumir a cobrança?'],
@@ -123,11 +127,13 @@ export function fieldMatchScene(c:Career,f:Fixture){
   else if(close&&(variance===1||variance===10)&&!scheduledOfficialSetPiece(c,f)&&
    (c.position==='Goleiro'||(c.mode==='rapido'?rapidPlayVariant(f)%2!==0:f.seed%4>=(c.sportingState?.freeKicks!==undefined?2:1)))&&
    !c.matchHistory?.some(m=>m?.season>=f.season-3&&m.line?.some(l=>isTeammateMatchAction(l.fieldAction))))kind='teammate'
+  else if(f.positionalPlay===1&&close&&!scheduledOfficialSetPiece(c,f)&&(variance%3!==2||c.position==='Goleiro'))kind=positionalRole(effectivePosition(c))
  }else if(close&&c.position!=='Goleiro'&&(variance%4!==0||wearsTen(c)||c.captainClub===c.club)&&
   // No Rápido, ter margem de um gol não obriga a cair sempre no mesmo menu.
   // Na frente ou atrás, os lances especializados já leem o placar por si.
   (c.mode!=='rapido'||f.scoreUs===f.scoreThem&&variance%3===1))kind='decisive'
  if(!kind)return
+ if(isPositionalScene(kind))return {kind,minute:57,title:positionalText[kind][0],story:positionalText[kind][1],options:positionalOptions[kind]}
  const context=kind==='referee'?refereeContext(f):undefined
  const story=context==='final'?'A final está apertada. O árbitro viu o contato, mas mandou o jogo seguir. O banco e a arquibancada pedem a falta.':
   context==='clássico'?'O clássico está tenso. O árbitro não marca a falta e manda seguir. A torcida protesta enquanto você decide como reagir.':
@@ -136,8 +142,12 @@ export function fieldMatchScene(c:Career,f:Fixture){
 }
 
 export function fieldAttempt(choice:FieldMatchAction,f:Fixture,talent:number,mental:number,physical:number,official:boolean,rng:()=>number) {
- const k=sceneOf(choice)
  const cardRoll=rng()
+ if(isPositionalAction(choice)){
+  const play=positionalPlay(choice,f,talent,mental,physical)
+  return {attack:Math.max(.025,Math.min(.63,play.attack)),danger:play.danger,card:undefined}
+ }
+ const k=sceneOf(choice)
  // Pressão e baixa compostura aumentam a chance de uma discussão acabar em expulsão.
  const red=Math.max(.12,Math.min(.40,.21+(65-mental)*.0025+(refereeContext(f) ? .06 : 0)))
  const card:MatchLine['card']=choice==='arbitro-discutir'?(cardRoll<red?'vermelho':cardRoll<.86?'amarelo':undefined):
@@ -157,7 +167,15 @@ export function fieldAttempt(choice:FieldMatchAction,f:Fixture,talent:number,men
   card==='vermelho'?.50:choice==='arbitro-discutir'||choice==='rival-provocar'?.33:.18
  return {attack:Math.max(.08,Math.min(.89,attack)),danger,card}
 }
-export function fieldMatchLine(choice:FieldMatchAction,minute:number,attack:boolean,card?:MatchLine['card']):MatchLine{
+export function fieldMatchLine(choice:FieldMatchAction,minute:number,attack:boolean,card?:MatchLine['card'],danger=false):MatchLine{
+ if(isPositionalAction(choice)){
+  const play=positionalPlay(choice,{opponentTier:3},60,60,60)
+  const goalkeeper=choice.startsWith('pos-goleiro-')
+  const text=attack?(play.personal?'GOL! Você marcou com a jogada.':play.assist?'GOL! Seu passe deixou o companheiro em condição de marcar.':'Seu time recuperou a bola e marcou na sequência.'):''
+  return {minute,text:(danger&&!attack?play.breakdown:play.clear)+(text?' '+text:!goalkeeper&&!danger?' A jogada não terminou em gol.':''),
+   kind:attack?'goal':goalkeeper&&!danger?'save':'event',fieldAction:choice,
+   ...(attack?{scorer:play.personal?'athlete':'teammate',...(play.assist?{assisted:true}:{})}:{})}
+ }
  const k=sceneOf(choice)
  const personal=choice==='penalti-assumir'||choice==='decisivo-responsa'
  const assist=choice==='decisivo-time'
@@ -227,6 +245,17 @@ export function recordFieldMatch(c:Career,f:Fixture,participated:boolean,previou
    publish('erro-decisivo','erroDecisivo','Finalização decisiva não entra',line,'ruim')
   }else if(l.fieldAction==='decisivo-time'){trust+=2;morale+=l.kind==='goal'?3:-1}
   else if(l.fieldAction==='decisivo-recuar'){trust+=1;form+=2;fans-=2}
+  if(isPositionalAction(l.fieldAction)){
+   const conceded=f.line.some(step=>step.minute===l.minute+4&&step.scorer==='opponent')
+   const productive=l.kind==='goal'&&(l.scorer==='athlete'||l.assisted)
+   const defensive=!conceded&&(/goleiro|cobrir|pressao/.test(l.fieldAction))
+   if(productive){form+=2;trust+=2}
+   if(defensive){form+=l.fieldAction==='pos-goleiro-sair'?3:2;trust+=l.fieldAction==='pos-goleiro-comando'?3:2}
+   if(conceded){trust-=2;form-=1}
+   details.push(conceded?'O risco do lance pesou na avaliação da comissão.':
+    defensive?'A comissão valorizou a intervenção que protegeu o placar.':
+    productive?'A comissão valorizou sua participação direta no gol.':'O lance foi registrado sem crédito de gol ou assistência.')
+  }
   if(l.fieldAction==='arbitro-discutir'){
    x.incidents=(x.incidents??0)+1
    if(l.card==='vermelho'){
@@ -286,7 +315,7 @@ export function recordFieldMatch(c:Career,f:Fixture,participated:boolean,previou
   ...(locker?{lifeState:{...group,lockerRoom:score(group.lockerRoom+locker)}}:{}),
   life:{...c.life,metrics},stats:{...c.stats,disciplina:score(c.stats.disciplina+discipline),reputacao:score(c.stats.reputacao+image)},
   publicLife:{...publicLife,image:score(publicLife.image+image),directors:score(publicLife.directors+directors),
-   followers:score(publicLife.followers+followers,FIELD_BALANCE.followersCap)},
+   ...recordAudience(publicLife,score(publicLife.followers+followers,FIELD_BALANCE.followersCap),'clube')},
   money:c.money-availableFine,finance:availableFine?financeMovement(c,'Multa disciplinar do clube',-availableFine,{season:f.season}):c.finance,
   marketValue:c.marketValue?Math.min(FIELD_BALANCE.marketCap,Math.round(c.marketValue*(1+value))):undefined,
  },stories,details:details.join(' ')}

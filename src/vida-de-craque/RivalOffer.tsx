@@ -1,3 +1,5 @@
+import ClubProjectFields from './ClubProjectFields'
+import type {Career} from './engine'
 import { localMoneyReference,transferMoney } from './transfer-currency'
 import { useEffect, useId, useRef, useState } from 'react'
 import { ArrowLeft, ArrowRight, Check, CircleAlert, FileSignature, Handshake, Shield, Swords } from 'lucide-react'
@@ -8,8 +10,9 @@ import './rival-offer.css'
 
 type Action = RivalAction
 
-export default function RivalOffer({ window, onResolve, canCounter = false }: {
+export default function RivalOffer({ window, career, onResolve, canCounter = false }: {
  window: RivalWindow
+ career?: Career
  onResolve: (action: Action) => void
  canCounter?: boolean
 }) {
@@ -86,7 +89,9 @@ export default function RivalOffer({ window, onResolve, canCounter = false }: {
    <div><dt>Taxa para seu clube</dt><dd>{(offer.fee??0)>0?transferMoney(offer.fee??0):'Sem taxa'}</dd><small>Não entra no seu caixa</small></div>
    <div><dt>Duração do contrato</dt><dd>{seasons} {seasons===1?'temporada':'temporadas'}</dd></div>
    <div><dt>Papel previsto</dt><dd>{offer.projectedRole??'Disputa por vaga'}</dd></div>
+   {career&&<ClubProjectFields career={career} offer={offer} windowSeason={season}/>}
   </dl>
+  {window.oldTeammate&&<p className="vc-rival-interest"><strong>Um rosto conhecido:</strong> {window.oldTeammate.name} ainda joga ali. {window.oldTeammate.trust>=65?'A relação de vocês ajuda seu empresário na contraproposta.':window.oldTeammate.trust<40?'O atrito anterior torna a contraproposta mais difícil.':'O reencontro não muda as condições da oferta.'}</p>}
   {offer.interest&&<p className="vc-rival-interest">{offer.interest}</p>}
   <div className="vc-rival-stakes"><CircleAlert size={16} aria-hidden="true"/><div><strong>Como a torcida pode reagir</strong>
    <p>Ir para o rival dá exposição, mas pode desgastar sua imagem com a torcida atual. Ficar reforça seu vínculo com o clube. Não há garantia de titularidade.</p>

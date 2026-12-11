@@ -246,3 +246,75 @@ test('aos 81 no Rápido, perder por um gol muda as opções em vez de repetir a 
  }
  assert.ok(behind>=6&&ahead>=6&&scenes.size>=3&&options.size>=9&&credited>0,{behind,ahead,scenes:[...scenes],credited})
 })
+
+test('Goleiro, volante e atacante recebem escolhas e consequências específicas no Rápido',()=>{
+ const expectations={
+  Goleiro:['pos-goleiro-sair','pos-goleiro-comando'],
+  Volante:['pos-volante-quebrar','pos-volante-cobrir'],
+  Centroavante:['pos-centroavante-atacar','pos-centroavante-pivo'],
+ }
+ for(const [position,[first,second]] of Object.entries(expectations)){
+  let checked=0,distinct=0,cover=0,goal=0,assists=0
+  for(let seed=1;seed<=100;seed++){
+   let c={...player(Math.imul(seed,3266489917)>>>0,7),position,rapidPersonalSeason:8,
+    rapidSignatures:{distance:true,luxury:true,vip:true}}
+   for(let i=0;i<8&&rapidSeasonOffice(c);i++)c=acknowledgeNews(resolveRapidSeasonOffice(c,0))
+   const game=rapidSeasonMatch(c)
+   if(!game?.options.some(o=>o.id===first))continue
+   assert.equal(game.minute,57)
+   assert.ok(game.options.some(o=>o.id===second))
+   const a=resolveRapidSeasonMatch(c,first),b=resolveRapidSeasonMatch(c,second)
+   const ra=a.matchHistory.at(-1),rb=b.matchHistory.at(-1)
+   assertSave(a);assertSave(b)
+   assert.equal(a.year,c.year+1)
+   assert.equal(b.year,c.year+1)
+   assert.ok(ra.line.some(l=>l.fieldAction===first))
+   assert.ok(rb.line.some(l=>l.fieldAction===second))
+   assert.equal(ra.playerGoals,ra.line.filter(l=>l.scorer==='athlete').length)
+   assert.equal(ra.playerAssists,ra.line.filter(l=>l.assisted).length)
+   assert.equal(rb.playerGoals,rb.line.filter(l=>l.scorer==='athlete').length)
+   assert.equal(rb.playerAssists,rb.line.filter(l=>l.assisted).length)
+   if(position==='Goleiro'){
+    assert.ok([...ra.line,...rb.line].every(l=>!l.fieldAction?.startsWith('pos-goleiro-')||l.scorer!=='athlete'&&!l.assisted))
+    cover+=Number(ra.line.some(l=>l.fieldAction===first&&l.kind==='save'))
+   }
+   if([ra.scoreUs,ra.scoreThem,ra.playerGoals,ra.playerAssists,a.coachTrust].join()!==[rb.scoreUs,rb.scoreThem,rb.playerGoals,rb.playerAssists,b.coachTrust].join())distinct++
+   goal+=Number(ra.line.some(l=>l.fieldAction===first&&l.scorer==='athlete'))
+   assists+=Number((position==='Volante'?ra:rb).line.some(l=>l.fieldAction===(position==='Volante'?first:second)&&l.assisted))
+   checked++
+  }
+  assert.ok(checked>=3&&distinct>0,JSON.stringify({position,checked,distinct}))
+  assert.ok(position==='Goleiro'?cover>0:position==='Volante'?assists>0:goal>0&&assists>0,JSON.stringify({position,checked,cover,goal,assists}))
+ }
+})
+
+test('Profissional recarrega as escolhas da posição e mantém partidas antigas sem a nova pauta',()=>{
+ let checked=0
+ for(let seed=1;seed<=115&&!checked;seed++){
+  const c={...player(Math.imul(seed,1103515245)>>>0),mode:'lenda',position:'Goleiro',decisionLimit:22,medicalForecastSeason:9}
+  let s={...createProfessionalCareer(c,true),career:c,seasonProgress:43,decisionCount:301}
+  for(let i=0;i<8&&s.career.year===8;i++){
+   const d=professionalDecision(s)
+   if(!d?.choices?.length)break
+   const choice=d.choices.find(o=>o.id.endsWith(':pos-goleiro-linha'))
+   if(choice){
+    const old={...s,pendingMatch:{...s.pendingMatch}}
+    delete old.pendingMatch.positionalPlay
+    assert.ok(validProfessionalSave(old))
+    assert.ok(!professionalDecision(old).choices.some(o=>o.id.includes('pos-goleiro')))
+    const saved=JSON.parse(JSON.stringify(s))
+    assert.equal(professionalDecision(saved).id,d.id)
+    assert.ok(professionalDecision(saved).choices.some(o=>o.id===choice.id))
+    s=applyProfessionalChoice(saved,choice.id,true)
+    assert.ok(validProfessionalSave(s))
+    const result=s.career.matchHistory.at(-1)
+    assert.ok(result?.line.some(l=>l.fieldAction==='pos-goleiro-linha'))
+    assert.equal(s.career.matchHistory.filter(m=>m.season===9).length,1)
+    checked++
+    break
+   }
+   s=applyProfessionalChoice(s,d.choices.find(o=>o.id.endsWith(':equilibrar'))?.id??d.choices[0].id,true)
+  }
+ }
+ assert.equal(checked,1)
+})

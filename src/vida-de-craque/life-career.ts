@@ -1,4 +1,7 @@
-import {personalTeamEffects,syncPersonalAgent} from './personal-team.ts'
+import {stageFamilyRelocation,validFamilyRelocation,type FamilyRelocation} from './family-relocation.ts'
+import {personalTeamEffects,staffTrainingAdjustment,syncPersonalAgent} from './personal-team.ts'
+import {recordAudience} from './follower-audience.ts'
+import {retirementFundingPaths,type RetirementPath} from './retirement-projects.ts'
 import {recordLifeHistory,type LifeHistoryEntry} from './life-history.ts'
 import {activeRomance,careerRomanceHistory,trackFamilyRomance,validRomanceLog,writeRomance,type RomanceLog} from './romance-history.ts'
 import {conductSummary} from './conduct-events.ts'
@@ -24,7 +27,7 @@ type Child=Person&{id:string;bornSeason:number}
 type Family={
  marital:LifeMarital;children:number;home:LifeHome;engaged?:boolean;togetherSince?:number;engagedSince?:number;marriedSince?:number;
  childExpectedSince?:number;childOtherParent?:string;declinedChildren?:boolean;childrenRecords?:Child[];
- lastFamilyEventSeason?:number;lastFamilyReason?:string;seasonPartyTotal?:number;seasonScandalTotal?:number;legacyWaitSeason?:number;
+ lastFamilyEventSeason?:number;lastFamilyReason?:string;residenceCountry?:string;relocation?:FamilyRelocation;seasonPartyTotal?:number;seasonScandalTotal?:number;legacyWaitSeason?:number;
 }
 type Snapshot={overall:number;rating:number;injuries:number}
 export type CareerLife={version:1;metrics:Metrics;people:Record<LifePerson,Person>;traits:string[];tags:Partial<Record<LifeTag,number>>;
@@ -74,6 +77,8 @@ function validFamily(f:Family){
   [f.seasonPartyTotal,f.seasonScandalTotal].every(x=>x===undefined||Number.isInteger(x)&&x>=0&&x<=10_000)&&
   (f.declinedChildren===undefined||typeof f.declinedChildren==='boolean')&&
   (f.lastFamilyReason===undefined||boundedText(f.lastFamilyReason,300))&&
+  (f.residenceCountry===undefined||boundedText(f.residenceCountry,80)&&!!f.residenceCountry.trim())&&
+  (f.relocation===undefined||validFamilyRelocation(f.relocation))&&
   (f.childOtherParent===undefined||boundedText(f.childOtherParent,60))&&
   (f.childrenRecords===undefined||Array.isArray(f.childrenRecords)&&f.childrenRecords.length===f.children&&
    new Set(f.childrenRecords.map(x=>x?.id)).size===f.children&&f.childrenRecords.every(x=>!!x&&boundedText(x.id,34)&&boundedText(x.name,60)&&meter(x.level)&&
@@ -462,7 +467,7 @@ export function applyLinkedChoice(before:Career,after:Career,event:Event,choice:
   if(x.followers!==undefined||x.marital==='casado'||x.splitProperty){
    const pub=after.publicLife
    if(pub)after={...after,publicLife:{...pub,image:score(pub.image+(effects.image??0)),
-    followers:Math.round(clamp(pub.followers+(x.followers??0),0,CELEBRITY_BALANCE.followerCap))}}
+    ...recordAudience(pub,Math.round(clamp(pub.followers+(x.followers??0),0,CELEBRITY_BALANCE.followerCap)),'entretenimento')}}
   }
   const evaluation=medical?.detail
   const news=evaluation&&after.pendingNews?{...after.pendingNews,
@@ -531,7 +536,7 @@ export function recordLifeTransfer(before:Career,after:Career):Career{
   if(life.family.marital==='namorando'||life.family.marital==='casado')life=stampPerson(life,'partner',F.abroad.partner,reason)
  }
  life=append(life,before,'Novo clube: '+after.club,foreign?'Mudança de país: adaptação e distância da família.':'Novo vestiário e novo treinador.')
- return impact(after,start,life)
+ return stageFamilyRelocation(before,impact(after,start,life))
 }
 const totalParties=(c:Career,l:CareerLife)=>Math.max(l.tags.party??0,(c.publicLife as {partyStats?:{attended:number}}|undefined)?.partyStats?.attended??0)
 function nextFamilyPublicPressure(c:Career,l:CareerLife){
@@ -591,7 +596,12 @@ export function lifeTrainingQuote(c:Career,action:TrainingAction){
  const reason=c.completed?'A carreira já terminou.':c.pendingFixture||c.pendingPostMatchPress||c.pendingGoalMoment?'Conclua a partida antes de marcar outro treino.':
   used>=B.maxTrainingPerSeason?'Limite de sessões extras desta fase do calendário.':cost>c.money?'Saldo insuficiente para agendar.':
   c.recovery&&(action==='extra'||action==='fisico')?'Você está no departamento médico.':undefined
- return {cost,effects:item.effects,available:!reason,reason}
+ const supported=staffTrainingAdjustment(c,action)
+ const base:Partial<Record<LifeMetric,number>>=item.effects
+ const effects={...base}
+ if(supported?.effects.condition)effects.condition=(base.condition??0)+supported.effects.condition
+ if(supported?.effects.mental)effects.mental=(base.mental??0)+supported.effects.mental
+ return {cost,effects,available:!reason,reason,support:supported?.detail}
 }
 export function takeLifeTraining(c:Career,action:TrainingAction):Career{
  const q=lifeTrainingQuote(c,action);if(!q.available)return c
@@ -619,7 +629,7 @@ export function legacyLifePaths(c:Career){
  const l=lifeOf(c),t=l.tags
  const coach=legacyLifeCoachEligibility(c)
  const investments=careerInvestmentLegacy(c)
- const results=[
+ const results:RetirementPath[]=[
   {id:'tecnico',title:'Técnico',eligible:coach.eligible,requirements:coach.requirements,text:coach.eligible?'Sua formação, disciplina, experiência e liderança abriram portas.':'Para treinar um time, cumpra todos os requisitos abaixo até se aposentar.'},
   {id:'comentarista',title:'Comentarista',eligible:(t.media??0)>=3||c.fame>=85,text:'As entrevistas e a imagem pública construíram uma audiência.'},
   {id:'empresario',title:'Empresário',eligible:l.people.agent.level>=65&&(t.professional??0)>=3,text:'Os contatos e a relação com representantes ajudam a montar uma agência.'},
@@ -627,6 +637,7 @@ export function legacyLifePaths(c:Career){
    text:investments.educator?'Os ganhos e o capital investido ajudam a financiar a formação de atletas.':'Uma reserva em caixa ou bons resultados na carteira permitem financiar a formação de atletas.'},
   {id:'negocios',title:'Gestor de negócios',eligible:investments.entrepreneur,
    text:investments.entrepreneur?'O histórico de negócios lucrativos e a reserva abriram espaço para administrar novas operações.':'Tenha lucro líquido nos negócios, resultados positivos em pelo menos duas temporadas e uma reserva em caixa.'},
+  ...retirementFundingPaths(c),
   {id:'tranquilo',title:'Vida fora do futebol',eligible:true,text:debtPenalty(c)||c.money<(c.monthlySalary??B.reserveSalary)*2?'O orçamento apertou: o primeiro desafio é reorganizar as contas.':'Você tem reservas para escolher o próximo passo com calma.'},
   ...(conductSummary(c).appointments?[{id:'politica',title:'Entrar na política',eligible:true,
     text:'Seus contatos renderam um convite para disputar um cargo fictício após o futebol. Aceitar inicia esse novo capítulo, sem garantir eleição.'}]:[])

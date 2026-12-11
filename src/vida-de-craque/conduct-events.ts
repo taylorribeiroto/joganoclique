@@ -1,3 +1,4 @@
+import {recordAudience} from './follower-audience.ts'
 import {adjustCommercialRelationship,commercialActiveContracts,endCommercialAgreement} from './commercial-sponsorship.ts'
 import {commercialBrand} from './commercial-brands.ts'
 import {NEWS_LIMIT,type Career,type Choice,type Event,type NewsOutcome,type SeasonSummary} from './engine.ts'
@@ -389,7 +390,7 @@ export function commitConductChoice(before:Career,after:Career,event:Event,choic
  }else return after
  c.conduct=track
  p.image=clamp(p.image+image);p.directors=clamp(p.directors+directors)
- p.followers=clamp(p.followers+followers,0,CELEBRITY_BALANCE.followerCap)
+ Object.assign(p,recordAudience(p,clamp(p.followers+followers,0,CELEBRITY_BALANCE.followerCap),event.id.startsWith(politicalId)?'entretenimento':'clube'))
  p.engagement=clamp(p.engagement+engagement);p.heat=clamp(p.heat+heat)
  c.publicLife=p
  c.fanAffinity=clamp((c.fanAffinity??50)+fans)

@@ -11,3 +11,9 @@
 .vc-wealth-pager{display:flex;gap:.5rem;align-items:center;justify-content:space-between}
 .vc-wealth-pager button{min-width:2.75rem;justify-content:center}
 .vc-wealth-item>.vc-life-action{justify-self:start}
+.vc-wealth-forecast{border-top:1px solid #64748b55;padding-top:.5rem;min-width:0;overflow-wrap:anywhere}
+.vc-wealth-forecast summary{cursor:pointer;font-weight:650}
+.vc-wealth-forecast[open] summary{margin-bottom:.45rem}
+.vc-wealth-forecast dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.3rem;margin:.4rem 0}
+.vc-wealth-forecast dl div{min-width:0;padding:.35rem;border:1px solid #64748b55;border-radius:.35rem;font-size:.77rem}
+.vc-wealth-forecast dd{margin:0;font-weight:700}

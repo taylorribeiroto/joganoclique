@@ -1,3 +1,4 @@
+import {veteranRoleLabel} from './veteran-role'
 import { careerUiAge,careerUiSeason } from './career-chronology'
 import { pressBrandForCountry } from './press-brands'
 import { ArrowLeft, ArrowUpRight, CalendarDays, ChevronRight, Columns3, Coins, Gauge, Newspaper, Shield, Shirt, Trophy, UsersRound } from 'lucide-react'
@@ -51,7 +52,7 @@ export function ArenaPlayerPortrait({career,onClub}:{career:Career;onClub?:()=>v
  return <div className="vc-pro-player">
    <ProfessionalShirt career={career}/>
    {onClub?<button type="button" className="vc-pro-player-club" onClick={onClub} aria-label={'Abrir ficha do clube: '+career.club}>{club}</button>:<div className="vc-pro-player-club">{club}</div>}
-   <div className="vc-pro-player-identity"><h2>{career.name}</h2><p>{career.position} · {careerUiAge(career)} anos {career.nationality&&<CountryFlag country={career.nationality}/>}</p></div>
+   <div className="vc-pro-player-identity"><h2>{career.name}</h2><p>{veteranRoleLabel(career)??career.position} · {careerUiAge(career)} anos {career.nationality&&<CountryFlag country={career.nationality}/>}</p></div>
  </div>
 }
 

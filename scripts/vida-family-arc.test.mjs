@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { createCareer,applyCareerSideDecision } from '../src/vida-de-craque/engine.ts'
+import { acknowledgeNews,createCareer,applyCareerSideDecision,resolveMarket,validCareer } from '../src/vida-de-craque/engine.ts'
 import { activateCareerLife, familyChildren,familyEventFor,recordLifeTransfer,settleLifeSeason,validCareerLife,familyStatus,familyHome } from '../src/vida-de-craque/life-career.ts'
 import { activateCelebrityWorld } from '../src/vida-de-craque/celebrity-world.ts'
+import {chooseFamilyRelocation,familyRelocationView} from '../src/vida-de-craque/family-relocation.ts'
 import { FAMILY_EVENTS } from '../src/vida-de-craque/family-events.ts'
 import { collectPressFacts,capturePressChanges } from '../src/vida-de-craque/press-facts.ts'
 const begin=(seed=19)=>activateCelebrityWorld(activateCareerLife({...createCareer('Rafael','Atacante','rapido',seed),year:4,age:20,
@@ -129,4 +130,37 @@ test('noitadas recorrentes aparecem como causa explícita de crise familiar',()=
  assert.match(settled.life.family.lastFamilyReason,/noitadas/)
  assert.ok(settled.life.people.partner.level<43)
  assert.match(current(settled).title,/divórcio/i)
+})
+
+test('transferência internacional confirmada dá escolha familiar real e sem duplicar custos',()=>{
+ const a=begin()
+ const before={...a,club:'Santos',clubId:'santos',life:{...a.life, family:{...a.life.family,marital:'casado',children:1}}}
+ const foreign={id:'benfica',club:'Benfica',country:'Portugal',league:'Liga Portugal',level:4,salary:62_000,bonus:85_000,seasons:2,isStay:false,kind:'transfer'}
+ const domestic={...foreign,id:'carreira-brasil',club:'Santos',country:'Brasil',isStay:true,kind:'stay'}
+ const summary={season:before.year,age:before.age,club:before.club,matches:20,goals:2,assists:3,champion:false,salary:120_000}
+ const board={...before,pendingMarket:{season:before.year,summary,offers:[foreign,domestic]}}
+ assert.equal(familyRelocationView(board),undefined)
+ const pending=acknowledgeNews(resolveMarket(board,foreign.id))
+ const q=familyRelocationView(pending)
+ assert.equal(q.from,'Brasil')
+ assert.equal(q.to,'Portugal')
+ assert.equal(q.choices.length,3)
+ assert.equal(familyRelocationView(resolveMarket(board,domestic.id)),undefined)
+ const yes=chooseFamilyRelocation(pending,'acompanhar'),visit=chooseFamilyRelocation(pending,'visitas'),no=chooseFamilyRelocation(pending,'ficar')
+ assert.equal(yes.life.family.residenceCountry,'Portugal')
+ assert.equal(visit.life.family.residenceCountry,'Brasil')
+ assert.equal(no.life.family.residenceCountry,'Brasil')
+ assert.ok(yes.money<visit.money&&visit.money<no.money&&no.money===pending.money)
+ assert.equal(pending.money-yes.money,q.choices[0].cost)
+ assert.equal(yes.finance.movements.at(-1).amount,-q.choices[0].cost)
+ assert.equal(yes.year,pending.year)
+ assert.equal(yes.monthlySalary,pending.monthlySalary)
+ assert.ok(yes.life.metrics.family>no.life.metrics.family)
+ assert.ok(yes.life.metrics.adaptation<no.life.metrics.adaptation)
+ assert.equal(yes.newsArchive.length,pending.newsArchive.length)
+ assert.equal(chooseFamilyRelocation(yes,'visitas'),yes)
+ const low={...pending,money:0}
+ assert.equal(chooseFamilyRelocation(low,'acompanhar'),low)
+ assert.notEqual(chooseFamilyRelocation(low,'ficar'),low)
+ assert.ok([yes,visit,no].every(c=>validCareer(JSON.parse(JSON.stringify(c)))))
 })

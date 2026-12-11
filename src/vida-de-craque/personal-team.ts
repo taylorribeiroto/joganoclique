@@ -6,9 +6,9 @@ import { RENOWNED_AGENTS, renownedAgentById, type RenownedAgentId } from './reno
 import { transferMoney } from './transfer-currency.ts'
 
 export const TEAM_ROLES = {
- prep: { title:'Preparador físico pessoal', impact:'Reduz o risco de novas lesões nos cálculos do jogo. Não cura uma lesão existente.', floor:900, ceiling:10500, salaryPart:.026 },
- mental: { title:'Psicólogo esportivo', impact:'Ajuda o foco e melhora a nota projetada de desempenho, sem dar pontos de overall.', floor:700, ceiling:7000, salaryPart:.019 },
- press: { title:'Assessor de imprensa', impact:'Melhora a apresentação do atleta a olheiros nas próximas janelas de transferência. Não garante uma proposta.', floor:1300, ceiling:15000, salaryPart:.038 },
+ prep: { title:'Preparador físico pessoal', impact:'Reduz o risco de novas lesões e ajuda a dosar a carga em sessões físicas. Não cura lesão existente nem libera treino proibido.', floor:900, ceiling:10500, salaryPart:.026 },
+ mental: { title:'Psicólogo esportivo', impact:'Ajuda o foco em campo e reforça sessões de trabalho mental. Não dá pontos diretos de overall.', floor:700, ceiling:7000, salaryPart:.019 },
+ press: { title:'Assessor de imprensa', impact:'Ameniza o desgaste de imagem em entrevistas e debates públicos e ajuda na apresentação a olheiros. Não apaga a polêmica nem garante proposta.', floor:1300, ceiling:15000, salaryPart:.038 },
 } as const
 export type TeamRole=keyof typeof TEAM_ROLES
 export const TEAM_ROLE_IDS=Object.keys(TEAM_ROLES) as TeamRole[]
@@ -49,6 +49,21 @@ export function personalTeamEffects(c:TeamCareer){
  const staff=c.completed?undefined:c.personalTeam?.staff
  return {rating:staff?.mental?.monthly ? .2:0,injury:staff?.prep?.monthly ? .90:1,offer:staff?.press?.monthly ? 2:0,
   reasons:staff?.mental?['Psicólogo esportivo: +0,2 na nota projetada']:[]}
+}
+/** Benefícios específicos, além dos modificadores de partida; não liberam uma ação bloqueada. */
+export function staffTrainingAdjustment(c:TeamCareer,action:string){
+ const jobs=c.completed?undefined:c.personalTeam?.staff
+ if(jobs?.prep&&(action==='fisico'||action==='extra'))return {
+  effects:{condition:2},detail:'Preparador pessoal: +2 de condição por ajustar a carga da sessão.'}
+ if(jobs?.mental&&action==='mental')return {
+  effects:{mental:2},detail:'Psicólogo esportivo: +2 de saúde mental nesta sessão de foco.'}
+}
+export function staffMediaAdjustment(c:TeamCareer,scene:{kind:string;action:string;terms:{image:number;heat:number}}){
+ if(c.completed||!c.personalTeam?.staff.press||scene.action!=='public'||!['midia','debate'].includes(scene.kind))return
+ const {image,heat}=scene.terms
+ const savedImage=Math.min(2,Math.max(0,-image)),savedHeat=Math.min(2,Math.max(0,heat))
+ if(!savedImage&&!savedHeat)return
+ return {savedImage,savedHeat,detail:'O assessor limitou parte do desgaste sem apagar o que aconteceu.'}
 }
 const agentProfile=(item:(typeof TEAM_AGENT_OPTIONS)[number])=>'profile'in item?item.profile:undefined
 const wageRate=(c:Pick<Career,'agent'|'renownedAgentId'>)=>Math.min(LIFE_FINANCE_BALANCE.lifestyle.wageCommission,representativeCommission(c.agent,c.renownedAgentId)*.44)

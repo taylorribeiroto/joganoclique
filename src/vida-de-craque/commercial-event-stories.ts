@@ -1,3 +1,4 @@
+import {recordAudience} from './follower-audience.ts'
 import type {Career,Choice,Event} from './engine.ts'
 import {COMMERCIAL_SCENE_CATALOG,type CommercialSceneSpec,type CommercialTheme} from './commercial-event-catalog.ts'
 import {CELEBRITY_BALANCE} from './celebrity-balance.ts'
@@ -256,7 +257,7 @@ export function resolveCommercialScene(c:CareerWithCommercialScenes,scene:Commer
    (image<0?' A associação comercial recebeu críticas.':'')
   tone=image<0?'ruim':'boa'
  }else return
- const pNext={...publicLife,followers:clamp(publicLife.followers+followers,0,CELEBRITY_BALANCE.followerCap),
+ const pNext={...publicLife,...recordAudience(publicLife,clamp(publicLife.followers+followers,0,CELEBRITY_BALANCE.followerCap),theme==='treino'||theme==='final'?'clube':'entretenimento'),
   image:clamp(publicLife.image+image),engagement:clamp(publicLife.engagement+Math.round(fame/2)),
   heat:clamp(publicLife.heat+heat)}
  const fromEnergy=c.evolution?.condition??c.life.metrics.condition,fromFocus=c.nextMatchReadiness??0

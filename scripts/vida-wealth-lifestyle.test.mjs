@@ -4,7 +4,7 @@ import {createCareer,validCareer} from '../src/vida-de-craque/engine.ts'
 import {activateCareerLife,settleFamilyDivorceFinances,settleLifeSeason} from '../src/vida-de-craque/life-career.ts'
 import {financeNetWorth,settleSeasonFinances,validLifeFinance,fixedCommercialBudget} from '../src/vida-de-craque/life-finance.ts'
 import {annualWealthAssetCost,quoteWealthStyle} from '../src/vida-de-craque/wealth-life-model.ts'
-import {quoteWealthOrder,takeWealthOrder,wealthSummary} from '../src/vida-de-craque/life-wealth.ts'
+import {forecastWealthPurchase,quoteWealthOrder,takeWealthOrder,wealthSummary} from '../src/vida-de-craque/life-wealth.ts'
 import {createProfessionalCareer,updateProfessionalCareerLife,validProfessionalSave} from '../src/vida-de-craque/professional-career.ts'
 
 const base=(mode='rapido',age=19)=>({...activateCareerLife(createCareer('Nilo','Meia central',mode,922,'','Direita',19,'avai','Brasil',17)),age,year:age-17,money:3_000_000,monthlySalary:12_000,pendingRoleDecision:false})
@@ -210,4 +210,50 @@ test('ostentação exige fama e bem de luxo e só afeta a rotina se a agenda for
  const empty=nextSeason(lavish,settled(lavish,{cash:0,grossSalary:0}))
  assert.ok(!settleLifeSeason(lavish,empty,summary).life.history.some(entry=>entry.title==='Rotina de ostentação'))
  assert.ok(validCareer(load(takeWealthOrder(after,sellCar))))
+})
+
+test('uma compra mostra pressão de queda salarial e marca vencida sem contar bônus nem cobrar o save',()=>{
+ const c={...base('lenda'),money:850_000,monthlySalary:18_000,fame:48,contractUntilSeason:4}
+ const season=c.year+1
+ c.commercial={principal:{brandId:'bmv',slot:'principal',startSeason:season,startMonth:1,endSeason:season,terms:{monthly:175_000}},
+  secundario:{brandId:'nivora',slot:'secundario',startSeason:season,startMonth:1,endSeason:season+1,terms:{monthly:9_000}}}
+ c.finance={...c.finance,movements:[{season,label:'Bônus de assinatura · BMV',amount:700_000}]}
+ const old=load(c),q=forecastWealthPurchase(c,'carro-esportivo')
+ assert.deepEqual(c,old)
+ assert.equal(q.season,season+1)
+ assert.equal(q.cashAfter,-40_000)
+ assert.deepEqual(q.expiring,['BMV'])
+ assert.equal(q.baseline.commercial,108_000)
+ assert.equal(q.pressure.commercial,108_000)
+ assert.equal(q.baseline.salary,216_000)
+ assert.equal(q.pressure.salary,151_200)
+ assert.equal(q.upkeep,89_000)
+ assert.ok(q.pressure.endCash<q.baseline.endCash)
+ assert.equal(q.salaryKnown,true)
+ assert.equal(forecastWealthPurchase({...c,contractUntilSeason:3},'carro-esportivo').salaryKnown,false)
+ assert.equal(forecastWealthPurchase({...c,completed:true},'carro-esportivo'),undefined)
+})
+
+test('caixa apertado permite reduzir gastos e trocar de moradia sem travar uma carreira solvente',()=>{
+ const seed={...base('lenda'),money:6_000_000,fame:72}
+ const lavish=takeWealthOrder(takeWealthOrder(seed,{action:'comprar',id:'mansao'}),style('vida-publica'))
+ const stressed={...lavish,money:100}
+ const frugal=takeWealthOrder(stressed,style('economico'))
+ assert.equal(frugal.finance.wealth.style,'economico')
+ assert.equal(frugal.money,100)
+ assert.equal(frugal.phase,seed.phase)
+ assert.equal(takeWealthOrder(frugal,style('economico')),frugal)
+ const aged={...frugal,year:frugal.year+1,age:frugal.age+1}
+ const order={action:'trocar-moradia',id:'apartamento'}
+ const quote=quoteWealthOrder(aged,order)
+ const down=takeWealthOrder(aged,order)
+ assert.equal(down.finance.wealth.home.id,'apartamento')
+ assert.equal(down.money,aged.money+quote.amount)
+ assert.ok(wealthSummary(down).upkeep<wealthSummary(aged).upkeep)
+ assert.ok(financeNetWorth(down.finance,down.money)<financeNetWorth(aged.finance,aged.money))
+ assert.ok(down.finance.movements.at(-1).label.includes('Troca para moradia'))
+ assert.equal(takeWealthOrder(down,order),down)
+ assert.equal(down.year,aged.year)
+ assert.ok(validCareer(load(down)))
+ assert.equal(takeWealthOrder({...aged,money:3_000_000},order).money,3_000_000)
 })

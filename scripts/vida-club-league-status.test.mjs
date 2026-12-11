@@ -76,3 +76,25 @@ test('participação continental só aparece com competição confirmada no rela
  assert.equal(clubLeagueStatus(input('flamengo',[withContinental])).continental.result,'Participação')
  assert.equal(clubLeagueStatus(input('flamengo',[withContinental],{completed:true})).inProgress,false)
 })
+
+test('a margem no corte vem exclusivamente do fechamento e não inclui uma tabela',()=>{
+ const table=snapshot('flamengo',5,'Rebaixado')
+ const rows=leagueStandings(table)
+ const safe=rows[rows.length-table.relegationPlaces-1]
+ const own=rows.find(x=>x.club==='Flamengo')
+ const view=clubLeagueStatus(input('flamengo',[report('Flamengo',5,{leagueTable:table,leagueStatus:'Rebaixado'})]))
+ assert.equal(view.margin.type,'below')
+ assert.equal(view.margin.points,Math.max(0,safe.points-own.points))
+ assert.equal(view.margin.games,own.played)
+ assert.equal(view.margin.cutPoints,safe.points)
+ assert.equal(view.nextFixture,undefined)
+ assert.equal(view.rows,undefined)
+})
+test('jogo em destaque informa apenas adversário real e competição; não confunde copa com liga',()=>{
+ const next={club:'Flamengo',opponent:'Fluminense',season:6,finished:false}
+ assert.deepEqual(clubLeagueStatus(input('flamengo',[],{pendingFixture:next})).nextFixture,{opponent:'Fluminense',season:6,kind:'league'})
+ assert.equal(clubLeagueStatus(input('flamengo',[],{pendingFixture:{...next,competition:'cup'}})).nextFixture.kind,'cup')
+ for(const patch of [{club:'Cruzeiro'},{finished:true},{season:4}]){
+  assert.equal(clubLeagueStatus(input('flamengo',[],{pendingFixture:{...next,...patch}})).nextFixture,undefined)
+ }
+})

@@ -613,3 +613,9 @@ img.vc-pro-player-avatar{
  }
  .vc-pro-decision-standard:has(>.vc-pro-confirm[data-selected]) .vc-pro-choices>button{scroll-margin-bottom:77px}
 }
+
+.vc-pro-routine-default{margin-block:1rem;padding:1rem;border:1px solid #83a7df55;border-radius:.9rem;background:#17294655;overflow-wrap:anywhere}
+.vc-pro-routine-default p{margin:0 0 .6rem}
+.vc-pro-routine-default .vc-pro-rows{display:flex;flex-wrap:wrap;gap:.5rem}
+.vc-pro-routine-opt-in{display:flex;align-items:flex-start;gap:.55rem;margin-block:.75rem;font-size:.9rem}
+.vc-pro-routine-opt-in input{flex:none;inline-size:1rem;block-size:1rem;margin-top:.15rem}

@@ -129,3 +129,96 @@ test('no auge +1 e −1 são possíveis sem ultrapassar a faixa; depois de 31 o 
   assert.ok(simulate(35,true,i)>=-3&&simulate(35,true,i)<=-1)
  }
 })
+
+test('volta graduada limita a primeira aparição a 20 minutos, com recaída só depois da aparição',async()=>{
+ const {simulateSeason}=await import('../src/vida-de-craque/season-simulation.ts')
+ const {returnLoadPlan,validReturnLoadRecord}=await import('../src/vida-de-craque/return-load.ts')
+ const athlete={age:34,role:'titular',quality:.84,fitness:55,discipline:80,trust:90,clubTier:4,goalsPer90:.61,assistsPer90:.18}
+ const initial=4
+ const risk=returnLoadPlan('vinte','knee','moderada',50,34,85,false,.15)
+ const rested=returnLoadPlan('vinte','knee','moderada',90,34,30,true,.15)
+ assert.ok(risk.setback>0)
+ assert.equal(rested.setback,0)
+ const aggressive=simulateSeason({...athlete,injuryGames:initial,returnLoad:risk},()=>.55)
+ const protected20=simulateSeason({...athlete,injuryGames:initial,returnLoad:rested},()=>.55)
+ const wait=simulateSeason({...athlete,injuryGames:initial+1,returnLoad:returnLoadPlan('esperar','knee','moderada',50,34,85,false,0)},()=>.55)
+ assert.equal(aggressive.returnLoad.cameo.round,initial+1)
+ assert.equal(aggressive.returnLoad.cameo.minutes,20)
+ assert.equal(protected20.returnLoad.cameo.minutes,20)
+ assert.equal(aggressive.gamesMissed,initial+risk.setback)
+ assert.equal(protected20.gamesMissed,initial)
+ assert.equal(wait.gamesMissed,initial+1)
+ assert.equal(wait.returnLoad.cameo,undefined)
+ assert.ok(protected20.minutes>aggressive.minutes)
+ assert.ok(protected20.starts<protected20.matches)
+ for(const m of [aggressive,protected20,wait])assert.ok(validReturnLoadRecord(m.returnLoad,m.clubMatches,m.gamesMissed))
+ const notCleared=simulateSeason({...athlete,injuryGames:80,returnLoad:risk},()=>.55)
+ assert.equal(notCleared.returnLoad.cameo,undefined)
+ assert.equal(notCleared.returnLoad.setback,undefined)
+})
+
+test('o plano novo é uma decisão real após o tratamento e saves antigos não ganham uma etapa retroativa',async()=>{
+ const {RETURN_LOAD_EVENT_ID,medicalReturnEvent,recoveryDecision}=await import('../src/vida-de-craque/story-football.ts')
+ const base={kind:'ankle',severity:'moderada',mechanism:'giro',gamesRemaining:7,overallPenalty:4}
+ const c={...athlete(),recovery:base}
+ const legacy=recoveryDecision(base,'conservadora',23,70,.9).recovery
+ assert.equal(medicalReturnEvent({...c,recovery:legacy}),undefined)
+ const modern=recoveryDecision(base,'conservadora',23,70,.9,false,undefined,true).recovery
+ const event=medicalReturnEvent({...c,recovery:modern})
+ assert.equal(event?.id,RETURN_LOAD_EVENT_ID)
+ assert.deepEqual(event.choices.map(ch=>ch.returnLoad),['vinte','esperar'])
+ const opted=recoveryDecision(modern,event.choices[0].recoveryApproach,23,70,.9,false,event.choices[0].returnLoad,true).recovery
+ assert.equal(opted.gamesRemaining,7)
+ assert.equal(opted.approach,'conservadora')
+ assert.equal(medicalReturnEvent({...c,recovery:opted}),undefined)
+ const waited=recoveryDecision(modern,event.choices[1].recoveryApproach,23,70,.9,false,event.choices[1].returnLoad,true).recovery
+ assert.equal(waited.gamesRemaining,8)
+ assert.equal(medicalReturnEvent({...c,recovery:waited}),undefined)
+})
+
+test('Rápido aplica a escolha de retorno ao calendário e preserva a previsão ao recarregar',()=>{
+ const c={...athlete(47),age:23,year:7,phase:7,rapidPersonalSeason:8,pendingRoleDecision:false,
+  squadRole:'titular',coachTrust:91,recovery:{kind:'muscular',severity:'leve',mechanism:'arrancada',gamesRemaining:3,overallPenalty:1},
+  injuries:1,medicalForecastSeason:8}
+ const office=E.rapidSeasonOffice(c)
+ assert.match(office.title,/retorno/i)
+ for(const dose of ['vinte','esperar']){
+  const option=office.choices.findIndex(ch=>ch.returnLoad===dose)
+  let next=E.acknowledgeNews(E.resolveRapidSeasonOffice(c,option))
+  assert.equal(next.year,c.year)
+  assert.equal(next.recovery.returnLoad,dose)
+  next=JSON.parse(JSON.stringify(next))
+  assert.ok(E.validCareer(next))
+  for(let i=0;i<8&&E.rapidSeasonOffice(next);i++)next=E.acknowledgeNews(E.resolveRapidSeasonOffice(next,0))
+  const game=E.rapidSeasonMatch(next)
+  assert.ok(game)
+  const closed=E.resolveRapidSeasonMatch(next,game.kind==='automatic'?'automatico':game.options[0].id)
+  assert.equal(closed.year,c.year+1)
+  const season=closed.seasonHistory.at(-1)
+  assert.equal(season.returnLoad.choice,dose)
+  assert.ok(E.validCareer(JSON.parse(JSON.stringify(closed))))
+  assert.ok(closed.history.some(x=>x.title==='Volta aos jogos'))
+  if(dose==='esperar')assert.equal(season.gamesMissed,4)
+  else {
+   assert.ok(season.returnLoad.cameo?.minutes<=20)
+   assert.equal(season.returnLoad.initialMissed,3)
+  }
+ }
+})
+
+test('Rápido oferece o plano após tratamento na agenda sem travar o jogo da temporada',async()=>{
+ const {RETURN_LOAD_EVENT_ID,recoveryDecision}=await import('../src/vida-de-craque/story-football.ts')
+ const injury={kind:'ankle',severity:'moderada',mechanism:'giro',gamesRemaining:7,overallPenalty:4}
+ const treatment=recoveryDecision(injury,'conservadora',24,70,.9,false,undefined,true).recovery
+ let c={...athlete(51),age:24,year:8,phase:8,rapidPersonalSeason:9,pendingRoleDecision:false,recovery:treatment,medicalForecastSeason:9}
+ for(let i=0;i<6&&E.rapidSeasonOffice(c);i++){
+  assert.notEqual(E.rapidSeasonOffice(c).id,RETURN_LOAD_EVENT_ID)
+  c=E.acknowledgeNews(E.resolveRapidSeasonOffice(c,0))
+ }
+ const option=E.rapidOptionalOffices(c).find(x=>x.id===RETURN_LOAD_EVENT_ID)
+ assert.ok(option)
+ assert.ok(E.rapidSeasonMatch(c))
+ const saved=E.resolveRapidSeasonOffice(c,1,option.id)
+ assert.equal(saved.recovery.returnLoad,'esperar')
+ assert.equal(saved.year,c.year)
+})
