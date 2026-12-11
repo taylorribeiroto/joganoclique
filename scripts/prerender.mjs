@@ -4,20 +4,33 @@
 // fora do sitemap. Também gera dist/data/index.json (índice leve) e
 // dist/data/details.json, buscados de forma preguiçosa pelo app — o
 // catálogo completo NÃO entra no bundle JS inicial.
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync, mkdirSync, readdirSync } from 'node:fs'
 import { dirname, join } from 'node:path'
-const games = JSON.parse(readFileSync('src/data/games.json', 'utf8'))
+const rawGames = JSON.parse(readFileSync('src/data/games.json', 'utf8'))
+// Onda 2 SEO: dicas/FAQ em src/data/game-enrichment.json, sem editar games.json; editorRank tem prioridade.
+const enrichment = existsSync('src/data/game-enrichment.json') ? JSON.parse(readFileSync('src/data/game-enrichment.json', 'utf8')).games || {} : {}
+let enrichedCount = 0
+const games = rawGames.map(g => { if (g.tipsPt?.length || !enrichment[g.slug]) return g; enrichedCount++; return { ...g, tipsPt: enrichment[g.slug].tipsPt, faqPt: enrichment[g.slug].faqPt } })
 const cats = JSON.parse(readFileSync('src/data/categories.json', 'utf8'))
 const guides = JSON.parse(readFileSync('src/data/guides.json', 'utf8'))
 const SITE = process.env.VITE_SITE_URL || 'https://joganoclique.top'
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;')
+// Preload da fonte principal (subset latin, o usado em pt-BR): o nome
+// tem hash e só existe após o vite build, por isso entra aqui e não no
+// index.html. Sem o arquivo, segue sem preload (nunca quebra o build).
+const fontFile = readdirSync('dist/assets').find(f => /^plus-jakarta-sans-latin-wght-normal-.*\.woff2$/.test(f))
 const template = readFileSync('dist/index.html', 'utf8')
+  .replace('</head>', (fontFile ? `<link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/${fontFile}"/>` : '') + '</head>')
 const urls = []
-function page(path, title, desc, body, jsonld, noindex = false, ogImage = null, lastmod = null) {
+// preloadImage=false mantém og:image mas não disputa banda com o LCP
+// real (ex.: guias, cuja página no app não tem imagem hero).
+// lastmod=null omite <lastmod> no sitemap: sem data real conhecida,
+// não inventar a data do build.
+function page(path, title, desc, body, jsonld, noindex = false, ogImage = null, lastmod = null, preloadImage = true, extraHead = '') {
   page.lastmod = lastmod
-  const preloadImage = path === '/vida-de-craque/'
+  const preloadSrc = path === '/vida-de-craque/'
     ? (process.env.BASE_PATH || '/').replace(/\/?$/, '/') + 'vida-de-craque-media/estadio-carreira.webp'
-    : ogImage
+    : (preloadImage ? ogImage : null)
   let html = template
     .replace(/<title>.*?<\/title>/, `<title>${esc(title)}</title>`)
     .replace(/<meta name="description" content="[^"]*"\s*\/?>/, `<meta name="description" content="${esc(desc)}"/>`)
@@ -27,14 +40,15 @@ function page(path, title, desc, body, jsonld, noindex = false, ogImage = null, 
       + `<meta property="og:site_name" content="Joga no Clique"/><meta property="og:locale" content="pt_BR"/>`
       + `<meta name="twitter:card" content="summary_large_image"/><meta name="twitter:title" content="${esc(title)}"/><meta name="twitter:description" content="${esc(desc)}"/>`
       + (ogImage ? `<meta name="twitter:image" content="${esc(ogImage)}"/>` : '')
-      + (ogImage ? `<meta property="og:image" content="${esc(ogImage)}"/><meta property="og:image:width" content="512"/><meta property="og:image:height" content="384"/><meta property="og:image:alt" content="${esc(title)}"/>` : '')
-      + (preloadImage ? `<link rel="preload" as="image" href="${esc(preloadImage)}" fetchpriority="high"/>` : '')
+      + (ogImage ? `<meta property="og:image" content="${esc(ogImage)}"/><meta property="og:image:width" content="512"/><meta property="og:image:height" content="384"/><meta property="og:image:alt" content="${esc(title)}"/>` + (preloadImage ? `<link rel="preload" as="image" href="${esc(ogImage)}" fetchpriority="high"/>` : '') : '')
+      + extraHead
+                   + (preloadSrc ? '<link rel="preload" as="image" href="' + esc(preloadSrc) + '" fetchpriority="high"/>' : '')
       + (noindex ? '<meta name="robots" content="noindex,nofollow"/>' : '<meta name="robots" content="index,follow"/>')
       + (jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld)}</script>` : '') + '</head>')
     .replace('<div id="root"></div>', `<div id="root">${body}</div>`)
   const file = path === '/' ? 'dist/index.html' : join('dist', path, 'index.html')
   mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, html)
-  if (!noindex) urls.push([SITE + path, page.lastmod || TODAY])
+  if (!noindex) urls.push([SITE + path, page.lastmod])
 }
 const TODAY = new Date().toISOString().slice(0, 10)
 const anchor = c => c.seo ? c.seo.charAt(0).toUpperCase() + c.seo.slice(1) : c.label
@@ -74,32 +88,54 @@ const guideGames = (guide, n = 24) => {
   return [...preferred.sort(byRank), ...pool.sort(byRank)].filter(g => !seen.has(g.slug) && seen.add(g.slug)).slice(0, n)
 }
 const guideLinks = guides.map(g => `<a href="/guias/${g.slug}/">${esc(g.title)}</a>`).join(' ')
+// Guias relacionados/de categoria: mesmo critério de src/catalog.ts
+// (relatedGuides/guidesForCategory/guidesForCategories) — sincronia manual.
+const relatedGuides = (guide, n = 6) => {
+  const mine = new Set([...guide.categories, ...guide.related])
+  return guides.map((g, i) => ({ g, i, score: g.categories.filter(c => guide.categories.includes(c)).length * 3
+      + [...g.categories, ...g.related].filter(c => mine.has(c)).length }))
+    .filter(x => x.g.slug !== guide.slug && x.score > 0)
+    .sort((a, b) => b.score - a.score || a.i - b.i).slice(0, n).map(x => x.g)
+}
+const guidesForCategories = (slugs, n = 4) => guides
+  .map((g, i) => ({ g, i, score: slugs.reduce((sum, slug) => sum + (g.categories.includes(slug) ? 2 : g.related.includes(slug) ? 1 : 0), 0) }))
+  .filter(x => x.score > 0).sort((a, b) => b.score - a.score || a.i - b.i).slice(0, n).map(x => x.g)
+const guideNav = list => list.map(g => `<a href="/guias/${g.slug}/">${esc(g.title)}</a>`).join(' ')
+const ORG = { '@type': 'Organization', '@id': SITE + '/#organization', name: 'Joga no Clique', url: SITE + '/',
+  logo: { '@type': 'ImageObject', url: SITE + '/icon-512.png', width: 512, height: 512 } }
 page('/', 'Jogos Online Grátis Sem Baixar — 5.000 Jogos | Joga no Clique',
   '5.000 jogos online grátis sem baixar e sem cadastro: corrida, futebol, ação, maquiagem, jogos para celular e PC fraco. Clicou, jogou, se divertiu.',
   `<h1>Jogos online grátis, sem baixar</h1><p><strong>Joga no Clique</strong> — portal brasileiro de jogos online gratuitos. Clicou, jogou, se divertiu: sem baixar, sem instalar e sem cadastro, no celular ou no computador.</p><h2>Vida de Craque: simulador de carreira de jogador</h2><p>Viva a vida de jogador de futebol no nosso jogo original: da várzea à final do campeonato, grátis e sem baixar. <a href="/jogo/vida-de-craque/">Jogar Vida de Craque online grátis</a> ou leia o <a href="/guias/simulador-de-carreira-de-jogador-online/">guia do simulador de carreira de jogador</a>.</p><h2>Melhores jogos — Seleção da casa</h2><p>Escolhas do editor: curadoria de qualidade, não ranking de audiência.</p><h2>Guias de jogos</h2><nav><a href="/guias/">Todos os guias</a> ${guideLinks}</nav><h2>Jogos online grátis por categoria</h2><nav>${exploreLinks(PRIORITY)}</nav><nav>${catLinks}</nav>${curated.slice(0, 120).map(card).join('')}`,
+  // Sem SearchAction: a busca interna é estado da SPA, sem URL própria
+  // verificável (sem ?q= nem rota /buscar) — declarar seria inventar.
   { '@context': 'https://schema.org', '@graph': [
-    { '@type': 'WebSite', name: 'Joga no Clique', url: SITE + '/', slogan: 'Clicou, jogou, se divertiu.', inLanguage: 'pt-BR' },
-    { '@type': 'Organization', name: 'Joga no Clique', url: SITE + '/', slogan: 'Clicou, jogou, se divertiu.', logo: SITE + '/icon-512.png' },
+    { '@type': 'WebSite', '@id': SITE + '/#website', name: 'Joga no Clique', url: SITE + '/', slogan: 'Clicou, jogou, se divertiu.', inLanguage: 'pt-BR', publisher: { '@id': SITE + '/#organization' } },
+    { ...ORG, slogan: 'Clicou, jogou, se divertiu.', image: SITE + '/icon-512.png' },
     { '@type': 'ItemList', name: 'Melhores jogos online grátis — Seleção da casa', itemListElement: curated.slice(0, 20).map((g, i) => ({ '@type': 'ListItem', position: i + 1, name: g.title, url: SITE + '/jogo/' + g.slug + '/' })) },
   ] }, false, curated[0]?.thumbUrl)
 let catsWithGames = 0
 for (const c of cats) {
   const list = games.filter(g => g.categories.includes(c.slug)).sort((a, b) => (a.editorRank ?? 9999) - (b.editorRank ?? 9999) || a.feedOrder - b.feedOrder)
   if (list.length) catsWithGames++
+  // Mesma FAQ no corpo visível, no app (CategoryPage) e no schema:
+  // FAQPage sem conteúdo visível correspondente viola a diretriz do Google.
+  const catFaq = c.faq?.length ? c.faq : [
+    { q: c.label + ' são grátis?', a: 'Sim, todos os jogos desta categoria são gratuitos, sem baixar e sem cadastro, direto no navegador.' },
+    { q: 'Dá para jogar no celular?', a: 'Sim. Use o filtro Celular nesta página para ver só os jogos compatíveis com toque, ou o filtro PC fraco para aparelhos mais simples.' },
+  ]
+  const catGuides = guidesForCategories([c.slug], 4)
   page('/categoria/' + c.slug + '/', c.metaTitle || `${c.label} Online Grátis — Joga no Clique`,
     (c.metaDescription || `${c.intro} Clicou, jogou, se divertiu.`).replace('{count}', String(list.length)).slice(0, 300),
     `<nav aria-label="Trilha"><a href="/">Início</a> &gt; <span>${esc(c.label)}</span></nav><h1>${esc(anchor(c))} sem baixar</h1><p>${esc(c.intro)}</p>${list.length ? list.slice(0, 160).map(card).join('') : '<p>Novos jogos em breve.</p>'}`
     + (c.body?.length ? `<h2>${esc(anchor(c))} no Joga no Clique</h2>${c.body.map(p => `<p>${esc(p)}</p>`).join('')}` : '')
     + (c.slug === 'futebol' ? `<h2>Vida de Craque: simulador de carreira de jogador</h2><p>Quer viver a vida de jogador de futebol? <a href="/jogo/vida-de-craque/">Jogue Vida de Craque online grátis</a>, o jogo de futebol de carreira original do Joga no Clique: da várzea à final do campeonato, sem baixar. Veja também o <a href="/guias/simulador-de-carreira-de-jogador-online/">guia do simulador de carreira de jogador</a>.</p>` : '')
-    + (c.faq?.length ? `<h2>Perguntas frequentes</h2>${c.faq.map(f => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join('')}` : '')
+    + (catGuides.length ? `<h2>Guias para escolher o que jogar</h2><nav>${guideNav(catGuides)}</nav>` : '')
+    + `<h2>Perguntas frequentes</h2>${catFaq.map(f => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join('')}`
     + `<h2>Explore também</h2><nav>${exploreLinks([...(RELATED[c.slug] || []), ...cats.filter(x => x.collection && x.slug !== c.slug).map(x => x.slug)])}</nav>`,
     { '@context': 'https://schema.org', '@graph': [
-      { '@type': 'CollectionPage', name: c.label, url: SITE + '/categoria/' + c.slug + '/', description: c.intro, inLanguage: 'pt-BR' },
+      { '@type': 'CollectionPage', name: c.label, url: SITE + '/categoria/' + c.slug + '/', description: c.intro, inLanguage: 'pt-BR', isPartOf: { '@id': SITE + '/#website' } },
       { '@type': 'ItemList', name: anchor(c), itemListElement: list.slice(0, 20).map((g, i) => ({ '@type': 'ListItem', position: i + 1, name: g.title, url: SITE + '/jogo/' + g.slug + '/' })) },
-      { '@type': 'FAQPage', mainEntity: (c.faq?.length ? c.faq : [
-        { q: c.label + ' são grátis?', a: 'Sim, todos os jogos desta categoria são gratuitos, sem baixar e sem cadastro, direto no navegador.' },
-        { q: 'Dá para jogar no celular?', a: 'Sim. Use o filtro Celular nesta página para ver só os jogos compatíveis com toque, ou o filtro PC fraco para aparelhos mais simples.' },
-      ]).map(f => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) },
+      { '@type': 'FAQPage', mainEntity: catFaq.map(f => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) },
       breadcrumb([['Início', '/'], [c.label, '/categoria/' + c.slug + '/']]),
     ] },
     list.length === 0, list[0]?.thumbUrl)
@@ -115,6 +151,7 @@ for (const g of games) {
     + `<nav aria-label="Trilha"><a href="/">Início</a> &gt; <a href="/categoria/${g.categories[0]}/">${esc(catBySlug[g.categories[0]]?.label || g.categories[0])}</a> &gt; <span>${esc(g.title)}</span></nav>`
     + `<nav>${g.categories.map(c => `<a href="/categoria/${c}/">${esc(catBySlug[c] ? anchor(catBySlug[c]) : c)}</a>`).join(' ')}</nav>`
     + `<h2>Jogos semelhantes</h2>${similar.map(card).join('')}`
+    + (guidesForCategories(g.categories, 3).length ? `<h2>Guias para escolher o próximo jogo</h2><nav>${guideNav(guidesForCategories(g.categories, 3))}</nav>` : '')
     + `<h2>Explore também</h2><nav>${exploreLinks([...g.categories, ...g.categories.flatMap(c => RELATED[c] || [])])}</nav>`,
     g.faqPt?.length
       ? { '@context': 'https://schema.org', '@graph': [
@@ -126,7 +163,7 @@ for (const g of games) {
           { '@type': 'VideoGame', name: g.title, url: SITE + '/jogo/' + g.slug + '/', image: g.thumbUrl, description: g.descriptionPt, genre: g.sourceCategory, gamePlatform: ['Web browser', 'Mobile'], inLanguage: 'pt-BR', isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'BRL', availability: 'https://schema.org/InStock' } },
           breadcrumb([['Início', '/'], [catBySlug[g.categories[0]]?.label || g.categories[0], '/categoria/' + g.categories[0] + '/'], [g.title, '/jogo/' + g.slug + '/']]),
         ] },
-    false, g.thumbUrl, g.validatedAt || null)
+    false, g.thumbUrl, g.validatedAt || null, true, '<link rel="preconnect" href="https://html5.gamemonetize.co" crossorigin/>')
 }
 
 const VIDA_FAQ = [
@@ -142,13 +179,12 @@ const VIDA_FAQ = [
   ['Serve para quem procura jogo de atleta ou carreira profissional?', 'Sim. Quem busca jogo de atleta, carreira de jogador profissional ou simulador de vida de atleta encontra aqui a jornada completa em partidas rápidas.'],
 ]
 page('/vida-de-craque/', 'Vida de Craque: Simulador de Carreira de Futebol',
-  'Crie seu atleta, negocie propostas de clubes brasileiros e estrangeiros e construa sua carreira de futebol. Grátis no celular, sem baixar.',
-  '<nav aria-label="Trilha"><a href="/">Início</a> &gt; Vida de Craque</nav><h1>Vida de Craque — Simulador de Carreira</h1><p>Crie seu jogador, treine, compare contratos e jogue até a aposentadoria. O progresso fica salvo no aparelho.</p><p><a href="/jogo/vida-de-craque/">Experimente também o minigame de pênaltis</a>.</p>',
+  'Crie seu atleta, negocie propostas de clubes brasileiros e estrangeiros e construa sua carreira de jogador de futebol online grátis, sem baixar.',
+  '<nav aria-label="Trilha"><a href="/">Início</a> &gt; Vida de Craque</nav><h1>Vida de Craque — Simulador de Carreira de Futebol</h1><p>Crie seu atleta, negocie propostas de clubes brasileiros e estrangeiros e construa sua carreira: treine, jogue partidas, conquiste títulos e vire craque, grátis e sem baixar.</p><p><a href="/jogo/vida-de-craque/">Jogar Vida de Craque</a> · <a href="/categoria/futebol/">Jogos de Futebol</a></p>',
   { '@context': 'https://schema.org', '@graph': [
-    { '@type': 'VideoGame', name: 'Vida de Craque', url: SITE + '/vida-de-craque/', image: SITE + '/vida-de-craque-media/cover-social.jpg', description: 'Simulador gratuito de carreira de futebol e escolhas.', inLanguage: 'pt-BR', isAccessibleForFree: true, gamePlatform: ['Web browser','Mobile'], genre: ['Simulação','Esporte','Escolhas'] },
-    breadcrumb([['Início', '/'], ['Vida de Craque','/vida-de-craque/']]),
-  ] }, false, SITE + '/vida-de-craque-media/cover-social.jpg')
-
+    { '@type': 'VideoGame', name: 'Vida de Craque', url: SITE + '/vida-de-craque/', image: SITE + '/vida-de-craque-media/cover-social.jpg', description: 'Simulador de carreira de jogador de futebol online grátis, sem baixar.', genre: ['Futebol', 'Simulador de carreira'], gamePlatform: 'Web browser', author: ORG, publisher: ORG, offers: { '@type': 'Offer', price: '0', priceCurrency: 'BRL', availability: 'https://schema.org/InStock' } },
+    breadcrumb([['Início', '/'], ['Vida de Craque', '/vida-de-craque/']]),
+  ] }, false, SITE + '/vida-de-craque-media/cover-social.jpg', null, false, '<link rel="preload" as="image" href="' + (process.env.BASE_PATH || '/').replace(/\/?$/, '/') + 'vida-de-craque-media/estadio-carreira.webp" fetchpriority="high"/>')
 page('/jogo/vida-de-craque/', 'Vida de Craque: Simulador de Carreira de Jogador Online Grátis | Joga no Clique',
   'Jogue Vida de Craque online grátis: simulador de carreira, vida de jogador e jogo de atleta de futebol — da várzea à final. Futebol virtual sem baixar, no celular ou PC.',
   `<nav aria-label="Trilha"><a href="/">Início</a> &gt; <a href="/categoria/futebol/">Jogos de Futebol</a> &gt; <span>Vida de Craque</span></nav>`
@@ -176,10 +212,10 @@ page('/guias/', 'Guias de Jogos Online Grátis — Joga no Clique',
   `<nav aria-label="Trilha"><a href="/">Início</a> &gt; <span>Guias de jogos</span></nav><h1>Guias de jogos online grátis</h1><p>Não sabe o que jogar? Os guias do <strong>Joga no Clique</strong> juntam texto direto ao ponto com listas reais de jogos de cada tema — todos grátis, sem baixar. Clicou, jogou, se divertiu.</p>`
   + guides.map(g => `<article><h2><a href="/guias/${g.slug}/">${esc(g.title)}</a></h2><p>${esc(g.intro)}</p></article>`).join(''),
   { '@context': 'https://schema.org', '@graph': [
-    { '@type': 'CollectionPage', name: 'Guias de jogos online grátis', url: SITE + '/guias/', inLanguage: 'pt-BR' },
+    { '@type': 'CollectionPage', name: 'Guias de jogos online grátis', url: SITE + '/guias/', inLanguage: 'pt-BR', isPartOf: { '@id': SITE + '/#website' } },
     { '@type': 'ItemList', itemListElement: guides.map((g, i) => ({ '@type': 'ListItem', position: i + 1, name: g.title, url: SITE + '/guias/' + g.slug + '/' })) },
     breadcrumb([['Início', '/'], ['Guias de jogos', '/guias/']]),
-  ] }, false, guideGames(guides[0], 1)[0]?.thumbUrl)
+  ] }, false, guideGames(guides[0], 1)[0]?.thumbUrl, null, false)
 for (const guide of guides) {
   const list = guideGames(guide)
   page('/guias/' + guide.slug + '/', guide.metaTitle, guide.description,
@@ -192,16 +228,22 @@ for (const guide of guides) {
     + `<h2>Dicas rápidas</h2><ul>${guide.tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>`
     + `<h2>Perguntas frequentes</h2>${guide.faq.map(f => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join('')}`
     + `<h2>Explore também</h2><nav>${exploreLinks([...guide.categories, ...guide.related])}</nav>`
-    + `<h2>Outros guias</h2><nav>${guides.filter(g => g.slug !== guide.slug).map(g => `<a href="/guias/${g.slug}/">${esc(g.title)}</a>`).join(' ')}</nav>`,
+    + `<h2>Guias relacionados</h2><nav>${guideNav(relatedGuides(guide, 6))}</nav>`,
     { '@context': 'https://schema.org', '@graph': [
-      { '@type': 'Article', headline: guide.title, description: guide.description, inLanguage: 'pt-BR',
-        url: SITE + '/guias/' + guide.slug + '/', dateModified: TODAY,
-        author: { '@type': 'Organization', name: 'Joga no Clique', url: SITE + '/' },
-        publisher: { '@type': 'Organization', name: 'Joga no Clique', url: SITE + '/', logo: SITE + '/icon-512.png' } },
+      // Datas só se guides.json tiver publishedAt/updatedAt reais;
+      // antes dateModified era sempre a data do build (frescura inventada).
+      { '@type': 'Article', '@id': SITE + '/guias/' + guide.slug + '/#article',
+        headline: guide.title, description: guide.description, inLanguage: 'pt-BR',
+        url: SITE + '/guias/' + guide.slug + '/',
+        mainEntityOfPage: SITE + '/guias/' + guide.slug + '/',
+        ...(list[0] ? { image: list[0].thumbUrl } : {}),
+        ...(guide.publishedAt ? { datePublished: guide.publishedAt } : {}),
+        ...(guide.updatedAt || guide.publishedAt ? { dateModified: guide.updatedAt || guide.publishedAt } : {}),
+        author: ORG, publisher: ORG, isPartOf: { '@id': SITE + '/#website' } },
       { '@type': 'ItemList', name: guide.title, itemListElement: list.map((g, i) => ({ '@type': 'ListItem', position: i + 1, name: g.title, url: SITE + '/jogo/' + g.slug + '/' })) },
       { '@type': 'FAQPage', mainEntity: guide.faq.map(f => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) },
       breadcrumb([['Início', '/'], ['Guias', '/guias/'], [guide.title, '/guias/' + guide.slug + '/']]),
-    ] }, false, list[0]?.thumbUrl)
+    ] }, false, list[0]?.thumbUrl, guide.updatedAt || guide.publishedAt || null, false)
 }
 const institutional = [['/sobre/', 'Sobre'], ['/compartilhar/', 'Compartilhe o Joga no Clique'], ['/contato/', 'Contato'], ['/privacidade/', 'Política de Privacidade'], ['/cookies/', 'Política de Cookies'], ['/termos/', 'Termos de Uso'], ['/direitos-autorais/', 'Direitos Autorais']]
 const institutionalBody = {
@@ -213,7 +255,7 @@ for (const [path, title] of institutional)
     `<h1>${title}</h1>${institutionalBody[path] || '<p>Joga no Clique — clicou, jogou, se divertiu.</p>'}`
     + (institutionalBody[path] ? `<h2>Jogos online grátis por categoria</h2><nav>${exploreLinks(PRIORITY.slice(0, 8))}</nav>` : ''),
     { '@context': 'https://schema.org', '@graph': [
-      { '@type': 'WebPage', name: title, url: SITE + path, inLanguage: 'pt-BR' },
+      { '@type': 'WebPage', name: title, url: SITE + path, inLanguage: 'pt-BR', isPartOf: { '@id': SITE + '/#website' } },
       breadcrumb([['Início', '/'], [title, path]]),
     ] })
 page('/admin/', 'Admin — Joga no Clique', 'Painel administrativo.', '<h1>Painel Administrativo</h1>', null, true)
@@ -257,7 +299,7 @@ writeFileSync('dist/data/details.json', JSON.stringify({
   }])),
 }))
 // Sitemap: um arquivo até 5000 URLs; acima disso, índice + partes.
-const urlset = list => `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${list.map(([u, m]) => `<url><loc>${u}</loc><lastmod>${m}</lastmod></url>`).join('\n')}\n</urlset>\n`
+const urlset = list => `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${list.map(([u, m]) => `<url><loc>${u}</loc>${m ? `<lastmod>${m}</lastmod>` : ''}</url>`).join('\n')}\n</urlset>\n`
 if (urls.length <= 5000) {
   writeFileSync('dist/sitemap.xml', urlset(urls))
 } else {
@@ -271,3 +313,5 @@ if (urls.length <= 5000) {
 }
 writeFileSync('dist/robots.txt', `User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /favoritos\nDisallow: /historico\nDisallow: /perfil\nSitemap: ${SITE}/sitemap.xml\n`)
 console.log(`Prerender: ${urls.length} URLs públicas indexáveis (1 home + ${catsWithGames} categorias com jogos + ${games.length} jogos + ${guides.length + 1} guias + ${institutional.length} institucionais)`)
+
+console.log(`Enriquecimento onda 2: ${enrichedCount} jogos (+ editorRank = ${games.filter(g => g.tipsPt?.length).length} com dicas/FAQ)`)

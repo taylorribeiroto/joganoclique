@@ -11,7 +11,8 @@
     "validate:games": "node scripts/validate-games.mjs",
     "expand:2500": "node scripts/expand-to-2500.mjs --target=2500",
     "audit:seo": "node scripts/audit-seo.mjs",
-    "curate:top": "node scripts/curate-top-portal.mjs"
+    "curate:top": "node scripts/curate-top-portal.mjs",
+    "enrich:games": "node scripts/generate-game-enrichment.mjs"
   },
   "dependencies": {
     "@fontsource-variable/plus-jakarta-sans": "^5.3.1",

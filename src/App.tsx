@@ -6,7 +6,7 @@ import {
   Minimize, MonitorCog, MousePointerClick, PanelLeftClose, PanelLeftOpen, Play, Puzzle, Rocket, RotateCcw, Search, Share, Share2, Shapes, Shield, Shirt, Shuffle, Siren, Skull, Smartphone, Spade, SquarePlus, Trash2, Upload, UserRound,
   Sparkles, SquareParking, BookOpen, Star, Swords, Target, Tent, Tractor, Trophy, Truck, Users, Volleyball, X, Zap, Award, CalendarCheck, ChefHat, CircleDot, Feather, Keyboard, Layers3, Paintbrush, type LucideIcon,
 } from 'lucide-react'
-import { byEditorRank, categories, categoryAnchor, categoryLabel, categoryMeta, curatedFirst, FAMOUS_SLUGS, gamesIn, guideGames, guides, isAllowedEmbed, loadCatalogDetails, loadCatalogIndex, PRIORITY_CATEGORIES, relatedCategories, SEARCH_ALIASES, SITE_URL, type Game, type GameDetail, type GameLight } from './catalog'
+import { byEditorRank, categories, categoryAnchor, categoryLabel, categoryMeta, curatedFirst, FAMOUS_SLUGS, gamesIn, guideGames, guides, guidesForCategories, guidesForCategory, isAllowedEmbed, loadCatalogDetails, loadCatalogIndex, PRIORITY_CATEGORIES, relatedCategories, relatedGuides, SEARCH_ALIASES, SITE_URL, type Game, type GameDetail, type GameLight } from './catalog'
 import VidaDeCraque from './vida-de-craque'
 const FullCareer = lazy(() => import('./vida-de-craque/CareerEntry'))
 import { achievements, bestStreak, currentStreak, dayKey, formatDuration, formatWhen, loadProfile, normalizeProfile, recordPlayDay, saveProfile, totalPlays, totalSeconds, weeklyChallenge, type PlayerProfile } from './player'
@@ -69,9 +69,13 @@ function setMeta(title: string, desc: string, path: string, noindex = false) {
   set('meta[name="robots"]', 'content', noindex ? 'noindex,nofollow' : 'index,follow')
   set('meta[property="og:title"]', 'content', title)
   set('meta[property="og:description"]', 'content', desc)
+  // Canonical sempre com barra final, igual ao prerender/sitemap
+  // (antes /categoria/x e /jogo/x divergiam de /categoria/x/).
+  const canonicalPath = path === '/' || path.endsWith('/') ? path : path + '/'
+  set('meta[property="og:url"]', 'content', SITE_URL + canonicalPath)
   let c = document.head.querySelector('link[rel="canonical"]') as HTMLLinkElement | null
   if (!c) { c = document.createElement('link'); c.rel = 'canonical'; document.head.appendChild(c) }
-  c.href = SITE_URL + path
+  c.href = SITE_URL + canonicalPath
 }
 
 const CATEGORY_ICONS: Record<string, LucideIcon> = {
@@ -309,11 +313,7 @@ export default function App() {
   const installPlatform = useMemo(detectInstallPlatform, [])
   useEffect(() => {
     if (careerRoute) return
-    let active = true
-    loadCatalogIndex().then(gs => {
-      if (active) { setCatalog(gs); setCatalogState('ready') }
-    }).catch(() => { if (active) setCatalogState('error') })
-    return () => { active = false }
+    loadCatalogIndex().then(gs => { setCatalog(gs); setCatalogState('ready') }).catch(() => setCatalogState('error'))
   }, [careerRoute])
   useEffect(() => {
     // Ao navegar no teclado, o foco não fica solto no portal já removido.
@@ -424,22 +424,21 @@ export default function App() {
     })
   }
   const cookieNotice = !consent && (
-    <div role="region" aria-label="Consentimento de cookies" style={{ bottom: `calc(env(safe-area-inset-bottom, 0px) + ${careerRoute ? 12 : 76}px)` }} className="fixed lg:!bottom-3 inset-x-3 sm:left-auto sm:right-3 sm:max-w-md z-50 rounded-xl bg-[#141B2D]/97 border border-white/12 px-3.5 py-2.5 shadow-2xl shadow-black/60 rise">
+    <div role="region" aria-label="Consentimento de cookies" style={{ bottom: `calc(env(safe-area-inset-bottom, 0px) + 76px)` }}
+      className="fixed left-3 right-3 sm:left-auto sm:right-5 sm:max-w-md z-[60] rounded-[20px] bg-[#141B2D]/95 backdrop-blur-xl border border-violet-400/30 shadow-2xl shadow-black/50 p-4">
       <div className="flex items-center gap-3">
-        <p className="flex-1 text-[13px] leading-snug text-slate-200">Cookies para melhorar a experiência e, com seu consentimento, medir audiência.{' '}
-          <Link to="/cookies" className="underline text-[#22E6A0] font-semibold">Política de Cookies</Link></p>
+        <p className="flex-1 text-[13px] leading-snug text-slate-200">Cookies para melhorar a experiência e, com seu consentimento, medir audiência. <Link to="/cookies" className="underline text-[#22E6A0] font-semibold">Política de Cookies</Link></p>
         <div className="flex shrink-0 gap-1.5">
-          <button className="rounded-full bg-[#22E6A0] text-black text-sm font-bold px-4 py-2 min-h-11 hover:brightness-110 transition" onClick={() => setConsent('accepted')}>Aceitar</button>
-          <button className="rounded-full bg-white/10 text-sm font-bold px-4 py-2 min-h-11 hover:bg-white/15 transition" onClick={() => setConsent('declined')}>Recusar</button>
+          <button className="rounded-full bg-[#22E6A0] text-black text-sm font-bold px-4 py-2 min-h-11 hover:brightness-110" onClick={() => setConsent('accepted')}>Aceitar</button>
+          <button className="rounded-full bg-white/10 text-sm font-bold px-4 py-2 min-h-11 hover:bg-white/15 transition-colors" onClick={() => setConsent('declined')}>Recusar</button>
         </div>
       </div>
     </div>
   )
-
   // Carreira é um jogo independente: sem navegação, catálogo ou fundo do portal.
   if (careerRoute) {
     return (
-      <div ref={careerFrame} id="conteudo" tabIndex={-1} className="vc-standalone-route relative isolate min-h-dvh bg-[#060b15] pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)] pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)]">
+      <div ref={careerFrame} id="conteudo" tabIndex={-1} className="vc-standalone-route relative isolate min-h-screen">
         <Suspense fallback={<p role="status" className="p-4 text-slate-300">Carregando sua carreira…</p>}>
           <FullCareer goHome={() => go('/')} />
         </Suspense>
@@ -447,7 +446,6 @@ export default function App() {
       </div>
     )
   }
-
   const ctx = { visible, all, favs, toggleFav, recent, plays, onPlay, profile, updateProfile, addPlaySeconds, query, setQuery, disabled, setDisabled, featuredExtra, setFeaturedExtra, custom, setCustom, catOverrides, setCatOverrides, catalogState, details, ensureDetails, reports, setReports, surprise, openInstallGuide, standalone }
 
   let page: React.ReactNode
@@ -802,7 +800,7 @@ export default function App() {
 
 type Ctx = any
 
-function Card({ g, favs, toggleFav, wide = false }: { g: GameLight; favs: string[]; toggleFav: (s: string) => void; wide?: boolean }) {
+function Card({ g, favs, toggleFav, wide = false, eager = false }: { g: GameLight; favs: string[]; toggleFav: (s: string) => void; wide?: boolean; eager?: boolean }) {
   const fav = favs.includes(g.slug)
   const [loaded, setLoaded] = useState(false)
   const [thumbError, setThumbError] = useState(false)
@@ -814,7 +812,7 @@ function Card({ g, favs, toggleFav, wide = false }: { g: GameLight; favs: string
           {thumbError
             ? <span className="relative grid place-items-center w-full aspect-[4/3] bg-[#1B2440] text-violet-200"><Gamepad2 className="w-10 h-10" aria-hidden="true" /></span>
             : <img src={g.thumbUrl} alt={'Jogar ' + g.title + ' online grátis'} width="512" height="384"
-            loading="lazy" decoding="async" onLoad={() => setLoaded(true)} onError={() => setThumbError(true)}
+            loading={eager ? 'eager' : 'lazy'} fetchPriority={eager ? 'high' : undefined} decoding="async" onLoad={() => setLoaded(true)} onError={() => setThumbError(true)}
             className={`card-img relative w-full aspect-[4/3] object-cover transition-opacity duration-500 ${loaded ? 'opacity-100' : 'opacity-0'}`} />}
           {g.editorRank && g.editorRank <= 50 ? (
             <span className="absolute top-2 left-2 inline-flex items-center gap-1 rounded-full bg-amber-300 text-black text-[11px] font-extrabold px-2.5 py-1 shadow-lg"><Crown className="w-3 h-3" /> ESCOLHA DO EDITOR</span>
@@ -875,7 +873,7 @@ function Hero({ games, ctx }: { games: GameLight[]; ctx: Ctx }) {
   if (!main) return null
   return (
     <section className="relative overflow-hidden rounded-[22px] border border-white/10 bg-[#0D1322] mb-5 rise">
-      <img src={main.thumbUrl} alt="" width="512" height="384" fetchPriority="high"
+      <img src={main.thumbUrl} alt="" width="512" height="384" fetchPriority="high" decoding="async"
         className="hero-mask absolute inset-y-0 right-0 h-full w-full sm:w-[72%] object-cover opacity-70" />
       <div className="absolute inset-0 bg-gradient-to-r from-[#090D18] via-[#090D18]/82 to-transparent" />
       <div className="absolute inset-0 bg-gradient-to-t from-[#090D18]/90 via-transparent to-transparent" />
@@ -1050,7 +1048,7 @@ function Home(ctx: Ctx) {
         <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight mt-1">Vida de Craque: simulador de carreira de jogador</h2>
         <p className="text-slate-300 mt-1.5 max-w-xl">Viva a vida de jogador de futebol: comece na várzea, suba de fase e chegue à final do campeonato. Jogo de futebol de carreira online grátis, sem baixar, com recorde salvo no seu aparelho.</p>
         <Link to="/jogo/vida-de-craque" className="inline-flex items-center gap-2 mt-4 rounded-full bg-[#22E6A0] text-black font-extrabold px-5 py-2.5 hover:brightness-110 transition"><Play className="w-5 h-5 fill-black" /> Jogar Vida de Craque grátis</Link>
-        <Link to="/vida-de-craque" className="inline-flex items-center gap-2 mt-4 ml-2 rounded-full border border-white/15 font-extrabold px-5 py-2.5 hover:border-[#22E6A0]/60 transition">Jogar modo carreira completo</Link>
+        <Link to="/vida-de-craque" className="inline-flex items-center gap-2 mt-4 ml-2 rounded-full border border-[#22E6A0]/50 text-[#22E6A0] font-extrabold px-5 py-2.5 hover:bg-[#22E6A0]/10 transition-colors"><Trophy className="w-5 h-5" /> Conhecer o Vida de Craque</Link>
         <Link to="/guias/simulador-de-carreira-de-jogador-online" className="inline-flex items-center gap-2 mt-4 ml-2 rounded-full bg-white/[.06] border border-white/15 font-extrabold px-5 py-2.5 hover:border-[#22E6A0]/60 transition">Guia: simulador de carreira</Link>
       </section>
       <section className="mb-7" aria-label="Categorias populares">
@@ -1249,7 +1247,7 @@ function CategoryPage({ slug, ...ctx }: Ctx) {
         <span className="text-slate-200">{cat.label}</span>
       </nav>
       <header className="relative overflow-hidden rounded-[22px] border border-white/10 mb-5 rise">
-        {repGame && <img src={repGame.thumbUrl} alt="" width="512" height="384" fetchPriority="high"
+        {repGame && <img src={repGame.thumbUrl} alt="" width="512" height="384" fetchPriority="high" decoding="async"
           className="hero-mask absolute inset-y-0 right-0 h-full w-full sm:w-[55%] object-cover opacity-55" />}
         <div className="absolute inset-0 bg-gradient-to-r from-[#090D18] via-[#090D18]/85 to-transparent" />
         <div className="relative px-5 py-5 sm:px-7 sm:py-6">
@@ -1294,6 +1292,31 @@ function CategoryPage({ slug, ...ctx }: Ctx) {
           {cat.body.map((p, i) => <p key={i} className="text-slate-300 leading-relaxed mb-3 last:mb-0">{p}</p>)}
         </section>
       ) : null}
+      {guidesForCategory(slug).length > 0 && (
+        <nav aria-label="Guias relacionados" className="mt-8">
+          <h2 className="font-extrabold text-lg mb-2.5">Guias para escolher o que jogar</h2>
+          <div className="flex flex-wrap gap-2">
+            {guidesForCategory(slug).map(g => (
+              <Link key={g.slug} to={'/guias/' + g.slug} onClick={() => track('guia_clique', { guia: g.slug, origem: 'categoria:' + slug })}
+                className="rounded-full bg-white/[.06] border border-white/10 px-3.5 py-2 min-h-11 inline-flex items-center gap-1.5 text-sm font-bold hover:border-[#22E6A0]/60 transition-colors">
+                <BookOpen className="w-4 h-4 text-[#22E6A0]" /> {g.title}
+              </Link>
+            ))}
+          </div>
+        </nav>
+      )}
+      <section className="mt-8 max-w-3xl" aria-label="Perguntas frequentes">
+        <h2 className="font-extrabold text-lg mb-2.5">Perguntas frequentes</h2>
+        {(cat.faq?.length ? cat.faq : [
+          { q: cat.label + ' são grátis?', a: 'Sim, todos os jogos desta categoria são gratuitos, sem baixar e sem cadastro, direto no navegador.' },
+          { q: 'Dá para jogar no celular?', a: 'Sim. Use o filtro Celular nesta página para ver só os jogos compatíveis com toque, ou o filtro PC fraco para aparelhos mais simples.' },
+        ]).map(f => (
+          <div key={f.q} className="mb-4">
+            <h3 className="font-extrabold text-slate-100">{f.q}</h3>
+            <p className="text-slate-400 leading-relaxed mt-1">{f.a}</p>
+          </div>
+        ))}
+      </section>
       <nav aria-label="Categorias relacionadas" className="mt-8">
         <h2 className="font-extrabold text-lg mb-2.5">Explore também</h2>
         <div className="flex flex-wrap gap-2">
@@ -1335,6 +1358,7 @@ function GamePage({ slug, ...ctx }: Ctx) {
     descriptionPt: customGame.descriptionPt, instructionsPt: customGame.instructionsPt,
     embedUrl: customGame.embedUrl, width: customGame.width, height: customGame.height,
     tags: customGame.tags, embedHttpStatus: 0, thumbHttpStatus: 0, validatedAt: '',
+    tipsPt: customGame.tipsPt, faqPt: customGame.faqPt,
   } : undefined)
   const g = light ? { ...light, descriptionPt: detail?.descriptionPt || '', instructionsPt: detail?.instructionsPt || '', embedUrl: detail?.embedUrl || '', tipsPt: detail?.tipsPt, faqPt: detail?.faqPt } : undefined
   const [playing, setPlaying] = useState(false)
@@ -1484,7 +1508,7 @@ function GamePage({ slug, ...ctx }: Ctx) {
         )}
         {!playing && (
           <>
-            <img src={g.thumbUrl} alt={'Imagem do jogo ' + g.title} width="512" height="384" fetchPriority="high" draggable={false}
+            <img src={g.thumbUrl} alt={'Imagem do jogo ' + g.title} width="512" height="384" fetchPriority="high" decoding="async" draggable={false}
               className="absolute inset-0 w-full h-full object-cover opacity-75 pointer-events-none select-none" />
             <span aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/25 to-transparent pointer-events-none" />
             <button type="button" onClick={start} aria-label={'Jogar ' + g.title + ' agora'} aria-busy={starting}
@@ -1615,6 +1639,19 @@ function GamePage({ slug, ...ctx }: Ctx) {
         </div>
       ) : null}
       <div className="mt-10"><Section title="Jogos semelhantes" icon={Shapes} games={similar} ctx={ctx} /></div>
+      {guidesForCategories(g.categories).length > 0 && (
+        <nav aria-label="Guias relacionados" className="mt-2 mb-7">
+          <h2 className="font-extrabold text-lg mb-2.5">Guias para escolher o próximo jogo</h2>
+          <div className="flex flex-wrap gap-2">
+            {guidesForCategories(g.categories).map(guia => (
+              <Link key={guia.slug} to={'/guias/' + guia.slug} onClick={() => track('guia_clique', { guia: guia.slug, origem: 'jogo:' + g.slug })}
+                className="rounded-full bg-white/[.06] border border-white/10 px-3.5 py-2 min-h-11 inline-flex items-center gap-1.5 text-sm font-bold hover:border-[#22E6A0]/60 transition-colors">
+                <BookOpen className="w-4 h-4 text-[#22E6A0]" /> {guia.title}
+              </Link>
+            ))}
+          </div>
+        </nav>
+      )}
       <nav aria-label="Categorias relacionadas" className="mt-2 mb-7">
         <h2 className="font-extrabold text-lg mb-2.5">Explore também</h2>
         <div className="flex flex-wrap gap-2">
@@ -2000,12 +2037,12 @@ function GuidesIndexPage(ctx: Ctx) {
         Clicou, jogou, se divertiu.
       </p>
       <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4">
-        {guides.map(g => {
+        {guides.map((g, gi) => {
           const first = guideGames(g, ctx.visible, 1)[0]
           return (
             <article key={g.slug} className="rounded-[22px] overflow-hidden bg-[#141B2D] border border-white/[.08] hover:border-[#22E6A0]/50 transition-colors">
               <Link to={'/guias/' + g.slug} onClick={() => track('guia_clique', { guia: g.slug, origem: 'indice' })} ariaLabel={'Ler guia: ' + g.title}>
-                {first && <img src={first.thumbUrl} alt="" width="512" height="384" loading="lazy" decoding="async" className="w-full aspect-[16/9] object-cover" />}
+                {first && <img src={first.thumbUrl} alt="" width="512" height="384" loading={gi < 2 ? 'eager' : 'lazy'} fetchPriority={gi === 0 ? 'high' : undefined} decoding="async" className="w-full aspect-[16/9] object-cover" />}
                 <span className="block p-5">
                   <span className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#22E6A0]"><BookOpen className="w-4 h-4" /> Guia</span>
                   <span className="block text-xl font-extrabold tracking-tight mt-1.5">{g.title}</span>
@@ -2027,7 +2064,7 @@ function GuidePage({ slug, ...ctx }: Ctx) {
   }, [slug])
   if (!guide) return <NotFound />
   const list = guideGames(guide, ctx.visible, 24)
-  const others = guides.filter(g => g.slug !== slug).slice(0, 4)
+  const others = relatedGuides(guide, 6)
   return (
     <article className="max-w-5xl">
       <nav aria-label="Trilha" className="text-sm font-semibold text-slate-400 mb-3">
@@ -2048,7 +2085,7 @@ function GuidePage({ slug, ...ctx }: Ctx) {
       <h2 className="text-2xl font-extrabold tracking-tight mt-9 mb-3">Jogos recomendados</h2>
       <p className="text-slate-400 text-sm mb-4">Seleção real do catálogo, Escolhas do editor primeiro. Toque num jogo para jogar agora, grátis e sem baixar.</p>
       <div className={GRID} onClickCapture={() => track('guia_clique_jogo', { guia: guide.slug })}>
-        {list.map(g => <Card key={g.slug} g={g} favs={ctx.favs} toggleFav={ctx.toggleFav} />)}
+        {list.map((g, i) => <Card key={g.slug} g={g} favs={ctx.favs} toggleFav={ctx.toggleFav} eager={i === 0} />)}
       </div>
       {guide.sections.map(sec => (
         <section key={sec.h} className="max-w-3xl mt-9">
@@ -2086,8 +2123,8 @@ function GuidePage({ slug, ...ctx }: Ctx) {
           ))}
         </div>
       </nav>
-      <nav className="mt-9" aria-label="Outros guias">
-        <h2 className="text-xl font-extrabold tracking-tight mb-3">Outros guias</h2>
+      <nav className="mt-9" aria-label="Guias relacionados">
+        <h2 className="text-xl font-extrabold tracking-tight mb-3">Guias relacionados</h2>
         <div className="flex flex-wrap gap-2">
           {others.map(g => (
             <Link key={g.slug} to={'/guias/' + g.slug} onClick={() => track('guia_clique', { guia: g.slug, origem: guide.slug })}
