@@ -346,7 +346,7 @@ export function commitConductChoice(before:Career,after:Career,event:Event,choic
      if(commercial)lost.push(commercial.name)
     }else c.commercial=changed
    }
-   c.sponsor=undefined;p.deal=undefined;c.bootContract=undefined;c.bootNextOfferYear=Math.min(25,before.year+2)
+   c.sponsor=undefined;p.deal=undefined;c.bootContract=undefined;c.bootDecline=undefined;c.bootNextOfferYear=Math.min(25,before.year+2)
    c.marketValue=Math.max(5000,Math.round((c.marketValue??before.marketValue??Math.max(5000,(before.monthlySalary||2500)*72))*
     (1-(deliberate?d.marketLoss:d.medicineMarketLoss))))
    const cutRisk=d.dismissalBase+(prior.directors<d.dismissalImageThreshold?.22:0)

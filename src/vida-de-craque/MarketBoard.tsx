@@ -14,7 +14,7 @@ import { contractMarketCopy } from './story-market'
 import { withoutContractAmounts } from './career-copy'
 import './market-board.css'
 import './contract-negotiation.css'
-import { CONTRACT_BALANCE, CONTRACT_PRIORITIES, contractReleaseClause, loanMotive, loanReturnSeason, negotiatedContract, type ContractPriority, type NegotiationRequest } from './contract-negotiation'
+import { CONTRACT_BALANCE, CONTRACT_PRIORITIES, contractReleaseClause, keepsMarketContract, loanMotive, loanReturnSeason, negotiatedContract, type ContractPriority, type NegotiationRequest } from './contract-negotiation'
 
 const isLoan=(offer:Offer)=>offer.kind==='loan'||offer.id.startsWith('loan:')
 const offerType=(offer:Offer,story=false)=>offer.isStay?(story?'Manter vínculo':'Renovação'):isLoan(offer)?'Empréstimo':'Transferência'
@@ -43,7 +43,7 @@ function SalaryEquivalent({salary,offerCountry}:{salary:number;offerCountry?:str
  return <small className="vc-transfer-equivalent" title="Referência na moeda do clube, pelo câmbio fixo do jogo">{equivalent}/mês</small>
 }
 function Terms({offer,currentSalary,career}:{offer:Offer;currentSalary:number|undefined;career:Career}){
- const unchanged=offer.isStay&&!!(career.pendingMarket?.storyContract||career.pendingMarket?.loanBuyout&&(career.contractUntilSeason??0)>career.pendingMarket.season)
+ const unchanged=keepsMarketContract(career,offer)
  const rate=representativeCommission(career.agent,career.renownedAgentId)
  const currentCountry=(clubById(career.clubId??'')??clubByName(career.club))?.country
  const destinationCountry=offer.country??clubByName(offer.club)?.country
@@ -92,12 +92,11 @@ export default function MarketBoard({career,onAccept,onRetire,onAthlete,onJourna
  if(!market)return null
  const story=market.storyContract
  const endOfLoan=market.loanBuyout===true
- const originalDealActive=endOfLoan&&(career.contractUntilSeason??0)>market.season
  const voluntaryRelease=market.voluntaryRelease
  const dismissal=market.dismissal??market.conductDismissal
  const withoutClub=!!(dismissal||voluntaryRelease)
  const storyCopy=story?contractMarketCopy[story.action]:undefined
- const offerPeriod=(offer:Offer)=>(story||originalDealActive)&&offer.isStay?'Contrato atual':period(offerDuration(offer))
+ const offerPeriod=(offer:Offer)=>keepsMarketContract(career,offer)?'Contrato atual':period(offerDuration(offer))
  const currentClub=clubById(career.clubId??'')??clubByName(career.club)
  const currentSalary=voluntaryRelease?.previousSalary??market.dismissal?.previousSalary??(market.conductDismissal?undefined:career.monthlySalary)
  const currentTrust=career.coachTrust
@@ -197,7 +196,7 @@ export default function MarketBoard({career,onAccept,onRetire,onAthlete,onJourna
        <span className="vc-transfer-offer-pay"><small>Salário</small><strong>{transferMoney(offer.salary)}/mês</strong>
         <SalaryEquivalent salary={offer.salary} offerCountry={offer.country}/></span>
        <span className="vc-transfer-offer-duration"><small>Contrato</small><strong>{offerPeriod(offer)}</strong></span>
-       <span className="vc-transfer-type">{withoutClub?"Sem taxa":offerType(offer,!!story)}</span><ChevronRight size={16} aria-hidden="true"/>
+       <span className="vc-transfer-type">{withoutClub?"Sem taxa":offerType(offer,keepsMarketContract(career,offer))}</span><ChevronRight size={16} aria-hidden="true"/>
       </button>)}
       {ordered.length===0&&<p className="vc-transfer-empty">Nenhuma proposta registrada nesta janela.</p>}
      </div>
@@ -266,12 +265,12 @@ export default function MarketBoard({career,onAccept,onRetire,onAthlete,onJourna
      </details>}
      <Terms offer={displayed} currentSalary={currentSalary} career={career}/>
      <button type="button" className="vc-transfer-sign" onClick={()=>accept(selected)} disabled={disabled}>
-      <Check size={17} aria-hidden="true"/>{counterOffer?'Assinar contraproposta':selected.isStay?(story||originalDealActive?'Recusar propostas e ficar':'Confirmar renovação'):isLoan(selected)?'Confirmar empréstimo':'Assinar com '+selected.club}
+      <Check size={17} aria-hidden="true"/>{counterOffer?'Assinar contraproposta':selected.isStay?(keepsMarketContract(career,selected)?'Recusar propostas e ficar':'Confirmar renovação'):isLoan(selected)?'Confirmar empréstimo':'Assinar com '+selected.club}
      </button>
     </>}
     {mode==='compare'&&<div className="vc-transfer-comparison">
      {ordered.map(offer=><section key={offer.id} aria-label={'Comparação: '+offer.club}>
-      <h4><CraqueCrest name={offer.club} size={30}/> {offer.club} <small>{withoutClub?"Sem taxa":offerType(offer,!!story)}</small></h4>
+      <h4><CraqueCrest name={offer.club} size={30}/> {offer.club} <small>{withoutClub?"Sem taxa":offerType(offer,keepsMarketContract(career,offer))}</small></h4>
       <Terms offer={offer} currentSalary={currentSalary} career={career}/>
       <button type="button" onClick={()=>show('offer',offer)}>Ver condições de {offer.club} <ChevronRight size={15} aria-hidden="true"/></button>
      </section>)}

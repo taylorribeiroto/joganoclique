@@ -1,9 +1,12 @@
 import type { Career, Choice, Event } from './engine.ts'
 import type { PhotoScene } from './career-visuals.ts'
+import { clubByName } from './clubs.ts'
 
 export const BOOT_SPONSORSHIP_EVENT_ID='patrocinio-chuteira'
 const MAX_YEAR=25
 const MAX_AGE=40
+// Duas temporadas completas sem repetir a oferta após uma recusa.
+const DECLINE_WINDOW=3
 const BRANDS=[
  {name:'Raiz FG',displayName:'Mizora',photo:'gear-campo-norte',front:3200,annual:1150,short:'A marca cede um par para treinos e pede duas fotos de catálogo, sem engessar trocas de modelo.',long:'A marca patrocina sua coleção de treino, com exclusividade em jogos e sessões de catálogo'},
  {name:'Ponta Ágil',displayName:'Hiken',photo:'training-drill',front:3600,annual:1340,short:'A oficina ajusta o par ao seu pé e pede um treino de demonstração, com liberdade para testar outras chuteiras.',long:'A linha de chuteiras rápidas financia seus modelos e pede exclusividade e testes filmados'},
@@ -23,8 +26,10 @@ export type BootContract={
  signingBonus:number
  seasonBonus:number
 }
-export type BootSponsorshipState={bootContract?:BootContract;bootNextOfferYear?:number}
-type BootCareer=Pick<Career,'age'|'year'|'fame'|'seed'|'completed'>&BootSponsorshipState
+type BootDecline={year:number;club?:string;level?:number}
+export type BootSponsorshipState={bootContract?:BootContract;bootNextOfferYear?:number;bootDecline?:BootDecline}
+type BootCareer=Pick<Career,'age'|'year'|'fame'|'seed'|'completed'>&
+ Partial<Pick<Career,'club'|'level'|'seasonReports'>>&BootSponsorshipState
 type BootChoice=Choice&{bootOffer?:BootContract;bootDecision?:'decline'}
 // `name` é a chave histórica do contrato; o nome de vitrine pode mudar sem migrar o save.
 const brandIndex=new Map<string,typeof BRANDS[number]>(BRANDS.flatMap(brand=>[[brand.name,brand],[brand.displayName,brand]]))
@@ -43,6 +48,12 @@ export function bootDuration(terms:BootContract):number{
 export function validBootSponsorship(c:BootSponsorshipState&{year?:number}):boolean{
  const bounded=(n:unknown,min:number,max:number):n is number=>typeof n==='number'&&Number.isInteger(n)&&n>=min&&n<=max
  if(c.bootNextOfferYear!==undefined&&!bounded(c.bootNextOfferYear,1,MAX_YEAR))return false
+ const decline=c.bootDecline
+ if(decline!==undefined&&(!decline||!bounded(decline.year,0,MAX_YEAR-1)||
+   (typeof c.year==='number'&&decline.year>c.year)||
+   c.bootNextOfferYear!==Math.min(MAX_YEAR,decline.year+DECLINE_WINDOW)||
+   (decline.club!==undefined&&(typeof decline.club!=='string'||!decline.club.trim()||decline.club.length>120))||
+   (decline.level!==undefined&&!bounded(decline.level,1,10))))return false
  const b=c.bootContract
  if(b===undefined)return true
  if(!b||bootSponsorByName(b.brand)?.name!==b.brand||!bounded(b.signedYear,0,MAX_YEAR-1)||
@@ -61,10 +72,25 @@ function pick(seed:number,year:number,offset:number,limit:number):number{
  return ((m^(m>>>16))>>>0)%limit
 }
 
+// Use fatos confirmados, não fama ou manchetes: mesmo clube e título da base
+// não furam a espera. Só há uma nova oferta por temporada após a recusa.
+function bootFreshInterest(c:BootCareer,decline:BootDecline):string|undefined{
+ if(c.year<=decline.year)return
+ const oldClub=decline.club&&clubByName(decline.club),newClub=c.club&&clubByName(c.club)
+ if(c.club&&decline.club&&c.club!==decline.club&&
+   ((c.level??0)>(decline.level??Infinity)||(oldClub&&newClub&&oldClub.country!==newClub.country)))
+  return 'A mudança para '+c.club+' abriu interesse de novas marcas.'
+ const trophy=c.seasonReports?.some(s=>s.season>decline.year&&s.season<=c.year&&s.minutes>0&&
+   (s.stage==='Profissional'||s.stage==='Veterano')&&(s.competitions.some(result=>result.champion)||s.nationalCampaign?.champion))
+ if(trophy)return 'Uma conquista no futebol profissional renovou o interesse das marcas.'
+}
+
 export function bootSponsorshipEvent(c:BootCareer):Event|undefined{
  const remaining=Math.min(MAX_YEAR-c.year,MAX_AGE-c.age)
- if(c.completed||c.age<16||remaining<2||c.year<(c.bootNextOfferYear??0)||
-  (c.bootContract?.untilYear??0)>c.year)return
+ if(c.completed||c.age<16||remaining<2||(c.bootContract?.untilYear??0)>c.year)return
+ const waiting=c.year<(c.bootNextOfferYear??0)
+ const fresh=waiting&&c.bootDecline?bootFreshInterest(c,c.bootDecline):undefined
+ if(waiting&&!fresh)return
  const shortBrand=(c.bootContract&&bootSponsorByName(c.bootContract.brand))??BRANDS[pick(c.seed,c.year,0x2f97,BRANDS.length)]
  const candidates=BRANDS.filter(x=>x.name!==shortBrand.name)
  const longBrand=candidates[pick(c.seed,c.year,0x61cc,candidates.length)]
@@ -74,7 +100,8 @@ export function bootSponsorshipEvent(c:BootCareer):Event|undefined{
   signingBonus:shortBrand.front+uplift,seasonBonus:shortBrand.annual+fame*110}
  const long:BootContract={brand:longBrand.name,term:'long',signedYear:c.year,untilYear:c.year+Math.min(3,remaining),
   signingBonus:Math.round((longBrand.front+uplift)*1.68),seasonBonus:Math.round((longBrand.annual+fame*110)*1.86)}
- const renewing=!!c.bootContract
+ const declined=!!c.bootDecline||c.bootNextOfferYear!==undefined&&c.bootNextOfferYear>(c.bootContract?.untilYear??0)
+ const renewing=!!c.bootContract&&!declined
  const choices:BootChoice[]=[
   {
    label:shortBrand.displayName,description:shortBrand.short+' O bônus é menor, mas você preserva a flexibilidade para negociar cedo.',
@@ -92,8 +119,10 @@ export function bootSponsorshipEvent(c:BootCareer):Event|undefined{
    visual:'rest',effects:{disciplina:3,mental:2,reputacao:-2},bootDecision:'decline',
   },
  ]
- return {id:BOOT_SPONSORSHIP_EVENT_ID,title:renewing?'Renovação do contrato de chuteiras':'Primeiro contrato de chuteiras',
-  story:renewing?'Seu contrato anterior venceu. Você pode negociar de novo sem mexer no seu patrocinador geral.':'Duas marcas fictícias querem fornecer suas chuteiras. Compare o acordo curto, o exclusivo ou siga sem contrato.',
+ return {id:BOOT_SPONSORSHIP_EVENT_ID,title:renewing?'Renovação do contrato de chuteiras':declined?'Nova proposta de chuteiras':'Primeiro contrato de chuteiras',
+  story:renewing?'Seu contrato anterior venceu. Você pode negociar de novo sem mexer no seu patrocinador geral.':
+   (fresh?fresh+' ':declined?'As marcas voltaram a procurar você. ':'Duas marcas fictícias querem fornecer suas chuteiras. ')+
+   'Compare o acordo curto, o exclusivo ou siga sem contrato.',
   minAge:16,category:'imagem',visual:'training',choices}
 }
 
@@ -101,8 +130,9 @@ export function bootChoiceUpdate(c:BootCareer,event:Pick<Event,'id'>,choice:Choi
  if(event.id!==BOOT_SPONSORSHIP_EVENT_ID||!bootSponsorshipEvent(c))return {}
  const terms=bootOfferDetails(choice)
  if(terms&&terms.signedYear===c.year&&validBootSponsorship({year:c.year,bootContract:terms}))
-  return {bootContract:{...terms},bootNextOfferYear:terms.untilYear}
- if((choice as BootChoice).bootDecision==='decline')return {bootNextOfferYear:Math.min(MAX_YEAR,c.year+1)}
+  return {bootContract:{...terms},bootNextOfferYear:terms.untilYear,bootDecline:undefined}
+ if((choice as BootChoice).bootDecision==='decline')return {bootNextOfferYear:Math.min(MAX_YEAR,c.year+DECLINE_WINDOW),
+  bootDecline:{year:c.year,...(c.club?{club:c.club}:{}),...(c.level?{level:c.level}:{})}}
  return {}
 }
 
