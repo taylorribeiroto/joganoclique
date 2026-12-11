@@ -129,7 +129,7 @@ function organicFeed(c:Career){
   const sponsor=validSponsorStory(n.sponsorStory)?n.sponsorStory:undefined
   const season=n.press?.season??Math.max(1,n.age-(c.startAge??16)+1)
   if(approved){
-   add('publico-'+n.id,season,'Giro da Rede',approved,n.editorial==='polemica'||n.editorial==='midiaPolemica'?'mista':'apoio')
+   add('publico-'+n.id,season,'Giro da Rede',approved,n.editorial==='polemica'||n.editorial==='midiaPolemica'||n.editorial==='vidaLuxo'&&n.tone==='ruim'?'mista':'apoio')
   }else if(validClubArrival(n.clubArrival)){
    const a=n.clubArrival
    const message=a.kind==='return'?c.name+' voltou ao '+a.club+' após a passagem pelo '+a.from+'.':

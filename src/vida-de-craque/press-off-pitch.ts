@@ -1,7 +1,7 @@
 import type {HeadlineTopic} from './career-news-topics.ts'
 import type {PressLanguage} from './press-ui-data.ts'
 
-export const OFF_PITCH_TOPICS=['projetoSocial','debatePublico','midiaPolemica','midiaEsportiva'] as const
+export const OFF_PITCH_TOPICS=['projetoSocial','debatePublico','midiaPolemica','midiaEsportiva','vidaLuxo'] as const
 type Topic=(typeof OFF_PITCH_TOPICS)[number]
 type Copy=[title:string,deck:string]
 type CopyGroup=readonly [Copy,Copy,Copy,Copy,Copy]
@@ -86,8 +86,24 @@ const all:Record<PressLanguage,CopyGroup>={
   ['공개 답변에 비판 이어져','선수의 공개 답변은 주목을 받았지만 비판도 불러왔다.'],
  ],
 }
-export const localizedOffPitchTitle=(locale:PressLanguage,topic:Topic)=>all[locale][OFF_PITCH_TOPICS.indexOf(topic)]![0]
+const luxuryEn:Copy=['A public appearance away from football','The veteran attended a public event outside the club’s schedule.']
+const luxuryEs:Copy=['Aparición pública fuera del fútbol','El veterano participó en un acto público fuera de la agenda del club.']
+const luxury:Record<PressLanguage,Copy>={
+ 'pt-BR':['Veterano em evento fora de campo','O atleta participou de um evento público fora da agenda do clube.'],
+ 'pt-PT':['Veterano em evento fora de campo','O jogador participou num evento público fora da agenda do clube.'],
+ 'en-GB':luxuryEn,'en-US':luxuryEn,'es-ES':luxuryEs,'es-AR':luxuryEs,
+ 'fr-FR':['Une sortie publique loin des terrains','Le vétéran a participé à un événement public en dehors du programme du club.'],
+ 'it-IT':['Un’apparizione pubblica fuori dal campo','Il veterano ha partecipato a un evento pubblico al di fuori del calendario del club.'],
+ 'de-DE':['Öffentlicher Auftritt abseits des Platzes','Der erfahrene Spieler besuchte eine öffentliche Veranstaltung außerhalb des Vereinsprogramms.'],
+ 'nl-NL':['Openbaar optreden buiten het voetbal','De ervaren speler bezocht een openbaar evenement buiten de clubagenda.'],
+ ar:['ظهور علني خارج الملعب','شارك اللاعب المخضرم في فعالية علنية خارج جدول النادي.'],
+ 'ja-JP':['ベテラン選手が場外イベントに登場','ベテラン選手はクラブの日程外で公開イベントに参加した。'],
+ 'ko-KR':['베테랑 선수, 경기장 밖 공개 행사 참석','선수는 구단 일정과 별도로 열린 공개 행사에 참석했다.'],
+}
+export const localizedOffPitchTitle=(locale:PressLanguage,topic:Topic)=>topic==='vidaLuxo'?luxury[locale][0]:
+ all[locale][OFF_PITCH_TOPICS.indexOf(topic)]![0]
 export function localizedOffPitchCopy(locale:PressLanguage,topic:HeadlineTopic){
+ if(topic==='vidaLuxo'){const [headline,deck]=luxury[locale];return {headline,deck}}
  const i=topic==='polemica'?4:OFF_PITCH_TOPICS.indexOf(topic as Topic)
  if(i<0)return
  const [headline,deck]=all[locale][i]!
