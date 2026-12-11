@@ -321,9 +321,6 @@ export default function App() {
     wasCareerRoute.current = careerRoute
   }, [careerRoute])
   useEffect(() => {
-    // mantém o fechamento original do efeito seguinte
-  }, [])
-  useEffect(() => {
     const f = (e: Event) => { e.preventDefault(); setInstallPrompt(e) }
     const installed = () => { setStandalone(true); setInstallPrompt(null); setInstallModal(false) }
     addEventListener('beforeinstallprompt', f)
