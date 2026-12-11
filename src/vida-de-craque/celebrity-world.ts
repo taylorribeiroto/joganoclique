@@ -1,3 +1,4 @@
+import {validSocialNetwork,type SocialNetworkState} from './social-network-state.ts'
 import {offPitchMediaOutcome,isOffPitchMedia} from './off-pitch-media.ts'
 import {adjustCommercialRelationship,commercialActiveContracts} from './commercial-sponsorship.ts'
 import {recordLifeHistory} from './life-history.ts'
@@ -21,7 +22,7 @@ type PartyRecord={attended:number;drank:number;scandals:number}
 type PartyWeek={attended:number;drank:number;season:number}
 type PublicDeal={name:'Quintal de Lua'|'Fagulha Onda';kind:'familia'|'alcance';season:number;amount:number}
 export type CelebrityWorld={
- version:1;followers:number;engagement:number;image:number;directors:number;heat:number;
+ version:1;followers:number;engagement:number;image:number;directors:number;heat:number;socialNetwork?:SocialNetworkState;
  tags:Partial<Record<PublicTag,number>>;contacts:Partial<Record<CelebrityId,Contact>>;stories:PublicStory[];
  seen:string[];deal?:PublicDeal;season?:number;affair?:CelebrityId;affairSince?:number;crisis?:CelebrityId;
  counts?:{scandals:number;romanceInvites:number};publicPartners?:CelebrityId[];publicReplies?:number;offPitchControversies?:number;offPitchSeen?:string[];offPitchWindow?:{season:number;early?:true;late?:true};
@@ -75,7 +76,7 @@ export const activateCelebrityWorld=(c:Career):Career=>c.life&&!c.publicLife&&!c
 export function validCelebrityWorld(x:unknown):x is CelebrityWorld{
  if(!x||typeof x!=='object')return false
  const p=x as CelebrityWorld
- return p.version===1&&int(p.followers,B.followerCap)&&[p.engagement,p.image,p.directors,p.heat].every(x=>int(x,100))&&
+ return p.version===1&&(p.socialNetwork===undefined||validSocialNetwork(p.socialNetwork))&&int(p.followers,B.followerCap)&&[p.engagement,p.image,p.directors,p.heat].every(x=>int(x,100))&&
   !!p.tags&&typeof p.tags==='object'&&Object.entries(p.tags).length<=traits.length&&
    Object.entries(p.tags).every(([k,v])=>traits.some(([t])=>k===t)&&int(v,100))&&
   !!p.contacts&&typeof p.contacts==='object'&&Object.entries(p.contacts).length<=FICTIONAL_CELEBRITIES.length&&

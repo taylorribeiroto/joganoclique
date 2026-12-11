@@ -1,3 +1,7 @@
+import SocialNetworkPanel from './SocialNetworkPanel'
+import {publishSocialPost} from './social-network'
+import CareerPillars from './CareerPillars'
+import FameHub from './FameHub'
 import FinanceManagement from './FinanceManagement'
 import {takeWealthOrder} from './life-wealth'
 import {takePersonalTeamAction} from './personal-team'
@@ -42,7 +46,7 @@ import BaseOffers from './BaseOffers'
 import CareerMomentHero from './CareerMomentHero'
 import { careerClub } from './brazil-divisions'
 import { ArenaPlayerPortrait, ClubOverview, MarketValueIndicator } from './CareerConsole'
-import { ArenaFinances, ArenaOptions, ArenaRail, ArenaSeason, ArenaTopNav, type ArenaDestination } from './ArenaNavigation'
+import { ArenaFinances, ArenaOptions, ArenaRail, ArenaSeason, type ArenaDestination } from './ArenaNavigation'
 import ArenaRightRail from './ArenaRightRail'
 import CareerDashboard from './CareerDashboard'
 import { CareerTimeline } from './CareerHub'
@@ -313,7 +317,7 @@ export default function ProfessionalCareer({draft,onBack,onBackToCover,onChooseM
     <button type="button" className="vc-pro-lockup" onClick={onBack} disabled={busy} aria-label="Voltar ao Vida de Craque">
      <strong className="vc-pro-vc-mark" aria-hidden="true">VC</strong><span><b>VIDA DE CRAQUE</b><small>MODO PROFISSIONAL</small></span>
     </button>
-    <ArenaTopNav active={tab} go={onTab}/>
+    <CareerPillars active={tab} go={onTab}/>
     <div className="vc-pro-broadcast-mast-actions"><ArenaSeason career={career} season={season} go={onTab}/></div>
    </>:<>
     <button type="button" className="vc-pro-secondary" onClick={onBack} disabled={busy}><ArrowLeft size={16} aria-hidden="true"/> Vida de Craque</button>
@@ -375,10 +379,10 @@ export default function ProfessionalCareer({draft,onBack,onBackToCover,onChooseM
    </form>
   </section>}
   {career&&state&&<div className="vc-pro-desk">
-   <div className="vc-pro-rail-desktop"><ArenaRail active={tab} go={onTab}/></div>
+   <div className="vc-pro-rail-desktop"><ArenaRail active={tab} go={onTab} showFame/></div>
    <details ref={mobileMenu} className="vc-pro-rail-mobile">
     <summary>Mais seções da carreira <ChevronDown size={17} aria-hidden="true"/></summary>
-    <ArenaRail active={tab} go={onTab}/>
+    <ArenaRail active={tab} go={onTab} showFame/>
    </details>
    <aside className="vc-pro-status" aria-label="Resumo da carreira">
     <ArenaPlayerPortrait career={career} onClub={()=>onTab('calendario')}/>
@@ -473,6 +477,13 @@ export default function ProfessionalCareer({draft,onBack,onBackToCover,onChooseM
        {state.decisionCount===0&&<p className="vc-pro-press-note"><Newspaper size={16} aria-hidden="true"/> As manchetes aparecem aqui depois de acontecimentos importantes.</p>}
       </section>)}
     </div>}
+    {tab==='fama'&&<FameHub career={career} headingId="vc-pro-active-life-screen" onBack={()=>onTab('carreira')} onMedia={()=>onTab('midia')}>
+     <SocialNetworkPanel career={career} busy={busy||cloud.status!=='ready'||!!(state.pendingMatch||state.pendingCelebration)} professional
+      onPost={kind=>{
+       const updated=updateProfessionalCareerLife(state,c=>publishSocialPost(c,kind,{depth:'profissional'}))
+       return updated===state?false:run(()=>cloud.commit(attachProfessionalCommercial(updated),'progress'))
+      }}/>
+    </FameHub>}
     {tab==='midia'&&<CareerMediaDesk career={editorialCareer??career}/>}
     {tab==='calendario'&&<div className="vc-pro-broadcast-stack">
      <section className="vc-pro-panel" aria-label="Calendário da carreira">

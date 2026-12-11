@@ -57,7 +57,7 @@ const routes:Record<Exclude<ArenaDestination,'opcoes'>,[CareerTab,string]>={
  inicio:['central','vc-screen-central'],carreira:['central','vc-screen-central'],calendario:['clube','vc-arena-calendar'],
  desempenho:['atleta','vc-arena-performance'],financas:['atleta','vc-arena-finance'],relacionamentos:['atleta','vc-arena-life'],
  historico:['clube','vc-arena-history'],treino:['atleta','vc-arena-training'],contratos:['atleta','vc-arena-contracts'],patrocinios:['atleta','vc-arena-finance'],
- vida:['atleta','vc-arena-life'],midia:['jornal','vc-screen-jornal'],estatisticas:['atleta','vc-arena-statistics'],
+ vida:['atleta','vc-arena-life'],fama:['jornal','vc-screen-jornal'],midia:['jornal','vc-screen-jornal'],estatisticas:['atleta','vc-arena-statistics'],
  conquistas:['clube','vc-arena-achievements'],
 }
 // Shared chrome reads this projection; it is never written to the regular career save or passed to its simulation.
