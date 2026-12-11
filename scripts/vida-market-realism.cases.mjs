@@ -82,5 +82,6 @@ test('veterano fora da faixa só recebe proposta menor após o contrato vencer',
  assert.ok(quoteRenewalSalary(currentSalary,club,older,59,rng)>currentSalary)
  assert.ok(quoteRenewalSalary(currentSalary,club,older,59,rng,true)<currentSalary)
  assert.ok(quoteRenewalSalary(currentSalary,club,{...older,age:23},59,rng,true)>currentSalary)
- assert.ok(quoteRenewalSalary(currentSalary,club,{...older,form:15},59,rng,true)>currentSalary)
+ assert.ok(quoteRenewalSalary(currentSalary,club,{...older,form:15},59,rng,true)<currentSalary,
+  'forma isolada não compensa poucos jogos')
 })

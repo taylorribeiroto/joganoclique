@@ -21,6 +21,7 @@ export function transferMarket(club:Pick<Club,'country'|'league'>):TransferMarke
 export type MarketPlayerProfile={
  age:number;overall:number;form:number;matches:number;prestige:number;fame:number;caps:number;nationality?:string
  potential?:number;minutes?:number;goals?:number;assists?:number;trust?:number;role?:'reserva'|'disputa'|'titular'
+ clubMatches?:number;starts?:number;averageRating?:number
 }
 const markets=MARKET_BALANCE
 const minutesOf=(p:MarketPlayerProfile)=>p.minutes??p.matches*(p.role==='reserva'?28:65)
@@ -212,18 +213,45 @@ export function quoteTransferTerms(input:TransferQuoteInput,rng:()=>number):Tran
  return {salary,bonus,fee,releaseClause}
 }
 
+/** Avalia participação e rendimento na última temporada, sem usar a fama ou
+ * o valor estimado do passe como substitutos da produção dentro de campo. */
+export function veteranRenewalStanding(p:MarketPlayerProfile){
+ const minutes=minutesOf(p)
+ const possible=(p.clubMatches??Math.max(32,p.matches))*90
+ const minuteShare=bound(minutes/Math.max(90,possible),0,1)
+ const trustedStarter=p.role==='titular'&&(p.trust??50)>=62
+ const credits=(p.goals??0)+(p.assists??0)
+ const performance=p.averageRating??(credits>0?6.25+Math.min(1.5,credits*90/Math.max(90,minutes)*1.6):6.25+Math.min(1.1,p.form*.053))
+ if(minuteShare>=.54&&minutes>=1500&&p.matches>=20&&performance>=7.35&&
+    (trustedStarter||p.role!=='reserva'&&(p.starts??0)>=18))return 'destaque'
+ if(p.matches<12||minutes<900||minuteShare<.24||performance<6.4||
+    p.role==='reserva'&&minuteShare<.46)return 'rotacao'
+ return 'regular'
+}
+
 // Renovar é uma proposta nova. Um grande contrato salvo nunca vira um corte silencioso.
 export function quoteRenewalSalary(currentSalary:number,club:Club|undefined,profile:MarketPlayerProfile,strength:number,rng:()=>number,expired=false) {
- // Uma renovação oferecida agora segue a faixa atual, sem regravar um acordo ativo.
  const dutchFloor=club?.league==='Eredivisie'?professionalOfferFloor(club,profile):0
- const raised=roundTransferQuote(currentSalary*(1.03+rng()*.12),club?.country,'monthly',{min:Math.max(dutchFloor,currentSalary+1),max:10_000_000})
+ const variation=rng()
+ const raised=roundTransferQuote(currentSalary*(1.03+variation*.12),club?.country,'monthly',{min:Math.max(dutchFloor,currentSalary+1),max:10_000_000})
  if(!club||profile.age<19)return raised
  const comparable=quoteTransferTerms({club,profile,strength,remaining:1,valuation:0},rng).salary
- // Só a nova oferta pode cair: o contrato atual não é tocado. Veterano de
- // baixo rendimento fora da faixa não recebe aumento automático todo ano.
- if(expired&&profile.age>=LIFE_FINANCE_BALANCE.veteran.start&&!recruitingProfile(profile).featured&&profile.form<12&&currentSalary>comparable*1.55){
-  const retention=bound(.88-(profile.age-32)*.02+profile.form*.004,.68,.93)
-  return roundTransferQuote(currentSalary*retention,club.country,'monthly',{min:Math.max(dutchFloor,comparable),max:10_000_000})
- }
- return roundTransferQuote(comparable*.82,club.country,'monthly',{min:raised,max:10_000_000})
+ if(!expired||profile.age<markets.contracts.veteranAge)
+  return roundTransferQuote(comparable*.82,club.country,'monthly',{min:raised,max:10_000_000})
+ const standing=veteranRenewalStanding(profile)
+ const floor=Math.max(professionalOfferFloor(club,profile),wageBand(club,false).monthlyFloor)
+ // Um destaque pode renovar acima do comparável (inclusive um destaque real da
+ // MLS), mas não há reajuste progressivo se o salário anterior já está inflado.
+ const premium=standing==='destaque'?(transferMarket(club)==='mls'&&recruitingProfile(profile).featured?1.65:1.27):
+  standing==='regular'?1.07:.87
+ // Corrija salários que ficaram fora da faixa ao longo de várias renovações,
+ // sem jogar um contrato de referência diretamente no piso após um único ano.
+ const retentionFloor=standing==='destaque'?Math.max(.65,.85-(profile.age-32)*.024):
+  standing==='regular'?Math.max(.55,.77-(profile.age-32)*.025):Math.max(.45,.65-(profile.age-32)*.026)
+ const bandTop=Math.max(floor,comparable*premium,currentSalary*retentionFloor)
+ const target=standing==='destaque'?Math.max(currentSalary*(1.025+variation*.05),comparable*.9):
+  standing==='regular'?currentSalary*Math.max(.88,1-Math.max(0,profile.age-34)*.018):
+  currentSalary*Math.max(.65,.88-Math.max(0,profile.age-32)*.025)
+ const ceiling=standing==='destaque'?bandTop:Math.min(currentSalary,bandTop)
+ return roundTransferQuote(target,club.country,'monthly',{min:floor,max:Math.max(floor,Math.min(10_000_000,ceiling))})
 }

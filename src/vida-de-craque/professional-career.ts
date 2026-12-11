@@ -15,7 +15,7 @@ import {activateCareerLife,applyLinkedChoice,contractRaiseEvent,fieldRoleEventFo
 import { earnedFame,resolveContractRaise,resolveVoluntaryRelease,upcomingFeaturedCupFinal } from './engine.ts'
 import { activateCareerEvolution,evolutionSignals } from './career-evolution.ts'
 import { activateCareerChronology } from './career-chronology.ts'
-import type { NegotiationRequest } from './contract-negotiation.ts'
+import { keepsMarketContract, type NegotiationRequest } from './contract-negotiation.ts'
 import { BENCH_CONVERSATION_ID, benchConversationEvent } from './bench-conversation.ts'
 import { transferMoney } from './transfer-currency.ts'
 import { lockerMedicineEvent, lockerMedicineId } from './locker-medicine.ts'
@@ -166,11 +166,11 @@ function option(kind:ActionKind,key:string,label:string,description:string,targe
  return {kind,key,label,description,target}
 }
 
-function renderOffer(offer:Offer){
- const type=offer.kind==='loan'?'Empréstimo':offer.isStay?'Permanência':'Transferência'
+function renderOffer(offer:Offer,unchanged=false){
+ const type=offer.kind==='loan'?'Empréstimo':offer.isStay?unchanged?'Manter vínculo':'Renovação':'Transferência'
  const term=offerDuration(offer)
  const amounts=transferMoney(offer.salary)+'/mês'+(offer.bonus?' · '+transferMoney(offer.bonus)+' em luvas brutas':'')
- return [type,offer.country,offer.league,amounts,term+' '+(term===1?'temporada':'temporadas'),offer.projectedRole,offer.interest].filter(Boolean).join(' · ')
+ return [type,offer.country,offer.league,amounts,unchanged?'Contrato atual':term+' '+(term===1?'temporada':'temporadas'),offer.projectedRole,offer.interest].filter(Boolean).join(' · ')
 }
 function marketLabel(offer:Offer){
  return offer.isStay?'Ficar no '+offer.club:offer.kind==='loan'?'Ir por empréstimo ao '+offer.club:'Assinar com '+offer.club
@@ -440,7 +440,7 @@ function internal(s:ProfessionalSave,ignoreFiller=false):Internal|null{
    context:market.voluntaryRelease?'Você pediu a rescisão. Compare propostas sem taxa de transferência para voltar a jogar.':
     market.dismissal?'O clube encerrou seu vínculo. Escolha outro clube para continuar a carreira.':market.conductDismissal?'O clube rescindiu seu contrato. Compare as propostas sem taxa; a suspensão continua em vigor.':
     contract?'Sua conversa abriu estas propostas. Seu vínculo não muda sem a sua confirmação.':'Compare as propostas para o próximo período. É possível manter seu vínculo atual.',
-   actions:[...eligibleMarketOffers(c).map(offer=>option('market',offer.id,marketLabel(offer),renderOffer(offer),offer.id)),...retirement(c)]}
+   actions:[...eligibleMarketOffers(c).map(offer=>option('market',offer.id,marketLabel(offer),renderOffer(offer,keepsMarketContract(c,offer)),offer.id)),...retirement(c)]}
  }
  const abroad=earlyForeignOfferFor(c)
  if(abroad)return {key:'primeira-proposta',category:'mercado',title:'Primeira proposta no exterior',

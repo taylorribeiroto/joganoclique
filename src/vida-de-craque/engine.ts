@@ -25,7 +25,7 @@ import { validNationalCampaign } from './national-competitions.ts'
 import { EVOLUTION_BALANCE } from './evolution-balance.ts'
 import { careerInjuryChance, evolutionAfterDiagnosis, evolutionChoice, evolutionPerformance, evolutionSignals, evolutionTrust, offPitchChoice, settleSeasonEvolution, validCareerEvolution, weeksForGames, type CareerEvolution } from './career-evolution.ts'
 import { ageAfterSeason,applyFirstContract,chronologyStageAllows,closedSeasonForPhase,firstContractDue,FIRST_PRO_CONTRACT,marketOpenForProfessional,seasonSquadTrack } from './career-chronology.ts'
-import { contractReleaseClause, loanMotive, loanPurchaseAvailable, loanReturnSeason, loanTerm, negotiatedContract, validContractPriority, validLoanBuyOption, validReleaseClause, type ContractPriority, type LoanBuyOption, type NegotiationRequest } from './contract-negotiation.ts'
+import { contractReleaseClause, keepsMarketContract, keepsVeteranDeal, loanMotive, loanPurchaseAvailable, loanReturnSeason, loanTerm, negotiatedContract, validContractPriority, validLoanBuyOption, validReleaseClause, type ContractPriority, type LoanBuyOption, type NegotiationRequest } from './contract-negotiation.ts'
 import { BENCH_CONVERSATION_ID, benchConversationEvent, benchConversationReceipt, validBenchConversation, type BenchConversation } from './bench-conversation.ts'
 import { clubDismissalReason, dismissalReasonText, validRapidDismissal, type RapidDismissal } from './rapid-dismissal.ts'
 import { dueRapidDistance,rapidLuxuryQuote,RAPID_LUXURY,RAPID_VIP } from './rapid-signatures.ts'
@@ -41,7 +41,7 @@ import { validPostMatchPress, type PostMatchPress } from './post-match-press.ts'
 import { validDecisionPresentation, type DecisionPresentation } from './decision-presentation.ts'
 import { debutMemoryChoice, debutMemoryEvent, recordDebutMemory, validDebutMemory, type DebutMemory } from './debut-memory.ts'
 import { applyLifeState, validLifeState, type LifeState } from './variety-life.ts'
-import { BOOT_SPONSORSHIP_EVENT_ID, bootSponsorshipEvent, bootChoiceUpdate, bootSeasonBonus, validBootSponsorship, type BootContract } from './boot-sponsorship.ts'
+import { BOOT_SPONSORSHIP_EVENT_ID, bootSponsorshipEvent, bootChoiceUpdate, bootSeasonBonus, validBootSponsorship, type BootSponsorshipState } from './boot-sponsorship.ts'
 import { validAthleteAppearance, type AthleteAppearance } from './athlete-appearance.ts'
 import { applySportingDecision, medicalDiagnosisChoices, medicalReturnEvent, MEDICAL_RETURN_CHOICES, recoveryDecision, sportingModifiers, SPORTING_CAPTAIN_EVENT_ID, validSportingState, type RecoveryApproach, type SportingDecision, type SportingState } from './story-football.ts'
 import { athleticScore, athleticStats, limitVeteranGain, validVeteranForm, veteranDevelopment, type VeteranForm } from './veteran-development.ts'
@@ -59,7 +59,7 @@ import { clubRivals, featuredMatchRivals, validRivalSeason, type RivalAction, ty
 import { EVERYDAY_TIMED_DECISIONS } from './timed-decisions.ts'
 import { preparationEvents } from './veteran-preparation.ts'
 import { CAPTAIN_CONTEXT_IDS, canGetCelebrityInvite, contextualCandidates, contextualEventTheme, selectContextualEvent } from './contextual-events.ts'
-import { arrivalTrust, belowRecruitingConfidence, canRecruitAbroad, clubCanRecruit, earnedFameCeiling, quoteRenewalSalary, professionalOfferFloor, quoteTransferTerms, recruitingProfile, recruitmentScore, seasonFameGain,salaryScaledPrice, transferMarket, veteranInterest, type MarketPlayerProfile } from './transfer-markets.ts'
+import { arrivalTrust, belowRecruitingConfidence, canRecruitAbroad, clubCanRecruit, earnedFameCeiling, quoteRenewalSalary, professionalOfferFloor, quoteTransferTerms, recruitingProfile, recruitmentScore, seasonFameGain,salaryScaledPrice, transferMarket, veteranInterest, veteranRenewalStanding, type MarketPlayerProfile } from './transfer-markets.ts'
 import { MARKET_BALANCE } from './market-balance.ts'
 import { roundTransferQuote, compactTransferMoney, transferMoney } from './transfer-currency.ts'
 import { academyValuation, nextCareerValuation } from './career-valuation.ts'
@@ -156,7 +156,7 @@ export const offerDuration = (offer:Offer)=>offer.seasons??(offer.kind==='loan'|
 export type SeasonSummary = Partial<Omit<SeasonWorkload,'matches'|'goals'|'assists'|'gamesMissed'>> & { season: number; age: number; club: string; residenceCountry?:string|null; matches: number; gamesMissed?: number; cupFinal?:{opponent:string;won:boolean;penalties:boolean}; readiness?:number; footballPlan?:FootballPlan; goals: number; assists: number; champion: boolean; salary: number }
 export type MarketValuePoint={season:number;age:number;club:string;value:number;previousValue?:number}
 export type Market = { season: number; summary: SeasonSummary; offers: Offer[]; storyContract?:StoryMarketTag; dismissal?:RapidDismissal; loanBuyout?:true; declinedRenewal?:true; conductDismissal?:true; voluntaryRelease?:VoluntaryRelease }
-export type Career = {
+export type Career = BootSponsorshipState & {
   commercial?:CommercialState;
   commercialScenes?:CommercialSceneHistory;
   personalityGrowth?:PersonalityGrowth;
@@ -188,7 +188,7 @@ export type Career = {
   sportingState?:SportingState;
   debutMemory?:DebutMemory;
   decisionPresentation?:DecisionPresentation;
-  varietyVersion?:1; lifeState?:LifeState; podcast?:PodcastState; appearance?:AthleteAppearance; seenVariety?:string[]; bootContract?:BootContract; bootNextOfferYear?:number;
+  varietyVersion?:1; lifeState?:LifeState; podcast?:PodcastState; appearance?:AthleteAppearance; seenVariety?:string[];
   veteranForm?:VeteranForm;
   trainingHabits?:TrainingHabits;fanAffinity?:number;scheduledStories?:ScheduledStoryHistory;storyPackVersion?:1;
   pressMatches?:Array<Pick<Result,'season'|'opponent'|'scoreUs'|'scoreThem'|'points'|'playerGoals'|'playerAssists'>&{round:number;club:string;press:PressMeta;featured?:true;participated?:boolean;goalkeeping?:GoalkeepingAppearance;goalMinute?:number;competition?:'cup';finalWinner?:Result['finalWinner']}>;
@@ -1106,7 +1106,10 @@ function canOfferLoan(c:Career,season:number,offer?:Pick<Offer,'seasons'>){
 export function eligibleMarketOffers(c:Career):Offer[]{
  const market=c.pendingMarket
  if(!market)return []
- return market.offers.filter(offer=>!isMarketLoan(offer)||canOfferLoan(c,market.season,offer))
+ return market.offers.filter(offer=>!isMarketLoan(offer)||canOfferLoan(c,market.season,offer)).map(offer=>
+  keepsVeteranDeal(c,market.season)&&offer.isStay&&!market.storyContract&&!market.loanBuyout?
+   {...offer,salary:c.monthlySalary??offer.salary,seasons:c.contractUntilSeason!-market.season,bonus:0,releaseClause:c.releaseClause,
+    interest:'O contrato atual continua válido. Ficar preserva o salário, a multa e o prazo; não é uma renovação.'}:offer)
 }
 
 // As propostas são reproduzíveis a partir do seed salvo.
@@ -1184,15 +1187,22 @@ export function generateMarket(c: Career, summary: SeasonSummary, options?:{dome
   const remaining=options?.released||withoutClub?0:Math.max(0,(c.contractUntilSeason??summary.season+1)-summary.season)
   const renewalTerms=current?quoteTransferTerms({club:current,profile,strength,remaining:0,valuation},()=>.5):undefined
   const preference=c.life?.contractPreference
-  const renewal=quoteRenewalSalary(baseSalary,current,profile,strength,rng,remaining===0)
-  const betterRenewal=preference==='requestRaise'&&(c.coachTrust??50)>=68&&(summary.minutes??0)>=1_200
+  const keep=remaining>0&&keepsVeteranDeal(c,summary.season)
+  const renewal=quoteRenewalSalary(baseSalary,current,profile,strength,rng,veteran?!keep:remaining===0)
+  const standing=veteran?veteranRenewalStanding(profile):undefined
+  const veteranRole:OfferRole|undefined=standing==='destaque'?'Para o time titular':standing==='regular'?'Disputa por vaga':standing==='rotacao'?'Opção de elenco':undefined
+  const veteranInterestCopy=standing==='destaque'?'Os minutos e o rendimento da última temporada sustentam a nova oferta. A diretoria quer manter você entre os titulares.':
+   standing==='regular'?'O clube oferece um contrato curto após avaliar sua minutagem, rendimento e espaço no elenco.':
+   'A comissão projeta menos minutos. A diretoria oferece um contrato curto para compor o elenco.'
+  const betterRenewal=!veteran&&preference==='requestRaise'&&(c.coachTrust??50)>=68&&(summary.minutes??0)>=1_200
   const offers:Offer[]=[{
     id:'stay',club:c.club,country,league:current?.league||'Brasileirão',level,
     isStay:true,kind:'stay',
-    seasons:veteran?1:Math.max(2,remaining,c.veteranExtension!==false&&[3,7,11].includes(summary.season)?4:0),
-    ...renewalTerms,fee:0,interest:betterRenewal?'O representante negociou um aumento com base na minutagem e na confiança do técnico.':
+    seasons:keep?remaining:veteran?(standing==='destaque'&&c.age<=36?2:1):Math.max(2,remaining,c.veteranExtension!==false&&[3,7,11].includes(summary.season)?4:0),
+    ...renewalTerms,fee:0,...(keep?{releaseClause:c.releaseClause}:veteranRole?{projectedRole:veteranRole}:{}),
+    interest:keep?'O contrato atual continua válido. Ficar preserva o salário, a multa e o prazo; não é uma renovação.':veteran?veteranInterestCopy:betterRenewal?'O representante negociou um aumento com base na minutagem e na confiança do técnico.':
      preference==='requestRaise'?'O clube ouviu o pedido, mas não aceitou o aumento.':'O clube quer manter você no elenco.',
-    salary:betterRenewal?roundTransferQuote(renewal*1.10,country,'monthly'):renewal,bonus:0,
+    salary:keep?c.monthlySalary??baseSalary:betterRenewal?roundTransferQuote(renewal*1.10,country,'monthly'):renewal,bonus:0,
   }]
   const slots=veteran?4:summary.season%4===0?2:3
   const loanClub=!options?.noLoans&&!options?.released&&!withoutClub&&canOfferLoan(c,summary.season)&&summary.season%2===1&&!veteran
@@ -1268,11 +1278,14 @@ function activeFeeCeiling(c:Career,fee:number,remaining:number){
  const clause=(c as Career&{releaseClause?:number}).releaseClause
  return remaining>0&&clause!==undefined&&clause>0?Math.min(fee,clause):fee
 }
-function marketProfile(c:Career,summary:Pick<SeasonSummary,'matches'|'goals'|'assists'|'minutes'|'champion'>,overrideForm?:number):MarketPlayerProfile{
+function marketProfile(c:Career,summary:Pick<SeasonSummary,'matches'|'goals'|'assists'|'minutes'|'champion'> &
+ Partial<Pick<SeasonSummary,'clubMatches'|'starts'|'season'|'club'>>,overrideForm?:number):MarketPlayerProfile{
  const form=overrideForm??clamp((summary.goals+summary.assists)/Math.max(1,summary.matches)*18+
   Math.min(6,summary.matches*.22)+(summary.champion?4:0)+(c.squadRole==='titular'?3:0),0,25)
  const life=lifeMatchModifiers(c)
  return {age:c.age,overall:playerOverall(c),potential:marketPotential(c),form:clamp(form+life.offer-celebrityScouting(c).penalty,0,25),matches:summary.matches,minutes:summary.minutes,
+  clubMatches:summary.clubMatches,starts:summary.starts,
+  averageRating:summary.club===c.club?c.seasonReports?.find(r=>r.season===summary.season)?.averageRating:undefined,
   goals:summary.goals,assists:summary.assists,trust:c.coachTrust,role:c.squadRole,prestige:prestigeRating(c),fame:fameRating(c),
   caps:c.nationalCaps??0,nationality:c.nationality}
 }
@@ -1386,15 +1399,16 @@ export function resolveMarket(c:Career,offerId:string,request?:NegotiationReques
     throw new Error('Proposta inválida')
   const story=market.storyContract
   const keepParentDeal=offer.isStay&&market.loanBuyout===true&&(c.contractUntilSeason??0)>market.season
-  const storyId=market.voluntaryRelease?c.seed+'-market-rescisao-'+market.season+'-'+c.phase+'-'+(c.clubId??'origem'):market.conductDismissal?c.seed+'-market-antidoping-'+market.season:story?c.seed+'-contrato-'+market.season+'-'+story.phase+'-'+story.action:keepParentDeal?c.seed+'-decline-loan-buyout-'+market.season:undefined
-  if(story&&offer.isStay||keepParentDeal){
+  const storyId=market.voluntaryRelease?c.seed+'-market-rescisao-'+market.season+'-'+c.phase+'-'+(c.clubId??'origem'):market.conductDismissal?c.seed+'-market-antidoping-'+market.season:story?c.seed+'-contrato-'+market.season+'-'+story.phase+'-'+story.action:keepParentDeal?c.seed+'-decline-loan-buyout-'+market.season:offer.isStay&&keepsVeteranDeal(c,market.season)?c.seed+'-maintain-contract-'+market.season:undefined
+  if(keepsMarketContract(c,offer)){
    const detail=keepParentDeal?'Você recusou a compra. Clube de origem, vínculo e salário continuam iguais.':
-    'Você recusou as propostas. Clube, vínculo e salário continuam iguais; a repercussão do pedido já foi registrada.'
+    story?'Você recusou as propostas. Clube, vínculo e salário continuam iguais; a repercussão do pedido já foi registrada.':
+    'Você recusou as propostas. Clube, vínculo e salário continuam iguais até o fim do contrato atual.'
    const news:NewsOutcome={id:storyId!,age:c.age,eventId:'transferencia-pedido',edition:'mercado',club:c.club,
     choice:'Recusar propostas e ficar',headline:'Atleta recusa as propostas e mantém o contrato',summary:detail,
     impacts:[],future:'Você permanece no elenco, sem renovação automática.',tone:'mista',visual:'career',injury:false}
    const next:Career={...c,pendingMarket:undefined,previousOverall:playerOverall(c),history:[...c.history,{
-    age:c.age,title:story?contractMarketCopy[story.action].title:'Opção de compra não aceita',choice:news.choice,outcome:detail,
+    age:c.age,title:story?contractMarketCopy[story.action].title:keepParentDeal?'Opção de compra não aceita':'Contrato mantido',choice:news.choice,outcome:detail,
    }].slice(-120)}
    return queueCareerNews(next,[{...news,press:pressMeta(c,next,market.season)}])
   }

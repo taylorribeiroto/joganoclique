@@ -20,6 +20,15 @@ export const validReleaseClause=(value:unknown):value is number=>
  typeof value==='number'&&Number.isSafeInteger(value)&&value>0&&value<=CONTRACT_BALANCE.releaseMax
 export const loanTerm=(offer:Pick<Offer,'seasons'>)=>offer.seasons??1
 export const loanReturnSeason=(career:Pick<Career,'year'>,offer:Pick<Offer,'seasons'>)=>career.year+loanTerm(offer)
+export const keepsVeteranDeal=(c:Pick<Career,'age'|'contractUntilSeason'>,season:number)=>
+ c.age>=CAREER_BALANCE.market.contracts.veteranAge&&(c.contractUntilSeason??0)>season
+
+export function keepsMarketContract(c:Pick<Career,'age'|'contractUntilSeason'|'pendingMarket'>,offer:Pick<Offer,'isStay'>){
+ const market=c.pendingMarket
+ return !!(offer.isStay&&market&&(market.storyContract||
+  market.loanBuyout&&(c.contractUntilSeason??0)>market.season||keepsVeteranDeal(c,market.season)))
+}
+
 export function loanMotive(c:Pick<Career,'pendingMarket'|'squadRole'|'age'>,offer:Pick<Offer,'club'|'projectedRole'>){
  const action=c.pendingMarket?.storyContract?.action
  if(action==='pedir-emprestimo')return 'Você pediu mais minutos em particular. Seu representante encontrou espaço no elenco do '+offer.club+'.'
@@ -68,7 +77,7 @@ function representativeLeverage(c:Career){
 
 /** Stateless counters: reopening an offer does not repeat/compound its benefits. */
 export function negotiatedContract(c:Career,offer:Offer,request:NegotiationRequest):Offer|undefined{
- if(c.completed||(offer.isStay&&(c.pendingMarket?.storyContract||c.pendingMarket?.loanBuyout&&(c.contractUntilSeason??0)>c.pendingMarket.season))||offer.purchaseOption===true)return
+ if(c.completed||keepsMarketContract(c,offer)||offer.purchaseOption===true)return
  if(isLoanOffer(offer)){
   if(request!=='opcao-compra'||c.age>=39||offer.salary<=0)return
   const estimated=c.marketValue??(c.monthlySalary??offer.salary)*B.loanPurchaseWageMonths
@@ -80,13 +89,16 @@ export function negotiatedContract(c:Career,offer:Offer,request:NegotiationReque
  if(!validContractPriority(request))return
  const leverage=representativeLeverage(c)
  const clause=contractReleaseClause(offer)
+ const veteranRenewal=offer.isStay&&c.age>=CAREER_BALANCE.market.contracts.veteranAge
+ const limited=veteranRenewal&&offer.projectedRole!=='Para o time titular'
+ const wageMax=veteranRenewal?Math.max(offer.salary,Math.min(B.salaryMax,limited?c.monthlySalary??offer.salary:offer.salary*1.08)):B.salaryMax
  let salary=offer.salary,bonus=offer.bonus,seasons=offer.seasons??2,releaseClause=clause
  const higherClause=()=>strictUp(clause,clause*(1+B.protectedClauseBump),B.releaseMax,offer,'fee')
  switch(request){
   case 'salario':
-   salary=strictUp(salary,salary*(1+B.salaryBump*leverage),B.salaryMax,offer,'monthly')
+   salary=strictUp(salary,salary*(1+B.salaryBump*leverage),wageMax,offer,'monthly')
    if(bonus>0)bonus=down(bonus,bonus*(1-B.bonusCut),offer,'bonus')
-   else if(seasons<B.maxSeasons)seasons++
+   else if(!veteranRenewal&&seasons<B.maxSeasons)seasons++
    else releaseClause=higherClause()
    if(salary===offer.salary||(bonus===offer.bonus&&seasons===(offer.seasons??2)&&releaseClause===clause))return
    break
@@ -105,7 +117,7 @@ export function negotiatedContract(c:Career,offer:Offer,request:NegotiationReque
    releaseClause=down(clause,clause*(1-B.cheaperClause*leverage),offer,'fee',B.round)
    if(releaseClause>=clause)return
    if(bonus>0)bonus=down(bonus,bonus*(1-B.bonusCut),offer,'bonus')
-   else if(seasons<B.maxSeasons)seasons++
+   else if(!veteranRenewal&&seasons<B.maxSeasons)seasons++
    else return
    break
  }
