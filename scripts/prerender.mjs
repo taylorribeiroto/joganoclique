@@ -13,7 +13,8 @@ const SITE = process.env.VITE_SITE_URL || 'https://joganoclique.top'
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;')
 const template = readFileSync('dist/index.html', 'utf8')
 const urls = []
-function page(path, title, desc, body, jsonld, noindex = false, ogImage = null) {
+function page(path, title, desc, body, jsonld, noindex = false, ogImage = null, lastmod = null) {
+  page.lastmod = lastmod
   let html = template
     .replace(/<title>.*?<\/title>/, `<title>${esc(title)}</title>`)
     .replace(/<meta name="description" content="[^"]*"\s*\/?>/, `<meta name="description" content="${esc(desc)}"/>`)
@@ -23,13 +24,13 @@ function page(path, title, desc, body, jsonld, noindex = false, ogImage = null) 
       + `<meta property="og:site_name" content="Joga no Clique"/><meta property="og:locale" content="pt_BR"/>`
       + `<meta name="twitter:card" content="summary_large_image"/><meta name="twitter:title" content="${esc(title)}"/><meta name="twitter:description" content="${esc(desc)}"/>`
       + (ogImage ? `<meta name="twitter:image" content="${esc(ogImage)}"/>` : '')
-      + (ogImage ? `<meta property="og:image" content="${esc(ogImage)}"/><meta property="og:image:alt" content="${esc(title)}"/><link rel="preload" as="image" href="${esc(ogImage)}" fetchpriority="high"/>` : '')
+      + (ogImage ? `<meta property="og:image" content="${esc(ogImage)}"/><meta property="og:image:width" content="512"/><meta property="og:image:height" content="384"/><meta property="og:image:alt" content="${esc(title)}"/><link rel="preload" as="image" href="${esc(ogImage)}" fetchpriority="high"/>` : '')
       + (noindex ? '<meta name="robots" content="noindex,nofollow"/>' : '<meta name="robots" content="index,follow"/>')
       + (jsonld ? `<script type="application/ld+json">${JSON.stringify(jsonld)}</script>` : '') + '</head>')
     .replace('<div id="root"></div>', `<div id="root">${body}</div>`)
   const file = path === '/' ? 'dist/index.html' : join('dist', path, 'index.html')
   mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, html)
-  if (!noindex) urls.push(SITE + path)
+  if (!noindex) urls.push([SITE + path, page.lastmod || TODAY])
 }
 const TODAY = new Date().toISOString().slice(0, 10)
 const anchor = c => c.seo ? c.seo.charAt(0).toUpperCase() + c.seo.slice(1) : c.label
@@ -69,12 +70,13 @@ const guideGames = (guide, n = 24) => {
   return [...preferred.sort(byRank), ...pool.sort(byRank)].filter(g => !seen.has(g.slug) && seen.add(g.slug)).slice(0, n)
 }
 const guideLinks = guides.map(g => `<a href="/guias/${g.slug}/">${esc(g.title)}</a>`).join(' ')
-page('/', 'Joga no Clique — Jogos Online Grátis Sem Baixar',
-  'Jogue jogos online grátis sem baixar no Joga no Clique: corrida, futebol, ação, aventura, maquiagem e a Seleção da casa com as Escolhas do editor. Clicou, jogou, se divertiu.',
+page('/', 'Jogos Online Grátis Sem Baixar — 5.000 Jogos | Joga no Clique',
+  '5.000 jogos online grátis sem baixar e sem cadastro: corrida, futebol, ação, maquiagem, jogos para celular e PC fraco. Clicou, jogou, se divertiu.',
   `<h1>Jogos online grátis, sem baixar</h1><p><strong>Joga no Clique</strong> — portal brasileiro de jogos online gratuitos. Clicou, jogou, se divertiu: sem baixar, sem instalar e sem cadastro, no celular ou no computador.</p><h2>Vida de Craque: simulador de carreira de jogador</h2><p>Viva a vida de jogador de futebol no nosso jogo original: da várzea à final do campeonato, grátis e sem baixar. <a href="/jogo/vida-de-craque/">Jogar Vida de Craque online grátis</a> ou leia o <a href="/guias/simulador-de-carreira-de-jogador-online/">guia do simulador de carreira de jogador</a>.</p><h2>Melhores jogos — Seleção da casa</h2><p>Escolhas do editor: curadoria de qualidade, não ranking de audiência.</p><h2>Guias de jogos</h2><nav><a href="/guias/">Todos os guias</a> ${guideLinks}</nav><h2>Jogos online grátis por categoria</h2><nav>${exploreLinks(PRIORITY)}</nav><nav>${catLinks}</nav>${curated.slice(0, 120).map(card).join('')}`,
   { '@context': 'https://schema.org', '@graph': [
     { '@type': 'WebSite', name: 'Joga no Clique', url: SITE + '/', slogan: 'Clicou, jogou, se divertiu.', inLanguage: 'pt-BR' },
     { '@type': 'Organization', name: 'Joga no Clique', url: SITE + '/', slogan: 'Clicou, jogou, se divertiu.', logo: SITE + '/icon-512.png' },
+    { '@type': 'ItemList', name: 'Melhores jogos online grátis — Seleção da casa', itemListElement: curated.slice(0, 20).map((g, i) => ({ '@type': 'ListItem', position: i + 1, name: g.title, url: SITE + '/jogo/' + g.slug + '/' })) },
   ] }, false, curated[0]?.thumbUrl)
 let catsWithGames = 0
 for (const c of cats) {
@@ -82,16 +84,18 @@ for (const c of cats) {
   if (list.length) catsWithGames++
   page('/categoria/' + c.slug + '/', c.metaTitle || `${c.label} Online Grátis — Joga no Clique`,
     (c.metaDescription || `${c.intro} Clicou, jogou, se divertiu.`).replace('{count}', String(list.length)).slice(0, 300),
-    `<nav aria-label="Trilha"><a href="/">Início</a> &gt; <span>${esc(c.label)}</span></nav><h1>${esc(c.label)}</h1><p>${esc(c.intro)}</p>${list.length ? list.slice(0, 160).map(card).join('') : '<p>Novos jogos em breve.</p>'}`
+    `<nav aria-label="Trilha"><a href="/">Início</a> &gt; <span>${esc(c.label)}</span></nav><h1>${esc(anchor(c))} sem baixar</h1><p>${esc(c.intro)}</p>${list.length ? list.slice(0, 160).map(card).join('') : '<p>Novos jogos em breve.</p>'}`
     + (c.body?.length ? `<h2>${esc(anchor(c))} no Joga no Clique</h2>${c.body.map(p => `<p>${esc(p)}</p>`).join('')}` : '')
     + (c.slug === 'futebol' ? `<h2>Vida de Craque: simulador de carreira de jogador</h2><p>Quer viver a vida de jogador de futebol? <a href="/jogo/vida-de-craque/">Jogue Vida de Craque online grátis</a>, o jogo de futebol de carreira original do Joga no Clique: da várzea à final do campeonato, sem baixar. Veja também o <a href="/guias/simulador-de-carreira-de-jogador-online/">guia do simulador de carreira de jogador</a>.</p>` : '')
+    + (c.faq?.length ? `<h2>Perguntas frequentes</h2>${c.faq.map(f => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join('')}` : '')
     + `<h2>Explore também</h2><nav>${exploreLinks([...(RELATED[c.slug] || []), ...cats.filter(x => x.collection && x.slug !== c.slug).map(x => x.slug)])}</nav>`,
     { '@context': 'https://schema.org', '@graph': [
       { '@type': 'CollectionPage', name: c.label, url: SITE + '/categoria/' + c.slug + '/', description: c.intro, inLanguage: 'pt-BR' },
-      { '@type': 'FAQPage', mainEntity: [
-        { '@type': 'Question', name: c.label + ' são grátis?', acceptedAnswer: { '@type': 'Answer', text: 'Sim, todos os jogos desta categoria são gratuitos, sem baixar e sem cadastro, direto no navegador.' } },
-        { '@type': 'Question', name: 'Dá para jogar no celular?', acceptedAnswer: { '@type': 'Answer', text: 'Sim. Use o filtro Celular nesta página para ver só os jogos compatíveis com toque, ou o filtro PC fraco para aparelhos mais simples.' } },
-      ] },
+      { '@type': 'ItemList', name: anchor(c), itemListElement: list.slice(0, 20).map((g, i) => ({ '@type': 'ListItem', position: i + 1, name: g.title, url: SITE + '/jogo/' + g.slug + '/' })) },
+      { '@type': 'FAQPage', mainEntity: (c.faq?.length ? c.faq : [
+        { q: c.label + ' são grátis?', a: 'Sim, todos os jogos desta categoria são gratuitos, sem baixar e sem cadastro, direto no navegador.' },
+        { q: 'Dá para jogar no celular?', a: 'Sim. Use o filtro Celular nesta página para ver só os jogos compatíveis com toque, ou o filtro PC fraco para aparelhos mais simples.' },
+      ]).map(f => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) },
       breadcrumb([['Início', '/'], [c.label, '/categoria/' + c.slug + '/']]),
     ] },
     list.length === 0, list[0]?.thumbUrl)
@@ -99,7 +103,7 @@ for (const c of cats) {
 for (const g of games) {
   const similar = games.filter(x => x.slug !== g.slug && x.categories.some(c => g.categories.includes(c) && !['melhores-jogos', 'jogos-leves'].includes(c)))
     .sort((a, b) => (a.editorRank ?? 9999) - (b.editorRank ?? 9999) || a.feedOrder - b.feedOrder).slice(0, 8)
-  page('/jogo/' + g.slug + '/', `${g.title} — Jogar Online Grátis | Joga no Clique`,
+  page('/jogo/' + g.slug + '/', g.title.length <= 38 ? `${g.title} — Jogar Online Grátis Sem Baixar | Joga no Clique` : `${g.title} — Jogar Online Grátis | Joga no Clique`,
     `Jogue ${g.title} online grátis sem baixar. ${g.descriptionPt}`.slice(0, 300),
     `<h1>${esc(g.title)}</h1>${g.editorRank ? `<p>Escolha do editor — Seleção da casa do Joga no Clique #${g.editorRank}.</p>` : ''}<img src="${g.thumbUrl}" alt="Imagem do jogo ${esc(g.title)}" width="512" height="384"/><p>${esc(g.descriptionPt)}</p><h2>Como jogar</h2><p>${esc(g.instructionsPt)}</p>`
     + (g.tipsPt?.length ? `<h2>Dicas para jogar melhor</h2><ul>${g.tipsPt.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : '')
@@ -110,15 +114,15 @@ for (const g of games) {
     + `<h2>Explore também</h2><nav>${exploreLinks([...g.categories, ...g.categories.flatMap(c => RELATED[c] || [])])}</nav>`,
     g.faqPt?.length
       ? { '@context': 'https://schema.org', '@graph': [
-          { '@type': 'VideoGame', name: g.title, url: SITE + '/jogo/' + g.slug + '/', image: g.thumbUrl, description: g.descriptionPt, genre: g.sourceCategory, gamePlatform: ['Web browser', 'Mobile'] },
+          { '@type': 'VideoGame', name: g.title, url: SITE + '/jogo/' + g.slug + '/', image: g.thumbUrl, description: g.descriptionPt, genre: g.sourceCategory, gamePlatform: ['Web browser', 'Mobile'], inLanguage: 'pt-BR', isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'BRL', availability: 'https://schema.org/InStock' } },
           { '@type': 'FAQPage', mainEntity: g.faqPt.map(f => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })) },
           breadcrumb([['Início', '/'], [catBySlug[g.categories[0]]?.label || g.categories[0], '/categoria/' + g.categories[0] + '/'], [g.title, '/jogo/' + g.slug + '/']]),
         ] }
       : { '@context': 'https://schema.org', '@graph': [
-          { '@type': 'VideoGame', name: g.title, url: SITE + '/jogo/' + g.slug + '/', image: g.thumbUrl, description: g.descriptionPt, genre: g.sourceCategory, gamePlatform: ['Web browser', 'Mobile'] },
+          { '@type': 'VideoGame', name: g.title, url: SITE + '/jogo/' + g.slug + '/', image: g.thumbUrl, description: g.descriptionPt, genre: g.sourceCategory, gamePlatform: ['Web browser', 'Mobile'], inLanguage: 'pt-BR', isAccessibleForFree: true, offers: { '@type': 'Offer', price: '0', priceCurrency: 'BRL', availability: 'https://schema.org/InStock' } },
           breadcrumb([['Início', '/'], [catBySlug[g.categories[0]]?.label || g.categories[0], '/categoria/' + g.categories[0] + '/'], [g.title, '/jogo/' + g.slug + '/']]),
         ] },
-    false, g.thumbUrl)
+    false, g.thumbUrl, g.validatedAt || null)
 }
 
 const VIDA_FAQ = [
@@ -241,7 +245,7 @@ writeFileSync('dist/data/details.json', JSON.stringify({
   }])),
 }))
 // Sitemap: um arquivo até 5000 URLs; acima disso, índice + partes.
-const urlset = list => `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${list.map(u => `<url><loc>${u}</loc><lastmod>${TODAY}</lastmod></url>`).join('\n')}\n</urlset>\n`
+const urlset = list => `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${list.map(([u, m]) => `<url><loc>${u}</loc><lastmod>${m}</lastmod></url>`).join('\n')}\n</urlset>\n`
 if (urls.length <= 5000) {
   writeFileSync('dist/sitemap.xml', urlset(urls))
 } else {
@@ -253,5 +257,5 @@ if (urls.length <= 5000) {
   }
   writeFileSync('dist/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>\n<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${parts.map(n => `<sitemap><loc>${SITE}/${n}</loc><lastmod>${TODAY}</lastmod></sitemap>`).join('\n')}\n</sitemapindex>\n`)
 }
-writeFileSync('dist/robots.txt', `User-agent: *\nAllow: /\nDisallow: /admin\nSitemap: ${SITE}/sitemap.xml\n`)
+writeFileSync('dist/robots.txt', `User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /favoritos\nDisallow: /historico\nDisallow: /perfil\nSitemap: ${SITE}/sitemap.xml\n`)
 console.log(`Prerender: ${urls.length} URLs públicas indexáveis (1 home + ${catsWithGames} categorias com jogos + ${games.length} jogos + ${guides.length + 1} guias + ${institutional.length} institucionais)`)
