@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import { ArrowLeft, Crown, Gamepad2, GitBranch, House, Layers, Play, Star, Target, Trophy } from 'lucide-react'
 
-export const gameCoverPath='vida-de-craque-media/capa-estadio.webp'
-const compactCoverPath='vida-de-craque-media/capa-estadio-mobile.webp'
+export const gameCoverPath='vida-de-craque-media/estadio-carreira.webp'
 export const gameSharePath='vida-de-craque-media/cover-social.jpg'
 const PANELS=[
  {id:'home',label:'Início',Icon:House},
@@ -22,10 +21,7 @@ export default function GameCover({challenge,hasSave,onPlay,onExit,onProfessiona
  const action=hasSave?'Continuar minha carreira':challenge!==undefined?'Jogar o desafio':'Jogar agora'
  const activePanel=panel==='home'?null:sections[panel]
  return <section className="vc-cover vc-title-screen" aria-labelledby="vc-game-title">
-  <picture className="vc-title-art">
-   <source media="(max-width:700px)" srcSet={import.meta.env.BASE_URL+compactCoverPath}/>
-   <img className="vc-cover-art" src={import.meta.env.BASE_URL+gameCoverPath} alt="" fetchPriority="high"/>
-  </picture>
+  <img className="vc-cover-art" src={import.meta.env.BASE_URL+gameCoverPath} alt="" fetchPriority="high"/>
   <div className="vc-title-lines" aria-hidden="true"><svg viewBox="0 0 800 480" preserveAspectRatio="none" fill="none"><path d="M4 5h132l73 111h173c91 0 72-114 187-114h230 M150 466h292l113-288c11-25 26-31 52-31h193" stroke="currentColor" strokeWidth="2" vectorEffect="non-scaling-stroke"/></svg></div>
   <header className="vc-title-bar">
    <button type="button" className="vc-title-brand" aria-label="Início do Vida de Craque" onClick={()=>setPanel('home')}>

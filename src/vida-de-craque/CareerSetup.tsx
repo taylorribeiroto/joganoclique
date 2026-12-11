@@ -40,7 +40,7 @@ type Props = {
   mode:SetupMode;setMode:Dispatch<SetStateAction<SetupMode>>;professional?:boolean
   appearance?:AthleteAppearance;setAppearance?:Dispatch<SetStateAction<AthleteAppearance>>
   pressLanguage:PressLanguage;setPressLanguage:(value:PressLanguage)=>void
-  onStart:()=>void;onStartRapid:()=>void;onBackToCover:()=>void;onExit:()=>void
+  onStart:()=>void;onStartRapid:()=>void;onStartExpress:(clubId?:string)=>void;hasExpressSave?:boolean;expressTrio?:boolean;onBackToCover:()=>void;onExit:()=>void
 }
 const FIELD_POSITIONS=[
   {id:'Ponta esquerda',short:'PE',x:19,y:20},
@@ -104,7 +104,7 @@ export default function CareerSetup(props:Props){
    if(window.scrollY>0)window.scrollTo({top:0,behavior:'instant'})
   })
  }
- const modes:readonly {id:SetupMode;name:string}[]=[...MODES,{id:'express',name:'Carreira Express'},...(props.professional?[{id:'profissional',name:'Profissional'} as const]:[])]
+ const modes:readonly {id:SetupMode;name:string}[]=[{id:'express',name:'Carreira Express'},...MODES,...(props.professional?[{id:'profissional',name:'Profissional'} as const]:[])]
  const pickMode=(e:KeyboardEvent<HTMLButtonElement>,index:number)=>{
   const direction=e.key==='ArrowLeft'||e.key==='ArrowUp'?-1:e.key==='ArrowRight'||e.key==='ArrowDown'?1:0
   if(!direction)return
@@ -141,6 +141,45 @@ export default function CareerSetup(props:Props){
    </label>
    <div className="vc-position-summary"><Zap className="vc-identity-bolt" size={24} aria-hidden="true"/><span>Posição escolhida</span><strong>{props.position}</strong></div>
   </div>
+ const modePicker=<section className="vc-entry-mode-picker" aria-label="Ritmo da carreira">
+  <h3>Ritmo da carreira</h3><div className="vc-mode-choices vc-mode-choices-pro" role="radiogroup" ref={modeGroup} aria-label="Modo de carreira">
+       {modes.map((m,i)=>{
+        const Icon=MODE_ICON[m.id], selected=props.mode===m.id
+        return <button type="button" role="radio" aria-checked={selected} tabIndex={selected?0:-1} className={selected?'chosen':''} key={m.id}
+         onKeyDown={e=>pickMode(e,i)} onClick={()=>props.setMode(m.id)}>
+         <span className="vc-mode-thumb"><CareerPhoto scene={m.id==='rapido'?'training-drill':m.id==='carreira'?'coach-talk':'trophy'}/></span>
+         <span className="vc-signing-mode-select" aria-hidden="true">{selected&&<Check size={15}/>}</span>
+         <span className="vc-signing-mode-copy"><Icon size={24} aria-hidden="true"/><span>
+          <strong>{m.name}</strong><span>{m.id==='rapido'?'Vida e futebol a cada temporada':m.id==='carreira'?'Mais decisões e histórias':m.id==='profissional'?'Dia a dia; progresso na conta':m.id==='express'?'Carreira inteira, a cada 3 temporadas':'Carreira longa com mais situações'}</span>
+         </span></span>
+        </button>
+       })}
+      </div>
+ </section>
+ if(activeStep==='identity'&&props.mode==='express')return <section className="vc-create" data-setup-step="identity" aria-label="Crie seu jogador">
+  {modePicker}
+  <section className="vc-create-card vc-express-entry" aria-label="Entrada rápida">
+   <h2>{props.expressTrio?'Desafio Express para 3':'Carreira Express'}</h2>
+   {props.hasExpressSave?<button type="button" className="vc-create-next" onClick={()=>props.onStartExpress()}><Zap size={17}/> Continuar carreira Express</button>:<>
+    <p>Digite o nome e assine com um dos clubes. As 3 primeiras temporadas da base passam na hora.</p>
+    {props.expressTrio&&<p>Cada amigo joga no próprio celular com o mesmo sorteio. A comparação é pelo pico de Overall.</p>}
+    <label htmlFor="vc-express-name">Nome do jogador</label>
+    <input id="vc-express-name" maxLength={32} autoComplete="off" placeholder="Seu nome" value={props.name} onChange={e=>props.setName(e.target.value)}/>
+    <details className="vc-express-entry-edit">
+     <summary>Posição e nacionalidade · {props.position} · {props.nationality}</summary>
+     <label>Posição<select value={props.position} onChange={e=>props.setPosition(e.target.value)}>{POSITIONS.map(x=><option key={x.name}>{x.name}</option>)}</select></label>
+     <label>Nacionalidade<select value={props.nationality} onChange={e=>props.selectNationality(e.target.value)}>{COUNTRIES.map(x=><option key={x}>{x}</option>)}</select></label>
+    </details>
+    <div className="vc-express-entry-clubs" role="group" aria-label="Propostas da base">
+     {props.clubOptions.slice(0,3).map(club=><button type="button" className="vc-story-choice" key={club.id}
+      disabled={!validIdentity} onClick={()=>props.onStartExpress(club.id)}>
+      <CraqueCrest name={club.name} size={30}/><span><strong>{club.name}</strong><small>{club.league}</small></span><ArrowRight size={16} aria-hidden="true"/>
+     </button>)}
+    </div>
+   </>}
+   <button type="button" className="vc-create-back" onClick={props.onBackToCover}><ArrowLeft size={16}/> Voltar</button>
+  </section>
+ </section>
  return <section className="vc-create" data-setup-step={activeStep} aria-label="Crie seu jogador">
   {mobile?<div className="vc-mobile-step-heading">
    <span>Criação do atleta · {stepIndex+1} de {stages.length}</span>
@@ -164,6 +203,7 @@ export default function CareerSetup(props:Props){
     className={i===stepIndex?'is-active':i<stepIndex?'is-done':''} aria-current={i===stepIndex?'step':undefined}>
     <span className="vc-step-number">{i<stepIndex?<Check size={15}/>:i+1}</span><Icon className="vc-identity-step-icon" size={21} aria-hidden="true"/><span>{stage.label}</span></button>})}
   </nav></>}
+  {activeStep==='identity'&&modePicker}
   {activeStep==='identity'&&<div className="vc-create-columns">
    <div className="vc-create-card vc-create-identity">
      {!mobile&&<div className="vc-create-card-heading"><span className="vc-identity-stripes" aria-hidden="true">01</span><h3>Identidade</h3></div>}
@@ -182,12 +222,12 @@ export default function CareerSetup(props:Props){
      <div className="vc-create-fields">
        <label htmlFor="vc-real-name">Nome do jogador</label>
        <input id="vc-real-name" maxLength={32} autoComplete="off" placeholder="Seu nome" value={props.name} onChange={e=>props.setName(e.target.value)}/>
-       <div className="vc-quick-entry">
+       {props.mode==='rapido'&&<div className="vc-quick-entry">
         <button type="button" className="vc-create-next" disabled={!validIdentity||!selectedClub} onClick={props.onStartRapid}>
          <Rocket size={17} aria-hidden="true"/> Jogar o Rápido agora
         </button>
         <small>Entre direto com o clube sugerido. Ou continue para personalizar.</small>
-       </div>
+       </div>}
        <div className="vc-fields-row">
         <div><label htmlFor="vc-shirt-name">Nome da camisa</label><input id="vc-shirt-name" maxLength={18} placeholder="Seu apelido" value={props.shirtName} onChange={e=>props.setShirtName(e.target.value)}/></div>
         <div><label htmlFor="vc-shirt-number">Número</label><input id="vc-shirt-number" type="number" min={1} max={99} value={props.shirtNumber} onChange={e=>props.setShirtNumber(Math.min(99,Math.max(1,Math.round(Number(e.target.value))||1)))}/></div>
@@ -261,19 +301,7 @@ export default function CareerSetup(props:Props){
        <div><dt><Gamepad2 size={22} aria-hidden="true"/>Hobby</dt><dd>{HOBBIES.find(x=>x.id===props.lifestyle.hobby)?.label}</dd></div>
       </dl>
       </>}
-      <h4>Ritmo da carreira</h4><div className={'vc-mode-choices'+(props.professional?' vc-mode-choices-pro':'')} role="radiogroup" ref={modeGroup} aria-label="Modo de carreira">
-       {modes.map((m,i)=>{
-        const Icon=MODE_ICON[m.id], selected=props.mode===m.id
-        return <button type="button" role="radio" aria-checked={selected} tabIndex={selected?0:-1} className={selected?'chosen':''} key={m.id}
-         onKeyDown={e=>pickMode(e,i)} onClick={()=>props.setMode(m.id)}>
-         <span className="vc-mode-thumb"><CareerPhoto scene={m.id==='rapido'?'training-drill':m.id==='carreira'?'coach-talk':'trophy'}/></span>
-         <span className="vc-signing-mode-select" aria-hidden="true">{selected&&<Check size={15}/>}</span>
-         <span className="vc-signing-mode-copy"><Icon size={24} aria-hidden="true"/><span>
-          <strong>{m.name}</strong><span>{m.id==='rapido'?'Vida pessoal e futebol por temporada':m.id==='carreira'?'Mais histórias sorteadas':m.id==='profissional'?'Conta e carreira longa':m.id==='express'?'Carreira inteira em blocos de 3 temporadas':'O maior banco offline'}</span>
-         </span></span>
-        </button>
-       })}
-      </div>
+      {modePicker}
       {props.mode==='express'&&<p className="vc-create-caption">Começa aos 16. Usa nome, posição, nacionalidade e clube de base; as decisões avançam três temporadas de cada vez.</p>}
       {props.mode!=='express'&&<PressLanguagePreference value={props.pressLanguage} onChange={props.setPressLanguage}/>}
       {props.mode==='lenda'&&<>
