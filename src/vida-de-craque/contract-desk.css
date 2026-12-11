@@ -1,0 +1,19 @@
+.vc-contract-desk{display:grid;gap:.86rem;min-width:0;margin-block:1rem;padding:clamp(.9rem,3vw,1.3rem);border:1px solid #345a65;border-radius:1rem;background:linear-gradient(145deg,#102737,#111b2e);color:#ecf8f9}
+.vc-contract-desk :is(h3,h4,p,dl,dd){margin:0}
+.vc-contract-desk header{display:flex;flex-wrap:nowrap;align-items:center;gap:.75rem}
+.vc-contract-desk header p,.vc-contract-desk small,.vc-contract-desk dt,.vc-contract-desk aside p{color:#b9d4de}
+.vc-contract-desk header h3{font-size:1.15rem;color:#f2fbff}
+.vc-contract-desk-icon{display:grid;flex:none;place-items:center;width:2.6rem;height:2.6rem;border-radius:.75rem;background:#1c454e;color:#8ff3d2}
+.vc-contract-desk dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));gap:.6rem}
+.vc-contract-desk dl>div,.vc-contract-desk aside{border:1px solid #335465;border-radius:.65rem;padding:.62rem .75rem;background:#151f33}
+.vc-contract-desk dt,.vc-contract-desk dl small{font-size:.85rem}
+.vc-contract-desk dd{font-size:1.08rem;font-weight:800}
+.vc-contract-desk small{display:block;line-height:1.38;font-weight:400}
+.vc-contract-desk-choice,.vc-contract-desk-actions{display:grid;gap:.55rem}
+.vc-contract-desk button{display:flex;align-items:center;justify-content:space-between;gap:.5rem;text-align:left;min-height:2.75rem;padding:.55rem .68rem;border:1px solid #5a969d;border-radius:.65rem;background:#224853;color:#f4fbfd;cursor:pointer}
+.vc-contract-desk button:enabled:hover,.vc-contract-desk button:focus-visible{outline:2px solid #6bf3c4;outline-offset:2px}
+.vc-contract-desk button:disabled{opacity:.58;cursor:not-allowed}
+.vc-contract-desk button svg{flex:none}
+.vc-contract-desk button.vc-contract-desk-close{width:fit-content;border-color:#49717f;background:transparent}
+.vc-contract-desk-choice p{margin-bottom:.32rem;color:#b9d4de}
+.vc-contract-desk aside button{margin-top:.5rem}

@@ -114,7 +114,8 @@ test('escolhas da rodada também aparecem no calendário veterano',()=>{
  const proto=Array.from({length:15},(_,i)=>29+i).map(seed=>toMatch(seed)).find(Boolean)
  assert.ok(proto)
  const c=proto.career
- let s={...proto,pendingMatch:undefined,career:{...c,phase:22,year:18,age:34,professionalContractSeason:3,pendingRoleDecision:false,veteranPreparationYear:18,
+ // O cenário começa na preparação em campo depois de resolver possíveis escolhas médicas.
+ let s={...proto,pendingMatch:undefined,career:{...c,phase:22,year:18,age:34,professionalContractSeason:3,pendingRoleDecision:false,veteranPreparationYear:18,medicalForecastSeason:19,
   evolution:c.evolution?{...c.evolution,potential:Math.max(82,c.evolution.potential),seasonOverall:82}:undefined,
   squadRole:'titular',coachTrust:92,stats:{...c.stats,talento:82,fisico:83,disciplina:83,mental:84}}}
  assert.ok(validProfessionalSave(s))

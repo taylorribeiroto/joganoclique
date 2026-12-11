@@ -1,5 +1,5 @@
 import {LIFE_CAST} from './life-events'
-import {financeDecisionFor} from './life-finance'
+import {financeDebt,financeDecisionFor,financeInvestments,takeLifeFinance,type FinanceEntry,type FinanceMovement} from './life-finance'
 import { useId, useState, type ReactNode } from 'react'
 import { Activity, ArrowLeft, ArrowRight, BarChart3, Coins, Dumbbell, Heart, HeartPulse, Shield, UsersRound, type LucideIcon } from 'lucide-react'
 import { activeRecovery, injuryLabel, playerOverall, type Career } from './engine'
@@ -10,6 +10,7 @@ import { lifeMatchModifiers, lifeOf, lifeTrainingQuote, type TrainingAction } fr
 import type { LifePerson } from './life-events'
 import { financeNetWorth } from './life-finance'
 import { AthleteLifestyle, LifestyleSummary } from './LifestylePicker'
+import {familyChildren} from './life-career'
 import type { Lifestyle } from './lifestyle'
 import TrainingProfile from './TrainingProfile'
 import './career-life-screens.css'
@@ -112,6 +113,12 @@ export function TrainingScreen({career,onPendingChoice,onTraining,trainingBusy=f
 
 export function FinanceScreen({career,onPendingChoice,onFinance,financeBusy=false,details,...screen}:ScreenProps&{onPendingChoice?:()=>void;onFinance?:(index:number)=>unknown;financeBusy?:boolean;details?:ReactNode}){
  const financeActions=onFinance?financeDecisionFor(career):undefined
+ const [seasonFilter,setSeasonFilter]=useState<number>()
+ const [receipt,setReceipt]=useState<{season:number;label:string;before:number;after:number;oldInvest:number;invest:number}>()
+ const fiscalSeasons=[...new Set([...(career.finance?.history.map(e=>e.season)??[]),...(career.finance?.movements?.map(m=>m.season)??[])])].sort((a,b)=>b-a)
+ const shown=fiscalSeasons.includes(seasonFilter??-1)?seasonFilter:fiscalSeasons[0]
+ const entry=career.finance?.history.find(e=>e.season===shown)
+ const movements=career.finance?.movements?.filter(m=>m.season===shown)??[]
  return <Screen {...screen} name="Finanças" kind="finance" Icon={Coins} subtitle="Consulte seu saldo, seus contratos e o que aconteceu com seu valor de mercado.">
   <ArenaFinances career={career}/>
   <p>Todos os valores pessoais e do extrato são exibidos em reais (R$).</p>
@@ -124,45 +131,75 @@ export function FinanceScreen({career,onPendingChoice,onFinance,financeBusy=fals
   <Box title="Patrimônio" Icon={Coins}>
    <Metrics items={[
     {label:'Patrimônio líquido',value:transferMoney(financeNetWorth(career.finance,career.money,career.rapidLuxuryDebt))},
-    {label:'Investimentos',value:transferMoney(career.finance?.portfolio??0)},{label:'Bens',value:transferMoney(career.finance?.assets??0)},
+    {label:'Investimentos',value:transferMoney(financeInvestments(career.finance))},{label:'Bens',value:transferMoney(career.finance?.assets??0)},
     {label:'Ajuda à família',value:transferMoney(career.finance?.familySupport??0)},
-    {label:'Saldo devedor',value:transferMoney(career.rapidLuxuryDebt??0)}
+    {label:'Saldo devedor',value:transferMoney(financeDebt(career.finance,career.rapidLuxuryDebt))}
    ]}/>
    <p>O valor de mercado do passe é uma estimativa de transferência, não faz parte do patrimônio do atleta.</p>
   </Box>
   {financeActions&&<Box title="Planejamento do caixa" Icon={Coins}>
    <div className="vc-life-training-grid">{financeActions.choices.map((choice,i)=><button key={choice.label} type="button"
-    className="vc-life-action" disabled={financeBusy} onClick={()=>onFinance?.(i)}><b>{choice.label}</b><br/>{choice.description}</button>)}</div>
+    className="vc-life-action" disabled={financeBusy} onClick={()=>{
+     const expected=takeLifeFinance(career,i)
+     if(expected===career)return
+     setReceipt({season:career.year,label:choice.label,before:career.money,after:expected.money,
+      oldInvest:financeInvestments(career.finance),invest:financeInvestments(expected.finance)})
+     onFinance?.(i)
+    }}><span><b>{choice.label}</b><br/>{choice.description}</span></button>)}</div>
+  </Box>}
+  {receipt&&receipt.season===career.finance?.lastDecisionSeason&&receipt.after===career.money&&<Box title="Decisão registrada" Icon={Coins}>
+   <p role="status">{receipt.label}. Caixa: {transferMoney(receipt.before)} → {transferMoney(receipt.after)}
+    {receipt.oldInvest!==receipt.invest&&<>. Investimentos: {transferMoney(receipt.oldInvest)} → {transferMoney(receipt.invest)}</>}.</p>
   </Box>}
   <Box title="Extrato por temporada" Icon={Coins}>
-   {career.finance?.history.length?<div className="vc-life-ledger">{[...career.finance.history].reverse().map(entry=>{
-    const money=(n:number)=>transferMoney(n)
-    return <details key={entry.season}>
-     <summary><span>Temporada {entry.season} · {entry.club}</span><strong>{money(entry.closingCash)}</strong></summary>
-     <Metrics items={[
-      {label:'Salários brutos',value:money(entry.grossSalary)},{label:'Patrocínios',value:money(entry.sponsors)},
-      {label:'Salário retido',value:money(entry.withheldSalary)},{label:'Salário recuperado',value:money(entry.recoveredSalary)},
-      {label:'Impostos simulados',value:money(entry.tax)},{label:'Custo de vida',value:money(entry.costs)},
-      ...(entry.familyCosts===undefined?[]:[{label:'Despesas com a família',value:money(entry.familyCosts)}]),
-      ...(entry.openingCash===undefined?[]:[{label:'Caixa de abertura',value:money(entry.openingCash)}]),
-      {label:'Dívidas pagas',value:money(entry.debtPaid)},{label:entry.investmentGain<0?'Perda nos investimentos':'Rendimento de investimentos',value:money(entry.investmentGain)},
-      {label:'Créditos e débitos do jogo',value:money(entry.choiceChange)},{label:'Caixa no encerramento',value:money(entry.closingCash)}
-     ]}/>
-    </details>
-   })}</div>:<p>O extrato começa no primeiro fechamento financeiro registrado. Saves antigos não recebem lançamentos retroativos.</p>}
+   {shown!==undefined?<><label className="vc-life-select">Temporada do extrato
+    <select value={shown} onChange={e=>setSeasonFilter(Number(e.currentTarget.value))}>{fiscalSeasons.map(s=>
+     <option key={s} value={s}>Temporada {s}{s===career.year+1&&!career.completed?' · em andamento':''}</option>)}</select>
+   </label><FinanceStatement entry={entry} movements={movements}/></>:
+    <p>O extrato começa no primeiro fechamento financeiro registrado. Saves antigos não recebem lançamentos retroativos.</p>}
   </Box>
-  {!!career.finance?.movements?.length&&<Box title="Entradas e saídas recentes" Icon={Coins}><ul className="vc-life-list">
-   {[...career.finance.movements].reverse().map((m,i)=><li key={i}>Temporada {m.season} · {m.label}: <strong>{m.amount>0?'+':''}{transferMoney(m.amount)}</strong></li>)}
-  </ul></Box>}
   {details}
  </Screen>
 }
 
+function FinanceStatement({entry,movements}:{entry?:FinanceEntry;movements:FinanceMovement[]}){
+ const money=(n:number)=>transferMoney(n)
+ const r=entry?.recurring
+ const items:MetricItem[]=entry?[
+  ...(entry.openingCash===undefined?[]:[{label:'Caixa antes do fechamento',value:money(entry.openingCash)}]),
+  {label:'Salários brutos',value:money(entry.grossSalary)},{label:'Patrocínios',value:money(entry.sponsors)},
+  ...(entry.withheldSalary?[{label:'Salário retido',value:money(-entry.withheldSalary)}]:[]),
+  ...(entry.recoveredSalary?[{label:'Salário recuperado',value:money(entry.recoveredSalary)}]:[]),
+  {label:'Imposto sobre salário e patrocínios (simulado)',value:money(-entry.tax)},
+  ...(r?[{label:'Moradia e manutenção',value:money(-r.housing)},{label:'Carros e transporte',value:money(-r.transport)},
+   {label:'Equipe pessoal',value:money(-r.staff)},{label:'Viagens e estilo de vida',value:money(-r.travel)},
+   ...(r.commission?[{label:'Comissão anual do representante',value:money(-r.commission)}]:[])]:
+   [{label:'Custo de vida',value:money(-entry.costs)}]),
+  ...(entry.familyCosts?[{label:'Despesas fixas com a família',value:money(-entry.familyCosts)}]:[]),
+  ...(entry.debtPaid?[{label:'Parcelas pagas',value:money(-entry.debtPaid)}]:[]),
+  ...(entry.personalDebtPaid?[{label:'Dívidas pessoais pagas',value:money(-entry.personalDebtPaid)}]:[]),
+  ...(entry.interest?[{label:'Juros acrescentados à dívida',value:money(entry.interest)}]:[]),
+  ...(entry.investmentGain?[{label:entry.investmentGain<0?'Perda nos investimentos':'Rendimento de investimentos',value:money(entry.investmentGain)}]:[]),
+  ...(entry.ventureChange!==undefined?[{label:entry.ventureChange<0?'Prejuízo no negócio particular':'Resultado do negócio particular',value:money(entry.ventureChange)}]:[]),
+  ...(entry.choiceChange?[{label:'Movimentações no fechamento (detalhes abaixo)',value:money(entry.choiceChange)}]:[]),
+  {label:'Caixa no encerramento',value:money(entry.closingCash)}
+ ]:[]
+ return <>
+  {entry?<><p>Folha encerrada · {entry.club}</p><Metrics items={items}/></>:<p>Folha ainda não fechada. Veja as movimentações já registradas.</p>}
+  {!!movements.length&&<><h4 className="vc-life-ledger-heading">Movimentações da temporada</h4>
+   {entry&&<p>Lançamentos anteriores ao fechamento já estão incluídos no caixa de abertura.</p>}
+   <ul className="vc-life-ledger-lines">{[...movements].reverse().map((m,i)=><li key={i}>
+    <span>{m.label}{m.atClosing&&<small> · No fechamento</small>}</span><strong>{m.amount>0?'+':''}{money(m.amount)}</strong>
+   </li>)}</ul></>}
+ </>
+}
+
 const personLabels:Record<LifePerson,string>={father:'Pai',mother:'Mãe',sibling:'Irmão ou irmã',partner:'Parceiro ou parceira',friend:'Amizade',agent:'Representante',coach:'Treinador',rival:'Rival',journalist:'Jornalista'}
 const lifeDisplay=(value:string)=>({solteiro:'Solteiro',namorando:'Namorando',casado:'Casado',separado:'Separado',familia:'Com a família',aluguel:'Imóvel alugado',
- propria:'Casa própria',sozinho:'Mora sozinho',club:'Alojamento do clube',clube:'Alojamento do clube',parceiro:'Com parceiro ou parceira'} as Record<string,string>)[value]??value
+ propria:'Casa própria',mansao:'Mansão',sozinho:'Mora sozinho',club:'Alojamento do clube',clube:'Alojamento do clube',parceiro:'Com parceiro ou parceira'} as Record<string,string>)[value]??value
 export function RelationshipsScreen({career,name='Relacionamentos',onChooseLifestyle,onPendingChoice,...screen}:ScreenProps&{name?:string;onChooseLifestyle?:(value:Lifestyle)=>void;onPendingChoice?:()=>void}){
  const life=lifeOf(career)
+ const children=familyChildren(career)
  const relationship=career.relationship==='casado'?'Casamento':career.relationship==='namorando'?'Namoro':career.relationship==='solteiro'?'Solteiro':'Não registrado'
  return <Screen {...screen} name={name} kind="relationships" Icon={UsersRound} subtitle="Veja como suas decisões afetam a família, os amigos e quem divide o campo com você.">
   <Box title="Rede do atleta" Icon={UsersRound}>
@@ -170,14 +207,21 @@ export function RelationshipsScreen({career,name='Relacionamentos',onChooseLifes
   </Box>
   <Box title="Fora de campo" Icon={Heart}>
    <Metrics items={[{label:'Situação amorosa',value:life.family.engaged?'Noivado':life.family.marital?lifeDisplay(String(life.family.marital)):relationship},{label:'Filhos',value:life.family.children},{label:'Moradia',value:life.family.home?lifeDisplay(String(life.family.home)):'Não registrada'},...(career.lifeState?.car?[{label:'Carro',value:career.lifeState.car==='esportivo'?'Esportivo':'Usado'}]:[])]}/>
+   {life.family.childExpectedSince!==undefined&&<p><strong>Na família:</strong> Vocês estão esperando um bebê.</p>}
+   {life.family.lastFamilyReason&&<p><strong>Última mudança no vínculo familiar: </strong>{life.family.lastFamilyReason}</p>}
    {!onChooseLifestyle&&career.lifestyle&&<LifestyleSummary value={career.lifestyle}/>}
    <PendingChoice title="Abrir decisão de vida pessoal" onClick={onPendingChoice}/>
   </Box>
   <Box title="Pessoas da carreira" Icon={UsersRound}>
    <div className="vc-life-people">{(Object.entries(life.people) as [LifePerson,{name:string;level:number;last?:string}][]).map(([key,person])=><article key={key}>
-    <span>{personLabels[key]}</span><h4><span aria-hidden="true">{LIFE_CAST[key].icon} </span>{person.name}</h4>
+    <span>{key==='partner'&&life.family.marital==='separado'?'Ex-parceiro ou ex-parceira':personLabels[key]}</span><h4><span aria-hidden="true">{LIFE_CAST[key].icon} </span>{person.name}</h4>
     <progress aria-label={'Vínculo com '+person.name} value={person.level} max={100}/><strong>{person.level}/100</strong>
     {person.last&&<p>{person.last}</p>}
+   </article>)}
+   {children.map(child=><article key={child.id}>
+    <span>Filho ou filha · chegou na temporada {child.bornSeason+1}</span><h4><span aria-hidden="true">💛 </span>{child.name}</h4>
+    <progress aria-label={'Vínculo com '+child.name} value={child.level} max={100}/><strong>{child.level}/100</strong>
+    {child.last&&<p>{child.last}</p>}
    </article>)}</div>
   </Box>
   <Box title="Personalidade e imagem" Icon={Activity}>

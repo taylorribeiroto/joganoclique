@@ -1,6 +1,7 @@
 import {weeksForGames} from './career-evolution.ts'
 import {EVOLUTION_BALANCE as B} from './evolution-balance.ts'
-import {healthCalendarEnabled,INJURY_CARE_EVENT,injuryDescription,injuryForCalendar,injuryForChoice,severityLabel,type InjuryKind,type InjuryMechanism,type InjurySeverity} from './injury-care.ts'
+import {healthCalendarEnabled,INJURY_CARE_EVENT,injuryDescription,injuryForCalendar,injuryForChoice,injuryName,severityLabel,type InjuryKind,type InjuryMechanism,type InjurySeverity} from './injury-care.ts'
+import {transferMoney} from './transfer-currency.ts'
 import type { Career, Choice, Event } from './engine.ts'
 import { footballRole } from './football-decisions.ts'
 
@@ -184,19 +185,36 @@ const secondOpinion=op('Pedir segunda opinião a um fisioterapeuta',
  {recoveryApproach:'segunda-opiniao',footballPlan:'retorno',coachTrust:1,visual:'health'})
 export const seriousRecovery=(recovery:MedicalRecovery)=>recovery.gamesRemaining>=7||recovery.overallPenalty>=5
 
-const requiresPlan=(r:MedicalRecovery)=>r.severity==='grave'&&(r.kind==='knee'||r.kind==='ankle'||r.kind==='fracture')
+const requiresPlan=(r:MedicalRecovery)=>r.severity==='grave'&&(r.kind==='knee'||r.kind==='ankle'||r.kind==='fracture'||r.kind==='pubalgia')
 const recoveryWindow=(games:number)=>games+' '+(games===1?'jogo':'jogos')+' (cerca de '+weeksForGames(games)+' sem.)'
+function specialistChoice(c:Career,recovery:MedicalRecovery):Choice|undefined{
+ const s=B.injury.specialist
+ const fee=Math.round(Math.min(s.maxFee,Math.max(s.baseFee,(c.monthlySalary??0)*s.salaryShare))/100)*100
+ if(c.money<fee)return
+ return { ...secondOpinion,label:'Consultar um especialista · '+transferMoney(fee),money:-fee,
+  footballPlan:c.footballPlan?undefined:'retorno',
+  description:recovery.kind==='concussion'?
+   'Avaliação especializada e protocolo de retorno, sem abreviar a liberação. Você paga '+transferMoney(fee)+' pela consulta.':
+   'Uma avaliação independente pode revisar a previsão, mas não arrisca uma volta com dor. Você paga '+transferMoney(fee)+' pela consulta.'}
+}
 export function medicalDiagnosisChoices(c:Career,recovery:MedicalRecovery):Choice[]{
+ const specialist=healthCalendarEnabled(c)?specialistChoice(c,recovery):undefined
  if(requiresPlan(recovery))return [
-  op('Seguir o tratamento conservador','Evita cirurgia na simulação. Se a recuperação não evoluir como esperado, o prazo aumenta.','Jogador inicia tratamento conservador',{}, {recoveryApproach:'conservadora',visual:'health'}),
-  op('Aceitar a cirurgia indicada','Acrescenta '+B.injury.surgery.extraGames+' jogos ao prazo inicial, mas reduz o risco de uma reavaliação alongar a ausência.','Jogador inicia recuperação após cirurgia',{}, {recoveryApproach:'cirurgia',visual:'health'}),
-  ...(healthCalendarEnabled(c)?[op('Consultar um especialista','O especialista reavalia o laudo antes da decisão. O prazo pode mudar; você não entra em campo sem liberação.','Atleta busca avaliação especializada',{}, {recoveryApproach:'segunda-opiniao',visual:'health'})]:[]),
+  op('Seguir o tratamento conservador','Evita cirurgia na simulação. Se a recuperação não evoluir como esperado, o prazo aumenta.','Jogador inicia tratamento conservador',{disciplina:3,reputacao:-2}, {recoveryApproach:'conservadora',visual:'health'}),
+  op('Aceitar a cirurgia indicada','Acrescenta '+B.injury.surgery.extraGames+' jogos ao prazo inicial, mas reduz o risco de uma reavaliação alongar a ausência.','Jogador inicia recuperação após cirurgia',{mental:3,fisico:-2}, {recoveryApproach:'cirurgia',visual:'health'}),
+  ...(specialist?[specialist]:healthCalendarEnabled(c)?[op('Pedir avaliação pelo clube','Sem custo pessoal. A reavaliação do clube pode orientar o plano sem antecipar a volta.','Atleta pede reavaliação no clube',{}, {recoveryApproach:'segunda-opiniao',visual:'health'})]:[]),
  ]
  if(healthCalendarEnabled(c)){
   const [wait,early,control]=MEDICAL_RETURN_CHOICES
+  const controlled={...control,footballPlan:c.footballPlan?undefined:'retorno' as const}
+  // Concussão não oferece retorno enquanto houver sintomas, mesmo em um jogo importante.
+  if(recovery.kind==='concussion')return [
+   {...wait,label:'Cumprir o protocolo do clube',description:'Afastamento integral até liberação. Preserva a recuperação, mesmo com o time desfalcado.'},
+   {...controlled,label:'Planejar uma volta gradual',description:'Cumpre o mesmo afastamento. Só depois da liberação a comissão limita seus minutos.'},
+   ...(specialist?[specialist]:[]),
+  ]
   const risk={...early,label:'Tentar voltar mesmo com dor',description:'Você aceita um retorno antecipado só se passar pelo teste. Pode perder menos jogos ou agravar a mesma lesão e ficar mais tempo fora.'}
-  if(seriousRecovery(recovery))return [wait,risk,{...secondOpinion,label:'Consultar um especialista',footballPlan:c.footballPlan?undefined:'retorno'}]
-  return [wait,risk,{...control,footballPlan:c.footballPlan?undefined:'retorno'}]
+  return [wait,risk,controlled,...(specialist?[specialist]:[])]
  }
  if(c.healthStoryVersion!==1||!seriousRecovery(recovery))return MEDICAL_RETURN_CHOICES
  if(c.footballPlan){
@@ -214,7 +232,7 @@ export function medicalReturnEvent(c:Career):Event|undefined{
   if(!forecast)return
   const diagnosed=injuryForChoice(c,forecast.kind,forecast.severity,forecast.mechanism)
   return {id:INJURY_CARE_EVENT,injuryKind:forecast.kind,injurySeverity:forecast.severity,injuryMechanism:forecast.mechanism,
-   title:B.injury[forecast.kind].label+' · '+severityLabel(forecast.severity),
+   title:injuryName(forecast.kind,forecast.severity)+' · '+severityLabel(forecast.severity),
    story:injuryDescription(forecast.kind,forecast.mechanism)+' Afastamento previsto: '+recoveryWindow(diagnosed.gamesRemaining)+'. Qual é o plano?',
    choices:medicalDiagnosisChoices(c,diagnosed),visual:'health',category:'campo'}
  }
@@ -255,8 +273,9 @@ export function recoveryDecision<T extends MedicalRecovery>(base:T|undefined,app
    (surgical?'Cirurgia confirmada na simulação. ':setback?'A reavaliação prolongou o afastamento. ':'Tratamento conservador iniciado. ')+'Previsão: '+suffix(gamesRemaining)+' fora.'}
  }
  if(approach==='segunda-opiniao'){
-  const improved=base.gamesRemaining>=3&&roll<(requiresPlan(base)?.35:.55)
-  const gamesRemaining=improved?base.gamesRemaining-Math.min(2,Math.floor(base.gamesRemaining/3)):base.gamesRemaining
+  const s=B.injury.specialist
+  const improved=base.kind!=='concussion'&&base.gamesRemaining>=3&&roll<(requiresPlan(base)?s.complexPlanChance:s.betterPlanChance)
+  const gamesRemaining=improved?base.gamesRemaining-Math.min(s.maxGamesSaved,Math.floor(base.gamesRemaining/3)):base.gamesRemaining
   const detail=improved
    ?'Na simulação, a segunda avaliação revisou a previsão de '+suffix(base.gamesRemaining)+' para '+suffix(gamesRemaining)+' fora. A liberação continua gradual.'
    :'Na simulação, a segunda avaliação confirmou '+suffix(gamesRemaining)+' fora. Não houve antecipação nem recaída.'
@@ -268,15 +287,18 @@ export function recoveryDecision<T extends MedicalRecovery>(base:T|undefined,app
    :'A equipe médica mantém a previsão de '+suffix(base.gamesRemaining)+' fora. A volta será administrada depois da liberação.'
   return {recovery:{...base,approach},setback:false,detail}
  }
- const risk=Math.max(.26,Math.min(.63,.38+base.gamesRemaining*.012+(age>=32?.055:0)+(fitness<48?.065:0)-(coachActive?.06:0)))
+ if(base.kind==='concussion')return {recovery:base,setback:false}
+ const early=B.injury.earlyReturn
+ const risk=Math.max(early.minRisk,Math.min(early.maxRisk,early.baseRisk+base.gamesRemaining*early.perGame+
+  (age>=early.olderAge?early.olderAdd:0)+(fitness<early.lowFitness?early.lowFitnessAdd:0)-(coachActive?early.trainerReduction:0)))
  if(roll<risk){
-  const gamesRemaining=Math.min(base.severity?B.injury.maximumGames:16,base.gamesRemaining+4)
-  return {recovery:{...base,gamesRemaining,overallPenalty:Math.min(base.severity?B.injury.maximumPenalty:9,base.overallPenalty+2),approach},setback:true,
+  const gamesRemaining=Math.min(base.severity?B.injury.maximumGames:16,base.gamesRemaining+early.extraGames)
+  return {recovery:{...base,gamesRemaining,overallPenalty:Math.min(base.severity?B.injury.maximumPenalty:9,base.overallPenalty+early.extraPenalty),approach},setback:true,
    detail:'A tentativa de antecipar a volta provocou uma recaída na simulação. '+(gamesRemaining>base.gamesRemaining
     ?'A previsão sobe de '+suffix(base.gamesRemaining)+' para '+suffix(gamesRemaining)+' fora.'
     :'A previsão permanece em '+suffix(gamesRemaining)+' fora, no limite de afastamento do jogo.') }
  }
- const gamesRemaining=Math.max(0,base.gamesRemaining-Math.max(1,Math.round(base.gamesRemaining*.38)))
+ const gamesRemaining=Math.max(0,base.gamesRemaining-Math.max(1,Math.round(base.gamesRemaining*early.gameReduction)))
  return {recovery:gamesRemaining?{...base,gamesRemaining,overallPenalty:Math.max(1,base.overallPenalty-1),approach}:undefined,setback:false,
   detail:'O teste de retorno na simulação correu bem. A previsão caiu de '+suffix(base.gamesRemaining)+' para '+suffix(gamesRemaining)+' fora.'}
 }

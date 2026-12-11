@@ -1,3 +1,4 @@
+import {seasonArcEvent} from './season-arc-schedule.ts'
 import {celebrityEventFor} from './celebrity-world.ts'
 import {financeDecisionFor} from './life-finance.ts'
 import {lifeEventFor} from './life-career.ts'
@@ -19,7 +20,7 @@ export function rapidPersonalDone(c:Career):boolean{
  if(c.year<=1&&c.history.some(log=>log.age===c.age&&RAPID_LIFE_OPENERS.some(e=>e.title===log.title)))return true
  // A partir da 8ª temporada, a cada quatro temporadas pule só a cena pessoal de rotina.
  // Não simula uma escolha nem altera o save. Os marcos adiados sempre têm prioridade.
- return rapidSeasonActive(c)&&c.year>=7&&c.year%4===3&&!rapidSignaturePersonal(c)
+ return rapidSeasonActive(c)&&c.year>=7&&c.year%4===3&&!rapidSignaturePersonal(c)&&!seasonArcEvent(c,'rapid')
 }
 
 export function rapidSeasonPersonal(c:Career):Event|undefined{
@@ -28,6 +29,8 @@ export function rapidSeasonPersonal(c:Career):Event|undefined{
  if(required)return required
  const opening=rapidOpeningLife(c)
  if(opening)return opening
+ const arc=seasonArcEvent(c,'rapid')
+ if(arc)return arc
  const finance=c.life&&c.year%5===2?financeDecisionFor(c):undefined
  if(finance)return finance
  const publicEvent=c.year%3!==0?celebrityEventFor(c,'rapido'):undefined

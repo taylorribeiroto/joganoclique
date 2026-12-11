@@ -1,3 +1,4 @@
+import './vida-professional-arcs.cases.mjs'
 import './vida-health-balance.cases.mjs'
 import './vida-recruitment.cases.mjs'
 import './vida-contract-negotiation.test.mjs'
@@ -1539,3 +1540,7 @@ import './vida-linked-simulation.cases.mjs'
 import './vida-life-events.test.mjs'
 
 import './vida-celebrity.cases.mjs'
+
+import './vida-career-restart.test.mjs'
+import './vida-family-arc.test.mjs'
+import './vida-season-arcs.test.mjs'

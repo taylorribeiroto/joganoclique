@@ -6,12 +6,15 @@ import { withoutContractAmounts } from './career-copy.ts'
 import { newsPhoto, type PhotoScene } from './career-visuals.ts'
 import { nationalTeamName } from './national-teams.ts'
 import { sponsorshipByName } from './sponsorship.ts'
+import { activeFamilySponsor } from './celebrity-world.ts'
 import { recordedRivalryName } from './rival-transfers.ts'
+import { financeDebt,financeInvestments } from './life-finance.ts'
+import { familyChoicePublic } from './family-events.ts'
 
 export const PRESS_CATEGORIES=['Mercado','Partidas','Lesões','Polêmicas','Vida pessoal','Seleção','Prêmios','Temporada','Patrocínios','Bastidores','Legado'] as const
 export type PressCategory=typeof PRESS_CATEGORIES[number]
 export type PressKind='start'|'debut'|'first-goal'|'transfer'|'sponsor'|'injury'|'selection'|'national-match'|'naturalization'|'award'|'title'|'relegation'|'season'|'strong-form'|'weak-form'|'match-win'|'match-draw'|'match-loss'|'market-value'|'offers'|'controversy'|'relationship'|'coach'|'retirement'|'choice'
-type Metric='cash'|'friends'|'locker'|'fans'|'fame'|'exposure'|'reputation'|'mental'|'fitness'|'market'|'coach'|'recovery'|'rating'|'prestige'|'technique'|'discipline'|'family'|'preparation'|'offers'|'wellbeing'|'adaptation'|'followers'|'engagement'|'publicImage'|'directors'|'publicHeat'
+type Metric='cash'|'investment'|'debt'|'friends'|'locker'|'fans'|'fame'|'exposure'|'reputation'|'mental'|'fitness'|'market'|'coach'|'recovery'|'rating'|'prestige'|'technique'|'discipline'|'family'|'preparation'|'offers'|'wellbeing'|'adaptation'|'followers'|'engagement'|'publicImage'|'directors'|'publicHeat'|'wage'|'potential'|'partner'|'mother'|'father'|'rival'|'familySponsor'
 export type PressImpact={key:Metric;label:string;before:number;after:number;delta:number;unit:'pts'|'R$'|'jogos'|'clubes';direction:'up'|'down'}
 export type PressDetails={
  score?:{home:number;away:number}; goalMinute?:number
@@ -34,7 +37,7 @@ type Audit={key:string;stamp:PressStamp;clubs?:string[]}
 type AuditedCareer=Career&{pressAudit?:Audit[]}
 const PRESS_AUDIT_LIMIT=260
 const nonStayOffers=(c:Career)=>[...new Set((c.pendingMarket?.offers??[]).filter(x=>!x.isStay&&x.club!==c.club).map(x=>x.club))]
-const positiveWhenRises=(key:Metric)=>key!=='recovery'&&key!=='publicHeat'
+const positiveWhenRises=(key:Metric)=>key!=='recovery'&&key!=='publicHeat'&&key!=='debt'
 function impact(key:Metric,label:string,before:number,after:number,unit:PressImpact['unit']='pts'):PressImpact|undefined{
  if(!Number.isFinite(before)||!Number.isFinite(after)||before===after)return
  return {key,label,before,after,delta:after-before,unit,direction:(after>before)===positiveWhenRises(key)?'up':'down'}
@@ -56,6 +59,7 @@ export function capturePressChanges(before:Career,after:Career):PressImpact[]{
    impact('publicImage','Imagem pública',was.image,pub.image),
    impact('directors','Diretoria',was.directors,pub.directors),
    impact('publicHeat','Pressão da imprensa',was.heat,pub.heat),
+   impact('familySponsor','Patrocínio familiar ativo',Number(activeFamilySponsor(before)),Number(activeFamilySponsor(after))),
   ]:[]),
   impact('fame','Fama',fameRating(before),fameRating(after)),
   impact('exposure','Exposição',before.fame,after.fame),
@@ -75,6 +79,16 @@ export function capturePressChanges(before:Career,after:Career):PressImpact[]{
   impact('adaptation','Adaptação',before.life?.metrics.adaptation??76,after.life?.metrics.adaptation??76),
   impact('preparation',after.evolution?'Forma':'Preparação',before.evolution?.form??before.nextMatchReadiness??0,after.evolution?.form??after.nextMatchReadiness??0),
   impact('cash','Caixa',before.money,after.money,'R$'),
+  impact('investment','Investimentos',financeInvestments(before.finance),financeInvestments(after.finance),'R$'),
+  impact('debt','Dívidas',financeDebt(before.finance,before.rapidLuxuryDebt),financeDebt(after.finance,after.rapidLuxuryDebt),'R$'),
+  impact('wage','Salário mensal',before.monthlySalary??0,after.monthlySalary??0,'R$'),
+  impact('potential','Potencial',before.evolution?.potential??0,after.evolution?.potential??0),
+  ...(before.life&&after.life?[
+   impact('partner','Vínculo: '+after.life.people.partner.name.slice(0,48),before.life.people.partner.level,after.life.people.partner.level),
+   impact('mother','Vínculo: '+after.life.people.mother.name.slice(0,48),before.life.people.mother.level,after.life.people.mother.level),
+   impact('father','Vínculo: '+after.life.people.father.name.slice(0,48),before.life.people.father.level,after.life.people.father.level),
+   impact('rival','Vínculo: '+after.life.people.rival.name.slice(0,48),before.life.people.rival.level,after.life.people.rival.level),
+  ]:[]),
   impact('friends','Amizades',before.life?.metrics.friendships??before.lifeState?.friends??50,after.life?.metrics.friendships??after.lifeState?.friends??50),
   impact('locker','Entrosamento',before.lifeState?.lockerRoom??50,after.lifeState?.lockerRoom??50),
  ]
@@ -239,7 +253,8 @@ export function pressDateLabel(f:Pick<PressFact,'season'|'phase'|'round'>){
 export function collectPressFacts(c:Career):PressFact[]{
  const auditRead=(c as AuditedCareer).pressAudit
  const audit=new Map((Array.isArray(auditRead)?auditRead:[]).filter(x=>x&&typeof x.key==='string'&&x.stamp).map(x=>[x.key,x]))
- const archive=[...new Map([...(c.newsArchive??[]),...(c.newsQueue??[]),...(c.pendingNews?[c.pendingNews]:[])].filter(n=>n&&typeof n.id==='string'&&typeof n.summary==='string').map(n=>[newsKey(n),n])).values()]
+ const archive=[...new Map([...(c.newsArchive??[]),...(c.newsQueue??[]),...(c.pendingNews?[c.pendingNews]:[])].filter(n=>n&&typeof n.id==='string'&&typeof n.summary==='string'&&
+  familyChoicePublic(n.eventId,n.choice)).map(n=>[newsKey(n),n])).values()]
  const facts=archive.map((n,i)=>pressFactForNews(c,n,100+i))
  const starts=c.clubPath?.[0]??c.seasonHistory?.[0]?.club??(c.year===0?c.club:undefined)
  if(starts)facts.push(newFact({id:'start',kind:'start',category:'Bastidores',headline:c.name+' inicia trajetória no '+starts,

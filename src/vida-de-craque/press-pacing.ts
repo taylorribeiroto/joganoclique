@@ -4,6 +4,7 @@ import { applyPostMatchPress, POST_MATCH_PRESS } from './post-match-press.ts'
 import { newTeamTitles } from './trophy-moment.ts'
 import { isCurrentClubArrival } from './club-arrival.ts'
 import { capturePressChanges, collectPressFacts, pressFactForNews, type PressFact } from './press-facts.ts'
+import { familyChoicePublic } from './family-events.ts'
 
 const transferAccepted=/^(?:assinar com |ir por empréstimo|retornar ao |voltar ao )/i
 const firstRoundPublicAffairs=/^(?:polemica-|story-vida-publica-(?:presidencia-pais|presidente-clube|organizada|jornal-inventa|trair-relacao))/i
@@ -18,6 +19,7 @@ const amount=(n?:number)=>Number.isFinite(n)?n!:0
 const uniqueNews=(c:Career)=>[...new Map([...(c.newsArchive??[]),...(c.pendingNews?[c.pendingNews]:[]),...(c.newsQueue??[])].map(n=>[n.id,n])).values()]
 
 export function editorialNewsScore(news:NewsOutcome,fact:PressFact):number{
+ if(news.eventId.startsWith('vida-ligada-familia-'))return familyChoicePublic(news.eventId,news.choice)?53:0
  if(news.eventId===POST_MATCH_PRESS)return news.press?.scope==='transition'&&news.press.round!==undefined?89:0
  if(news.eventId==='naturalizacao-esportiva')return /^Naturalizar-se em /i.test(news.choice)?88:0
  if(fact.kind==='retirement')return 100
@@ -114,7 +116,7 @@ const matchChanged=(before:Career,after:Career)=>before.pressMatches!==after.pre
 
 function turnCandidates(before:Career,after:Career):PressFact[]{
  const already=new Set(uniqueNews(before).map(n=>n.id))
- const fresh=uniqueNews(after).filter(n=>!already.has(n.id)&&!n.eventId.startsWith('celebridade-')).map(n=>pressFactForNews(after,n))
+ const fresh=uniqueNews(after).filter(n=>!already.has(n.id)&&!n.eventId.startsWith('celebridade-')&&familyChoicePublic(n.eventId,n.choice)).map(n=>pressFactForNews(after,n))
  const seasonClosed=after.year>before.year||!!(before.pendingFixture&&!after.pendingFixture&&after.year===before.year&&
   after.seasonReports?.some(r=>r.season===after.year)&&!before.seasonReports?.some(r=>r.season===after.year))
  const newRetirement=after.completed&&!before.completed

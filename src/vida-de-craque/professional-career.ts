@@ -1,8 +1,10 @@
+import {seasonArcEvent} from './season-arc-schedule.ts'
+import {CAREER_ARC_BALANCE} from './career-balance.ts'
 import {activateCelebrityWorld,celebrityEventFor} from './celebrity-world.ts'
 import { healthCalendarEnabled } from './injury-care.ts'
-import {financeDecisionFor} from './life-finance.ts'
-import {activateCareerLife,applyLinkedChoice,lifeEventFor} from './life-career.ts'
-import { earnedFame } from './engine.ts'
+import {financeDecisionFor,financeMovement} from './life-finance.ts'
+import {activateCareerLife,applyLinkedChoice,contractRaiseEvent,lifeEventFor} from './life-career.ts'
+import { earnedFame,resolveContractRaise } from './engine.ts'
 import { activateCareerEvolution,evolutionSignals } from './career-evolution.ts'
 import { activateCareerChronology } from './career-chronology.ts'
 import type { NegotiationRequest } from './contract-negotiation.ts'
@@ -33,7 +35,7 @@ import { derbyPreparations, isDerbyPreparation, lateChanceOptions, setPieceOptio
 import { applyGoalCelebration, celebrationOptions, goalMomentFor, goalMomentStory, goalMomentTitle, validGoalMoment, type GoalMoment } from './goal-moments.ts'
 import { naturalizationOffer } from './national-teams.ts'
 import {
- PROFESSIONAL_ROUTINES,ROUTINE_IDS,routineApplies,routineImpact,
+ PROFESSIONAL_ROUTINES,PROFESSIONAL_ROUTINE_RESERVES,ROUTINE_IDS,routineApplies,routineImpact,
  type ProfessionalCategory,type RoutineImpact,
 } from './professional-routines.ts'
 
@@ -200,10 +202,21 @@ function previewRoutine(s:ProfessionalSave,impact:RoutineImpact,cost:number):Pre
  const stats=c.evolution?c.stats:{...c.stats,disciplina:values.discipline}
  const progress=c.evolution?evolutionSignals(c,{id:'rotina-profissional',title:'',story:'',choices:[]},{label:'',description:'',
   readiness:values.readiness-dimensions.readiness.current,coachTrust:values.trust-dimensions.trust.current,effects:{disciplina:values.discipline-dimensions.discipline.current}}):undefined
- const evolution=progress?{...progress,training:values.discipline}:undefined
+ const adjust=(n:number,d:number,label:string)=>{
+  const result=clamp(n+d,0,100),difference=result-n
+  if(difference)changes.push(label+(difference>0?' +':' ')+difference)
+  return result
+ }
+ const life=c.life
+ const adjustedLife=life&&(impact.condition||impact.morale)?{...life,metrics:{...life.metrics,
+  condition:clamp(life.metrics.condition+(impact.condition??0),0,100),
+  morale:clamp(life.metrics.morale+(impact.morale??0),0,100)}}:life
+ const evolution=progress?{...progress,training:values.discipline,
+  condition:adjust(progress.condition,impact.condition??0,'Condição física'),
+  morale:adjust(progress.morale,impact.morale??0,'Moral')}:undefined
  const overallBefore=playerOverall(c)
- const next:Career={...c,evolution,nextMatchReadiness:values.readiness,coachTrust:values.trust,squadRole:role,
-  fame:values.exposure,money:c.money-cost,stats,previousOverall:overallBefore,
+ const next:Career={...c,life:adjustedLife,evolution,nextMatchReadiness:values.readiness,coachTrust:values.trust,squadRole:role,
+  fame:values.exposure,money:c.money-cost,finance:c.life?financeMovement(c,'Despesas da rotina profissional',-cost,{aggregate:true}):c.finance,stats,previousOverall:overallBefore,
   peakOverall:Math.max(c.peakOverall??overallBefore,playerOverall({...c,stats}))}
  return {state,career:next,effective:changes.length>0,description:changes.length?changes.join(' · '):'Os efeitos desta opção chegaram ao limite da etapa; os valores não mudam.'}
 }
@@ -242,6 +255,13 @@ function routineDecision(s:ProfessionalSave):Internal|undefined{
    const alternate=preview(candidate)
    if(alternate.distinct>chosen.distinct)chosen=alternate
    if(chosen.distinct>=2)break
+  }
+  if(chosen.distinct<2&&c.evolution){
+   for(const reserve of PROFESSIONAL_ROUTINE_RESERVES.filter(e=>!used.has(e.id))){
+    const alternate=preview(reserve)
+    if(alternate.distinct>chosen.distinct)chosen=alternate
+    if(chosen.distinct>=2)break
+   }
   }
  }
  const {scene,actions}=chosen
@@ -286,6 +306,11 @@ function sideScene(s:ProfessionalSave):Event|undefined {
  if(progress>=12&&progress<=18){
   const invite=podcastInviteFor(c)
   if(invite)return invite
+ }
+ // Troca uma rotina de calendário por um arco. Não aumenta a meta da temporada.
+ if((CAREER_ARC_BALANCE.professionalSlots as readonly number[]).includes(progress)){
+  const arc=seasonArcEvent(c,'long')
+  if(arc)return arc
  }
  // More timed choices without adding to the season's workload or cloud saves.
  const finance=c.life&&progress===22?financeDecisionFor(c):undefined
@@ -600,4 +625,20 @@ export function updateProfessionalCareerLife(s:ProfessionalSave,action:(career:C
  if(s.pendingMatch||s.pendingCelebration||s.career.pendingPostMatchPress)return s
  const career=action(s.career)
  return career===s.career?s:{...s,career}
+}
+
+/** Direct request from Contracts: a choice and a receipt, not a unit of calendar time. */
+export function applyProfessionalContractRaise(s:ProfessionalSave,index:number):ProfessionalSave{
+ if(s.pendingMatch||s.pendingCelebration||s.career.pendingPostMatchPress||s.decisionCount>=10_000)return s
+ const event=contractRaiseEvent(s.career)
+ const choice=event?.choices[index]
+ if(!event||!choice)return s
+ const changed=resolveContractRaise(s.career,index,s.decisionCount)
+ if(changed===s.career)return s
+ const recorded=unpackNews(stampDecisionPresentation(s.career,changed,true))
+ const receipt=recorded.headlines[0]
+ const decisionCount=s.decisionCount+1
+ return {...s,decisionCount,career:keepProfessionalArchive(s.career,recorded.career),
+  lastOutcome:{category:'mercado',title:choice.label,choice:choice.label,summary:receipt?.summary??choice.description,
+   tone:receipt?.tone,atDecision:decisionCount}}
 }

@@ -1,13 +1,14 @@
 export type PublicMetric='image'|'engagement'|'directors'|'heat'|'followers'|'coach'|'fans'|'family'|'mental'|'focus'|'fame'
 export type PublicTag='romance'|'controversy'|'discretion'|'party'|'example'
-export type PublicAction='flirt'|'private'|'announce'|'split'|'distance'|'familyDeal'|'viralDeal'|'declineOffer'|'affair'
+export type PublicAction='flirt'|'private'|'announce'|'split'|'distance'|'familyDeal'|'viralDeal'|'declineOffer'|'affair'|'reconcile'|'endCommitment'
 export type PublicChoice={
  id:string;label:string;detail:string;changes:Partial<Record<PublicMetric,number>>;relationship?:number;
- tags?:PublicTag[];headline?:string;action?:PublicAction
+ tags?:PublicTag[];headline?:string;action?:PublicAction;cost?:'legalWages'|'clubFineWages'|'repairWages'
 }
 export type PublicEvent={
  id:string;title:string;story:string;kind:'convite'|'romance'|'polemica'|'publi';fame?:number;heat?:number;contact?:number;
- relationship?:'flertando'|'privado'|'publico';family?:boolean;timed?:boolean;choices:PublicChoice[]
+ relationship?:'flertando'|'privado'|'publico';family?:boolean;timed?:boolean;choices:PublicChoice[];
+ arc?:'romance-invite'|'crisis';needs?:PublicTag;avoids?:PublicTag;incident?:'party'|'purchase'|'media'|'training'
 }
 const option=(id:string,label:string,detail:string,changes:PublicChoice['changes'],extra:Omit<PublicChoice,'id'|'label'|'detail'|'changes'>={}):PublicChoice=>({id,label,detail,changes,...extra})
 export const FICTIONAL_CELEBRITIES=[
@@ -68,7 +69,7 @@ export const PUBLIC_EVENTS:readonly PublicEvent[]=[
   ],
  },
  {
-  id:'mensagem-depois',title:'Uma mensagem que parece flerte',kind:'romance',fame:9,contact:4,
+  id:'mensagem-depois',title:'Uma mensagem que parece flerte',kind:'romance',arc:'romance-invite',fame:9,contact:4,
   story:'{nome} quer te encontrar sem a turma e sem câmeras. O convite parece pessoal.',
   choices:[
    option('flerte','Retribuir o flerte','A proximidade aumenta, mas sua vida pessoal pede limites mais claros.',{mental:5,focus:-3,heat:3},{relationship:12,tags:['romance'],action:'flirt'}),
@@ -103,10 +104,10 @@ export const PUBLIC_EVENTS:readonly PublicEvent[]=[
   ],
  },
  {
-  id:'limite-da-confianca',title:'O convite passa dos limites?',kind:'romance',family:true,fame:16,
+  id:'limite-da-confianca',title:'O convite passa dos limites?',kind:'romance',arc:'romance-invite',family:true,fame:16,
   story:'Você tem um relacionamento. {nome} faz um convite com intenção romântica e pede segredo. Qual é o seu limite?',
   choices:[
-   option('esconder','Aceitar e esconder o encontro','O segredo aumenta o risco de rumor e abala a confiança em casa.',{followers:450,heat:18,engagement:6,mental:-8,family:-13,image:-10,focus:-4},{relationship:9,tags:['romance','controversy'],action:'affair'}),
+   option('esconder','Aceitar e esconder o encontro','O flerte fica em segredo por enquanto. Existe risco de descoberta e esconder o encontro pesa na preparação.',{heat:3,mental:-5,focus:-4},{relationship:9,action:'affair'}),
    option('recusar','Recusar e conversar com minha parceira','A confiança em casa melhora, mas o contato com a celebridade se distancia.',{family:7,image:3,followers:-120},{relationship:-5,tags:['discretion','example']}),
    option('distancia','Deixar claro que é só um encontro em grupo','Você preserva a amizade, mas precisa lidar com especulação e agenda.',{family:2,followers:150,focus:-3,heat:3},{relationship:4,tags:['discretion']}),
   ],
@@ -125,27 +126,28 @@ const backlash=(id:string,title:string,story:string,publicTitle:string,severity=
  id,title,kind:'polemica',fame:8,heat:severity>=12?12:0,story,
  choices:[
   option('explicar','Explicar o contexto e pedir desculpas pelo impacto','Você assume o que é seu sem confirmar boatos. A postagem cresce menos e recupera confiança.',{followers:150,image:5,directors:5,mental:-2,heat:-7,focus:-2},{tags:['example'],headline:'{atleta} comenta a repercussão: '+publicTitle}),
-  option('silencio','Não alimentar o assunto','A conversa desacelera, mas os boatos não somem na hora.',{followers:-90,image:-2,mental:3,heat:-5,focus:4},{tags:['discretion']}),
+  option('silencio','Não alimentar o assunto','A conversa desacelera, mas os boatos não somem na hora.',{followers:-90,image:-2,mental:3,heat:-5,focus:4},{tags:['discretion'],headline:'{atleta} não comenta repercussão: '+publicTitle}),
   option('rebater','Rebater em público','A réplica rende audiência, mas aumenta a pressão e desgasta a imagem do atleta.',{followers:740+severity*28,engagement:6,heat:severity,image:-7,coach:-4,directors:-6,fans:-2,family:-3},{tags:['controversy'],headline:'Resposta de {atleta} amplia repercussão: '+publicTitle}),
  ],
 })
 export const CONTROVERSY_EVENTS:readonly PublicEvent[]=[
  backlash('foto-vazada','Foto vazada na saída da festa','Uma foto sua com {nome} circula sem o horário correto. O clube quer saber como você vai responder.','foto da saída da festa',6),
  backlash('flagra-dividido','Um flagra e duas versões','Uma imagem de {nome} conversando com você viraliza. Ela não prova um namoro, mas as legendas dizem que sim.','imagem com {nome}',9),
- backlash('discussao-baladinha','Uma discussão no salão','Uma discussão no salão foi filmada pela metade. A organização e {nome} já pediram para o assunto esfriar.','gravação de discussão fora de campo',13),
+ backlash('flagra-confirmado','O encontro escondido foi descoberto','Um registro do encontro de vocês saiu na imprensa.','encontro que foi revelado',12),
+ {...backlash('discussao-baladinha','Uma discussão no salão','Uma discussão no salão foi filmada pela metade. A organização e {nome} já pediram para o assunto esfriar.','gravação de discussão fora de campo',13),incident:'party'},
  backlash('post-rede','O post que dividiu a torcida','Uma frase sua foi lida como provocação. {nome} recebeu mensagens por ter comentado nela.','publicação nas redes',10),
  backlash('duelo-de-microfones','Farpas entre dois conhecidos','Você e {nome} deram versões diferentes de uma conversa. Um programa quer fazer do desacordo um espetáculo.','conversa com {nome}',13),
  backlash('audio-sem-comeco','Áudio sem começo nem fim','Um áudio de uma conversa com {nome} vazou em dois trechos. Tocar o arquivo cortado mudaria o sentido da frase.','trechos de áudio compartilhados fora de contexto',11),
  backlash('entrevista-recortada','A entrevista que virou outro assunto','Um corte com {nome} ganhou outra legenda. A frase completa era sobre o treino, não sobre a torcida.','corte de entrevista fora de contexto',8),
- backlash('ostentacao','O vídeo do objeto mais caro','O vídeo da compra apareceu na conta de {nome}. A torcida debate o preço e quem pagou, sem conhecer seus gastos.','vídeo de compra nas redes',11),
+ {...backlash('ostentacao','O vídeo do objeto mais caro','O vídeo da compra apareceu na conta de {nome}. A torcida debate o preço e quem pagou, sem conhecer seus gastos.','vídeo de compra nas redes',11),incident:'purchase'},
  {...backlash('ex-na-rede','Seu antigo relacionamento virou assunto','Uma conversa antiga com {nome} voltou a circular depois do fim da relação. Você não precisa revelar informações privadas de ninguém.','publicação sobre namoro antigo',14),contact:8},
- backlash('atraso-no-ct','Você chegou depois da equipe','A volta do evento com {nome} atrasou a chegada ao CT. O técnico quer tratar o caso junto com o clube.','atraso para o treino confirmado',10),
+ {...backlash('atraso-no-ct','Você chegou depois da equipe','A volta do evento com {nome} atrasou a chegada ao CT. O técnico quer tratar o caso junto com o clube.','atraso para o treino confirmado',10),incident:'training'},
  {
   id:'noticia-inventada',title:'Publicaram uma história que não aconteceu',kind:'polemica',fame:14,heat:10,
   story:'Uma página inventou uma briga entre você e {nome}. Seu representante tem como mostrar que vocês nem estavam no mesmo local.',
   choices:[
    option('provas','Publicar uma correção sem expor terceiros','Você contesta o boato com contexto e protege a imagem, mas dedica tempo ao caso.',{image:8,directors:6,focus:-4,heat:-6,followers:190},{tags:['example'],headline:'{atleta} rebate relato não comprovado sobre {nome}'}),
-   option('juridico','Pedir avaliação jurídica','A equipe registra a contestação e evita confronto público. O atleta perde tempo de preparação.',{image:5,mental:-3,focus:-4,heat:-7},{tags:['discretion']}),
+   option('juridico','Pedir avaliação jurídica','A equipe registra a contestação e evita confronto público. O atleta paga assessoria e perde tempo de preparação.',{image:5,mental:-3,focus:-4,heat:-7},{tags:['discretion'],cost:'legalWages',headline:'Equipe de {atleta} apresenta contestação a relato inventado'}),
    option('parodia','Fazer uma piada sem repetir a acusação','A resposta ganha seguidores, mas a atenção reabre o boato.',{followers:1300,engagement:9,heat:13,directors:-5,image:-3},{tags:['controversy'],headline:'Piada de {atleta} reacende debate sobre boato descartado'}),
   ],
  },
@@ -155,6 +157,160 @@ export const CONTROVERSY_EVENTS:readonly PublicEvent[]=[
   choices:[
    option('usar','Dar entrevista e aproveitar a audiência','O público cresce, mas a diretoria e a família perdem confiança.',{followers:1680,engagement:13,heat:16,directors:-9,family:-6,image:-8,fame:5},{tags:['controversy'],headline:'Exposição de {atleta} cresce após entrevista sobre polêmica'}),
    option('virar','Trocar o assunto por um projeto positivo','A conversa sai da crise e atrai menos cliques imediatos.',{followers:-90,image:8,heat:-10,focus:-3,family:3},{tags:['example']}),
+  ],
+ },
+]
+
+type Invitation = {id:string;title:string;story:string;engage:string;result:string;fame:number;family?:boolean;needs?:PublicTag;avoids?:PublicTag;timed?:boolean}
+const invitation=(a:Invitation):PublicEvent=>({
+ id:a.id,title:a.title,story:a.story,kind:'romance',arc:'romance-invite',fame:a.fame,family:a.family,needs:a.needs,avoids:a.avoids,timed:a.timed,
+ choices:[
+  option('aceitar',a.engage,a.result,a.family?
+    {heat:3,mental:-4,focus:-5,engagement:2}:{mental:5,focus:-4,engagement:2},
+   {action:a.family?'affair':'flirt',relationship:10}),
+  option('amistoso','Sugerir um encontro em grupo','Você mantém a amizade, sem o flerte. Com mais gente, fica difícil preservar o horário de descanso.',
+   {image:3,focus:-2,followers:60},{relationship:3,tags:['discretion']}),
+  option('nao','Agradecer e recusar','Você protege a rotina de treino, mas a pessoa pode interpretar a recusa como falta de interesse.',
+   {focus:5,coach:2,mental:-2},{relationship:-4,tags:['discretion']}),
+ ],
+})
+export const NEW_ROMANCE_INVITES:readonly PublicEvent[]=[
+ invitation({id:'autodromo-fechado',title:'Uma volta no autódromo fora do expediente',
+  story:'Depois de um evento no autódromo, {nome} te chamou para ver os boxes e depois jantar a sós.',
+  engage:'Aceitar o jantar e retribuir o flerte',result:'Vocês criam intimidade longe das arquibancadas, mas a viagem deixa menos tempo para se recuperar.',fame:25}),
+ invitation({id:'ensaio-de-estreia',title:'Um ingresso reservado na plateia',
+  story:'{nome} reservou um ingresso para a estreia e te chamou para conversar a sós no fim da noite. O treino de amanhã é cedo.',
+  engage:'Ir à estreia e ficar para conversar',result:'O flerte ganha espaço, mas você volta mais tarde do que planejava.',fame:11,timed:true}),
+ invitation({id:'mesa-cantinho',title:'Um convite à mesa do canto',
+  story:'{nome} quer te conhecer num lugar sem flashes e sugere uma mesa isolada depois do expediente.',
+  engage:'Aceitar o encontro reservado',result:'Dá para se conhecer sem anunciar nada. O encontro ocupa parte de uma noite de descanso.',fame:10,needs:'discretion'}),
+ invitation({id:'festival-rival',title:'O convite no intervalo do festival',
+  story:'{nome} te chamou para assistir juntos ao último show. Os convidados costumam ir embora bem depois do fim.',
+  engage:'Ficar para ver o show e retribuir o flerte',result:'Vocês ficam mais próximos; você perde parte da noite que dormiria antes da viagem.',fame:13,needs:'party'}),
+ invitation({id:'correio-da-premiacao',title:'Um convite de bastidor depois da premiação',
+  story:'Você já tem um compromisso amoroso. {nome} te manda um convite com segundas intenções e propõe um encontro escondido.',
+  engage:'Aceitar o encontro em segredo',result:'O encontro acontece sem anúncio. Remorso e falta de descanso pesam, e um registro pode aparecer depois.',fame:10,family:true}),
+ invitation({id:'mensagem-na-concentracao',title:'Um convite no celular na hora de concentrar',
+  story:'Você está comprometido. {nome} sugere um encontro discreto durante a viagem, longe do hotel do clube.',
+  engage:'Sair escondido para o encontro',result:'Você se aproxima de {nome}, mas fura o próprio planejamento de descanso. Existe chance de o segredo vazar.',fame:19,family:true,timed:true}),
+ invitation({id:'apoio-na-galeria',title:'Encontro depois da exposição',
+  story:'{nome} te chamou para ver uma exposição e tomar um café quando a galeria esvaziar. O convite tem clima de primeiro encontro.',
+  engage:'Aceitar o café e responder ao flerte',result:'A conversa aproxima vocês, mas toma parte da folga reservada para recuperar o corpo.',fame:8}),
+ invitation({id:'convite-na-radio-local',title:'O convite depois da rádio local',
+  story:'Depois de uma pauta sobre o clube na rádio local, {nome} te procurou. Vocês já se cruzaram na cidade e o convite para um café parece pessoal.',
+  engage:'Tomar o café e retribuir o interesse',result:'Vocês passam a se falar mais. O encontro toma um pouco da sua folga com o clube.',fame:6}),
+ invitation({id:'convite-depois-do-encontro',title:'Um convite pessoal após o evento comunitário',
+  story:'{nome} te chamou para conversar a sós depois de um evento na cidade. Você já tem um relacionamento e a intenção parece romântica.',
+  engage:'Ir ao encontro em segredo',result:'O encontro acontece sem anúncio. Esconder a escolha pode pesar na próxima folga e no seu relacionamento.',fame:6,family:true}),
+ invitation({id:'som-passagem',title:'Convite para a passagem de som',
+  story:'{nome} te chamou para encontrar a equipe na passagem de som, com tempo reservado para conversar a sós no final.',
+  engage:'Aceitar e ficar para conversar',result:'A conversa abre espaço para um romance, mas você volta tarde para a rotina do clube.',fame:17,avoids:'discretion'}),
+]
+type Crisis = {id:string;title:string;story:string;subject:string;fourth:'legal'|'humor'|'audience';incident?:PublicEvent['incident'];heat?:number;needs?:PublicTag;avoids?:PublicTag}
+function extraCrisis(a:Crisis):PublicEvent{
+ const extra=a.fourth==='legal'?
+  option('processar','Acionar o jurídico e avaliar processo','Você preserva as provas e deixa a resposta formal com advogados. A defesa custa dinheiro e tempo de preparação.',
+   {image:6,directors:4,heat:-6,focus:-4,mental:-2,followers:-100},{cost:'legalWages',tags:['discretion'],headline:'{atleta} leva repercussão ao jurídico: '+a.subject}):
+  a.fourth==='humor'?
+  option('piada','Responder com uma piada','O tom leve aumenta o alcance, mas parte da torcida entende a resposta como falta de seriedade.',
+   {followers:990,engagement:10,image:-5,fans:-4,directors:-4,heat:7,mental:3},{tags:['controversy'],headline:'Piada de {atleta} amplifica '+a.subject}):
+  option('monetizar','Usar a repercussão para ganhar seguidores','A transmissão aumenta sua audiência, mas atrapalha o descanso e distancia patrocinadores familiares e o clube.',
+   {followers:1690,engagement:14,image:-10,directors:-8,coach:-4,family:-4,heat:14,focus:-5},{tags:['controversy'],headline:'{atleta} aproveita a repercussão: '+a.subject})
+ return {
+  ...backlash(a.id,a.title,a.story,a.subject,a.heat??9),
+  incident:a.incident,needs:a.needs,avoids:a.avoids,
+  choices:[...backlash(a.id,a.title,a.story,a.subject,a.heat??9).choices,extra],
+ }
+}
+export const NEW_SCANDALS:readonly PublicEvent[]=[
+ extraCrisis({id:'fila-do-festival',title:'O vídeo da fila do festival',
+  story:'Um vídeo mostra discussão na saída do festival de {nome}. O trecho que rodou não mostra quem começou a conversa.',
+  subject:'vídeo da discussão na saída do festival',fourth:'legal',incident:'party',heat:12}),
+ extraCrisis({id:'perfil-imitado',title:'Um perfil copiou seu nome',
+  story:'Uma conta que usa seu nome inventou uma discussão com {nome}. O clube pergunta se você quer registrar a contestação formalmente.',
+  subject:'relato de uma conta falsa',fourth:'legal'}),
+ extraCrisis({id:'mensagem-no-telao',title:'A piada que parou no telão',
+  story:'{nome} reagiu à sua brincadeira no evento. Uma filmagem isolada caiu na página da torcida e dividiu opiniões.',
+  subject:'filmagem de brincadeira no telão',fourth:'humor',incident:'media'}),
+ extraCrisis({id:'entrega-virou-vitrine',title:'Da entrega do carro para as redes',
+  story:'Um vídeo do seu gasto recente foi repostado por uma página seguida por {nome}. Parte da torcida diz que o valor mostrado está exagerado.',
+  subject:'vídeo sobre seu gasto recente',fourth:'audience',incident:'purchase'}),
+ extraCrisis({id:'tema-fora-do-ar',title:'Um trecho de conversa fora do ar',
+  story:'Um trecho de áudio com {nome} circula sem identificar quem está no microfone. Dá para responder sem divulgar a conversa inteira.',
+  subject:'trecho de áudio sem contexto',fourth:'legal'}),
+ extraCrisis({id:'aniversario-demais',title:'A hora marcada que virou manchete',
+  story:'A volta de um evento com {nome} atrasou sua chegada ao treino. O atraso consta no CT e a equipe quer encerrar o assunto.',
+  subject:'atraso confirmado no centro de treinamento',fourth:'audience',incident:'training'}),
+ extraCrisis({id:'camisa-em-story',title:'A provocação que não era para o rival',
+  story:'O post com {nome} parecia brincadeira entre amigos, mas quem acompanha o clássico leu como deboche. Sua resposta pode esfriar ou esticar a discussão.',
+  subject:'post lido como provocação no clássico',fourth:'humor'}),
+ extraCrisis({id:'resposta-na-premiacao',title:'O desacordo chegou ao palco',
+  story:'Você e {nome} discordaram publicamente sobre a cobertura da premiação. Um canal convidou os dois a estender a discussão.',
+  subject:'divergência pública na premiação',fourth:'audience',avoids:'discretion',heat:13}),
+ extraCrisis({id:'resposta-em-serie',title:'A imprensa quer sua terceira resposta',
+  story:'Depois de várias respostas públicas, {nome} virou parte de uma discussão que o agente prefere encerrar.',
+  subject:'nova rodada de respostas no noticiário',fourth:'audience',needs:'controversy',heat:13}),
+ extraCrisis({id:'retrato-tirado-do-contexto',title:'Uma foto de arquivo na capa de hoje',
+  story:'Uma foto sua de meses atrás, em um evento de {nome}, foi publicada como se fosse de ontem. O assunto chegou à diretoria.',
+  subject:'foto de arquivo apresentada fora de contexto',fourth:'legal'}),
+ {...extraCrisis({id:'rumor-da-feirinha',title:'A história que saiu da feira do bairro',
+  story:'Uma página da cidade publicou que você recusou atender torcedores. {nome} estava na feira: a organização é que encerrou a sessão.',
+  subject:'publicação local sobre sessão de autógrafos',fourth:'legal'}),fame:6},
+ {...extraCrisis({id:'frase-da-radio-local',title:'A frase que a rádio local repetiu',
+  story:'Num programa local, {nome} ouviu você falar de uma semana pesada. Um corte nas redes fez parecer que você reclamava do clube.',
+  subject:'trecho de entrevista à rádio local',fourth:'humor'}),fame:6},
+ {...extraCrisis({id:'pedido-do-bairro',title:'Confundiram seu pedido com ostentação',
+  story:'{nome} apresentou uma campanha para renovar a quadra do bairro. As fotos fizeram parte da torcida supor, sem prova, que a obra era para você.',
+  subject:'rumor local sobre a reforma da quadra do bairro',fourth:'legal'}),fame:6},
+]
+export const PUBLIC_CRISIS_FOLLOWUPS:readonly PublicEvent[]=[
+ {
+  id:'conversa-apos-flagra',title:'O encontro descoberto chegou em casa',kind:'romance',arc:'crisis',family:true,
+  story:'Depois que a imprensa revelou o encontro com {nome}, sua parceira pediu uma conversa sobre continuar ou terminar.',
+  choices:[
+   option('recompor','Assumir o erro e tentar reconstruir a relação','Você abre tempo para conversar e recuperar a confiança devagar. Isso não apaga a repercussão nem garante reconciliação.',
+    {family:9,mental:4,image:2,focus:-4,heat:-7},{action:'reconcile',cost:'repairWages',tags:['example']}),
+   option('encerrar','Encerrar a relação com respeito','O término traz alívio para a rotina e impacto emocional. Se houver casamento, a separação também divide bens.',
+    {family:-9,mental:-12,image:-4,focus:3,heat:5},{action:'endCommitment',headline:'Relação de {atleta} chega ao fim depois de encontro revelado'}),
+   option('adiar','Pedir espaço antes de tomar uma decisão','Você evita falar de cabeça quente, mas adiar a conversa deixa a relação ainda mais frágil.',
+    {family:-6,mental:-4,focus:3,heat:-3},{tags:['discretion']}),
+  ],
+ },
+]
+
+export const NEW_ROMANCE_FOLLOWUPS:readonly PublicEvent[]=[
+ {
+  id:'proximo-do-mesmo-lugar',title:'O que vocês querem construir juntos?',kind:'romance',relationship:'flertando',contact:10,
+  story:'Vocês voltaram a se ver. {nome} propôs definir se é amizade, namoro privado ou uma relação que os dois topam assumir.',
+  choices:[
+   option('tentar-a-dois','Começar o namoro em privado','Vocês ganham companhia e espaço para se conhecer. Proteger o tempo a dois exige dividir a agenda.',
+    {mental:6,focus:-4,heat:-3},{relationship:8,tags:['discretion'],action:'private'}),
+   option('assumir-a-dois','Assumir o relacionamento juntos','Confirmar em conjunto reduz mal-entendidos, mas traz interesse da imprensa e menos tempo livre.',
+    {followers:1000,engagement:6,heat:7,focus:-3,mental:3},{relationship:9,action:'announce',headline:'{atleta} e {nome} confirmam namoro em nota conjunta'}),
+   option('mudar-de-ideia','Não seguir com o romance','Ficar só na amizade deixa a agenda mais simples, mas o afastamento dói.',
+    {focus:4,mental:-4,heat:-2},{relationship:-7,tags:['discretion'],action:'split'}),
+  ],
+ },
+ {
+  id:'responder-no-show',title:'Pediram para confirmar o namoro no evento',kind:'romance',relationship:'privado',contact:10,
+  story:'{nome} quer saber se vocês respondem juntos quando a imprensa perguntar. O vínculo já existe, mas ainda não é público.',
+  choices:[
+   option('falar-juntos','Confirmar juntos, sem expor a intimidade','Vocês controlam o que fica público. A confirmação aumenta a exposição e toma parte do tempo livre.',
+    {image:4,followers:1400,engagement:8,heat:4,focus:-4},{relationship:8,action:'announce',headline:'{nome} e {atleta} assumem namoro e pedem privacidade'}),
+   option('manter-discreto','Combinar que a relação segue privada','Vocês combinam limites claros. O público perde interesse, mas a conversa exige energia.',
+    {mental:-2,focus:3,heat:-5,followers:-110},{relationship:2,tags:['discretion']}),
+   option('fim-reservado','Encerrar sem expor o relacionamento','O fim é combinado em particular, poupando as redes. A rotina se reorganiza e a moral cai.',
+    {focus:4,mental:-8,heat:-3},{relationship:-12,action:'split',tags:['discretion']}),
+  ],
+ },
+ {
+  id:'planos-diferentes',title:'Vocês querem coisas diferentes',kind:'romance',relationship:'publico',contact:10,
+  story:'{nome} tem novos compromissos fora da cidade e você não quer expor cada detalhe da vida a dois. Chegou a hora de conversar.',
+  choices:[
+   option('rever-agenda','Manter a relação e revisar a agenda','Você encontra mais tempo para a relação, mas precisa abrir mão de parte do treino opcional.',
+    {family:7,mental:5,focus:-4,heat:-3},{relationship:8,tags:['example']}),
+   option('fechar-capitulo','Terminar e dar uma declaração breve','Vocês encerram com clareza, sem provocação. O fim abre espaço na agenda, mas afeta a moral.',
+    {mental:-10,focus:4,heat:3,image:2},{relationship:-12,action:'split',headline:'{atleta} e {nome} confirmam fim do relacionamento sem trocar acusações'}),
   ],
  },
 ]

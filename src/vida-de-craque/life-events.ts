@@ -1,3 +1,5 @@
+import type {OfficeEffect} from './professional-arc-events.ts'
+
 /**
  * Histórias ficcionais de autoria própria. Os números são variações de pontos,
  * não percentuais. A carteira usa múltiplos do salário mensal vigente, positivos
@@ -8,7 +10,7 @@ export type LifePerson='father'|'mother'|'sibling'|'partner'|'friend'|'agent'|'c
 export type LifeTag='party'|'professional'|'leadership'|'family'|'media'|'unstable'|'promise'|'saved'|'overspent'|'risk'|'support'|'familyPlanning'|'coachConflict'|'rivalConflict'
 export type LifeTrait=Extract<LifeTag,'party'|'professional'|'leadership'|'family'|'media'|'unstable'>
 export type LifeMarital='solteiro'|'namorando'|'casado'|'separado'
-export type LifeHome='sozinho'|'familia'|'parceiro'
+export type LifeHome='sozinho'|'familia'|'parceiro'|'propria'|'mansao'
 export type LifeAction='requestRaise'|'requestLoan'|'requestExit'|'refuseRenewal'|'playThroughPain'|'restFromPain'|'refuseReserve'|'acceptCaptaincy'|'declineCaptaincy'
 export type LifeEffects=Partial<Record<LifeMetric,number>>
 export type LifeRequirement={
@@ -19,7 +21,9 @@ export type LifeRequirement={
 }
 export type LifeChoice={
  id:string; label:string; detail:string; impacts:LifeEffects; relation?:number; tags?:LifeTag[]; news?:string
+ office?:OfficeEffect
  marital?:LifeMarital; children?:number; home?:LifeHome; cashMonths?:number; action?:LifeAction; engaged?:boolean; coachCourses?:number; medicalReview?:'integral'|'adiantada'|'controlada'
+ planChild?:boolean; familyDeclined?:boolean; property?:boolean; splitProperty?:boolean; followers?:number; childRelation?:number
 }
 export type LifeEvent={
  id:string; title:string; description:string; set?:'marcos'; kind:'pessoal'|'profissional'|'misto'; person?:LifePerson
