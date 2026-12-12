@@ -98,3 +98,20 @@ test('veterano não pode escolher uma alternativa inexistente ou antes do fim da
  assert.throws(()=>decideVeteran({...c,phase:c.phase-1},0),/inválida/)
  assert.ok(validCareer({...c,completed:true,age:32}),'fim de carreira antigo ainda pode ser consultado')
 })
+
+test('balanço veterano separa a confiança da preparação do resultado da rodada',()=>{
+ const ready={...gulfVeteran(),veteranPreparationYear:18}
+ const eventOverride={id:'teste-confianca-veterana',title:'Preparação da temporada',
+  choices:[{label:'Poupar energia',description:'A comissão avalia a carga.',effects:{},coachTrust:5}]}
+ const capped=decideVeteran({...ready,coachTrust:100},0,{eventOverride})
+ assert.equal(capped.coachTrust,100)
+ assert.ok(validCareer(capped))
+ assert.match(capped.pendingNews.summary,/Confiança do treinador: sem mudança \(100\/100\)/)
+ assert.doesNotMatch(capped.pendingNews.summary,/favoreceu|desgastou/)
+ assert.equal(capped.pendingNews.press.impacts.some(x=>x.key==='coach'),false)
+ const result=decideVeteran(ready,0,{eventOverride})
+ const impact=result.pendingNews.press.impacts.find(x=>x.key==='coach')
+ assert.deepEqual([impact.before,impact.after],[81,86])
+ assert.match(result.pendingNews.summary,/Na preparação: Confiança do treinador: 81 → 86\/100/)
+ assert.equal(result.coachTrust,90,'a atuação na rodada acrescenta pontos depois da preparação')
+})

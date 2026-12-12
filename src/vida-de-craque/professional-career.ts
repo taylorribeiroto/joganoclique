@@ -3,7 +3,7 @@ import {isPositionalAction,positionalPhoto} from './positional-play.ts'
 import {returnLoadOutcome} from './return-load.ts'
 import {veteranRoleEvent} from './veteran-role.ts'
 import {offPitchMediaEvent} from './off-pitch-media.ts'
-import {activateSeasonFinance,seasonFinanceReview,resolveSeasonFinanceReview,SEASON_FINANCE_REVIEW} from './season-finance-review.ts'
+import {activateSeasonFinance,seasonFinanceOutlook,seasonFinanceReview,resolveSeasonFinanceReview,SEASON_FINANCE_REVIEW} from './season-finance-review.ts'
 import { enableCareerCommercial,progressCareerCommercial,takeCareerCommercialAction,takeCareerCommercialCampaign } from './career-commercial.ts'
 import type { CommercialAction } from './commercial-sponsorship.ts'
 import {privateSocialFollowUp,privateSocialInvite} from './private-social-event.ts'
@@ -771,7 +771,9 @@ function applyChoice(s:ProfessionalSave,id:string,enhanced:boolean,automatic:boo
  const visibleMatch=matchResult&&(!absence||incident)?matchResult:undefined
  // Legacy auto-rounds are not a choice or blocking receipt. Their score is
  // retained in the match calendar even if there is nothing else to show.
- const lastOutcome:ProfessionalOutcome|undefined=automatic&&(!incident||decisionCount===0)?undefined:{
+ const quietFinanceReview=d.key===SEASON_FINANCE_REVIEW&&action.kind==='side'&&!lastArticle&&!incident&&
+  seasonFinanceOutlook(s.career).brief&&Number(action.target)===(seasonFinanceReview(s.career)?.choices.length??0)-1
+ const lastOutcome:ProfessionalOutcome|undefined=quietFinanceReview||automatic&&(!incident||decisionCount===0)?undefined:{
   ...(clubArrival?{clubArrival}:{}),
   category:d.category,
   ...(visibleMatch?{match:visibleMatch}:{}),

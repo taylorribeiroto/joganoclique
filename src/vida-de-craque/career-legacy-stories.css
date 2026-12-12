@@ -11,6 +11,7 @@
 .vc-trait-notice>svg{flex:none;color:#a4efca}
 .vc-trait-notice>span{flex:1;min-width:0}
 .vc-trait-notice strong{display:block;font-size:.72rem}
+.vc-trait-notice small{display:block;margin-top:.25rem;font-size:.78rem}
 .vc-trait-notice button{padding:0;flex:none;width:2.75rem;height:2.75rem;font-size:1.3rem;pointer-events:auto}
 .vc-athlete-traits{margin:.6rem 0}
 .vc-legacy-stories .vc-legacy-event-grid{

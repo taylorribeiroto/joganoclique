@@ -9,7 +9,7 @@ import {activateCareerLife} from '../src/vida-de-craque/life-career.ts'
 import {financeNetWorth} from '../src/vida-de-craque/life-finance.ts'
 import {collectPressFacts} from '../src/vida-de-craque/press-facts.ts'
 import {applyProfessionalChoice,createProfessionalCareer,professionalDecision,validProfessionalSave,PROFESSIONAL_SEASON_TARGET} from '../src/vida-de-craque/professional-career.ts'
-import {activateSeasonFinance,resolveSeasonFinanceReview,seasonFinanceReview,SEASON_FINANCE_REVIEW} from '../src/vida-de-craque/season-finance-review.ts'
+import {activateSeasonFinance,seasonFinanceOutlook,resolveSeasonFinanceReview,seasonFinanceReview,SEASON_FINANCE_REVIEW} from '../src/vida-de-craque/season-finance-review.ts'
 
 const base=()=>createCareer('Caio','Meia Central','carreira',35,'CAIO','Direita',19,'avai','Brasil',17)
 const loaded=x=>JSON.parse(JSON.stringify(x))
@@ -206,4 +206,65 @@ test('as janelas elegíveis alternam sem repetição consecutiva e sem estado no
  assert.ok(new Set(subjects).size>=7)
  assert.ok(bundles.size>=4)
  assert.ok(subjects.every((s,i)=>!i||s!==subjects[i-1]))
+})
+
+test('revisão estável continua sem mudar caixa, carteira, futebol ou próxima janela',()=>{
+ const c=later()
+ assert.equal(seasonFinanceOutlook(c).brief,true)
+ const event=seasonFinanceReview(c)
+ assert.equal(event.choices.at(-1).label,'Manter e continuar')
+ const after=resolveSeasonFinanceReview(c,event.choices.length-1)
+ assert.equal(after.finance,c.finance);assert.equal(after.money,c.money);assert.equal(after.phase,c.phase)
+ assert.equal(after.pendingNews,undefined);assert.equal(seasonFinanceReview(loaded(after)),undefined)
+ assert.equal(seasonFinanceOutlook({...c,age:39,year:23}).season,24)
+})
+test('custo alto oferece venda real, sem crédito duplicado ou renovação prevista',()=>{
+ const c=takeWealthOrder(later({money:4_500_000,monthlySalary:12_000,contractUntilSeason:8}),{action:'comprar',id:'supercarro'})
+ assert.ok(c.finance.wealth.car)
+ const next={...c,year:8,age:25,contractUntilSeason:9}
+ const o=seasonFinanceOutlook(next)
+ assert.equal(o.brief,false);assert.equal(o.season,10);assert.equal(o.salaryKnown,false)
+ assert.equal(o.assetUpkeep,432_000);assert.equal(o.fixedSponsors,0)
+ assert.equal(seasonFinanceReview(c).choices.some(x=>x.plan==='vender-carro'),false)
+ const event=seasonFinanceReview(next)
+ assert.match(event.story,/Previsão da temporada 10/)
+ const i=event.choices.findIndex(x=>x.plan==='vender-carro')
+ assert.ok(i>=0)
+ const sold=resolveSeasonFinanceReview(next,i)
+ assert.equal(sold.finance.wealth.car,undefined)
+ assert.equal(sold.money-next.money,3_168_000)
+ assert.equal(sold.finance.movements.length,next.finance.movements.length+1)
+ assert.equal(sold.phase,next.phase);assert.equal(sold.financeReviewSeason,9)
+ assert.ok(validCareer(loaded(sold)))
+ assert.equal(resolveSeasonFinanceReview(acknowledgeNews(loaded(sold)),i).money,sold.money)
+})
+test('fim de patrocínio aciona aviso e cortar estilo não vende bens nem credita caixa',()=>{
+ const c=later({money:150_000,finance:{...emptyFinance(),wealth:{style:'confortavel',lastStyleOrder:7}},
+  commercial:{version:1,relationships:{},history:[{season:7,action:'ended',text:'Contrato encerrado'}],totalEarned:0}})
+ assert.match(seasonFinanceOutlook(c).concerns.join(' '),/Patrocínio encerrado/)
+ const i=seasonFinanceReview(c).choices.findIndex(x=>x.plan==='estilo-economico')
+ assert.ok(i>=0)
+ const after=resolveSeasonFinanceReview(c,i)
+ assert.equal(after.finance.wealth.style,'economico');assert.equal(after.money,c.money)
+ assert.ok(validCareer(loaded(after)))
+})
+
+test('Profissional: manter em cenário estável dispensa recibo bloqueante mas registra a decisão',()=>{
+ const starting=createProfessionalCareer(base(),true,true)
+ let state={...starting,career:{...starting.career,year:7,age:24,phase:10,money:380_000,monthlySalary:8000,contractUntilSeason:14}}
+ let review
+ for(let i=0;i<38;i++){
+  review=professionalDecision(state)
+  if(review?.id.includes(SEASON_FINANCE_REVIEW))break
+  assert.ok(review?.choices[0])
+  state=applyProfessionalChoice(state,review.choices[0].id,true)
+ }
+ assert.ok(review?.id.includes(SEASON_FINANCE_REVIEW))
+ const keep=review.choices.find(o=>o.label==='Manter e continuar')
+ assert.ok(keep)
+ const after=applyProfessionalChoice(state,keep.id,true)
+ assert.equal(after.career.financeReviewSeason,state.career.year+1)
+ assert.equal(after.lastOutcome,undefined)
+ assert.equal(after.decisionCount,state.decisionCount+1)
+ assert.ok(validProfessionalSave(loaded(after)))
 })

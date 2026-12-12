@@ -1,3 +1,4 @@
+import {professionalTraitExplanation} from './reputation-metrics'
 import {familyRelocationView,type FamilyRelocationChoice} from './family-relocation'
 import {FAMILY_RELOCATION_FOCUS} from './career-opportunities'
 import {careerTraits} from './career-traits'
@@ -276,8 +277,9 @@ export function RelationshipsScreen({career,name='Relacionamentos',onChooseLifes
    </article>)}</div>
   </Box>
   <Box title="Personalidade e imagem" Icon={Activity}>
-   <Meters items={[{label:'Mental',value:life.metrics.mental},{label:'Disciplina',value:life.metrics.discipline},{label:'Imagem',value:life.metrics.image},{label:'Adaptação',value:life.metrics.adaptation},{label:'Fama',value:life.metrics.fame}]}/>
+   <Meters items={[{label:'Mental',value:life.metrics.mental},{label:'Disciplina',value:life.metrics.discipline},{label:'Imagem nas relações',value:life.metrics.image},{label:'Adaptação',value:life.metrics.adaptation},{label:'Fama',value:life.metrics.fame}]}/>
    {traits.length>0&&<ul className="vc-life-chips" aria-label="Traços de personalidade">{traits.map(x=><li key={x}>{x}</li>)}</ul>}
+   {traits.includes('Profissional exemplar')&&<p>{professionalTraitExplanation}</p>}
   </Box>
   {life.history.length>0&&<Box title="Escolhas que marcaram a carreira"><ul className="vc-life-history">{[...life.history].reverse().slice(0,15).map((x,i)=><li key={i}><span>T{x.season} · {x.age} anos</span><strong>{x.title}</strong><p>{x.choice}</p></li>)}</ul></Box>}
   {onChooseLifestyle&&<AthleteLifestyle career={career} onChoose={onChooseLifestyle}/>}

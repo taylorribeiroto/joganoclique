@@ -814,6 +814,13 @@ export function choiceHeadline(e:Event,choice:Choice,injury:boolean):string{
  if(e.id==='familia')return 'Vida pessoal e futebol entram na balança'
  return e.title+': '+choice.label
 }
+function withCoachTrustReceipt(text:string,before:number,after:number,mentioned:boolean,scope=''):string{
+ if(before===after&&!mentioned)return text
+ const receipt=' '+scope+(before===after?'Confiança do treinador: sem mudança ('+after+'/100).':
+   'Confiança do treinador: '+before+' → '+after+'/100.')
+ return text.length+receipt.length<650?text+receipt:text
+}
+
 function newsFor(c:Career,e:Event,choice:Choice,ns:Record<Stat,number>,recovery:Recovery|undefined,momentum:number,fameChange=choice.fame):NewsOutcome{
  const injury=!!recovery
  const impacts=(Object.keys(ns) as Stat[]).filter(k=>ns[k]!==c.stats[k]).map(stat=>({stat,direction:(ns[stat]>c.stats[stat]?'up':'down') as 'up'|'down'}))
@@ -2219,9 +2226,8 @@ function playVeteranSeason(c:Career,selection?:{event:Event;choice:Choice;index:
     choice?.recoveryApproach==='adiantada'?'Atleta antecipa a volta após teste médico':choice?.headline??decision.headline
    decision.future=medical.detail+' O calendário registrou '+workload.gamesMissed+' jogos fora.'
   }
-  if(choice?.coachTrust)decision.summary+=choice.coachTrust>0?' A escolha também favoreceu a relação com a comissão.':
-   ' A escolha também desgastou a relação com a comissão.'
   decision.summary+=potentialNote
+  decision.summary=withCoachTrustReceipt(decision.summary,c.coachTrust??45,nextTrust,!!choice?.coachTrust,'Na preparação: ')
  }
  const news:NewsOutcome=decision&&!next.completed?{...decision,summary:(decision.summary+' '+seasonSummary).slice(0,649)}:
   {id,age:next.completed?next.age:age,choice:choice?.label??'Simular próxima temporada',eventId:'veterano-temporada',
@@ -2311,7 +2317,8 @@ export function decide(c: Career, index: number,featured?:SeasonFixtureControl):
     (choice.effects.mental||0)*.45+(choice.effects.reputacao||0)*.4+
     (choice.effects.fisico||0)*.3)
   const reaction=e.id==='titular'?(index===0?6:index===1?8:-12):0
-  const trust=clamp((c.coachTrust??45)+trustDelta+reaction+(choice.coachTrust??0))
+  const oldTrust=c.coachTrust??45
+  const trust=clamp(oldTrust+trustDelta+reaction+(choice.coachTrust??0))
   const steps=totalSteps(c), endStep=c.phase+1
   const newYear=c.chronologyVersion===1?closedSeasonForPhase(c,endStep,steps):Math.floor(endStep*17/steps)
   const crossed=newYear>c.year
@@ -2430,8 +2437,8 @@ export function decide(c: Career, index: number,featured?:SeasonFixtureControl):
   }
   if(comeback)pendingNews.summary=(pendingNews.summary+' '+comeback).slice(0,555)
   if(potentialNote)pendingNews.summary=(pendingNews.summary+potentialNote).slice(0,649)
-  if(choice.coachTrust&&!newRecovery)pendingNews.summary+=choice.coachTrust>0?' Sua postura melhora a relação com o treinador.':' A relação com o treinador fica mais difícil.'
   if(development.grew)pendingNews.summary+=' A sequência de boas decisões rendeu evolução no geral.'
+  if(!newRecovery)pendingNews.summary=withCoachTrustReceipt(pendingNews.summary,oldTrust,finalTrust,!!choice.coachTrust)
   if(growth&&!restricted)pendingNews.future+=' Uma boa rotina somou evolução aos atributos sem custo negativo nesta escolha.'
   const agentTrust=clamp((c.agentTrust??55)+(choice.agentTrust??0)+(e.id==='agente-publicidade'?(index===1?5:index===0?2:-3):e.id==='agente-conflito'?(index===0?7:index===1?-5:-20):0))
   const agentConflicts=Math.min(40,(c.agentConflicts||0)+(e.id==='agente-conflito'&&index!==0?1:0))

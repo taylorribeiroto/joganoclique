@@ -1,3 +1,4 @@
+import {PUBLIC_IMAGE_LABEL,SPORTING_REPUTATION_LABEL} from './reputation-metrics'
 import { useId } from 'react'
 import { ArrowUpRight } from 'lucide-react'
 import { CraqueCrest } from './CareerHub'
@@ -30,6 +31,7 @@ export default function LegacyOverview({summary}:{summary:LegacySummary}){
    <span className="vc-summary-kicker">VIDA DE CRAQUE · FIM DE CARREIRA</span><h2>{summary.name}</h2>
    <p className="vc-summary-legacy-name">{summary.legacy}</p>
    <p className="vc-summary-meta"><span className="vc-final-ratio">Fama {summary.fame}/10</span><span className="vc-final-ratio">Prestígio {summary.prestige}/10</span></p>
+   <p className="vc-summary-meta"><span>{SPORTING_REPUTATION_LABEL}: <strong>{summary.sportingReputation}/100</strong></span><span>{PUBLIC_IMAGE_LABEL}: <strong>{summary.publicImage===undefined?'não registrada':summary.publicImage+'/100'}</strong></span></p>
   </header>
   <div className="vc-summary-hud">
    <div className="vc-summary-ovr" aria-label={`${summary.partialOverall?'Maior OVR registrado':'Pico de OVR'}: ${summary.knownOverall}`}>

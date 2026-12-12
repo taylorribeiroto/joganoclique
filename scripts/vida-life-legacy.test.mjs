@@ -64,3 +64,19 @@ test('legado usa papéis do elenco, datas de romances e contato público, sem mo
  assert.match(people[3].relationship,/Vínculo desgastado/)
  assert.doesNotMatch(JSON.stringify(people),/não deve aparecer|Texto de uma/)
 })
+
+test('legado mantém reputação esportiva e imagem pública independentes, sem inventar dados antigos',async()=>{
+ const {buildLegacy}=await import('../src/vida-de-craque/legacy-data.ts')
+ const c=career()
+ c.stats.reputacao=100
+ c.publicLife.image=2
+ const legacy=buildLegacy(c)
+ assert.equal(legacy.sportingReputation,100)
+ assert.equal(legacy.publicImage,2)
+ assert.deepEqual(legacy.cardStats.find(x=>x.abbr==='REP'),{abbr:'REP',label:'Reputação esportiva',value:100})
+ assert.equal(legacy.cardStats.some(x=>x.abbr==='IMG'),false)
+ assert.equal(buildLegacy({...c,publicLife:{...c.publicLife,image:0}}).publicImage,0)
+ const old=buildLegacy({...c,publicLife:undefined})
+ assert.equal(old.publicImage,undefined)
+ assert.equal(old.sportingReputation,100)
+})

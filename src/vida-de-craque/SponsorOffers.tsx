@@ -1,3 +1,4 @@
+import {SPORTING_REPUTATION_LABEL} from './reputation-metrics'
 import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { Banknote, Check, ClipboardList, FileSignature, Gauge, Info, X } from 'lucide-react'
 import type { Choice, Event, Stat } from './engine'
@@ -12,7 +13,7 @@ import './sponsor-offers.css'
 
 const currency = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })
 const labels: Record<Stat, string> = {
- talento: 'Técnica', fisico: 'Físico', mental: 'Mental', reputacao: 'Imagem pública', familia: 'Família', disciplina: 'Disciplina',
+ talento: 'Técnica', fisico: 'Físico', mental: 'Mental', reputacao: SPORTING_REPUTATION_LABEL, familia: 'Família', disciplina: 'Disciplina',
 }
 const amount = (choice: Choice) => currency.format(choice.money ?? 0)
 const delta = (value: number) => value > 0 ? '+' + value : value < 0 ? '−' + Math.abs(value) : '0'
@@ -90,7 +91,7 @@ export default function SponsorOffers({ event, onSelect }: { event: Event; onSel
        <span className="vc-sponsor-preview" id={id + '-facts'}>
         <span className="vc-sponsor-price"><Banknote size={14} aria-hidden="true"/>{offer.money ? amount(offer) + ' de bônus' : 'Sem bônus'}</span>
         {boot&&<span><FileSignature size={14} aria-hidden="true"/>{currency.format(boot.seasonBonus)}/temp. · {duration(boot)}</span>}
-        <span className={trend(impact)}><Gauge size={14} aria-hidden="true"/>{showReadiness?'Preparação':'Imagem'} {delta(impact)}</span>
+        <span className={trend(impact)}><Gauge size={14} aria-hidden="true"/>{showReadiness?'Preparação':'Reputação'} {delta(impact)}</span>
         {profile&&<span className={'vc-sponsor-profile '+meta?.profile}>{profile.label}</span>}
        </span>
        <span className="vc-sponsor-check" aria-hidden="true"><Check size={15} strokeWidth={3}/></span>

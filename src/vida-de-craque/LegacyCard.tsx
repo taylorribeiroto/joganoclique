@@ -1,3 +1,4 @@
+import {PUBLIC_IMAGE_LABEL,SPORTING_REPUTATION_LABEL} from './reputation-metrics'
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
 import { ArrowUpRight, Download, Route, Star, TrendingDown, Trophy, ListChecks, ChevronDown } from 'lucide-react'
 import type { Career } from './engine'
@@ -190,6 +191,7 @@ export default function LegacyCard({career}:{career:Career}){
   </div>
   <div role="tabpanel" id={id+'panel1'} aria-labelledby={id+'tab1'} hidden={active!==1} className="vc-legacy-image">
    <LegacyArtwork data={summary} assets={{...assets,portrait}} svgRef={artwork}/>
+   <p className="vc-legacy-note">{SPORTING_REPUTATION_LABEL} (REP): <strong>{summary.sportingReputation}/100</strong> · {PUBLIC_IMAGE_LABEL}: <strong>{summary.publicImage===undefined?'não registrada':summary.publicImage+'/100'}</strong></p>
    <div className="vc-legacy-accessible">
     <h2>{summary.name} · {summary.legacy}</h2>
     <p>{summary.position} · {summary.partialOverall?'Maior geral registrado':'Geral máximo'}: {summary.knownOverall}/99 · Pico de mercado: {summary.peakValueText}</p>

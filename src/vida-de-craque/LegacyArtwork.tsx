@@ -176,6 +176,7 @@ export default function LegacyArtwork({data,assets,svgRef}:{data:LegacySummary;a
      <text x={x+132} y={y} fill="#fce198" fontSize="61" fontWeight="780" letterSpacing="2">{stat.abbr}</text>
     </g>
    })}
+   <text x="540" y="1635" fontSize="19" fontWeight="780" letterSpacing="1.2" fill="#f7d981">REP: REPUTAÇÃO ESPORTIVA | IMAGEM PÚBLICA · {data.publicImage===undefined?'NÃO REGISTRADA':data.publicImage+'/100'}</text>
    <text x="540" y="1697" fontSize="20" fontWeight="825" letterSpacing="3" fill="#f5d58d">{count===99?'IGUALA MEU OVR?':'SUPERA MEU OVR?'}</text>
    <text x="540" y="1732" fontSize="17" fontWeight="735" textLength="315" lengthAdjust="spacingAndGlyphs" fill="#d3defe">joganoclique.top/vida-de-craque/?desafio={count}</text>
   </g>

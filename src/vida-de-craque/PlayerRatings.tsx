@@ -1,3 +1,4 @@
+import {SPORTING_REPUTATION_LABEL} from './reputation-metrics'
 import { Coins, Gauge, Megaphone, Minus, TrendingDown, TrendingUp } from 'lucide-react'
 import { activeRecovery, careerMarketValue, playerOverall, recoveryOverallLoss, type Career } from './engine'
 import { compactTransferMoney,transferMoney } from './transfer-currency'
@@ -40,9 +41,9 @@ export default function PlayerRatings({ career }: { career: Career }) {
       <Trend current={value} previous={previousValue} market/>
     </div>
     <div className="vc-rating-card vc-rating-image">
-      <span><Megaphone size={17} aria-hidden="true"/> Imagem pública</span>
+      <span><Megaphone size={17} aria-hidden="true"/> {SPORTING_REPUTATION_LABEL}</span>
       <strong>{career.stats.reputacao}<small>/ 100</small></strong>
-      <meter aria-label="Imagem pública" min={0} max={100} value={career.stats.reputacao}/>
+      <meter aria-label={SPORTING_REPUTATION_LABEL} min={0} max={100} value={career.stats.reputacao}/>
     </div>
   </section>
 }

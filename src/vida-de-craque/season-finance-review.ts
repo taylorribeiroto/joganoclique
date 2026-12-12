@@ -1,13 +1,14 @@
 import type { Career, Choice, Event } from './engine.ts'
-import { financeDebt, financeMovement, financeNetWorth, fixedCommercialBudget, type LifeFinance } from './life-finance.ts'
+import { financeDebt, financeLiquidity, financeMovement, financeNetWorth, fixedCommercialBudget, type LifeFinance } from './life-finance.ts'
 import { LIFE_FINANCE_BALANCE as B } from './life-finance-balance.ts'
 import { teamClosingCost } from './personal-team.ts'
 import { annualWealthAssetCost } from './wealth-life-model.ts'
+import {quoteWealthOrder,takeWealthOrder,wealthSummary,type WealthOrder} from './life-wealth.ts'
 import { transferMoney } from './transfer-currency.ts'
 
 export const SEASON_FINANCE_REVIEW='vida-balanco-privado'
-type Plan='guardar'|'retirar'|'amortizar'|'familia'|'diversificar'|'proteger'|'manter'
-type PlanChoice=Choice&{plan:Plan;riskMove?:number}
+type Plan='guardar'|'retirar'|'amortizar'|'familia'|'diversificar'|'proteger'|'vender-carro'|'vender-imovel'|'estilo-economico'|'manter'
+type PlanChoice=Choice&{plan:Plan;riskMove?:number;wealthOrder?:WealthOrder}
 type Scene={title:string;context:string;plans:readonly Plan[];signal:number}
 const brl=(n:number)=>transferMoney(n)
 const fallback=():LifeFinance=>({version:1,...B.opening,history:[]})
@@ -15,11 +16,50 @@ export function activateSeasonFinance(c:Career):Career{
  return c.life&&!c.completed&&c.financeReviewVersion!==1?{...c,financeReviewVersion:1}:c
 }
 
+/** Projects recurring commitments without moving funds or assuming renewals. */
+export function seasonFinanceOutlook(c:Career){
+ const season=c.age>=39?c.year+1:c.year+2,wage=Math.max(0,c.monthlySalary??0)
+ const salaryKnown=c.contractUntilSeason!==undefined&&c.contractUntilSeason>=season&&wage>0
+ const currentSponsors=fixedCommercialBudget(c)
+ const fixedSponsors=fixedCommercialBudget(c,season)
+ const {upkeep:assetUpkeep,styleCost}=wealthSummary(c,season)
+ const staffCost=season===c.year+1?teamClosingCost(c):Object.values(c.personalTeam?.staff??{}).filter(job=>!job.noRenew).reduce((sum,job)=>sum+job.monthly*12,0)
+ const commitments=assetUpkeep+styleCost+staffCost
+ const last=c.finance?.history.at(-1),prior=last?.season===c.year?last:undefined
+ const liquidity=financeLiquidity(c)
+ const cashTight=liquidity.low||!!prior?.wealthReceipt?.unpaid
+ const sponsorEnded=c.commercial?.history.some(log=>log.season>=Math.max(1,c.year)&&log.season<=c.year+1&&(log.action==='ended'||log.action==='breach'))??false
+ const sponsorLoss=sponsorEnded||currentSponsors>0&&fixedSponsors<currentSponsors*.8
+ const highCosts=commitments>=Math.max(24_000,(wage*12+fixedSponsors)*.18)||commitments>0&&commitments>c.money*.5
+ const debtHigh=liquidity.debt>0&&liquidity.debt>c.money*.25
+ const priorWage=prior?.grossSalary?prior.grossSalary/12:0
+ const wageShift=priorWage>0&&(wage>=priorWage*1.25||wage<=priorWage*.8)
+ const changedClub=!!prior&&prior.club!==c.club
+ const contractDue=c.contractUntilSeason===c.year+1
+ const concerns=[
+  ...(cashTight?['Caixa abaixo da reserva ou manutenção em aberto.']:[]),
+  ...(sponsorLoss?['Patrocínio encerrado ou com receita menor se não houver renovação.']:[]),
+  ...(highCosts?['Manutenção, estilo ou equipe pesam no orçamento.']:[]),
+  ...(debtHigh?['Dívida relevante em relação ao caixa.']:[]),
+  ...(changedClub?['O clube mudou desde o último balanço.']:[]),
+  ...(wageShift?['O salário mudou em relação ao último balanço.']:[]),
+  ...(contractDue?['O vínculo atual termina nesta temporada.']:[]),
+ ]
+ return {season,assetUpkeep,styleCost,staffCost,commitments,fixedSponsors,salaryKnown,concerns,
+  brief:c.year>0&&wage>0&&!concerns.length,adjustable:cashTight||sponsorLoss||highCosts||debtHigh}
+}
+export function seasonFinanceOutlookText(o:ReturnType<typeof seasonFinanceOutlook>){
+ return 'Previsão da temporada '+o.season+': compromissos estimados de '+brl(o.commitments)+
+  ' (manutenção '+brl(o.assetUpkeep)+', estilo '+brl(o.styleCost)+', equipe '+brl(o.staffCost)+'). Patrocínio fixo previsto: '+brl(o.fixedSponsors)+
+  '. Não inclui bônus, impostos, outras contas nem acordos ainda não renovados. '+(o.salaryKnown?'Estimativa ao salário atual.':'O salário atual é só referência para o custo de estilo; sem salário futuro confirmado.')
+}
+
 /** One private, meaningful decision per season. Baseline salary, sponsor and upkeep rules are unchanged. */
 export function seasonFinanceReview(c:Career):Event|undefined{
  if(c.financeReviewVersion!==1||!c.life||c.completed||c.financeReviewSeason===c.year+1||
     c.pendingNews||c.pendingGoalMoment||c.pendingPostMatchPress||c.pendingMarket||c.pendingRoleDecision||c.pendingFixture)return
  const f=c.finance??fallback()
+ const outlook=seasonFinanceOutlook(c)
  const cash=c.money,debt=financeDebt(f,c.rapidLuxuryDebt),wage=c.monthlySalary??0
  const liquid=Math.max(0,f.portfolio-(f.riskPortfolio??0)),risk=f.riskPortfolio??0
  const bills=teamClosingCost(c)+annualWealthAssetCost(f.wealth?.home)+annualWealthAssetCost(f.wealth?.car)
@@ -103,13 +143,35 @@ export function seasonFinanceReview(c:Career):Event|undefined{
  const choices=subject.plans.flatMap(plan=>allowable[plan]?[allowable[plan]!]:[])
  // Paying principal remains reachable in every scene when technically possible.
  if(allowable.amortizar&&!choices.some(x=>x.plan==='amortizar'))choices.splice(Math.min(choices.length,2),1,allowable.amortizar)
- choices.push({plan:'manter',label:choices.length?'Manter como está':'Acompanhar o caixa',
+ if(outlook.adjustable){
+  const orders=[
+   {plan:'vender-carro',order:{action:'vender',slot:'car'}},
+   {plan:'vender-imovel',order:{action:'vender',slot:'home'}},
+   {plan:'estilo-economico',order:{action:'estilo',id:'economico'}},
+  ] as const
+  const currentWealth=wealthSummary(c)
+  const corrective:PlanChoice[]=[]
+  for(const {plan,order} of orders){
+   const quote=quoteWealthOrder(c,order)
+   if(quote.reason)continue
+   if(order.action==='vender'&&quote.amount>0){
+    const annual=annualWealthAssetCost(c.finance?.wealth?.[order.slot])
+    corrective.push({plan,wealthOrder:order,label:'Vender '+quote.name+' · '+brl(quote.amount)+' líquidos',
+     description:'Entra no caixa após a taxa de venda, mas o bem sai do patrimônio. Evita cerca de '+brl(annual)+' de manutenção anual.',effects:{}})
+   }else if(order.action==='estilo'&&quote.cost<currentWealth.styleCost){
+    corrective.push({plan,wealthOrder:order,label:'Reduzir para o padrão econômico',
+     description:'Reduz a previsão de estilo de vida em '+brl(currentWealth.styleCost-quote.cost)+' nesta temporada. Não vende bens nem altera o caixa agora.',effects:{}})
+   }
+  }
+  choices.push(...corrective)
+ }
+ choices.push({plan:'manter',label:outlook.brief?'Manter e continuar':choices.length?'Manter como está':'Acompanhar o caixa',
   description:choices.length?commonKeep:'Mantém o saldo. Não há uma movimentação apropriada nesta janela.',
   effects:{}})
  return {id:SEASON_FINANCE_REVIEW,title:subject.title,
   story:'Temporada '+(c.year+1)+' · Caixa: '+brl(cash)+' · Salário mensal: '+brl(wage)+
     ' · Patrimônio líquido: '+brl(financeNetWorth(f,cash,c.rapidLuxuryDebt))+
-    (debt?' · Dívidas: '+brl(debt):'')+'. '+subject.context+' Só você vê esta decisão.',
+    (debt?' · Dívidas: '+brl(debt):'')+'. '+subject.context+(outlook.brief?'':' '+outlook.concerns.join(' ')+' '+seasonFinanceOutlookText(outlook))+' Só você vê esta decisão.',
   category:'pessoal',visual:'career',choices}
 }
 
@@ -118,6 +180,16 @@ export function resolveSeasonFinanceReview(c:Career,index:number):Career{
  const event=seasonFinanceReview(c)
  const choice=event?.choices[index] as PlanChoice|undefined
  if(!event||!choice)return c
+ if(choice.wealthOrder){
+  const next=takeWealthOrder(c,choice.wealthOrder)
+  if(next===c)return c
+  const existing=next.history.at(-1)
+  const summary=(existing?.outcome??choice.description)+' Caixa: '+brl(c.money)+' → '+brl(next.money)+'.'
+  return {...next,financeReviewSeason:c.year+1,
+   history:[...next.history.slice(0,-1),{...existing,age:c.age,title:event.title,choice:choice.label,outcome:summary}].slice(-120),
+   pendingNews:{id:c.seed+'-balanco-privado-'+(c.year+1),eventId:event.id,age:c.age,club:c.club,
+    headline:'Plano financeiro registrado',choice:choice.label,summary,future:'Sua temporada ainda não avançou.',tone:'mista',impacts:[],injury:false}}
+ }
  const f={...(c.finance??fallback())},amount=Math.abs(choice.money??0)
  let rapidLuxuryDebt=c.rapidLuxuryDebt
  if(choice.plan==='guardar')f.portfolio+=amount

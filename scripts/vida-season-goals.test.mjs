@@ -139,3 +139,74 @@ test('modo Profissional salva e avalia com o mesmo mecanismo sem gastar decisõe
  assert.equal(s.career.seasonGoals[0].result.measurement.actual,s.career.seasonHistory[0].minutes)
  assert.ok(validProfessionalSave(snapshot(s)))
 })
+
+const experienced=(changes={})=>{
+ const root=avatar('lenda')
+ return {...root,year:8,age:24,squadRole:'titular',position:'Centroavante',club:'Palmeiras',
+  seasonHistory:[{...summary,season:8,club:'Palmeiras',starts:36,clubMatches:42,matches:40,minutes:3_210}],...changes}
+}
+const goalFor=(c,kind)=>seasonGoalOptions(c).find(g=>g.kind===kind)
+const cup=(changes={})=>({season:8,club:'Palmeiras',competition:'cup',finalWinner:'athlete-club',round:40,opponent:'Flamengo',
+ participated:true,scoreUs:2,scoreThem:1,points:0,playerGoals:0,playerAssists:0,...changes})
+
+test('metas esportivas usam a fase, a titularidade real e a carga recente do clube',()=>{
+ const c=experienced(),last=c.seasonHistory[0]
+ const m=goalFor(c,'minutos')
+ assert.equal(m.stage,'titular')
+ assert.equal(m.target,2790)
+ assert.equal(goalFor(c,'titularidade').target,70)
+ assert.notEqual(goalFor({...c,seasonHistory:[{...last,minutes:2650}]},'minutos').target,m.target)
+ const transferred={...c,club:'Grêmio',squadRole:'reserva'}
+ const newcomer=goalFor(transferred,'minutos')
+ assert.equal(newcomer.target,300)
+ assert.match(seasonGoalPlanText(newcomer).title,/transferência/)
+ assert.equal(goalFor(transferred,'titularidade').target,25)
+ const reserve={...c,squadRole:'reserva',seasonHistory:[{...last,starts:7,minutes:680}]}
+ assert.equal(goalFor(reserve,'minutos').target,510)
+ assert.equal(goalFor(reserve,'titularidade').target,30)
+ const veteran={...c,age:35}
+ const veteranMinutes=goalFor(veteran,'minutos')
+ assert.ok(veteranMinutes.target<m.target)
+ assert.match(seasonGoalPlanText(veteranMinutes).title,/veterano/)
+ const injured={...veteran,recovery:injury}
+ assert.equal(seasonGoalOptions(injured)[0].kind,'recuperacao')
+ assert.ok(goalFor(injured,'minutos').target<veteranMinutes.target)
+ assert.ok(E.validCareer(snapshot(selectSeasonGoal(c,'minutos'))))
+})
+
+test('meta de jogo grande pede presença e autorias reais; ausência ou save sem prova não conta como fracasso',()=>{
+ const c=experienced({pressMatches:[cup()]})
+ assert.equal(goalFor({...c,position:'Goleiro'},'jogos-grandes'),undefined)
+ assert.equal(goalFor({...c,pressMatches:[]},'jogos-grandes'),undefined)
+ const opening=selectSeasonGoal(c,'jogos-grandes')
+ const saved=snapshot(opening)
+ assert.ok(E.validCareer(saved))
+ const row={...c.seasonHistory[0],season:9}
+ const closed=(...matches)=>settleSeasonGoal({...saved,year:9,seasonHistory:[...c.seasonHistory,row],pressMatches:matches})
+ const g=closed(cup({season:9,participated:false,playerGoals:1}),
+  cup({season:9,participated:undefined,playerGoals:1}),
+  cup({season:9,finalWinner:undefined,playerGoals:1}),
+  cup({season:9,competition:undefined,opponent:'Goiás',playerGoals:1})).seasonGoals[0]
+ assert.equal(g.result.status,'sem-dados')
+ assert.match(seasonGoalResultText(g,g.result),/Não houve clássico ou final/)
+ const derby={season:9,club:'Palmeiras',opponent:'Corinthians',competition:undefined,round:25,playerAssists:1}
+ const won=closed(cup({season:9}),cup(derby),cup(derby))
+ assert.deepEqual(won.seasonGoals[0].result,{status:'alcancada',measurement:{actual:1,keyMatches:2}})
+ assert.ok(E.validCareer(snapshot(won)))
+ const missed=closed(cup({season:9})).seasonGoals[0]
+ assert.deepEqual(missed.result,{status:'nao-alcancada',measurement:{actual:0,keyMatches:1}})
+})
+
+test('metas publicadas seguem com alvo e rótulo antigos quando o jogador muda de fase ou clube',()=>{
+ const old=experienced({age:34,club:'Santos',seasonGoals:[{season:9,kind:'minutos',target:2100}]})
+ assert.ok(E.validCareer(snapshot(old)))
+ assert.equal(seasonGoalPlanText(old.seasonGoals[0]).title,'Ganhar minutos em campo')
+ assert.equal(seasonGoalOptions(old).length,0)
+ const closed=settleSeasonGoal({...old,year:9,seasonHistory:[...old.seasonHistory,{...summary,season:9,minutes:2099}]})
+ assert.equal(closed.seasonGoals[0].result.status,'nao-alcancada')
+ assert.equal(closed.seasonGoals[0].target,2100)
+ assert.ok(E.validCareer(snapshot(closed)))
+ assert.equal(E.validCareer({...old,seasonGoals:[{season:9,kind:'minutos',target:2500}]}),false)
+ assert.equal(E.validCareer({...old,seasonGoals:[{season:9,kind:'minutos',target:2500,stage:'inventado'}]}),false)
+ assert.equal(E.validCareer({...old,seasonGoals:[{season:9,kind:'titularidade',target:70,stage:'adaptacao'}]}),false)
+})
