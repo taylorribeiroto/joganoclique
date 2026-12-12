@@ -1,3 +1,4 @@
+import {validBudgetReviewBaseline,type BudgetReviewBaseline} from './finance-review-baseline.ts'
 import type { Career, Choice, Event } from './engine.ts'
 import { clubById,clubByName } from './clubs.ts'
 import {commercialBrand} from './commercial-brands.ts'
@@ -22,7 +23,7 @@ export type FinanceEntry={
 }
 export type FinanceMovement={season:number;label:string;amount:number;country?:string;atClosing?:true}
 export type LifeFinance={
- movements?:FinanceMovement[]; riskPortfolio?:number; propertyAssets?:number; wealth?:WealthLife;
+ budgetReviewBaseline?:BudgetReviewBaseline; movements?:FinanceMovement[]; riskPortfolio?:number; propertyAssets?:number; wealth?:WealthLife;
  personalDebt?:number; venture?:{amount:number;agentTrust:number;season:number;kind?:VentureKind;reviewed?:true}; lastStorySeason?:number; seenStories?:string[];
  investments?:InvestmentPortfolio;
  companyExpansion?:{season:number;credit:number;ended?:true; funding?:'proprio'}; companyManagement?:{season:number;action:CompanyAction}; refinancedSeason?:number;
@@ -214,6 +215,7 @@ export function financeLiquidity(c:Career){
 export function validLifeFinance(v:unknown):v is LifeFinance{
  if(!v||typeof v!=='object')return false
  const f=v as Partial<LifeFinance>
+ if(f.budgetReviewBaseline!==undefined&&!validBudgetReviewBaseline(f.budgetReviewBaseline))return false
  const amount=(n:unknown,min=0):n is number=>typeof n==='number'&&Number.isSafeInteger(n)&&n>=min&&n<=B.maxValue
  if(f.movements!==undefined&&(!Array.isArray(f.movements)||f.movements.length>B.movementLimit||!f.movements.every(m=>!!m&&Number.isSafeInteger(m.season)&&m.season>=1&&m.season<=100&&typeof m.label==='string'&&m.label.length<=100&&amount(m.amount,-B.maxValue)&&(m.atClosing===undefined||m.atClosing===true)&&(m.country===undefined||typeof m.country==='string'&&m.country.length<=60))))return false
  if(f.version!==1||!amount(f.portfolio)||!amount(f.assets)||!amount(f.familySupport)||!amount(f.lastDecisionSeason,-1)||

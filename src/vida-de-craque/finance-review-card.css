@@ -13,3 +13,5 @@
 .vc-fin-review details{border-top:1px solid #405674}
 .vc-fin-review details>p{margin-bottom:8px}
 .vc-fin-review summary{color:#c9e7ff}
+.vc-fin-review-alert{border-left:3px solid #f8c874;padding:4px 0 4px 10px;display:grid;gap:5px}
+.vc-fin-review .vc-fin-review-alert p:first-child{color:#ffdb9d;font-weight:700}
