@@ -1,3 +1,4 @@
+import {saveGalleryCareer} from './career-gallery.ts'
 import {matchesCareerDuel} from './career-duel-game.ts'
 import {SAVE_KEY,validCareer,type Career} from './engine.ts'
 import {CAREER_LEGACY_KEY as LOCAL_LEGACY_KEY} from './career-entry-state.ts'
@@ -47,6 +48,7 @@ export function writeLocalCareerSave(storage:LocalCareerStorage,career:Career|nu
  const keys=localCareerSaveKeys(duelSeed)
  if(duelSeed!==undefined&&((career&&!matchesCareerDuel(career,duelSeed))||(legacy&&!matchesCareerDuel(legacy,duelSeed))))return
  if(career&&!career.completed){
+  if(duelSeed===undefined&&legacy?.completed)saveGalleryCareer(storage,legacy,false,0,true)
   storage.setItem(keys.active,JSON.stringify(career))
   if(recordActivity||savedActivity(storage,career,keys.activity)===undefined){
    try{storage.setItem(keys.activity,JSON.stringify({seed:career.seed,mode:career.mode,at:Date.now()}))}catch{/* optional metadata only */}
@@ -58,7 +60,13 @@ export function writeLocalCareerSave(storage:LocalCareerStorage,career:Career|nu
  if(!completed?.completed)return
  const record=JSON.stringify(completed)
  // If the archive write fails, keep the original until storage is available.
- if(storage.getItem(keys.legacy)!==record)storage.setItem(keys.legacy,record)
+ const oldArchive=storage.getItem(keys.legacy)
+ if(duelSeed===undefined&&oldArchive!==record){
+  const previous=readCareer(storage,keys.legacy)
+  if(previous?.completed&&!sameCareer(previous,completed))saveGalleryCareer(storage,previous,false,0,true)
+ }
+ if(oldArchive!==record)storage.setItem(keys.legacy,record)
+ if(duelSeed===undefined)saveGalleryCareer(storage,completed)
  // Opening the legacy must not erase a different athlete created in another tab.
  if(saved&&(saved.completed||sameCareer(saved,completed)))storage.removeItem(keys.active)
 }

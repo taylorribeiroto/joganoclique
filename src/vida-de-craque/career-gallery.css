@@ -1,0 +1,27 @@
+.vc-gallery{
+ color:#f4faf6;background:#0c1d18;border:1px solid #4a6b58;border-radius:18px;
+ inset:0;margin:auto;width:min(640px,calc(100% - 20px));max-width:none;max-height:min(88dvh,780px);
+ overflow:auto;padding:clamp(12px,3vw,24px);box-shadow:0 18px 80px #000a;
+}
+.vc-gallery::backdrop{background:rgba(3,13,9,.83)}
+.vc-gallery header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin:0 0 .6rem}
+.vc-gallery h2{font-size:clamp(1.35rem,5vw,2rem);margin:.18rem 0 0;font-weight:820;letter-spacing:-.03em}
+.vc-gallery-kicker{display:inline-flex;align-items:center;gap:6px;color:#c5f78b;font-size:.71rem;text-transform:uppercase;letter-spacing:.09em;font-weight:800}
+.vc-gallery-close{display:grid;flex:none;place-items:center;width:44px;height:44px;border-radius:12px;background:#1b3429;border:1px solid #486351}
+.vc-gallery :is(button,select):focus-visible{outline:2px solid #c5f78b;outline-offset:3px}
+.vc-gallery p{color:#b9cec3;margin:0 0 .85rem;font-size:.85rem}
+.vc-gallery .vc-gallery-empty{background:#182e25;padding:16px;border-radius:12px;margin:0}
+.vc-gallery .vc-gallery-empty strong{color:#fff}
+.vc-gallery-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,132px),1fr));gap:8px}
+.vc-gallery-choices label{display:grid;min-width:0;gap:4px;font-size:.75rem;font-weight:770}
+.vc-gallery select{display:block;min-width:0;width:100%;text-overflow:ellipsis;min-height:44px;padding:5px;background:#172e25;color:#fff;border:1px solid #567660;border-radius:8px;font-size:.82rem}
+.vc-gallery .vc-gallery-count{font-size:.74rem;margin:.6rem 0}
+.vc-gallery-table{table-layout:fixed;border-collapse:collapse;width:100%;font-size:clamp(.73rem,2.75vw,.88rem);text-align:left}
+.vc-gallery-table th,.vc-gallery-table td{padding:7px clamp(4px,1.5vw,11px);border-bottom:1px solid #355043;overflow-wrap:anywhere;vertical-align:top}
+.vc-gallery-table thead th{background:#203b2c;color:#e4ffc0}
+.vc-gallery-table thead th:first-child{width:33%}
+.vc-gallery-table small{display:block;color:#b9cec3;font-size:.76em;margin-top:2px}
+.vc-gallery-table tbody th{font-weight:560;color:#c7d9d0}
+.vc-gallery-table td{font-variant-numeric:tabular-nums}
+.vc-gallery .vc-gallery-note{margin:.65rem 0 0;font-size:.72rem}
+.vc-gallery-fallback{position:fixed;inset:auto 1rem 1rem;z-index:900;display:block;padding:10px;border:1px solid #567660;border-radius:12px;background:#0c1d18;color:#fff;text-align:center}

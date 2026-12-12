@@ -1,3 +1,4 @@
+import {settleSeasonGoal,validSeasonGoals,type SeasonGoalRecord} from './season-goals.ts'
 import {applyEliteSeasonHonours,seasonBalanceRoll,seniorTitleChance} from './elite-season-balance.ts'
 import {isGuidedFirstSeason} from './career-first-season.ts'
 import {effectivePosition,veteranRoleEvent,VETERAN_ROLE_EVENT} from './veteran-role.ts'
@@ -166,7 +167,7 @@ export type SeasonSummary = Partial<Omit<SeasonWorkload,'matches'|'goals'|'assis
 export type MarketValuePoint={season:number;age:number;club:string;value:number;previousValue?:number}
 export type Market = { season: number; summary: SeasonSummary; offers: Offer[]; storyContract?:StoryMarketTag; dismissal?:RapidDismissal; loanBuyout?:true; declinedRenewal?:true; conductDismissal?:true; voluntaryRelease?:VoluntaryRelease }
 export type Career = BootSponsorshipState & {
-  firstSeasonGuide?:1;
+  firstSeasonGuide?:1; seasonGoals?:SeasonGoalRecord[];
   commercial?:CommercialState;
   commercialScenes?:CommercialSceneHistory;
   personalityGrowth?:PersonalityGrowth;
@@ -458,7 +459,7 @@ function recordCareer(before:Career,next:Career,conduct?:Choice['effects']):Care
  }
  const debut=recordDebutMemory(before,updated)
  const priced=commercialAfterMarket(before,commercialAfterSeason(before,debut&&debut!==updated.debutMemory?{...updated,debutMemory:debut}:updated))
- return priced.year>before.year?settlePersonalTeam(priced):priced
+ return priced.year>before.year?settleSeasonGoal(settlePersonalTeam(priced)):priced
 }
 export function mediaReaction(news:NewsOutcome):string {
  const positive=news.impacts.filter(x=>x.direction==='up').length
@@ -1375,6 +1376,39 @@ export const roleFromTrust=(trust:number,c:RoleContext):SquadRole=>{
  const {dispute,starter}=careerRoleThresholds(c)
  return trust>=starter?'titular':trust>=dispute?'disputa':'reserva'
 }
+/** Current club context, not a reconstruction of the coach's reason for an old match. */
+export function lineupOverview(c:Career){
+ const club=careerClub(c)
+ const {dispute,starter}=careerRoleThresholds(c)
+ const base=roleThresholds(club)
+ const candidateTarget=c.coachTrust!==undefined&&c.coachTrust<dispute?dispute:starter
+ const targetLabel=candidateTarget===dispute?'disputar minutos':'disputar a titularidade'
+ const factors:{label:string;text:string}[]=[]
+ const recovery=activeRecovery(c)
+ const served=c.rivalSeason?.season===c.year+1?c.rivalSeason.firstHalf.suspensionGames??0:0
+ const suspended=Math.max(0,fieldSuspendedGames(c,c.year+1)+conductSuspendedGames(c,c.year+1)-served)
+ if(c.pendingRoleDecision)factors.push({label:'Papel em aberto',text:'A comissão ainda espera sua decisão sobre como buscar espaço.'})
+ if(suspended)factors.push({label:'Suspensão',text:suspended+' '+(suspended===1?'jogo de punição a cumprir.':'jogos de punição a cumprir.')})
+ if(recovery)factors.push({label:'Recuperação',text:injuryLabel(recovery.kind,recovery.severity)+'. '+(recovery.gamesRemaining>0?
+  'Restam '+recovery.gamesRemaining+' '+(recovery.gamesRemaining===1?'jogo':'jogos')+' de recuperação.':'A carga da volta ainda pode limitar seus minutos.')})
+ const fitness=c.evolution?.condition??c.stats.fisico
+ factors.push({label:'Condição física',text:fitness+'/100. O condicionamento pesa nas chances de jogar, mas não define a escalação sozinho.'})
+ const extra=starter-base.starter
+ if(extra>0)factors.push({label:'Disputa no elenco',text:'Neste clube, o modelo do Rápido exige '+extra+' '+(extra===1?'ponto extra':'pontos extras')+' de confiança para a meta de titularidade.'})
+ const last=c.seasonHistory?.at(-1)
+ const spell=last?.clubSpells?.slice().reverse().find(s=>s.club===c.club)
+ const usage=spell??(!last?.clubSpells?.length&&last?.club===c.club?last:undefined)
+ if(last&&usage)factors.push({label:'Participação · temporada '+last.season,text:
+  usage.matches+' '+(usage.matches===1?'jogo':'jogos')+('starts' in usage&&usage.starts!==undefined?' · '+usage.starts+' como titular':'')+
+  (usage.minutes===undefined?'':' · '+usage.minutes+' min')+'.'})
+ const nextStep=suspended?'Cumpra a suspensão e evite novas punições nas próximas decisões.':
+  recovery?'Siga a orientação médica e prefira a volta gradual quando tiver essa escolha.':
+  c.pendingRoleDecision?'Escolha como buscar espaço; disputar a vaga ou buscar mentoria trabalha a confiança.':
+  fitness<50?'Prefira descanso ou treino leve quando disponível antes de aumentar a carga.':
+  c.coachTrust!==undefined&&c.coachTrust<candidateTarget?'Em treinos e conversas com o técnico, procure opções que melhorem a confiança da comissão.':
+  'Mantenha a preparação e aproveite os minutos que receber. A vaga não garante todos os jogos.'
+ return {candidateTarget,targetLabel,factors,nextStep}
+}
 export function captaincyForChoice(c:Career,eventId:string,index:number):{captainClub:string|undefined;headline?:string;detail?:string}{
  if((!CAPTAIN_CONTEXT_IDS.has(eventId)&&eventId!==SPORTING_CAPTAIN_EVENT_ID)||index!==0||c.captainClub===c.club)return {captainClub:c.captainClub}
  const needed=Math.max(66,careerRoleThresholds(c).starter)
@@ -1693,6 +1727,23 @@ export const featuredAbsenceLine=(participation:Exclude<FeaturedParticipation,'o
  cameo!==undefined?'Você entrou apenas nos '+cameo+' minutos finais da volta programada. Os lances anteriores ficam com a comissão.':suspended?'Você está suspenso e não pode participar desta partida. A comissão conduz o jogo.':
  participation==='unavailable'?'Você está fora da partida. A comissão conduz o jogo, sem participação sua.':
  'Você ficou no banco e não entrou. A comissão conduz o jogo.'
+/** Describe the same participation the simulator already chose; no extra roll or changed lineup. */
+export function featuredLineupLine(c:Career,f:Fixture){
+ const sample=fixtureSample(c,f)
+ const participation=participationFromSample(sample,f)
+ if(participation==='on-field')return 'Você foi escalado para jogar neste lance.'
+ const suspended=featuredSuspended(c,f)
+ const cameo=featuredReturnCameo(c,f)
+ if(cameo!==undefined||suspended)return featuredAbsenceLine(participation,suspended,cameo)+
+  (cameo!==undefined?' Respeite a carga da volta nas próximas escolhas.':' Cumpra a punição antes de voltar a disputar minutos.')
+ if(participation==='unavailable')return 'Você está fora da partida pela janela de recuperação do calendário. Siga o plano médico antes de aumentar a carga.'
+ const appearances=sample.latest?.matches
+ const fixtures=sample.latest?.clubMatches
+ const selection=sample.newCalendar&&appearances!==undefined&&fixtures!==undefined?
+  ' O calendário registrou sua participação em '+appearances+' de '+fixtures+' jogos.':
+  c.squadRole==='reserva'?' Seu papel no elenco é de reserva.':' O histórico não registra um motivo individual para a ausência.'
+ return 'Você ficou no banco e não entrou.'+selection+' Nas próximas escolhas, trabalhe a preparação e a confiança do técnico para disputar minutos.'
+}
 export function canTakeFeaturedFreeKick(c:Career,f:Fixture):boolean {
  // Check actual participation in the modeled fixture rather than granting a kick to an absent player.
  return c.position!=='Goleiro'&&fixtureSample(c,f).available
@@ -1773,7 +1824,7 @@ export function resolveFixture(c:Career,choice:MatchAction,manual=true):Career {
     : c.seasonHistory
   const log:Log={age:latest?.season===f.season?latest.age:c.age,title:(forCup?'Final da copa':'Rodada '+f.round)+' · '+f.club+' x '+f.opponent,
     choice:'Placar '+f.scoreUs+' x '+f.scoreThem,
-    outcome:forCup?line.at(-1)?.text??'Final da copa':matchPoints(f)+' ponto(s) · '+(f.scoreUs>f.scoreThem?'Vitória':f.scoreUs===f.scoreThem?'Empate':'Derrota')}
+    outcome:(forCup?line.at(-1)?.text??'Final da copa':matchPoints(f)+' ponto(s) · '+(f.scoreUs>f.scoreThem?'Vitória':f.scoreUs===f.scoreThem?'Empate':'Derrota'))+' '+featuredLineupLine(c,f)}
   const resultShift=forCup?(f.finalWinner==='athlete-club'?8:-5):matchPoints(f)===3?7:matchPoints(f)===1?2:-5
   // No banco, o jovem recebe no máximo um ponto líquido pela vitória do elenco.
   // Em campo, gols e assistências reais pesam na avaliação.
@@ -2663,7 +2714,7 @@ export function rapidSeasonMatch(c:Career){
  const sample=fixtureSample(projected,opening)
  const participation=participationFromSample(sample,opening)
  if(participation!=='on-field')return {fixture:opening,kind:'automatic' as const,participation,minute:0,
-  title:featuredReturnCameo(projected,opening)?'Volta com minutos controlados':participation==='bench'?'Você ficou no banco':'Fora da partida',story:featuredAbsenceLine(participation,featuredSuspended(projected,opening),featuredReturnCameo(projected,opening)),options:[],
+  title:featuredReturnCameo(projected,opening)?'Volta com minutos controlados':participation==='bench'?'Você ficou no banco':'Fora da partida',story:featuredLineupLine(projected,opening),options:[],
   competitionNote:undefined}
  const distanceScenario=dueRapidDistance(c)
  const auto=projected.squadRole==='titular'?['atacar','equilibrar']:
@@ -2681,8 +2732,7 @@ export function rapidSeasonMatch(c:Career){
  const freeKick=!scene&&scheduledOfficialSetPiece(projected,fixture)==='bater-falta'?
   {minute:57,title:'Falta direta para o seu time',story:'Você é o cobrador oficial. Bata direto, chame uma jogada ensaiada ou deixe outro jogador cobrar.',options:setPieceOptions}:undefined
  const moment=scene??freeKick??rapidMatchMoment(fixture,true,projected.position==='Goleiro')
- const competitionNote=sample.competition.prospect?
-  sample.competition.depth>0?'Você ganhou minutos, mas ainda disputa espaço num elenco forte.':'Você está em campo neste lance.':undefined
+ const competitionNote=featuredLineupLine(projected,opening)+(sample.competition.depth>0?' Neste elenco, a concorrência pesa na disputa por minutos.':'')
  return {fixture,...moment,kind:'play' as const,participation,competitionNote}
 }
 /** A diretoria decide depois que todos os resultados da temporada foram fechados. */
@@ -2738,19 +2788,21 @@ export function resolveRapidSeasonMatch(c:Career,id:RapidSeasonMatchAction,bench
  const receipt=quote?' Prestação descontada do salário: '+quote.money(paid)+'. '+(balance?'Ainda faltam '+quote.money(balance)+'.':'Compra quitada.'):''
  const disciplinary=next.newsArchive?.find(n=>n.id===c.seed+'-campo-'+last.season+'-expulsao')?.future
  const matchEffects=fieldMatchEffectText(last)
- const absenceText=staff?'Você não entrou. A comissão considerou sua orientação no lance dos 57′, sem participação sua no placar. '+staff.label+'.':match.story
+ const absenceText=match.story+(staff?' A comissão considerou sua orientação nos 57′: '+staff.label+'.':'')
  const comeback=returnLoadOutcome(next.seasonHistory?.at(-1)?.returnLoad)
  const summary=score+'. '+(match.kind==='automatic'?absenceText:moment||'O lance não terminou em gol.')+kickText+(verdict?' '+verdict:'')+(disciplinary?' '+disciplinary:'')+(matchEffects?' '+matchEffects:'')+(comeback?' '+comeback:'')+receipt
  const freshId=next.pendingNews?.id
  const stamp=(n:NewsOutcome)=>n.id===freshId&&(n.eventId===event.id||next.completed)?{
   ...n,headline:next.completed?n.headline:score,
-  summary:n.injury||next.completed?(summary+' '+n.summary).slice(0,649):summary,
+  summary:(n.injury||next.completed?summary+' '+n.summary:summary).slice(0,649),
   future:n.injury||next.completed?n.future:match.kind==='automatic'?'O placar fica registrado no histórico do clube.':'O placar e a sua participação ficam registrados no histórico.',
  }:n
- return settleClubDismissal({...next,...(distanceScenario?{rapidSignatures:{...c.rapidSignatures,distance:true}}:{}),
+ const finalized=settleClubDismissal({...next,...(distanceScenario?{rapidSignatures:{...c.rapidSignatures,distance:true}}:{}),
   ...(paid&&!settledByLedger?{money:next.money-paid,rapidLuxuryDebt:balance||undefined}:{}),
   pendingNews:next.pendingNews?stamp(next.pendingNews):undefined,newsArchive:next.newsArchive?.map(stamp),
   pressMatches:next.pressMatches?.map(row=>match.kind==='play'&&row.season===last.season&&row.opponent===last.opponent?{...row,featured:true}:row)})
+ // Legacy Rapid saves debit the installment only here, after the normal closure.
+ return paid&&!settledByLedger?settleSeasonGoal(finalized,true):finalized
 }
 
 /** Settles the DNP round without turning the score notice into an extra prompt. */
@@ -2810,7 +2862,8 @@ export {CAREER_SAVE_KEY as SAVE_KEY} from './career-entry-state.ts'
 export function validCareer(v: unknown): v is Career {
   if(!v||typeof v!=='object')return false
   const c=v as Partial<Career>
-  return (c.healthStoryVersion===undefined||c.healthStoryVersion===1)&&
+  return (c.seasonGoals===undefined||validSeasonGoals(c.seasonGoals,c.year??0))&&
+    (c.healthStoryVersion===undefined||c.healthStoryVersion===1)&&
     (c.lockerMedicine===undefined||validLockerMedicineStory(c.lockerMedicine,c.year!))&&
     (c.decisionPresentation===undefined||validDecisionPresentation(c.decisionPresentation))&&
     (c.brazilDivisions===undefined||validBrazilDivisions(c.brazilDivisions))&&

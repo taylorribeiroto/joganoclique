@@ -1,3 +1,4 @@
+import {galleryCareerId} from './career-gallery'
 import CareerDuelResult from './CareerDuelResult'
 import {careerDuelHref,generateCareerDuelSeed,readCareerDuel} from './career-duel'
 import {startCareerDuel} from './career-duel-game'
@@ -27,6 +28,8 @@ import { DEFAULT_STARTING_SHIRT } from './field-career'
 import {rapidShowcaseParty} from './rapid-season'
 import CareerStoryLegacy from './CareerStoryLegacy'
 import CareerTraitNotice from './CareerTraitNotice'
+import SeasonGoalsCard from './SeasonGoalsCard'
+import { selectSeasonGoal } from './season-goals'
 import { pendingCelebrityPartyEvent } from './celebrity-world'
 import { finishDecisionResult } from './decision-result'
 import {activateCelebrityWorld} from './celebrity-world'
@@ -67,7 +70,7 @@ import NaturalizationChoice from './NaturalizationChoice'
 import { naturalizationOffer } from './national-teams'
 import { withoutContractAmounts } from './career-copy'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type SetStateAction } from 'react'
-import { ArrowDown, BookOpen, Handshake, Heart, HeartPulse, RotateCcw, Sparkles, Zap } from 'lucide-react'
+import { ArrowDown, BookOpen, GalleryHorizontalEnd, Handshake, Heart, HeartPulse, RotateCcw, Sparkles, Zap } from 'lucide-react'
 import RivalOffer from './RivalOffer'
 import { CareerFeature, CareerMasthead, CareerTabs, ClubOverview, ConsoleSidebar, type CareerTab } from './CareerConsole'
 import { applyCareerSideDecision, advanceAbsentRapidMatch, compactRapidRoutineExam, rapidOptionalOffices, earlyForeignOfferFor, resolveEarlyForeignOffer, resolveRapidSeasonPersonal, rapidSeasonOffice, resolveRapidSeasonOffice, resolveBenchConversation, rapidSeasonMatch, resolveRapidSeasonMatch, resolveNaturalization, rivalWindowFor, resolveRivalWindow, activeRecovery, injuryLabel, playerOverall, activateCareerVariety, activateStoryPack, activateDilemmas, createCareer, restoreRapidFormat, currentEvent, decide, finishAutomaticMatch, continueVeteran, veteranEvent, veteranStage, decideVeteran, retireCareer, canRetireCareer, MIN_RETIREMENT_AGE, MAX_RETIREMENT_AGE, resolveMarket, resolveRoleDecision, totalSteps, type Career, type Foot, type SelectableAgent, type Event, type Stat } from './engine'
@@ -117,6 +120,7 @@ import './career-arena-unified.css'
 import './arena-navigation.css'
 import './career-next-action.css'
 const retiredExpressLink=()=>typeof window!=='undefined'&&new URLSearchParams(window.location.search).get('modo')==='express'
+const CareerGallery=lazy(()=>import('./CareerGallery'))
 const CareerHistoryPanel=lazy(()=>import('./CareerHistoryPanel'))
 const ProfessionalCareer=lazy(()=>import('./ProfessionalCareer'))
 function professionalRequested(){return typeof window!=='undefined'&&new URLSearchParams(window.location.search).get('modo')==='profissional'}
@@ -153,6 +157,8 @@ export default function VidaDeCraque({goHome,playFromEntry=false}:{goHome:()=>vo
  const visible=useCareerTabVisible()
  const [duelSeed]=useState(()=>typeof window==='undefined'?undefined:readCareerDuel(window.location.search))
  const inDuel=duelSeed!==undefined
+ const [gallery,setGallery]=useState<{initialId?:string}|null>(null)
+ const onGallery=(initialId?:string)=>setGallery({initialId})
  const careerPath=import.meta.env.BASE_URL+'vida-de-craque/'
  const openDuel=()=>window.location.assign(careerDuelHref(generateCareerDuelSeed(),careerPath))
  const [initialSave]=useState(()=>readSave(duelSeed))
@@ -444,10 +450,10 @@ export default function VidaDeCraque({goHome,playFromEntry=false}:{goHome:()=>vo
  // Only administrative events or rounds without participation advance themselves.
  // The last state reference prevents applying them again on reload or render.
  useEffect(()=>{
-  if(!visible||document.visibilityState!=='visible'||!readyForRound||!career||showCover||choosingMode||proOpen||accountHistory||tab!=='central'||arenaOptions||historyOpen)return
+  if(!visible||document.visibilityState!=='visible'||!readyForRound||!career||showCover||choosingMode||proOpen||accountHistory||tab!=='central'||arenaOptions||historyOpen||gallery)return
   if(automaticExam&&automaticExam!==career)setCareer(previous=>previous===career?automaticExam:previous)
   else if(autoRound)setCareer(previous=>previous===career?advanceAbsentRapidMatch(career):previous)
- },[visible,readyForRound,autoRound,automaticExam,career,showCover,choosingMode,proOpen,accountHistory,tab,arenaOptions,historyOpen])
+ },[visible,readyForRound,autoRound,automaticExam,career,showCover,choosingMode,proOpen,accountHistory,tab,arenaOptions,historyOpen,gallery])
  const stage=career?.completed?(career.rapidSprint?'Rápido concluído':'Fim de carreira'):career?.pendingGoalMoment?'Comemoração do gol':goalReceipt?'Resultado da comemoração':conference?'Coletiva pós-jogo':career?.pendingNews?'Resultado da escolha':
    party?'Fora de campo · Festa':debut?'Memória da estreia':nationalMoment?'Seleção nacional':
    career?.pendingRoleDecision?'Definição de titularidade':career?.pendingFixture?'Partida simulada':
@@ -494,16 +500,19 @@ export default function VidaDeCraque({goHome,playFromEntry=false}:{goHome:()=>vo
   : commercialNotice?.status==='campaign'?{section:'overview' as const,label:'Compromisso com patrocinador'}:null
  const routineExam=career&&rapidRoutineExamReceipt(career)
  const peak=career?Math.max(career.peakOverall??0,playerOverall(career)):undefined
+ const galleryOverlay=gallery&&<Suspense fallback={<p role="status" className="vc-gallery-fallback">Abrindo galeria…</p>}>
+  <CareerGallery legacy={career?.completed?career:recentLegacy} initialId={gallery.initialId} onClose={()=>setGallery(null)}/>
+ </Suspense>
  if(accountHistory)return <Suspense fallback={<main className="vida-craque-shell" role="status">Abrindo meu histórico…</main>}>
   <CareerHistoryPanel career={career?.completed?career:recentLegacy} onBack={closeAccountHistory}/>
  </Suspense>
- if(proOpen)return <Suspense fallback={<main className="vida-craque-shell" aria-label="Modo Profissional">Carregando carreira Profissional…</main>}>
-  <ProfessionalCareer draft={proDraft} onBack={backToOffline} onBackToCover={returnToCover} onChooseMode={chooseMode} onAccountHistory={accountsEnabled?onAccountHistory:undefined}/>
- </Suspense>
+ if(proOpen)return <><Suspense fallback={<main className="vida-craque-shell" aria-label="Modo Profissional">Carregando carreira Profissional…</main>}>
+  <ProfessionalCareer draft={proDraft} onBack={backToOffline} onBackToCover={returnToCover} onChooseMode={chooseMode} onAccountHistory={accountsEnabled?onAccountHistory:undefined} onGallery={onGallery}/>
+ </Suspense>{galleryOverlay}</>
  const scene=career?.pendingNews?'news':firstPersonal?'pessoal':rapidMatch?'field':(career?.pendingMarket||rival||earlyOffer||event?.id==='patrocinio')?'deal':recovery?'health':event?.category??'field'
  return <div className="vc-console-scene vc-pro-arena"><main className={'vida-craque-shell vc-compact-shell vc-gameface vc-console vc-arena-unified'+(career&&!choosingMode?'':' vc-setup-shell')+(career&&!showCover&&!choosingMode?' vc-arena-broadcast-menu':'')+(showCover?' vc-title-shell':'')} data-game-scene={scene} aria-label="Vida de Craque">
-   {!showCover&&<CareerMasthead career={choosingMode?undefined:career??undefined} onExit={goHome} onProfessional={!inDuel&&professionalSaveEnabled&&career?()=>openProfessional():undefined} navigation={career&&!choosingMode?<><div hidden className="vc-career-legacy-tabs"><CareerTabs tab={tab} select={selectTab} listRef={tabList}/></div><CareerPillars active={arenaNav} go={goArena}/></>:undefined} actions={career&&!choosingMode?<ArenaSeason career={career} season={careerUiSeason(career)} go={goArena}/>:undefined}/>}
-   {showCover ? <GameCover challenge={challenge} duelSeed={duelSeed} onDuel={!inDuel?openDuel:undefined} hasSave={!!career&&!career.completed} onPlay={openGame} onExit={goHome} onChooseMode={!inDuel&&career&&!career.completed?chooseMode:undefined} onLastLegacy={!career&&recentLegacy?openLegacy:undefined} onAccountHistory={!inDuel&&accountsEnabled?onAccountHistory:undefined}/> :
+   {!showCover&&<CareerMasthead career={choosingMode?undefined:career??undefined} onExit={goHome} onProfessional={!inDuel&&professionalSaveEnabled&&career?()=>openProfessional():undefined} navigation={career&&!choosingMode?<><div hidden className="vc-career-legacy-tabs"><CareerTabs tab={tab} select={selectTab} listRef={tabList}/></div><CareerPillars active={arenaNav} go={goArena} onClub={()=>goArena('calendario',false,'vc-club-overview')}/></>:undefined} actions={career&&!choosingMode?<ArenaSeason career={career} season={careerUiSeason(career)} go={goArena}/>:undefined}/>}
+   {showCover ? <GameCover challenge={challenge} duelSeed={duelSeed} onDuel={!inDuel?openDuel:undefined} hasSave={!!career&&!career.completed} onPlay={openGame} onExit={goHome} onChooseMode={!inDuel&&career&&!career.completed?chooseMode:undefined} onGallery={!inDuel?()=>onGallery():undefined} onLastLegacy={!career&&recentLegacy?openLegacy:undefined} onAccountHistory={!inDuel&&accountsEnabled?onAccountHistory:undefined}/> :
     !career||choosingMode ? <div className="vc-setup-anchor" ref={setupAnchor} tabIndex={-1}>
      {challenge!==undefined&&<div className="vc-challenge-live"><strong>DESAFIO · {challenge} OVR</strong><span>Crie o jogador para começar</span></div>}
      <CareerSetup
@@ -552,6 +561,7 @@ export default function VidaDeCraque({goHome,playFromEntry=false}:{goHome:()=>vo
            <Handshake size={16} aria-hidden="true"/>{commercialShortcut.label}
           </button>}
           <div id="vc-next-decision" className="vc-career-step" ref={stepAnchor} tabIndex={-1} role="region" aria-label={stage}>
+          <SeasonGoalsCard career={career} onChoose={choice=>commitCareer(prev=>prev===career?selectSeasonGoal(prev,choice):prev)}/>
           <FirstSeasonBand career={career} match={!!rapidMatch} result={!!career.pendingNews&&
            (career.pendingNews.eventId==='rapido-jogo-decisivo'||career.decisionPresentation?.seasonClosed===true&&career.decisionPresentation.resultId===career.pendingNews.id)}/>
           {challenge!==undefined&&peak!==undefined&&<div className="vc-challenge-live">
@@ -595,6 +605,7 @@ export default function VidaDeCraque({goHome,playFromEntry=false}:{goHome:()=>vo
   <CareerFinishActions onNew={chooseMode} onHome={returnToCover}/>
   {duelSeed!==undefined&&<CareerDuelResult career={career} seed={duelSeed}/>}
   {!inDuel&&<button className="vc-pro-secondary mb-3" type="button" onClick={openDuel}>Desafiar amigos com o mesmo ponto de partida</button>}
+  {!inDuel&&<button className="vc-pro-secondary mb-3" type="button" onClick={()=>onGallery(galleryCareerId(career,career.mode))}><GalleryHorizontalEnd size={18} aria-hidden="true"/> Galeria dos Craques</button>}
   {!inDuel&&accountsEnabled&&<button className="vc-pro-primary mb-3" type="button" onClick={onAccountHistory}>Guardar carreira no meu histórico</button>}
   <LegacyCard career={career}/><CareerStoryLegacy career={career}/><PublicLifeLegacy career={career}/><CareerLifeLegacy career={career} onChoose={id=>setCareer(prev=>prev?choosePostCareer(prev,id):prev)}/>{!career.life&&!career.rapidSprint&&!career.postCareer&&<details className="vc-next-career">
   <summary>E depois da aposentadoria?</summary>
@@ -622,7 +633,7 @@ export default function VidaDeCraque({goHome,playFromEntry=false}:{goHome:()=>vo
           :rival ? <RivalOffer key={rival.season+'-'+rival.offer.id+'-'+Number(!!rival.revised)} window={rival} career={career}
             canCounter={!rival.revised} onResolve={chooseRival}/>
           :firstPersonal ? <>
-            {firstPersonal.quick?<><p className="vc-arena-quick-context">Temporada {career.year+1} · Vida pessoal</p><QuickDecision key={firstPersonal.id+'-'+career.year} event={firstPersonal} onSelect={i=>setCareer(prev=>prev&&prev===career?resolveRapidSeasonPersonal(prev,i):prev)}/></>:
+            {firstPersonal.quick?<><p className="vc-arena-quick-context">Temporada {career.year+1} · Vida pessoal</p><QuickDecision disabled={!!gallery} key={firstPersonal.id+'-'+career.year} event={firstPersonal} onSelect={i=>setCareer(prev=>prev&&prev===career?resolveRapidSeasonPersonal(prev,i):prev)}/></>:
              <ArenaDecision career={career} event={firstPersonal} label={'Temporada '+(career.year+1)+' · Vida pessoal'} onSelect={i=>setCareer(prev=>prev&&prev===career?resolveRapidSeasonPersonal(prev,i):prev)}/>}
             {canRetireCareer(career)&&<button type="button" className="vc-retire-option mt-3" onClick={()=>setCareer(prev=>prev&&prev===career?retireCareer(prev):prev)}>Encerrar carreira aos {career.age} anos</button>}
            </>
@@ -633,7 +644,7 @@ export default function VidaDeCraque({goHome,playFromEntry=false}:{goHome:()=>vo
           :rapidMatch ? <>
             {!openingFixture&&agenda}
             {oldTeammate&&<p className="vc-choice-footer">{oldTeammate.text}</p>}
-            <RapidMatchMoment match={rapidMatch} paused={agendaOpenNow} onSimulate={openingFixture?()=>setCareer(prev=>prev===career?resolveRapidSeasonMatch(prev,'automatico'):prev):
+            <RapidMatchMoment match={rapidMatch} paused={agendaOpenNow||!!gallery} onSimulate={openingFixture?()=>setCareer(prev=>prev===career?resolveRapidSeasonMatch(prev,'automatico'):prev):
                elective.length?()=>setCareer(prev=>prev===career?advanceAbsentRapidMatch(prev):prev):undefined}
              onBenchPlan={career.rapidPacingVersion===1?plan=>setCareer(prev=>prev===career?resolveRapidSeasonMatch(prev,'automatico',plan):prev):undefined}
              onChoose={id=>setCareer(prev=>prev===career?resolveRapidSeasonMatch(prev,id):prev)}/>
@@ -647,7 +658,7 @@ export default function VidaDeCraque({goHome,playFromEntry=false}:{goHome:()=>vo
           :career.phase>=steps ? <section aria-label="Escolha da temporada veterana">
 
             {veteranChoice?<>{veteranChoice.quick?
-             <><p className="vc-arena-quick-context">Carreira veterana · Escolha {veteranStage(career)}/2</p><QuickDecision key={career.seed+'-'+career.year+'-'+veteranChoice.id} event={veteranChoice} onSelect={chooseVeteran}/></>:
+             <><p className="vc-arena-quick-context">Carreira veterana · Escolha {veteranStage(career)}/2</p><QuickDecision disabled={!!gallery} key={career.seed+'-'+career.year+'-'+veteranChoice.id} event={veteranChoice} onSelect={chooseVeteran}/></>:
              <ArenaDecision career={career} event={veteranChoice} label={'Carreira veterana · Escolha '+veteranStage(career)+'/2'} onSelect={chooseVeteran}/>}
              <p className="vc-choice-footer">{veteranStage(career)===1?'A próxima escolha define a preparação.':'A preparação muda a temporada, que roda automaticamente.'} {career.age===MAX_RETIREMENT_AGE-1?'Esta é a última temporada: aos '+MAX_RETIREMENT_AGE+' a carreira termina.':
               career.age<MIN_RETIREMENT_AGE?'A aposentadoria fica disponível aos '+MIN_RETIREMENT_AGE+' anos.':''}</p>
@@ -657,7 +668,7 @@ export default function VidaDeCraque({goHome,playFromEntry=false}:{goHome:()=>vo
             {veteranChoice&&canRetireCareer(career)&&<button type="button" className="vc-retire-option mt-3" onClick={()=>setCareer(prev=>prev&&prev===career?retireCareer(prev):prev)}>Encerrar carreira aos {career.age} anos</button>}
           </section>
                     :event&&<>
-            {event.quick?<><p className="vc-arena-quick-context">{careerStage(career.age,seasonSquadTrack(career))} · Decisão {career.phase+1}/{steps}</p><QuickDecision key={career.seed+'-'+career.phase} event={event} onSelect={i=>setCareer(prev=>prev&&prev===career?decide(prev,i):prev)}/></>:<ArenaDecision career={career} event={event} label={careerStage(career.age,seasonSquadTrack(career))+' · Decisão '+(career.phase+1)+'/'+steps} onSelect={i=>setCareer(prev=>prev&&prev===career?decide(prev,i):prev)}/>}
+            {event.quick?<><p className="vc-arena-quick-context">{careerStage(career.age,seasonSquadTrack(career))} · Decisão {career.phase+1}/{steps}</p><QuickDecision disabled={!!gallery} key={career.seed+'-'+career.phase} event={event} onSelect={i=>setCareer(prev=>prev&&prev===career?decide(prev,i):prev)}/></>:<ArenaDecision career={career} event={event} label={careerStage(career.age,seasonSquadTrack(career))+' · Decisão '+(career.phase+1)+'/'+steps} onSelect={i=>setCareer(prev=>prev&&prev===career?decide(prev,i):prev)}/>}
             <p className="vc-choice-footer">Imprevistos podem alterar o resultado. O jogo salva sozinho.</p>
             {canRetireCareer(career)&&<button type="button" className="vc-retire-option mt-3" onClick={()=>setCareer(prev=>prev?retireCareer(prev):prev)}>Encerrar carreira aos {career.age} anos</button>}
           </>}
@@ -801,6 +812,7 @@ export default function VidaDeCraque({goHome,playFromEntry=false}:{goHome:()=>vo
        <ConsoleSidebar career={career} open={openPanel} broadcast/>
        <ArenaRightRail career={career} stage={stage} onJournal={()=>goArena('midia')} onClub={()=>goArena('calendario')}/>
        {arenaOptions&&<ArenaOptions onClose={closeArenaOptions} onExit={goHome} onChooseMode={!inDuel?chooseMode:undefined} onAccountHistory={!inDuel&&accountsEnabled?onAccountHistory:undefined} onProfessional={!inDuel&&professionalSaveEnabled?()=>openProfessional():undefined}>
+        {!inDuel&&<button type="button" className="vc-broadcast-option" onClick={()=>onGallery()}><GalleryHorizontalEnd size={20} aria-hidden="true"/> Galeria dos Craques</button>}
         {inDuel?<button type="button" className="vc-broadcast-option" onClick={()=>window.location.assign(careerPath)}>Voltar à carreira normal</button>:
          <button type="button" className="vc-broadcast-option" onClick={openDuel}>Desafiar amigos</button>}
        </ArenaOptions>}
@@ -810,5 +822,6 @@ export default function VidaDeCraque({goHome,playFromEntry=false}:{goHome:()=>vo
     {career&&!showCover&&!choosingMode&&<ArenaFooterGuide onHelp={()=>goArena('opcoes')}/>}
     <span><Heart size={14} aria-hidden="true"/> Simulação independente. Clubes reais são apenas referências.</span>
    </footer>
+  {galleryOverlay}
  </main></div>
 }

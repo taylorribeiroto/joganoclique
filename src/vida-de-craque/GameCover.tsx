@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import {DUEL_PLAYER,careerDuelInviteText} from './career-duel'
 import DuelShareControls from './DuelShareControls'
 import './career-duel.css'
-import { Archive, ArrowLeft, Crown, Gamepad2, GitBranch, House, Layers, Play, Star, Target, Trophy } from 'lucide-react'
+import { Archive, ArrowLeft, Crown, Gamepad2, GalleryHorizontalEnd, GitBranch, House, Layers, Play, Star, Target, Trophy } from 'lucide-react'
 
 export const gameCoverPath='vida-de-craque-media/estadio-carreira.webp'
 export const gameSharePath='vida-de-craque-media/cover-social.jpg'
@@ -19,7 +19,7 @@ const sections={
  career:{title:'Sua carreira',copy:'Dispute espaço no elenco, mude de clube e monte seu legado. Seu progresso fica salvo neste navegador.'},
 }
 
-export default function GameCover({challenge,duelSeed,onDuel,hasSave,onPlay,onExit,onProfessional,onChooseMode,onAccountHistory,onLastLegacy,onPrepare,entryLoading,entryFeedback}:{challenge?:number;duelSeed?:number;onDuel?:()=>void;hasSave:boolean;onPlay:()=>void;onExit:()=>void;onProfessional?:()=>void;onChooseMode?:()=>void;onAccountHistory?:()=>void;onLastLegacy?:()=>void;onPrepare?:()=>void;entryLoading?:boolean;entryFeedback?:ReactNode}){
+export default function GameCover({challenge,duelSeed,onDuel,hasSave,onPlay,onExit,onProfessional,onChooseMode,onAccountHistory,onGallery,onLastLegacy,onPrepare,entryLoading,entryFeedback}:{challenge?:number;duelSeed?:number;onDuel?:()=>void;hasSave:boolean;onPlay:()=>void;onExit:()=>void;onProfessional?:()=>void;onChooseMode?:()=>void;onAccountHistory?:()=>void;onGallery?:()=>void;onLastLegacy?:()=>void;onPrepare?:()=>void;entryLoading?:boolean;entryFeedback?:ReactNode}){
  const [panel,setPanel]=useState<Panel>('home')
  const duel=duelSeed!==undefined
  const action=duel?(hasSave?'Continuar o duelo':onLastLegacy?'Ver resultado do duelo':'Jogar o duelo'):hasSave?'Continuar minha carreira':challenge!==undefined?'Jogar o desafio':'Jogar agora'
@@ -62,6 +62,7 @@ export default function GameCover({challenge,duelSeed,onDuel,hasSave,onPlay,onEx
    </section>}
    {!duel&&onDuel&&<button type="button" className="vc-title-pro" onClick={onDuel} aria-disabled={entryLoading}><Target size={18} aria-hidden="true"/> Desafiar amigos</button>}
    {onAccountHistory&&<button type="button" className="vc-title-pro" onClick={onAccountHistory} aria-disabled={entryLoading}><Archive size={18} aria-hidden="true"/> Meu histórico</button>}
+   {!duel&&onGallery&&<button type="button" className="vc-title-pro" onClick={onGallery} aria-disabled={entryLoading}><GalleryHorizontalEnd size={18} aria-hidden="true"/> Galeria dos Craques</button>}
    {!duel&&onLastLegacy&&<button type="button" className="vc-title-pro" onClick={onLastLegacy}><Trophy size={18} aria-hidden="true"/> Ver último legado</button>}
    {onChooseMode&&<button type="button" className="vc-title-pro" onClick={onChooseMode}><Layers size={18} aria-hidden="true"/> Escolher modo</button>}
    {entryFeedback&&<div className="vc-entry-feedback">{entryFeedback}</div>}

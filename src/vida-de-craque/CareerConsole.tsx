@@ -3,7 +3,7 @@ import { careerUiAge,careerUiSeason } from './career-chronology'
 import { pressBrandForCountry } from './press-brands'
 import { ArrowLeft, ArrowUpRight, CalendarDays, ChevronRight, Columns3, Coins, Gauge, Newspaper, Shield, Shirt, Trophy, UsersRound } from 'lucide-react'
 import { type KeyboardEvent, type ReactNode, type RefObject } from 'react'
-import { careerRoleThresholds, fameRating, MODES, playerOverall, prestigeRating, roleName, type Career } from './engine'
+import { careerRoleThresholds, fameRating, lineupOverview, MODES, playerOverall, prestigeRating, roleName, type Career } from './engine'
 import { CraqueCrest } from './CareerHub'
 import { clubByName } from './clubs'
 import { brazilDivisionLabel, careerClub } from './brazil-divisions'
@@ -100,15 +100,30 @@ function RoleGoal({career}:{career:Career}){
  </div>
 }
 
+function LineupContext({career}:{career:Career}){
+ const {candidateTarget,targetLabel,factors,nextStep}=lineupOverview(career)
+ const confidence=career.coachTrust
+ const display=(rows:typeof factors)=><ul>{rows.map(row=><li key={row.label}><strong>{row.label}:</strong> {row.text}</li>)}</ul>
+ return <section className="vc-lineup-context" aria-label="O que pesa na escalação">
+  <h4>O que pesa na escalação</h4>
+  {confidence!==undefined?<p className="vc-lineup-trust"><strong>Confiança do técnico:</strong> {confidence}/100. {confidence<candidateTarget?
+   'Meta para '+targetLabel+': '+candidateTarget+'/100.':'Meta de confiança atingida; a escalação ainda depende do jogo.'}</p>:
+   <p className="vc-lineup-trust">Ainda não há confiança registrada nesta carreira.</p>}
+  {display(factors.slice(0,2))}
+  {factors.length>2&&<details><summary>Ver outros fatores</summary>{display(factors.slice(2))}</details>}
+  <p className="vc-lineup-next"><strong>O que você pode fazer:</strong> {nextStep}</p>
+ </section>
+}
+
 export function ClubOverview({career}:{career:Career}){
  const last=career.seasonHistory?.at(-1)
  const report=career.seasonReports?.at(-1)
- return <section className="vc-desk" aria-label="Resumo e metas do clube">
+ return <section id="vc-club-overview" tabIndex={-1} className="vc-desk" aria-label="Resumo e metas do clube">
   <ClubPass career={career}/>
   <div className="vc-desk-body">
    <h3><UsersRound size={18} aria-hidden="true"/> Espaço no elenco</h3>
-   <p className="vc-desk-role">{roleName(career.squadRole)}{career.captainClub===career.club?' · Capitão':''}</p>
-   <RoleGoal career={career}/>
+   <p className="vc-desk-role">{career.pendingRoleDecision?'A definir':career.squadRole?roleName(career.squadRole):'Não registrado'}{career.captainClub===career.club?' · Capitão':''}</p>
+   {career.completed?<RoleGoal career={career}/>:<LineupContext career={career}/>}
    {!career.completed&&career.loanParentClub&&<section aria-label="Empréstimo em vigor">
     <h3>Empréstimo em vigor</h3>
     <p>Seu vínculo é com o {career.loanParentClub}. Você joga pelo {career.club}{career.loanUntilSeason?' até o fim da temporada '+career.loanUntilSeason:''}.</p>

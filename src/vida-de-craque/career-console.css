@@ -78,6 +78,13 @@
 .vc-console-goal progress::-webkit-progress-bar{background:#a9bfaf}
 .vc-console-goal progress::-webkit-progress-value,.vc-console-goal progress::-moz-progress-bar{background:#385d50}
 .vc-console-goal p{font-size:10px;color:#314d47;line-height:1.3}
+.vc-lineup-context{margin:9px 0 13px;padding:9px 10px;border:1px solid #658381;background:#162823;color:#f0f8f3;line-height:1.4;font-size:12px;min-width:0;overflow-wrap:anywhere}
+.vc-lineup-context h4{margin:0 0 5px;font-size:13px;font-weight:900}
+.vc-lineup-context p,.vc-lineup-context ul{margin:0}
+.vc-lineup-context ul{padding-left:15px;list-style:disc;margin-top:5px}
+.vc-lineup-context li+li{margin-top:3px}
+.vc-lineup-context summary{cursor:pointer;padding:7px 0;color:#c8ebb8}
+.vc-lineup-context .vc-lineup-next{margin-top:6px;color:#f0f8f3;border-top:1px solid #486259;padding-top:6px}
 .vc-desk-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:7px 0 0}
 .vc-desk-grid>div{background:#cddbd4;border-top:2px solid #8aa6a0;padding:4px 6px}
 .vc-desk-grid dt{font-size:10px;color:#24423b;font-weight:800;overflow-wrap:anywhere}

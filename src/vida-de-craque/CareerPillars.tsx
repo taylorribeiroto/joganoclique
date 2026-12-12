@@ -9,7 +9,7 @@ const shortcuts={
  fama:[['fama','Redes'],['midia','Jornal'],['relacionamentos','Relacionamentos']],
 } as const
 const icons={futebol:Goal,financas:Coins,fama:Radio}
-export default function CareerPillars({active,go}:{active:ArenaDestination;go:(to:ArenaDestination)=>void}){
+export default function CareerPillars({active,go,onClub}:{active:ArenaDestination;go:(to:ArenaDestination)=>void;onClub?:()=>void}){
  const current=careerPillarFor(active)
  return <div className="vc-pillars-shell"><nav className="vc-career-pillars" aria-label="Três blocos do Vida de Craque">
   {CAREER_PILLARS.map(p=>{
@@ -20,7 +20,7 @@ export default function CareerPillars({active,go}:{active:ArenaDestination;go:(t
    </button>
   })}
  </nav><nav className="vc-pillar-shortcuts" aria-label={'Atalhos de '+CAREER_PILLARS.find(p=>p.id===current)?.label}>
-  {shortcuts[current].map(([id,label])=><button type="button" key={id} onClick={()=>go(id)}
+  {shortcuts[current].map(([id,label])=><button type="button" key={id} onClick={id==='calendario'&&onClub?onClub:()=>go(id)}
    aria-current={active===id||id==='carreira'&&active==='inicio'?'page':undefined}>{label}</button>)}
  </nav></div>
 }
