@@ -1,3 +1,4 @@
+import {validBudgetReviewBaseline,worsenedBudget,type BudgetReviewBaseline,type BudgetRisk} from './finance-review-baseline.ts'
 import type { Career, Choice, Event } from './engine.ts'
 import { financeDebt, financeLiquidity, financeMovement, financeNetWorth, fixedCommercialBudget, type LifeFinance } from './life-finance.ts'
 import { LIFE_FINANCE_BALANCE as B } from './life-finance-balance.ts'
@@ -28,8 +29,9 @@ export function seasonFinanceOutlook(c:Career){
  const last=c.finance?.history.at(-1),prior=last?.season===c.year?last:undefined
  const liquidity=financeLiquidity(c)
  const cashTight=liquidity.low||!!prior?.wealthReceipt?.unpaid
- const sponsorEnded=c.commercial?.history.some(log=>log.season>=Math.max(1,c.year)&&log.season<=c.year+1&&(log.action==='ended'||log.action==='breach'))??false
- const sponsorLoss=sponsorEnded||currentSponsors>0&&fixedSponsors<currentSponsors*.8
+ const losses=[...new Set((c.commercial?.history??[]).filter(log=>log.season>=Math.max(1,c.year)&&log.season<=c.year+1&&
+  (log.action==='ended'||log.action==='breach')).map(log=>log.season+':'+(log.slot??'-')+':'+(log.brandId??'sem-marca')))]
+ const sponsorLoss=losses.length>0||currentSponsors>0&&fixedSponsors<currentSponsors*.8
  const highCosts=commitments>=Math.max(24_000,(wage*12+fixedSponsors)*.18)||commitments>0&&commitments>c.money*.5
  const debtHigh=liquidity.debt>0&&liquidity.debt>c.money*.25
  const priorWage=prior?.grossSalary?prior.grossSalary/12:0
@@ -45,8 +47,22 @@ export function seasonFinanceOutlook(c:Career){
   ...(wageShift?['O salário mudou em relação ao último balanço.']:[]),
   ...(contractDue?['O vínculo atual termina nesta temporada.']:[]),
  ]
- return {season,assetUpkeep,styleCost,staffCost,commitments,fixedSponsors,salaryKnown,concerns,
-  brief:c.year>0&&wage>0&&!concerns.length,adjustable:cashTight||sponsorLoss||highCosts||debtHigh}
+ const risks:BudgetRisk[]=[]
+ if(cashTight)risks.push('caixa')
+ if(sponsorLoss)risks.push('patrocinio')
+ if(highCosts)risks.push('custos')
+ if(debtHigh)risks.push('divida')
+ const amount=(value:number)=>Math.max(0,Math.min(Number.MAX_SAFE_INTEGER,Math.round(value)))
+ const snapshot:BudgetReviewBaseline={risks,losses,cash:amount(c.money),debt:amount(liquidity.debt),
+  costs:amount(commitments),income:amount(wage*12+fixedSponsors)}
+ const previous=c.finance?.budgetReviewBaseline
+ const severe=!!prior?.wealthReceipt?.unpaid||liquidity.low&&c.money<liquidity.reserve*.5
+ const stable=c.year>0&&wage>0&&!concerns.length
+ const ongoing=!stable&&c.year>0&&wage>0&&risks.length>0&&!!previous&&!severe&&!changedClub&&!wageShift&&!contractDue&&
+  !worsenedBudget(previous,snapshot,liquidity.reserve)
+ const variant=stable?'stable' as const:ongoing?'ongoing' as const:'full' as const
+ return {season,assetUpkeep,styleCost,staffCost,commitments,fixedSponsors,salaryKnown,concerns,variant,snapshot,
+  brief:variant!=='full',adjustable:risks.length>0}
 }
 export function seasonFinanceOutlookText(o:ReturnType<typeof seasonFinanceOutlook>){
  return 'Previsão da temporada '+o.season+': compromissos estimados de '+brl(o.commitments)+
@@ -171,8 +187,16 @@ export function seasonFinanceReview(c:Career):Event|undefined{
  return {id:SEASON_FINANCE_REVIEW,title:subject.title,
   story:'Temporada '+(c.year+1)+' · Caixa: '+brl(cash)+' · Salário mensal: '+brl(wage)+
     ' · Patrimônio líquido: '+brl(financeNetWorth(f,cash,c.rapidLuxuryDebt))+
-    (debt?' · Dívidas: '+brl(debt):'')+'. '+subject.context+(outlook.brief?'':' '+outlook.concerns.join(' ')+' '+seasonFinanceOutlookText(outlook))+' Só você vê esta decisão.',
+    (debt?' · Dívidas: '+brl(debt):'')+'. '+subject.context+(outlook.variant==='stable'?'':' '+outlook.concerns.join(' ')+' '+seasonFinanceOutlookText(outlook))+' Só você vê esta decisão.',
   category:'pessoal',visual:'career',choices}
+}
+
+function reviewFinance(finance:LifeFinance|undefined,outlook:ReturnType<typeof seasonFinanceOutlook>){
+ if(outlook.variant==='ongoing')return finance
+ if(finance&&outlook.variant==='full'&&validBudgetReviewBaseline(outlook.snapshot))return {...finance,budgetReviewBaseline:outlook.snapshot}
+ if(!finance?.budgetReviewBaseline)return finance
+ const {budgetReviewBaseline:_,...rest}=finance
+ return rest
 }
 
 /** Committed by the currently displayed card, never from a stale quote. Nothing goes to the press. */
@@ -180,12 +204,13 @@ export function resolveSeasonFinanceReview(c:Career,index:number):Career{
  const event=seasonFinanceReview(c)
  const choice=event?.choices[index] as PlanChoice|undefined
  if(!event||!choice)return c
+ const outlook=seasonFinanceOutlook(c)
  if(choice.wealthOrder){
   const next=takeWealthOrder(c,choice.wealthOrder)
   if(next===c)return c
   const existing=next.history.at(-1)
   const summary=(existing?.outcome??choice.description)+' Caixa: '+brl(c.money)+' → '+brl(next.money)+'.'
-  return {...next,financeReviewSeason:c.year+1,
+  return {...next,finance:reviewFinance(next.finance,outlook),financeReviewSeason:c.year+1,
    history:[...next.history.slice(0,-1),{...existing,age:c.age,title:event.title,choice:choice.label,outcome:summary}].slice(-120),
    pendingNews:{id:c.seed+'-balanco-privado-'+(c.year+1),eventId:event.id,age:c.age,club:c.club,
     headline:'Plano financeiro registrado',choice:choice.label,summary,future:'Sua temporada ainda não avançou.',tone:'mista',impacts:[],injury:false}}
@@ -209,7 +234,7 @@ export function resolveSeasonFinanceReview(c:Career,index:number):Career{
  const nextCash=c.money+(choice.money??0)
  const finance=choice.plan==='manter'?c.finance:financeMovement({...c,finance:f},'Plano da temporada · '+choice.label,choice.money??0)??f
  const summary=choice.description+' Caixa: '+brl(c.money)+' → '+brl(nextCash)+'.'
- return {...c,money:nextCash,finance,financeReviewSeason:c.year+1,rapidLuxuryDebt,
+ return {...c,money:nextCash,finance:reviewFinance(finance,outlook),financeReviewSeason:c.year+1,rapidLuxuryDebt,
   history:[...c.history,{age:c.age,title:event.title,choice:choice.label,outcome:summary}].slice(-120),
   pendingNews:choice.plan==='manter'?undefined:{id:c.seed+'-balanco-privado-'+(c.year+1),eventId:event.id,age:c.age,club:c.club,
    headline:'Plano financeiro registrado',choice:choice.label,summary,future:'Sua temporada ainda não avançou.',tone:'mista',impacts:[],injury:false}}
