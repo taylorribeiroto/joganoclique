@@ -1,5 +1,6 @@
 import { ArrowUpRight, ChevronDown } from 'lucide-react'
 import { careerRoleThresholds, ROLE_CHOICES, type Career, type RoleChoice } from './engine'
+import {isGuidedFirstSeason} from './career-first-season'
 import CareerPhoto from './CareerPhoto'
 import CareerMomentHero from './CareerMomentHero'
 import type { PhotoScene } from './career-visuals'
@@ -13,8 +14,9 @@ const benefit:Record<RoleChoice,string>={reserva:'Disciplina',disputar:'Confian�
 export default function RookieRolePicker({career,onPick}:{career:Career;onPick:(choice:RoleChoice)=>void}){
  const threshold=careerRoleThresholds(career)
  const confidence=career.coachTrust??28
- return <section className="vc-rookie-choice vc-entry-role" aria-label="Definição de titularidade">
-  <CareerMomentHero kind="rookie" title="Conquiste sua vaga" description={'A comissão do '+career.club+' quer saber como você pretende conquistar espaço. Escolha sua abordagem antes de entrar em campo.'} club={career.club} season={career.year+1}/>
+ const opening=isGuidedFirstSeason(career)
+ return <section className="vc-rookie-choice vc-entry-role" data-compact-opening={opening||undefined} aria-label="Definição de titularidade">
+  <CareerMomentHero kind="rookie" compactOpening={opening} title="Conquiste sua vaga" description={'A comissão do '+career.club+' quer saber como você pretende conquistar espaço. Escolha sua abordagem antes de entrar em campo.'} club={career.club} season={career.year+1}/>
   <div className="vc-trust-strip"><span>Confiança do técnico</span><b>{confidence}/100</b>
     <progress value={confidence} max={100} aria-label="Confiança do técnico"/></div>
   <div className="vc-rookie-options vc-entry-role-options" role="group" aria-label="Seis caminhos para entrar no elenco">

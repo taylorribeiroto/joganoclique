@@ -4,6 +4,7 @@ import {formerTeammateMatch} from './former-teammate'
 import {discussClubProject} from './club-project'
 import {resolvePublicCase} from './public-reputation'
 import {chooseFamilyRelocation} from './family-relocation'
+import {FAMILY_RELOCATION_FOCUS,familyRelocationShortcut,receiptOpportunity,type CareerOpportunity} from './career-opportunities'
 import {professionalSeasonLabel,professionalStatus} from './professional-status'
 import SocialNetworkPanel from './SocialNetworkPanel'
 import {publishSocialPost} from './social-network'
@@ -50,6 +51,8 @@ import { COUNTRIES, clubById, starterClubs, starterLeagueForCountry } from './cl
 import CareerPhoto from './CareerPhoto'
 import BaseOffers from './BaseOffers'
 import CareerMomentHero from './CareerMomentHero'
+import FirstSeasonBand from './FirstSeasonBand'
+import {isGuidedFirstSeason} from './career-first-season'
 import { careerClub } from './brazil-divisions'
 import { ArenaPlayerPortrait, ClubOverview, MarketValueIndicator } from './CareerConsole'
 import { ArenaFinances, ArenaOptions, ArenaRail, ArenaSeason, type ArenaDestination } from './ArenaNavigation'
@@ -241,7 +244,7 @@ export default function ProfessionalCareer({draft,onBack,onBackToCover,onChooseM
   const source=useDraft?setupDraft:activateStoryPack(createCareer(name.trim(),position,'lenda',seed,setupDraft?.shirtName??name.trim(),setupDraft?.dominantFoot??'Direita',startingShirtNumber(setupDraft?.shirtNumber),startingClub.id,nationality,startAge,setupAgent,setupDraft?.lifestyle,setupAgentId))
   // The rendered record's revision still protects an explicit replacement.
   // Do not delete the existing save before the new one is committed.
-  void run(()=>cloud.commit(createProfessionalCareer({...source,pressLanguage,negotiationPriority},true,true),record?'progress':'setup'),'Carreira criada. Seu progresso fica separado do modo sem conta.')
+  void run(()=>cloud.commit(createProfessionalCareer({...source,firstSeasonGuide:1,pressLanguage,negotiationPriority},true,true),record?'progress':'setup'),'Carreira criada. Seu progresso fica separado do modo sem conta.')
    .then(ok=>{if(ok){setNewJourney(false);setDismissed(undefined);setTab('inicio')}})
  }
  const pick=(id:string,request?:NegotiationRequest)=>{
@@ -265,7 +268,7 @@ export default function ProfessionalCareer({draft,onBack,onBackToCover,onChooseM
    else if(menu?.getClientRects().length)menu.querySelector('summary')?.focus({preventScroll:true})
   })
  }
- const onTab=(value:ArenaDestination,nextDecision=false)=>{
+ const onTab=(value:ArenaDestination,nextDecision=false,focusId?:string)=>{
   if(value==='opcoes'){
    optionsOpener.current=document.activeElement instanceof HTMLElement?document.activeElement:null
    setConfirmErase(false);setOptionsOpen(true)
@@ -276,7 +279,7 @@ export default function ProfessionalCareer({draft,onBack,onBackToCover,onChooseM
   setTab(value);if(!nextDecision||!onCareer)setSelected(undefined);setConfirmErase(false)
   if(mobileMenu.current)mobileMenu.current.open=false
   requestAnimationFrame(()=>{
-   const target=panelAnchor.current?.querySelector<HTMLElement>(nextDecision?'#vc-pro-next-decision':'#vc-pro-active-life-screen')??panelAnchor.current
+   const target=panelAnchor.current?.querySelector<HTMLElement>(focusId?'#'+focusId:nextDecision?'#vc-pro-next-decision':'#vc-pro-active-life-screen')??panelAnchor.current
    target?.focus({preventScroll:true})
    if(window.matchMedia('(max-width: 1179px)').matches)target?.scrollIntoView({block:'start',behavior:'instant'})
   })
@@ -290,6 +293,12 @@ export default function ProfessionalCareer({draft,onBack,onBackToCover,onChooseM
   setDismissed(resultKey)
  }
  const showingResult=!!career&&!career.completed&&!!displayOutcome&&!simulateMatch&&!state?.pendingCelebration&&!career?.pendingPostMatchPress&&dismissed!==resultKey&&(!resultReceipt||!alreadyReadHeadline('professional',career,resultReceipt))
+ const openFamilyPlan=()=>onTab('relacionamentos',false,FAMILY_RELOCATION_FOCUS)
+ const concreteOffer=showingResult&&career?receiptOpportunity(career,!!decision?.id.includes(':mercado-'),!!state?.pendingMatch||busy||cloud.status!=='ready'):undefined
+ const openReceiptOpportunity=(kind:CareerOpportunity['kind'])=>{
+  if(kind==='sponsors'){onTab('patrocinios');setSponsorInitialTab('offers');return}
+  dismissResult();onTab('carreira',true)
+ }
  const editorialCareer=career&&state?.pendingCelebration?{...career,pendingGoalMoment:state.pendingCelebration}:career
  const resultStory=useMemo(()=>showingResult&&career&&!state?.pendingMatch?currentEditorialStory(career):undefined,[showingResult,career,state?.pendingMatch])
  const automaticRevision=simulateMatch&&sessionUser&&record?sessionUser+':'+record.revision+':'+decision?.id:undefined
@@ -432,7 +441,10 @@ export default function ProfessionalCareer({draft,onBack,onBackToCover,onChooseM
       if(next!==state)void run(()=>cloud.commit(next,'progress'))
      }}/>}
     {onCareer&&<div id="vc-pro-next-decision" tabIndex={-1} className="vc-pro-panel vc-pro-decision">
+     <FirstSeasonBand career={career} match={!!decision?.match} result={showingResult&&(displayOutcome?.match?.status==='full'||career.decisionPresentation?.seasonClosed===true)}/>
      <div className="vc-pro-meter" aria-label="Progresso da carreira" aria-live="polite"><span><CalendarDays size={20} aria-hidden="true"/> {state.decisionCount} decisões na carreira</span><b><InfinityIcon size={22} aria-hidden="true"/> Sem limite diário</b></div>
+     {!showingResult&&!state.pendingMatch&&!state.pendingCelebration&&familyRelocationShortcut(career)&&
+      <button type="button" className="vc-life-action vc-family-plan-shortcut" onClick={openFamilyPlan}>Planejar a mudança da família</button>}
      {!career.completed&&!showingResult&&!state.pendingCelebration&&!career.pendingPostMatchPress&&displayOutcome&&<div className="vc-pro-last-choice" aria-label="Última escolha">
       <Check size={20} aria-hidden="true"/><span><strong>ÚLTIMA ESCOLHA</strong><small>{displayOutcome.title}</small></span>
       <span className="vc-pro-last-status">Decisão tomada <ArrowRight size={16} aria-hidden="true"/></span>
@@ -444,6 +456,7 @@ export default function ProfessionalCareer({draft,onBack,onBackToCover,onChooseM
         choice={displayOutcome.choice} tone={displayOutcome.tone} impacts={state.pendingMatch?[]:career.decisionPresentation?.impacts??[]}
         teamTitles={state.pendingMatch?undefined:career.decisionPresentation?.teamTitles} trophyScope="professional"
         arrival={clubArrival} arrivalKey={String(displayOutcome.atDecision)}
+        onOpenFamily={busy||cloud.status!=='ready'?undefined:openFamilyPlan} opportunity={concreteOffer} onOpenOpportunity={openReceiptOpportunity}
         feature={displayOutcome.match?<ProfessionalMatchBoard match={displayOutcome.match} title={displayOutcome.title} detail={displayOutcome.summary}/>:undefined}
         story={resultStory} onContinue={dismissResult} onOpenJournal={()=>onTab('midia')}/>}
      </div>:null}
@@ -468,7 +481,7 @@ export default function ProfessionalCareer({draft,onBack,onBackToCover,onChooseM
         <SponsorOffers key={decision.id} event={decision.event} onSelect={index=>void pick(decision.choices[index].id)}/>
        </fieldset></section>:
       <section className={'vc-pro-decision-standard'+(focusMoment?' vc-moment-focus':'')} aria-labelledby="vc-pro-decision-title">
-       {isNationalMoment(decision.id)?<NationalMomentHeading career={career} id={decision.id} title={decision.title} story={decision.context} headingId="vc-pro-decision-title"/>:focusMoment?<CareerMomentHero kind={focusMoment} headingId="vc-pro-decision-title" title={focusMoment==='rookie'?'Conquiste sua vaga':decision.title} description={decision.context} club={focusMoment==='debut'?career.debutMemory?.club:career.club} season={focusMoment==='debut'?career.debutMemory?.season:season}/>:<div className="vc-pro-decision-heading">
+       {isNationalMoment(decision.id)?<NationalMomentHeading career={career} id={decision.id} title={decision.title} story={decision.context} headingId="vc-pro-decision-title"/>:focusMoment?<CareerMomentHero kind={focusMoment} compactOpening={focusMoment==='rookie'&&isGuidedFirstSeason(career)} headingId="vc-pro-decision-title" title={focusMoment==='rookie'?'Conquiste sua vaga':decision.title} description={decision.context} club={focusMoment==='debut'?career.debutMemory?.club:career.club} season={focusMoment==='debut'?career.debutMemory?.season:season}/>:<div className="vc-pro-decision-heading">
         <span className="vc-pro-heading-art" aria-hidden="true">{travelHeading?<img className="vc-pro-heading-photo" src={travelArt} alt=""/>:<CareerPhoto scene={decisionHeroArt}/>}</span>
         <span className="vc-pro-tag">{decision.category==='saude'&&<HeartPulse size={16} aria-hidden="true"/>}{categoryName}</span>
         <h2 id="vc-pro-decision-title">{decisionTitle}</h2>

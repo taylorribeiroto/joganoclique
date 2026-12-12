@@ -15,11 +15,11 @@ const sceneLabel={
 const sceneIcon={rookie:UsersRound,contract:BriefcaseBusiness,debut:Flag} as const
 export type CareerMomentKind=keyof typeof scenePhotos
 
-export default function CareerMomentHero({kind,title,description,club,season,headingId,children}:{
- kind:CareerMomentKind;title:string;description:string;club?:string;season?:number;headingId?:string;children?:ReactNode
+export default function CareerMomentHero({kind,title,description,club,season,headingId,children,compactOpening}:{
+ kind:CareerMomentKind;title:string;description:string;club?:string;season?:number;headingId?:string;children?:ReactNode;compactOpening?:boolean
 }){
  const Icon=sceneIcon[kind]
- return <header className="vc-moment-hero" data-moment={kind}>
+ return <header className="vc-moment-hero" data-moment={kind} data-compact-opening={compactOpening||undefined}>
   <img src={import.meta.env.BASE_URL+'vida-de-craque-media/'+scenePhotos[kind]} alt="" decoding="async"/>
   <div className="vc-moment-hero-copy">
    <p className="vc-moment-label"><Icon size={15} aria-hidden="true"/>{sceneLabel[kind]}</p>

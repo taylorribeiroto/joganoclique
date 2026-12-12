@@ -45,7 +45,7 @@ export default function RapidMatchMoment({match,onChoose,paused=false,onSimulate
    {rapidBenchPlans.map(plan=><button className="vc-world-continue" type="button" key={plan.id} disabled={paused} onClick={()=>onBenchPlan(plan.id)}>
     {plan.label}<ArrowUpRight size={17} aria-hidden="true"/></button>)}
   </details>}
-  <button type="button" className="vc-world-continue" onClick={onSimulate}>Simular a rodada <ArrowUpRight size={17} aria-hidden="true"/></button>
+  <button type="button" className="vc-world-continue" disabled={paused} onClick={onSimulate}>Simular a rodada <ArrowUpRight size={17} aria-hidden="true"/></button>
  </div>:<p role="status" className="vc-story-narrative">{match.story} Rodada sendo simulada automaticamente.</p>
  const sceneArt=match.options[0]?matchChoiceArt(match.options[0].id):'training'
  const prompt=isRapidPlayAction(match.options[0]?.id)||isFieldMatchAction(match.options[0]?.id)?match.story:fixture.distanceScenario?(match.story.startsWith('Fora do lance')?'Do banco, qual jogada você recomenda?':'De fora da área, você chuta ou toca?'):

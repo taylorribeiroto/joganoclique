@@ -11,6 +11,7 @@ import { lifeVarietyFor } from './variety-life.ts'
 import { rapidSignaturePersonal } from './rapid-signatures.ts'
 import { distanceOptions,lateChanceOptions,setPieceOptions,type Fixture } from './matches.ts'
 import { rapidPlayScene,rapidPlayVariant } from './rapid-play-actions.ts'
+import { isGuidedFirstSeason } from './career-first-season.ts'
 
 export const rapidSeasonActive=(c:Career)=>c.mode==='rapido'&&c.decisionLimit===17&&!c.completed&&c.age<40
 export const rapidSeasonReady=(c:Career)=>rapidSeasonActive(c)&&!c.pendingNews&&!c.pendingRoleDecision&&
@@ -58,7 +59,8 @@ function rapidPersonalCandidate(c:Career):Event|undefined{
 
 const electiveArc=new Set(['coach','rival','course','club','reconcileCoach','reconcileRival','family-extra'])
 function optionalPersonal(c:Career,event:Event):boolean{
- return c.rapidPacingVersion===1&&c.year>=3&&!event.quick&&(
+ return isGuidedFirstSeason(c)&&RAPID_LIFE_OPENERS.some(opening=>opening.id===event.id)||
+  c.rapidPacingVersion===1&&c.year>=3&&!event.quick&&(
   !!event.seasonArc&&electiveArc.has(event.seasonArc)||
   !event.seasonArc&&/^(rapido-vida-|vida-var-amizade-|vida-var-familia-)/.test(event.id))
 }

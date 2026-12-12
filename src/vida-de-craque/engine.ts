@@ -1,4 +1,5 @@
 import {applyEliteSeasonHonours,seasonBalanceRoll,seniorTitleChance} from './elite-season-balance.ts'
+import {isGuidedFirstSeason} from './career-first-season.ts'
 import {effectivePosition,veteranRoleEvent,VETERAN_ROLE_EVENT} from './veteran-role.ts'
 import {isReturnLoadChoice,validReturnLoadRecord,returnLoadOutcome,returnLoadPlan,type ReturnLoadChoice} from './return-load.ts'
 import {isPositionalAction} from './positional-play.ts'
@@ -165,6 +166,7 @@ export type SeasonSummary = Partial<Omit<SeasonWorkload,'matches'|'goals'|'assis
 export type MarketValuePoint={season:number;age:number;club:string;value:number;previousValue?:number}
 export type Market = { season: number; summary: SeasonSummary; offers: Offer[]; storyContract?:StoryMarketTag; dismissal?:RapidDismissal; loanBuyout?:true; declinedRenewal?:true; conductDismissal?:true; voluntaryRelease?:VoluntaryRelease }
 export type Career = BootSponsorshipState & {
+  firstSeasonGuide?:1;
   commercial?:CommercialState;
   commercialScenes?:CommercialSceneHistory;
   personalityGrowth?:PersonalityGrowth;
@@ -2609,6 +2611,7 @@ function rapidOfficeAgenda(c:Career):{required?:Event;optional?:Event[]}{
  if(conduct)return {required:conduct}
  const social=privateSocialFollowUp(c)
  if(social)return {required:social}
+ const firstGuide=isGuidedFirstSeason(c)
  const moneyDue=c.rapidPacingVersion!==1||c.rapidFinanceSeason===undefined||(c.year+1-c.rapidFinanceSeason)%3===0
  const moneyEvent=moneyDue?rapidFinanceEvent(c):undefined
  const optionalMoney=c.rapidPacingVersion===1&&c.rapidFinanceSeason!==undefined&&moneyEvent&&!moneyEvent.quick
@@ -2616,7 +2619,7 @@ function rapidOfficeAgenda(c:Career):{required?:Event;optional?:Event[]}{
  const event=c.phase>=totalSteps(c)?veteranEvent(c):currentEvent(c)
  const done=c.newsArchive?.some(n=>n.id===c.seed+'-diario-'+(-200-c.year))
  if(!done&&event&&(event.id==='patrocinio'&&!c.commercial||[BOOT_SPONSORSHIP_EVENT_ID,'primeiro-contrato'].includes(event.id))){
-  if(c.rapidPacingVersion===1&&event.id===BOOT_SPONSORSHIP_EVENT_ID&&(c.bootContract||c.bootNextOfferYear!==undefined)){
+  if(c.rapidPacingVersion===1&&event.id===BOOT_SPONSORSHIP_EVENT_ID&&(firstGuide||c.bootContract||c.bootNextOfferYear!==undefined)){
    return {optional:[...(returnChoice?[returnChoice]:[]),...(moneyEvent?[moneyEvent]:[]),event,...(veteranRoleEvent(c)?[veteranRoleEvent(c)!]:[])]}
   }
   return {required:event}
@@ -2954,6 +2957,7 @@ export function validCareer(v: unknown): v is Career {
     (c.nationalCaps===undefined||(Number.isInteger(c.nationalCaps)&&c.nationalCaps>=0&&c.nationalCaps<=MAX_SEASONS))&&
     (c.postCareer===undefined||(typeof c.postCareer==='string'&&c.postCareer.length<=60))&&
     (c.nationality===undefined||(typeof c.nationality==='string'&&c.nationality.length<=40))&&
+    (c.firstSeasonGuide===undefined||c.firstSeasonGuide===1)&&
     (c.pendingRoleDecision===undefined||typeof c.pendingRoleDecision==='boolean')&&
     (c.squadRole===undefined||(['reserva','disputa','titular'] as string[]).includes(c.squadRole))&&
     (c.coachTrust===undefined||(Number.isInteger(c.coachTrust)&&c.coachTrust>=0&&c.coachTrust<=100))&&
