@@ -1,3 +1,5 @@
+import FinanceReviewCard from './FinanceReviewCard'
+import {seasonFinanceReview,SEASON_FINANCE_REVIEW} from './season-finance-review'
 import CareerResumeCard from './CareerResumeCard'
 import {resumeCareerKey,shouldShowCareerResume} from './career-resume'
 import {formerTeammateMatch} from './former-teammate'
@@ -180,6 +182,7 @@ export default function ProfessionalCareer({draft,onBack,onBackToCover,onChooseM
  const previousCareer=state?.career
  const career=newJourney?undefined:previousCareer
  const decision=career&&state?professionalDecision(state):null
+ const financeReview=career&&decision?.id.endsWith(':'+SEASON_FINANCE_REVIEW)?seasonFinanceReview(career):undefined
  const routineDefault=decision?.choices.find(choice=>choice.id===decision.routinePreference?.savedChoice)
  const oldTeammate=career&&decision?.match?formerTeammateMatch(career,decision.match):undefined
  const simulateMatch=decision?.automaticMatch===true
@@ -485,6 +488,9 @@ export default function ProfessionalCareer({draft,onBack,onBackToCover,onChooseM
       career.pendingMarket&&decision.id.includes(':mercado-')?<MarketBoard career={career} disabled={busy||cloud.status!=='ready'}
        onAccept={(id,request)=>void pick(decision.id+':'+id,request)} onAthlete={()=>onTab('desempenho')} onJournal={()=>onTab('midia')}
        onRetire={()=>void pick(decision.id+':aposentar')}/>:
+      financeReview?<FinanceReviewCard key={decision.id} career={career} event={financeReview} disabled={busy||cloud.status!=='ready'}
+       onSelect={index=>{const selected=decision.choices[index];if(selected)void pick(selected.id)}}
+       extras={decision.choices.slice(financeReview.choices.length).map(option=>({label:option.label,onSelect:()=>void pick(option.id)}))}/>:
       decision.event?.quick?<QuickDecision key={decision.id} disabled={busy||cloud.status!=='ready'} event={decision.event}
        onSelect={index=>pick(decision.choices[index].id)}/>:
       decision.event?<section aria-labelledby="vc-pro-decision-title"><span className="vc-pro-tag">{categoryName}</span>

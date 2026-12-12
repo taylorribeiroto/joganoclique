@@ -26,11 +26,11 @@ const economyLocation=(c:Career)=>{
  return Object.hasOwn(B.livingFactors,country)?B.livingFactors[country as keyof typeof B.livingFactors]:1
 }
 
-export function wealthSummary(c:Career){
+export function wealthSummary(c:Career,season=c.year+1){
  const w=c.finance?.wealth
  const fame=fameRating(c),location=economyLocation(c)
  const upkeep=annualWealthAssetCost(w?.car)+annualWealthAssetCost(w?.home)
- const budget={wages:Math.max(0,c.monthlySalary??0)*12,commercial:fixedCommercialBudget(c),fame,location,quick:c.mode==='rapido'}
+ const budget={wages:Math.max(0,c.monthlySalary??0)*12,commercial:fixedCommercialBudget(c,season),fame,location,quick:c.mode==='rapido'}
  const styleCost=quoteWealthStyle(w?.style,budget)
  return {w,fame,upkeep,styleCost,commitments:upkeep+styleCost,
   estimatedLifestyle:(style:WealthStyle)=>quoteWealthStyle(style,budget)}

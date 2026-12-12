@@ -1,3 +1,4 @@
+import {SPORTING_REPUTATION_LABEL} from './reputation-metrics'
 import {veteranRoleLabel} from './veteran-role'
 import GoalkeeperPerformance from './GoalkeeperPerformance'
 import {goalkeeperRecord,recordedCareerParticipation} from './goalkeeper-record'
@@ -19,7 +20,7 @@ import PlayerRatings from './PlayerRatings'
 import './player-profile.css'
 
 const tabs=['Perfil','Atributos','Conquistas'] as const
-const attributeNames:Record<Stat,string>={talento:'Técnica',fisico:'Físico',mental:'Mental',reputacao:'Imagem',familia:'Família',disciplina:'Disciplina'}
+const attributeNames:Record<Stat,string>={talento:'Técnica',fisico:'Físico',mental:'Mental',reputacao:SPORTING_REPUTATION_LABEL,familia:'Família',disciplina:'Disciplina'}
 
 export default function PlayerProfile({career}:{career:Career}){
  const [tab,setTab]=useState<typeof tabs[number]>('Perfil')

@@ -1,3 +1,4 @@
+import {SPORTING_REPUTATION_LABEL} from './reputation-metrics'
 import { offPitchChoice } from './career-evolution'
 import { medicalLockerChoice } from './locker-medicine'
 import { HABIT_KEYS, HABITS, habitPreview } from './training-habits'
@@ -9,7 +10,7 @@ import SponsorOffers from './SponsorOffers'
 import { BOOT_SPONSORSHIP_EVENT_ID } from './boot-sponsorship'
 import { choicePhoto, type PhotoScene } from './career-visuals'
 
-const labels:Record<Stat,string>={talento:'Técnica',fisico:'Físico',mental:'Mental',reputacao:'Imagem',familia:'Família',disciplina:'Disciplina'}
+const labels:Record<Stat,string>={talento:'Técnica',fisico:'Físico',mental:'Mental',reputacao:SPORTING_REPUTATION_LABEL,familia:'Família',disciplina:'Disciplina'}
 type Effect={key:string;label:string;tone:'positive'|'negative'|'risk'|'neutral';strength:number;icon?:LucideIcon}
 
 function effectsFor(choice:Choice,event:Event):Effect[]{

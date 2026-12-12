@@ -1,3 +1,4 @@
+import {professionalTraitExplanation} from './reputation-metrics'
 import type {Career} from './engine'
 import {savedRetirementProject} from './retirement-projects'
 import {careerTraits} from './career-traits'
@@ -19,6 +20,7 @@ export default function CareerLifeLegacy({career,onChoose,busy=false}:{career:Ca
  return <section className="vc-life-box vc-life-legacy" aria-label="Legado além do campo">
   <h3>A vida depois das chuteiras</h3>
   <p>{traits.length?traits.join(' · '):'Uma carreira sem rótulos'} · {career.trophies} {career.trophies===1?'título':'títulos'}</p>
+  {traits.includes('Profissional exemplar')&&<p>{professionalTraitExplanation}</p>}
   <dl className="vc-life-metrics">
    <div><dt>Caixa final</dt><dd>{amount(career.money)}</dd></div>
    <div><dt>Patrimônio líquido</dt><dd>{amount(financial.worth)}</dd></div>

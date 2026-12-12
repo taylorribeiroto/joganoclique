@@ -1,0 +1,15 @@
+.vc-fin-review{border:1px solid #324667;border-radius:16px;background:#132039;padding:clamp(13px,3vw,22px);display:grid;gap:12px;color:#f1f5ff;min-width:0}
+.vc-fin-review h2{font-weight:800;line-height:1.18;font-size:clamp(20px,3vw,28px);overflow-wrap:anywhere}
+.vc-fin-review-kicker{display:flex;align-items:center;gap:8px;color:#adf3d4;font-size:12px;font-weight:700}
+.vc-fin-review p{line-height:1.48;color:#cfdbef;font-size:14px;overflow-wrap:anywhere}
+.vc-fin-review button,.vc-fin-review summary{min-height:44px;border-radius:10px;padding:10px 12px;text-align:left;font:inherit;font-size:14px;overflow-wrap:anywhere;cursor:pointer}
+.vc-fin-review button:focus-visible,.vc-fin-review summary:focus-visible{outline:2px solid #b8ffdb;outline-offset:3px}
+.vc-fin-review button:disabled{opacity:.62;cursor:not-allowed}
+.vc-fin-review .vc-fin-review-continue{display:flex;align-items:center;justify-content:space-between;gap:6px;background:#a1f6cc;color:#112a22;font-weight:800}
+.vc-fin-review-options{display:grid;gap:7px}
+.vc-fin-review-options>button,.vc-fin-review-extra{display:grid;gap:3px;border:1px solid #405674;background:#1d2d48;color:#f1f5ff;width:100%}
+.vc-fin-review-options>button span{color:#c8d5ea;font-size:13px}
+.vc-fin-review-options>button:hover:not(:disabled){border-color:#a1f6cc}
+.vc-fin-review details{border-top:1px solid #405674}
+.vc-fin-review details>p{margin-bottom:8px}
+.vc-fin-review summary{color:#c9e7ff}

@@ -18,6 +18,7 @@ import FinanceManagement from './FinanceManagement'
 import {takeWealthOrder} from './life-wealth'
 import {takePersonalTeamAction} from './personal-team'
 import {activateSeasonFinance,seasonFinanceReview,resolveSeasonFinanceReview,SEASON_FINANCE_REVIEW} from './season-finance-review'
+import FinanceReviewCard from './FinanceReviewCard'
 import CommercialWindowCard from './CommercialWindowCard'
 import {commercialWindowCard,type CommercialSection} from './commercial-window-card'
 import RapidMoneyCard from './RapidMoneyCard'
@@ -651,7 +652,7 @@ export default function VidaDeCraque({goHome,playFromEntry=false}:{goHome:()=>vo
             {openingFixture&&agenda}
             {canRetireCareer(career)&&<button type="button" className="vc-retire-option mt-3" onClick={()=>setCareer(prev=>prev&&prev===career?retireCareer(prev):prev)}>Encerrar carreira aos {career.age} anos</button>}
            </>
-          :moneyReview ? <ArenaDecision career={career} event={moneyReview} label="Vida financeira · Plano da temporada"
+          :moneyReview ? <FinanceReviewCard key={career.year} career={career} event={moneyReview}
            onSelect={i=>setCareer(prev=>prev===career?resolveSeasonFinanceReview(prev,i):prev)}/>
           :extraPitch ? <ArenaDecision career={career} event={extraPitch} label="Vida fora de campo · Imagem pública"
            onSelect={i=>setCareer(prev=>prev===career?applyCareerSideDecision(prev,extraPitch,i,-21000-prev.year):prev)}/>

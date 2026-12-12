@@ -1,10 +1,11 @@
+import {recordedPublicImage,SPORTING_REPUTATION_LABEL} from './reputation-metrics.ts'
 import {goalkeeperRecord,recordedCareerParticipation} from './goalkeeper-record.ts'
 import { careerShirtNumber } from './field-career.ts'
 import { careerMarketValue, fameRating, playerOverall, prestigeRating, shirtLabel, type Career, type Stat } from './engine.ts'
 import { compactTransferMoney,transferMoney } from './transfer-currency.ts'
 
 export type TrophyGroup={name:string;count:number}
-const statData:Record<Stat,{abbr:string;label:string}>={talento:{abbr:'TEC',label:'Técnica'},fisico:{abbr:'FÍS',label:'Físico'},mental:{abbr:'MEN',label:'Mental'},reputacao:{abbr:'IMG',label:'Imagem'},familia:{abbr:'FAM',label:'Família'},disciplina:{abbr:'DIS',label:'Disciplina'}}
+const statData:Record<Stat,{abbr:string;label:string}>={talento:{abbr:'TEC',label:'Técnica'},fisico:{abbr:'FÍS',label:'Físico'},mental:{abbr:'MEN',label:'Mental'},reputacao:{abbr:'REP',label:SPORTING_REPUTATION_LABEL},familia:{abbr:'FAM',label:'Família'},disciplina:{abbr:'DIS',label:'Disciplina'}}
 const nationalityCodes:Record<string,string>={Brasil:'BR',Argentina:'AR',Portugal:'PT',Espanha:'ES',Inglaterra:'EN',Itália:'IT',Alemanha:'DE',França:'FR','Países Baixos':'NL'}
 export const CAREER_URL='https://joganoclique.top/vida-de-craque/'
 const abbreviations:Record<string,string>={'Goleiro':'GOL','Zagueiro':'ZAG','Lateral direito':'LD','Lateral esquerdo':'LE','Ala direito':'ALD','Ala esquerdo':'ALE','Volante':'VOL','Meia central':'MC','Meia defensivo':'MCD','Meia ofensivo':'MEI','Meia esquerda':'ME','Meia direita':'MD','Meia':'MC','Ponta direita':'PD','Ponta esquerda':'PE','Segundo atacante':'SA','Falso 9':'F9','Centroavante':'CA','Atacante':'ATA','Defensor':'DEF','Líbero':'LIB'}
@@ -64,7 +65,7 @@ export function buildLegacy(career:Career){
   ...(career.seasonReports??[]).flatMap(report=>report.competitions.filter(result=>result.champion).map(result=>({age:report.age,title:result.name,detail:'Título pelo '+report.club}))),
   ...(career.milestones??[]).filter(entry=>entry.title!=='Campeão').map(entry=>({age:entry.age,title:entry.title,detail:entry.detail})),
  ]
- const labels:Record<string,string>={talento:'técnica',fisico:'físico',mental:'mental',disciplina:'disciplina',reputacao:'imagem pública',familia:'família'}
+ const labels:Record<string,string>={talento:'técnica',fisico:'físico',mental:'mental',disciplina:'disciplina',reputacao:SPORTING_REPUTATION_LABEL.toLocaleLowerCase('pt-BR'),familia:'família'}
  const advantages:LegacyMoment[]=(career.newsArchive??[]).flatMap(news=>{
   if(news.injury||news.tone==='ruim')return []
   const improved=(news.impacts??[]).filter(impact=>impact.direction==='up').map(impact=>labels[impact.stat]).filter(Boolean)
@@ -78,7 +79,7 @@ export function buildLegacy(career:Career){
  ]
  const sorted=(list:LegacyMoment[])=>list.sort((a,b)=>(b.age??0)-(a.age??0))
  const cardStats=(Object.keys(statData) as Stat[]).map(stat=>({...statData[stat],value:career.stats[stat]}))
- return {olderSeasons:(career.seasonHistory??[]).filter(s=>s.clubMatches===undefined).length,seasonCount:career.seasonHistory?.length??0,name:career.name,position:career.position,finalClub:career.club,nationality:career.nationality,nationalityCode:nationalityCodes[career.nationality??''],cardStats,chronology:careerChronology(career),abbreviation:abbreviations[career.position]??'FUT',shirtNumber:careerShirtNumber(career),shirtName:shirtLabel(career.name,career.shirtName), successes:sorted(successes),advantages:sorted(advantages),setbacks:sorted(setbacks),injuries:career.injuries,legacy:career.legacy||'Carreira encerrada',clubs,trophies,totalTitles,
+ return {olderSeasons:(career.seasonHistory??[]).filter(s=>s.clubMatches===undefined).length,seasonCount:career.seasonHistory?.length??0,name:career.name,position:career.position,finalClub:career.club,nationality:career.nationality,nationalityCode:nationalityCodes[career.nationality??''],cardStats,sportingReputation:career.stats.reputacao,publicImage:recordedPublicImage(career),chronology:careerChronology(career),abbreviation:abbreviations[career.position]??'FUT',shirtNumber:careerShirtNumber(career),shirtName:shirtLabel(career.name,career.shirtName), successes:sorted(successes),advantages:sorted(advantages),setbacks:sorted(setbacks),injuries:career.injuries,legacy:career.legacy||'Carreira encerrada',clubs,trophies,totalTitles,
   knownOverall,bestValue,peakValueText:compactTransferMoney(bestValue),peakValueDetail:transferMoney(bestValue),partialOverall,fame:fameRating(career),prestige:prestigeRating(career),goals:career.goals,assists:career.assists,...recordedCareerParticipation(career),goalkeeping:goalkeeperRecord(career)}
 }
 export type LegacySummary=ReturnType<typeof buildLegacy>

@@ -1,3 +1,4 @@
+import {professionalTraitExplanation} from './reputation-metrics'
 import {useEffect,useRef,useState} from 'react'
 import {Award} from 'lucide-react'
 import type {Career} from './engine'
@@ -23,14 +24,14 @@ export default function CareerTraitNotice({career}:{career:Career}){
  },[notice])
  return <div className="vc-trait-notices" role="status" aria-live="polite" aria-atomic="true">
   {notice?.key===key&&<div className="vc-trait-notice"><Award aria-hidden="true" size={21}/>
-   <span><strong>{notice.traits.length===1?'Novo traço':'Novos traços'}</strong>{notice.traits.join(' · ')}</span>
+   <span><strong>{notice.traits.length===1?'Novo traço':'Novos traços'}</strong>{notice.traits.join(' · ')}{notice.traits.includes('Profissional exemplar')&&<small>{professionalTraitExplanation}</small>}</span>
    <button type="button" onClick={()=>setNotice(undefined)} aria-label="Fechar aviso de traços">×</button></div>}
  </div>
 }
 
 export function CareerTraitList({career}:{career:Career}){
  const traits=careerTraits(career)
- return traits.length?<ul className="vc-life-chips vc-athlete-traits" aria-label="Traços do atleta">
+ return traits.length?<><ul className="vc-life-chips vc-athlete-traits" aria-label="Traços do atleta">
   {traits.map(t=><li key={t}>{t}</li>)}
- </ul>:null
+ </ul>{traits.includes('Profissional exemplar')&&<p>{professionalTraitExplanation}</p>}</>:null
 }
