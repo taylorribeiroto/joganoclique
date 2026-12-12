@@ -1,0 +1,22 @@
+.vida-craque-shell .vc-season-goals{display:grid;gap:5px;margin:6px 0;min-width:0;color:#e4edf6;font-size:.79rem}
+.vida-craque-shell .vc-goals-drawer,.vida-craque-shell .vc-goal-result{border:1px solid #8ab0cb45;background:#111e2b;border-radius:7px}
+.vida-craque-shell .vc-goals-drawer summary{display:flex;align-items:center;gap:7px;min-height:33px;padding:4px 9px;line-height:1.35;list-style:none;cursor:pointer}
+.vida-craque-shell .vc-goals-drawer summary::-webkit-details-marker{display:none}
+.vida-craque-shell .vc-goals-drawer summary svg{flex:none;color:#9ecbf6}
+.vida-craque-shell .vc-goals-drawer summary svg:last-child{margin-left:auto}
+.vida-craque-shell .vc-goals-drawer[open] summary svg:last-child{transform:rotate(180deg)}
+.vida-craque-shell .vc-goals-drawer summary strong,.vida-craque-shell .vc-goal-options strong{color:#fff}
+.vida-craque-shell .vc-goals-body{display:grid;gap:6px;padding:0 8px 8px}
+.vida-craque-shell .vc-goals-body p,.vida-craque-shell .vc-goal-result p{margin:0;color:#d6e4f2;line-height:1.35}
+.vida-craque-shell .vc-goal-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,172px),1fr));gap:6px}
+.vida-craque-shell .vc-goal-options button,.vida-craque-shell .vc-goal-skip{min-height:36px;padding:7px 8px;border-radius:5px;border:1px solid #8ab0cb66;color:#e4edf6;text-align:left}
+.vida-craque-shell .vc-goal-options button{display:grid;gap:3px;background:#1b2c3d}
+.vida-craque-shell .vc-goal-options button small{font-size:.74rem;line-height:1.35}
+.vida-craque-shell .vc-goal-skip{justify-self:start;font-weight:700}
+.vida-craque-shell .vc-goal-options button:focus-visible,.vida-craque-shell .vc-goal-skip:focus-visible,.vida-craque-shell .vc-goals-drawer summary:focus-visible{outline:2px solid #aef1f7;outline-offset:1px}
+.vida-craque-shell .vc-goal-options button:disabled,.vida-craque-shell .vc-goal-skip:disabled{opacity:.6;cursor:not-allowed}
+.vida-craque-shell .vc-goal-result{display:flex;align-items:flex-start;padding:6px 8px;gap:7px}
+.vida-craque-shell .vc-goal-result svg{flex:none;color:#abc7dc;margin-top:1px}
+.vida-craque-shell .vc-goal-result[data-result="alcancada"] strong,.vida-craque-shell .vc-goal-result[data-result="alcancada"] svg{color:#a8eac4}
+.vida-craque-shell .vc-goal-result[data-result="nao-alcancada"] strong,.vida-craque-shell .vc-goal-result[data-result="nao-alcancada"] svg{color:#ffd192}
+.vida-craque-shell .vc-goals-history summary{min-height:27px;font-size:.73rem}

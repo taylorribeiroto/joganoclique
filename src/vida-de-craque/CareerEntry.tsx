@@ -1,5 +1,5 @@
 import {careerDuelHref,generateCareerDuelSeed} from './career-duel'
-import {useEffect,useState,type ComponentType} from 'react'
+import {lazy,Suspense,useEffect,useState,type ComponentType} from 'react'
 import {Heart} from 'lucide-react'
 import {accountsEnabled} from '../use-player-account'
 import GameCover from './GameCover'
@@ -11,6 +11,7 @@ import './career-title-screen.css'
 type Intent='arrive'|'play'|'history'
 type Props={goHome:()=>void;playFromEntry?:boolean}
 const loadCareer=()=>import('./VidaDeCraque')
+const CareerGallery=lazy(()=>import('./CareerGallery'))
 let prefetched:ReturnType<typeof loadCareer>|undefined
 function preloadCareer(){
  prefetched??=loadCareer().catch(error=>{prefetched=undefined;throw error})
@@ -24,6 +25,7 @@ export default function CareerEntry({goHome}:Pick<Props,'goHome'>){
  const [intent,setIntent]=useState<Intent|null>(onArrival)
  const [Main,setMain]=useState<ComponentType<Props>>()
  const [failed,setFailed]=useState(false)
+ const [gallery,setGallery]=useState(false)
  const [challenge]=useState(()=>readCareerChallenge(window.location.search))
  useEffect(()=>{
   if(!intent)return
@@ -52,8 +54,10 @@ export default function CareerEntry({goHome}:Pick<Props,'goHome'>){
   <GameCover challenge={challenge}
     onDuel={()=>{if(!intent)window.location.assign(careerDuelHref(generateCareerDuelSeed(),import.meta.env.BASE_URL+'vida-de-craque/'))}} hasSave={false} onPlay={()=>setIntent(x=>x??'play')} onExit={goHome}
     onAccountHistory={accountsEnabled?history:undefined}
+    onGallery={()=>{if(!intent)setGallery(true)}}
     onPrepare={()=>{void preloadCareer().catch(()=>{})}}
     entryLoading={pending} entryFeedback={issue}/>
+  {gallery&&<Suspense fallback={<p role="status">Abrindo galeria…</p>}><CareerGallery onClose={()=>setGallery(false)}/></Suspense>}
   <footer className="vc-console-foot"><span><Heart size={14} aria-hidden="true"/> Simulação independente. Clubes reais são apenas referências.</span></footer>
  </main></div>
 }

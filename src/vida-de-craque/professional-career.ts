@@ -37,7 +37,7 @@ import { drawCareerVariety, varietyHash } from './career-variety.ts'
 import { podcastInviteFor, podcastReplyFor } from './variety-podcast.ts'
 import {
  acknowledgeNews,activateCareerVariety,activateDilemmas,activateStoryPack,activeRecovery,applyCareerSideDecision,resolveBenchConversation,canRetireCareer,careerRoleThresholds,
- createCareer,currentEvent,decide,decideVeteran,earlyForeignOfferFor,featuredAbsenceLine,featuredMatchParticipation,featuredReturnCameo,featuredSuspended,finishAutomaticMatch,MAX_RETIREMENT_AGE,NEWS_LIMIT,
+ createCareer,currentEvent,decide,decideVeteran,earlyForeignOfferFor,featuredLineupLine,featuredMatchParticipation,featuredReturnCameo,finishAutomaticMatch,MAX_RETIREMENT_AGE,NEWS_LIMIT,
  eligibleMarketOffers,offerDuration,playerOverall,resolveDebutMemory,resolveNationalMoment,resolveEarlyForeignOffer,resolveMarket,resolveNaturalization,resolveRivalWindow,resolveRoleDecision,
  retireCareer,rivalWindowFor,ROLE_CHOICES,totalSteps,validCareer,veteranEvent,
  type Career,type Event,type FeaturedParticipation,type NewsOutcome,type Offer,type RoleChoice,
@@ -414,7 +414,7 @@ function matchDecision(s:ProfessionalSave,plan:PendingProfessionalMatch):Interna
  const match=prepareMatchView(s.career,prepared,plan)
  const participation=featuredMatchParticipation(prepared,prepared.pendingFixture!)
  if(participation!=='on-field')return {key:'partida-'+match.season+'-automatico',category:'clube',
-  title:featuredReturnCameo(prepared,match)?'Volta com minutos controlados':participation==='bench'?'Você ficou no banco':'Fora da partida',context:featuredAbsenceLine(participation,featuredSuspended(prepared,match),featuredReturnCameo(prepared,match)),
+  title:featuredReturnCameo(prepared,match)?'Volta com minutos controlados':participation==='bench'?'Você ficou no banco':'Fora da partida',context:featuredLineupLine(prepared,prepared.pendingFixture!),
   actions:[option('match','automatico','Partida simulada','Placar registrado no calendário.','automatico')],match,automaticMatch:true}
  const during=match.status==='live'
  if(match.status==='week')return {key:'partida-'+match.season+'-semana',category:'clube',
@@ -436,7 +436,7 @@ function matchDecision(s:ProfessionalSave,plan:PendingProfessionalMatch):Interna
  return {key:'partida-'+match.season+(during?'-durante':'-pre'),category:'clube',
   title:during?'57 minutos: como ajustar o time?':'Antes do apito: qual é o plano?',
   context:during?'O primeiro lance já foi simulado. Defina o que o time fará na chance dos 57 minutos. O placar vai definir se ainda haverá uma decisão no fim.':
-   'Esta é a partida em destaque do calendário simulado. Escolha a abordagem do primeiro lance ou deixe a comissão simular o jogo.',
+   featuredLineupLine(prepared,prepared.pendingFixture!)+' Escolha a abordagem do primeiro lance ou deixe a comissão simular o jogo.',
   actions:professionalTactics.filter(t=>!during||t.id!=='automatico').map(t=>option('match',t.id,t.label,t.detail,t.id)),
   match}
 }
@@ -663,7 +663,7 @@ function applyChoice(s:ProfessionalSave,id:string,enhanced:boolean,automatic:boo
    absence=participation
    career=replaySeasonChoice(career,plan,{tactics:[]})
    matchResult=finishedMatch(career,plan).view
-   routineResult=featuredAbsenceLine(participation,featuredSuspended(prepared,fixture),featuredReturnCameo(prepared,fixture))+' '+finalMatchReport(matchResult,true)
+   routineResult=featuredLineupLine(prepared,fixture)+' '+finalMatchReport(matchResult,true)
   }
  }
  if(action.kind==='match'&&s.pendingMatch){
@@ -707,7 +707,7 @@ function applyChoice(s:ProfessionalSave,id:string,enhanced:boolean,automatic:boo
   }
   if(absent)absence=participation
   const disciplinary=career.newsArchive?.find(n=>n.id===career.seed+'-campo-'+matchResult!.season+'-expulsao')?.future
-  routineResult=(absence?featuredAbsenceLine(absence,featuredSuspended(prepared,matchResult),featuredReturnCameo(prepared,matchResult))+' ':'')+
+  routineResult=(absence?featuredLineupLine(prepared,prepared.pendingFixture!)+' ':'')+
    finalMatchReport(matchResult,selected==='automatico',absent?undefined:plan.derbyPrep)+(disciplinary?' '+disciplinary:'')+(recorded.matchEffects?' '+recorded.matchEffects:'')
  }else if(action.kind==='routine'){
   const chosen=previewRoutine(s,action.impact??{},action.cost??0)
