@@ -122,7 +122,8 @@ export function createProfessionalCareer(career:Career,enhanced=false,commercial
  const independent={...createCareer(career.name,career.position,'lenda',career.seed>>>0,
   career.shirtName,career.dominantFoot,career.shirtNumber,career.clubId,
   career.nationality,career.startAge,career.agent,career.lifestyle,career.renownedAgentId),
-  ...(career.pressLanguage!==undefined?{pressLanguage:career.pressLanguage}:{}),negotiationPriority:career.negotiationPriority}
+  ...(career.pressLanguage!==undefined?{pressLanguage:career.pressLanguage}:{}),
+  ...(career.firstSeasonGuide===1?{firstSeasonGuide:1 as const}:{}),negotiationPriority:career.negotiationPriority}
  const started=activateStoryPack(activateDilemmas(enhanced?activateCelebrityWorld(activateCareerLife(activateCareerEvolution(activateCareerChronology(activateCareerVariety(independent))))):independent))
  return {version:1,routineQualityVersion:1,benchConversationVersion:1,...(enhanced&&commercial?{cadenceVersion:1 as const}:{}),career:commercial?activateSeasonFinance(enableCareerCommercial(started)):started,decisionCount:0,
   seasonProgress:0,routine:fresh(),recentRoutine:[],seasonRoutine:[],...(enhanced?{matchChoicesVersion:1}:{})}

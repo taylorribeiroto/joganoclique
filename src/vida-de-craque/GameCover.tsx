@@ -1,4 +1,7 @@
 import { useState, type ReactNode } from 'react'
+import {DUEL_PLAYER,careerDuelInviteText} from './career-duel'
+import DuelShareControls from './DuelShareControls'
+import './career-duel.css'
 import { Archive, ArrowLeft, Crown, Gamepad2, GitBranch, House, Layers, Play, Star, Target, Trophy } from 'lucide-react'
 
 export const gameCoverPath='vida-de-craque-media/estadio-carreira.webp'
@@ -16,9 +19,10 @@ const sections={
  career:{title:'Sua carreira',copy:'Dispute espaço no elenco, mude de clube e monte seu legado. Seu progresso fica salvo neste navegador.'},
 }
 
-export default function GameCover({challenge,hasSave,onPlay,onExit,onProfessional,onChooseMode,onAccountHistory,onLastLegacy,onPrepare,entryLoading,entryFeedback}:{challenge?:number;hasSave:boolean;onPlay:()=>void;onExit:()=>void;onProfessional?:()=>void;onChooseMode?:()=>void;onAccountHistory?:()=>void;onLastLegacy?:()=>void;onPrepare?:()=>void;entryLoading?:boolean;entryFeedback?:ReactNode}){
+export default function GameCover({challenge,duelSeed,onDuel,hasSave,onPlay,onExit,onProfessional,onChooseMode,onAccountHistory,onLastLegacy,onPrepare,entryLoading,entryFeedback}:{challenge?:number;duelSeed?:number;onDuel?:()=>void;hasSave:boolean;onPlay:()=>void;onExit:()=>void;onProfessional?:()=>void;onChooseMode?:()=>void;onAccountHistory?:()=>void;onLastLegacy?:()=>void;onPrepare?:()=>void;entryLoading?:boolean;entryFeedback?:ReactNode}){
  const [panel,setPanel]=useState<Panel>('home')
- const action=hasSave?'Continuar minha carreira':challenge!==undefined?'Jogar o desafio':'Jogar agora'
+ const duel=duelSeed!==undefined
+ const action=duel?(hasSave?'Continuar o duelo':onLastLegacy?'Ver resultado do duelo':'Jogar o duelo'):hasSave?'Continuar minha carreira':challenge!==undefined?'Jogar o desafio':'Jogar agora'
  const activePanel=panel==='home'?null:sections[panel]
  return <section className="vc-cover vc-title-screen" aria-labelledby="vc-game-title">
   <img className="vc-cover-art" src={import.meta.env.BASE_URL+gameCoverPath} alt="" fetchPriority="high"/>
@@ -34,7 +38,8 @@ export default function GameCover({challenge,hasSave,onPlay,onExit,onProfessiona
    <button type="button" className="vc-title-enter" onClick={onPlay} onPointerEnter={e=>{if(e.pointerType==='mouse')onPrepare?.()}} onFocus={onPrepare} aria-disabled={entryLoading}>Entrar</button>
   </header>
   <div className="vc-cover-copy vc-title-copy">
-   {challenge!==undefined&&<div className="vc-cover-challenge"><Target size={18} aria-hidden="true"/> <span>DESAFIO DE CARREIRA</span> <strong>{challenge} OVR</strong></div>}
+   {!duel&&challenge!==undefined&&<div className="vc-cover-challenge"><Target size={18} aria-hidden="true"/> <span>DESAFIO DE CARREIRA</span> <strong>{challenge} OVR</strong></div>}
+   {duel&&<div className="vc-cover-challenge"><Target size={18} aria-hidden="true"/> <span>DUELO ENTRE AMIGOS</span> <strong>{DUEL_PLAYER.modeLabel}</strong></div>}
    <div className="vc-title-wordmark">
     <div className="vc-title-kicker">Modo carreira</div>
     <Crown className="vc-title-crown" size={46} aria-hidden="true"/>
@@ -43,7 +48,7 @@ export default function GameCover({challenge,hasSave,onPlay,onExit,onProfessiona
    {activePanel?<section className="vc-title-panel" aria-live="polite" aria-label={activePanel.title}>
     <h2>{activePanel.title}</h2><p>{activePanel.copy}</p>
    </section>:<>
-    <p>{challenge!==undefined?'Alcance o geral do desafio e compartilhe o seu resultado.':'Da base ao estrelato. Suas escolhas dentro e fora de campo moldam sua carreira, sua fama e seu legado.'}</p>
+    <p>{duel?DUEL_PLAYER.name+' · '+DUEL_PLAYER.position+' · '+DUEL_PLAYER.club+' · '+DUEL_PLAYER.startAge+' anos. Todos começam iguais. A carreira e o resultado deste duelo ficam separados do seu jogo normal.':challenge!==undefined?'Alcance o geral do desafio e compartilhe o seu resultado.':'Da base ao estrelato. Suas escolhas dentro e fora de campo moldam sua carreira, sua fama e seu legado.'}</p>
     <ul className="vc-title-perks">
      <li><GitBranch aria-hidden="true"/><span>Tome decisões<br/> de carreira</span></li>
      <li><Trophy aria-hidden="true"/><span>Construa<br/> seu legado</span></li>
@@ -51,8 +56,13 @@ export default function GameCover({challenge,hasSave,onPlay,onExit,onProfessiona
     </ul>
    </>}
    <button type="button" onClick={onPlay} onPointerEnter={e=>{if(e.pointerType==='mouse')onPrepare?.()}} onFocus={onPrepare} aria-disabled={entryLoading} className="vc-arcade-cta vc-title-play"><Play size={25} fill="currentColor" aria-hidden="true"/><span>{action}</span></button>
+   {duel&&<section className="vc-duel-invite" aria-label="Convite do duelo">
+    <DuelShareControls text={careerDuelInviteText(duelSeed)} label="Copiar convite" whatsLabel="Convidar pelo WhatsApp"/>
+    <a href={import.meta.env.BASE_URL+'vida-de-craque/'}>Voltar à carreira normal</a>
+   </section>}
+   {!duel&&onDuel&&<button type="button" className="vc-title-pro" onClick={onDuel} aria-disabled={entryLoading}><Target size={18} aria-hidden="true"/> Desafiar amigos</button>}
    {onAccountHistory&&<button type="button" className="vc-title-pro" onClick={onAccountHistory} aria-disabled={entryLoading}><Archive size={18} aria-hidden="true"/> Meu histórico</button>}
-   {onLastLegacy&&<button type="button" className="vc-title-pro" onClick={onLastLegacy}><Trophy size={18} aria-hidden="true"/> Ver último legado</button>}
+   {!duel&&onLastLegacy&&<button type="button" className="vc-title-pro" onClick={onLastLegacy}><Trophy size={18} aria-hidden="true"/> Ver último legado</button>}
    {onChooseMode&&<button type="button" className="vc-title-pro" onClick={onChooseMode}><Layers size={18} aria-hidden="true"/> Escolher modo</button>}
    {entryFeedback&&<div className="vc-entry-feedback">{entryFeedback}</div>}
    {onProfessional&&<button type="button" className="vc-title-pro" onClick={onProfessional}><Trophy size={18} aria-hidden="true"/> Modo Profissional</button>}

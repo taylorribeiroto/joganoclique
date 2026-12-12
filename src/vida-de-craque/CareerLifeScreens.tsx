@@ -1,4 +1,5 @@
 import {familyRelocationView,type FamilyRelocationChoice} from './family-relocation'
+import {FAMILY_RELOCATION_FOCUS} from './career-opportunities'
 import {careerTraits} from './career-traits'
 import GoalkeeperPerformance from './GoalkeeperPerformance'
 import {goalkeeperRecord} from './goalkeeper-record'
@@ -40,10 +41,11 @@ function Screen({season,onBack,headingId,name,kind,subtitle,Icon,children}:Secti
   {onBack&&<div className="vc-life-footer"><button type="button" className="vc-life-action" onClick={onBack}><ArrowLeft size={17} aria-hidden="true"/> Voltar à Central</button></div>}
  </section>
 }
-function Box({title,children,Icon}:{title:string;children:ReactNode;Icon?:LucideIcon}){
- const id=useId()
+function Box({title,children,Icon,headingId}:{title:string;children:ReactNode;Icon?:LucideIcon;headingId?:string}){
+ const fallback=useId()
+ const id=headingId??fallback
  return <section className="vc-life-box" aria-labelledby={id}>
-  <h3 id={id}>{Icon&&<Icon size={20} aria-hidden="true"/>}{title}</h3>
+  <h3 id={id} tabIndex={headingId?-1:undefined}>{Icon&&<Icon size={20} aria-hidden="true"/>}{title}</h3>
   {children}
  </section>
 }
@@ -252,7 +254,7 @@ export function RelationshipsScreen({career,name='Relacionamentos',onChooseLifes
    {!onChooseLifestyle&&career.lifestyle&&<LifestyleSummary value={career.lifestyle}/>}
    <PendingChoice title="Abrir decisão de vida pessoal" onClick={onPendingChoice}/>
   </Box>
-  {relocation&&<Box title="Planejar a mudança da família" Icon={Home}>
+  {relocation&&<Box title="Planejar a mudança da família" Icon={Home} headingId={FAMILY_RELOCATION_FOCUS}>
    <p>A assinatura foi em {relocation.to}; a família está em {relocation.from}. Faça um plano nesta temporada, sem reabrir o contrato.</p>
    <div className="vc-life-training-grid">{relocation.choices.map(item=><div className="vc-life-preview" key={item.id}>
     <button type="button" className="vc-life-action" disabled={relocationBusy||!onRelocate||!!item.reason}

@@ -1,0 +1,16 @@
+.vc-duel-invite .vc-title-pro,.vc-duel-share .vc-title-pro{min-height:44px;text-decoration:none}
+.vc-duel-share{display:grid;gap:6px;margin-top:8px;max-width:100%}
+.vc-duel-share-actions{display:flex;gap:8px;flex-wrap:wrap}
+.vc-duel-share [role=status],.vc-duel-manual label{color:#d5ffc9;font-size:.8rem}
+.vc-duel-manual{display:grid;gap:4px}
+.vc-duel-manual textarea{display:block;width:100%;min-width:0;border:1px solid #59896a;border-radius:7px;background:#081e20;color:#eaffdf;padding:8px;font:inherit;resize:vertical}
+.vc-duel-result{background:#0c2626;border:1px solid #5c8c57;border-radius:.85rem;padding:.75rem;margin:0 0 .8rem;color:#effdea;min-width:0;overflow-wrap:anywhere}
+.vc-duel-result>span{font-size:.74rem;font-weight:800;color:#bfed79}
+.vc-duel-result h2{font-size:1.23rem;margin:.2rem 0 .5rem}
+.vc-duel-result dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,7.5rem),1fr));gap:6px;margin:0 0 .6rem}
+.vc-duel-result dl div{background:#132f29;border-radius:.45rem;padding:.46rem}
+.vc-duel-result dt{font-size:.78rem;color:#cae4ca}
+.vc-duel-result dd{font-weight:800;margin:0}
+.vc-duel-result p{font-size:.84rem}
+.vc-duel-invite a{color:#e2ffac;text-decoration:underline;text-underline-offset:.2rem}
+.vc-duel-invite a:focus-visible{outline:2px solid #e2ffac}

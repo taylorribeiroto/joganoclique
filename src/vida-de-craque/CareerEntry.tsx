@@ -1,3 +1,4 @@
+import {careerDuelHref,generateCareerDuelSeed} from './career-duel'
 import {useEffect,useState,type ComponentType} from 'react'
 import {Heart} from 'lucide-react'
 import {accountsEnabled} from '../use-player-account'
@@ -48,7 +49,8 @@ export default function CareerEntry({goHome}:Pick<Props,'goHome'>){
  return <div className="vc-console-scene vc-pro-arena vc-entry-shell"><main
   className="vida-craque-shell vc-compact-shell vc-gameface vc-console vc-arena-unified vc-setup-shell vc-title-shell"
   data-game-scene="field" aria-label="Vida de Craque">
-  <GameCover challenge={challenge} hasSave={false} onPlay={()=>setIntent(x=>x??'play')} onExit={goHome}
+  <GameCover challenge={challenge}
+    onDuel={()=>{if(!intent)window.location.assign(careerDuelHref(generateCareerDuelSeed(),import.meta.env.BASE_URL+'vida-de-craque/'))}} hasSave={false} onPlay={()=>setIntent(x=>x??'play')} onExit={goHome}
     onAccountHistory={accountsEnabled?history:undefined}
     onPrepare={()=>{void preloadCareer().catch(()=>{})}}
     entryLoading={pending} entryFeedback={issue}/>

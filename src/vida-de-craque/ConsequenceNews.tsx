@@ -1,5 +1,5 @@
 import { isPrivateSocialDecision } from './private-social-event'
-import { ArrowRight, ClipboardCheck, Newspaper } from 'lucide-react'
+import { ArrowRight, ClipboardCheck, Newspaper, UsersRound } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { playerOverall, type Career, type NewsOutcome } from './engine'
 import { formatPressImpactValue, type PressFact, type PressImpact } from './press-facts'
@@ -10,6 +10,7 @@ import CurrentPlayerCard from './CurrentPlayerCard'
 import ClubArrivalScreen from './ClubArrivalScreen'
 import { isSecondaryEdition } from './decision-result'
 import { activeClubArrival, type ClubArrival } from './club-arrival'
+import {familyRelocationShortcut,type CareerOpportunity} from './career-opportunities'
 import TrophyMoment from './TrophyMoment'
 import { rememberTeamTitles, unseenTeamTitles, type TeamTitle, type TrophyScope } from './trophy-moment'
 import './consequence-news.css'
@@ -27,10 +28,16 @@ function ImpactRows({values}:{values:readonly PressImpact[]}){
   <strong>{i.delta>0?'+':'−'}{formatPressImpactValue(Math.abs(i.delta),i.unit)}</strong>
  </li>)}</ul>
 }
-export function DecisionConsequence({career,title,detail,choice,tone,impacts,story,onContinue,onOpenJournal,feature,arrival,arrivalKey,teamTitles,trophyScope='offline'}:{
+type ReceiptLinks={onOpenFamily?:()=>void;opportunity?:CareerOpportunity;onOpenOpportunity?:(kind:CareerOpportunity['kind'])=>void}
+
+function FamilyRelocationLink({onOpen}:{onOpen:()=>void}){
+ return <button type="button" className="vc-world-read" onClick={onOpen}><UsersRound size={16} aria-hidden="true"/> Planejar a mudança da família</button>
+}
+
+export function DecisionConsequence({career,title,detail,choice,tone,impacts,story,onContinue,onOpenJournal,feature,arrival,arrivalKey,teamTitles,trophyScope='offline',onOpenFamily,opportunity,onOpenOpportunity}:{
  career:Career;title:string;detail:string;choice?:string;tone?:NewsOutcome['tone'];impacts:readonly PressImpact[];
  story?:PressFact;onContinue:()=>void;onOpenJournal?:()=>void;feature?:ReactNode;arrival?:ClubArrival;arrivalKey?:string;teamTitles?:readonly TeamTitle[];trophyScope?:TrophyScope
-}){
+}&ReceiptLinks){
  const [manualPaper,setManualPaper]=useState<string>()
  const [closedPaper,setClosedPaper]=useState<string>()
  const [viewedTitle,setViewedTitle]=useState(false)
@@ -78,6 +85,10 @@ export function DecisionConsequence({career,title,detail,choice,tone,impacts,sto
   rememberHeadline(trophyScope,career,openPaper.id)
   setClosedPaper(openPaper.id)
  }
+ const opportunityButton=(before?:()=>void)=>opportunity&&onOpenOpportunity&&<button type="button" className="vc-world-read" onClick={()=>{
+  before?.()
+  onOpenOpportunity(opportunity.kind)
+ }}>{opportunity.label} <ArrowRight size={16} aria-hidden="true"/></button>
  const showResult=()=>{
   leavePaper()
   requestAnimationFrame(()=>{
@@ -98,7 +109,13 @@ export function DecisionConsequence({career,title,detail,choice,tone,impacts,sto
    if(arrivalReceipt)rememberHeadline(trophyScope,career,arrivalReceipt)
    setViewedArrival(true)
    if(!automatic)requestAnimationFrame(()=>resultAnchor.current?.focus({preventScroll:true}))
-  }}>{automatic?'Continuar para a manchete':'Ver a consequência'} <ArrowRight size={18} aria-hidden="true"/></button></div>
+  }}>{automatic?'Continuar para a manchete':'Ver a consequência'} <ArrowRight size={18} aria-hidden="true"/></button>
+  {onOpenFamily&&familyRelocationShortcut(career,arrival)&&<FamilyRelocationLink onOpen={()=>{
+   if(arrivalReceipt)rememberHeadline(trophyScope,career,arrivalReceipt)
+   setViewedArrival(true)
+   onOpenFamily()
+  }}/>}
+  </div>
  </section>
  const values=sortedImpacts(impacts).filter(i=>i.key!=='rating')
  const previousOverall=impacts.find(i=>i.key==='rating')?.before??(career.decisionPresentation?playerOverall(career):career.previousOverall)
@@ -115,10 +132,11 @@ export function DecisionConsequence({career,title,detail,choice,tone,impacts,sto
       Continuar minha carreira <ArrowRight size={19} aria-hidden="true"/>
      </button>
      <button type="button" className="vc-world-read" onClick={showResult}>Ver a consequência completa</button>
+     {opportunityButton(leavePaper)}
     </div>
-   </div>:<button type="button" className="vc-world-continue" onClick={automatic?showResult:()=>{leavePaper();onContinue()}}>
+   </div>:<div className="vc-result-actions"><button type="button" className="vc-world-continue" onClick={automatic?showResult:()=>{leavePaper();onContinue()}}>
     {automatic?'Ver a consequência':'Continuar minha carreira'} <ArrowRight size={19} aria-hidden="true"/>
-   </button>}/>
+   </button>{opportunityButton(leavePaper)}</div>}/>
  </section>
  return <section className="vc-result-sheet" ref={resultAnchor} tabIndex={-1} aria-label="Consequência da escolha">
   <div className="vc-result-overline"><ClipboardCheck size={17} aria-hidden="true"/> CONSEQUÊNCIA DA ESCOLHA</div>
@@ -135,11 +153,12 @@ export function DecisionConsequence({career,title,detail,choice,tone,impacts,sto
    {available?<><button type="button" className="vc-world-continue" onClick={()=>setManualPaper(available.id)}><Newspaper size={18} aria-hidden="true"/> Ver manchete <ArrowRight size={18} aria-hidden="true"/></button>
     <button type="button" className="vc-result-skip" onClick={onContinue}>Seguir sem ler</button></>:
    <button type="button" className="vc-world-continue" onClick={onContinue}>Continuar minha carreira <ArrowRight size={18} aria-hidden="true"/></button>}
+   {opportunityButton()}
   </div>
  </section>
 }
 
-export default function ConsequenceNews({career,news,onContinue,onOpenJournal}:{career:Career;news:NewsOutcome;onContinue:()=>void;onOpenJournal?:()=>void}){
+export default function ConsequenceNews({career,news,onContinue,onOpenJournal,onOpenFamily,opportunity,onOpenOpportunity}:{career:Career;news:NewsOutcome;onContinue:()=>void;onOpenJournal?:()=>void}&ReceiptLinks){
  const presentation=career.decisionPresentation
  const arrival=activeClubArrival(career,news.clubArrival)
  const financeReceipt=news.eventId==='vida-balanco-privado'
@@ -153,12 +172,19 @@ export default function ConsequenceNews({career,news,onContinue,onOpenJournal}:{
     <div className="vc-result-actions"><button type="button" className="vc-world-continue" onClick={()=>{
      rememberHeadline('offline',career,'club-arrival:'+news.id)
      onContinue()
-    }}>Continuar minha carreira <ArrowRight size={18} aria-hidden="true"/></button></div>
+    }}>Continuar minha carreira <ArrowRight size={18} aria-hidden="true"/></button>
+    {onOpenFamily&&familyRelocationShortcut(career,arrival)&&<FamilyRelocationLink onOpen={()=>{
+     rememberHeadline('offline',career,'club-arrival:'+news.id)
+     onOpenFamily()
+    }}/>}
+    </div>
    </section>
   }
   return <section className="vc-world-pending vc-result-newspaper" aria-label="Outra manchete da carreira">
    <WorldBreakingNews key={news.id} career={career} news={news} story={story} onOpenJournal={onOpenJournal}
-    controls={<button type="button" className="vc-world-continue" onClick={onContinue}>Continuar minha carreira <ArrowRight size={18} aria-hidden="true"/></button>}/>
+    controls={<div className="vc-result-actions"><button type="button" className="vc-world-continue" onClick={onContinue}>Continuar minha carreira <ArrowRight size={18} aria-hidden="true"/></button>
+     {opportunity&&onOpenOpportunity&&<button type="button" className="vc-world-read" onClick={()=>onOpenOpportunity(opportunity.kind)}>{opportunity.label} <ArrowRight size={16} aria-hidden="true"/></button>}
+    </div>}/>
   </section>
  }
  const measured=presentation?.resultId===news.id?presentation.impacts:news.press?.impacts??[]
@@ -166,5 +192,5 @@ export default function ConsequenceNews({career,news,onContinue,onOpenJournal}:{
   detail={news.summary} tone={news.tone} impacts={measured}
   arrival={arrival} arrivalKey={news.id}
   teamTitles={presentation?.resultId===news.id?presentation.teamTitles:undefined}
-  story={story} onContinue={onContinue} onOpenJournal={onOpenJournal}/>
+  story={story} onContinue={onContinue} onOpenJournal={onOpenJournal} onOpenFamily={onOpenFamily} opportunity={opportunity} onOpenOpportunity={onOpenOpportunity}/>
 }

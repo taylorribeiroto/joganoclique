@@ -1,0 +1,13 @@
+.vc-first-season{display:flex;align-items:center;gap:.56rem;min-width:0;padding:.48rem .64rem;margin:0 0 .52rem;
+ border:1px solid #abc95678;border-radius:.52rem;background:#182a22;color:#eaffae;line-height:1.28}
+.vc-first-season>svg{flex:none}
+.vc-first-season>div{min-width:0;overflow-wrap:anywhere}
+.vc-first-season strong{display:block;color:#edffb4;font-size:.88rem}
+.vc-first-season p{margin:.14rem 0 0;color:#e4eddf;font-size:.75rem}
+@media(max-width:720px){
+ .vida-craque-shell .vc-moment-hero[data-compact-opening]{min-height:0;align-items:center}
+ .vida-craque-shell .vc-moment-hero[data-compact-opening] .vc-moment-summary{font-size:.81rem}
+ .vida-craque-shell .vc-moment-hero[data-compact-opening] .vc-moment-label{display:none}
+ .vida-craque-shell .vc-moment-hero[data-compact-opening] .vc-moment-hero-copy{padding:.56rem .65rem}
+ .vida-craque-shell.vc-console .vc-entry-role[data-compact-opening] .vc-role-option{min-height:4rem;padding-block:.42rem}
+}
