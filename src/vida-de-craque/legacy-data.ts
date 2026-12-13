@@ -1,7 +1,8 @@
 import {recordedPublicImage,SPORTING_REPUTATION_LABEL} from './reputation-metrics.ts'
 import {goalkeeperRecord,recordedCareerParticipation} from './goalkeeper-record.ts'
 import { careerShirtNumber } from './field-career.ts'
-import { careerMarketValue, fameRating, playerOverall, prestigeRating, shirtLabel, type Career, type Stat } from './engine.ts'
+import { restoreHeadline } from './headline-archive.ts'
+import { careerMarketValue, fameRating, playerOverall, prestigeRating, shirtLabel, type Career, type NewsOutcome, type Stat } from './engine.ts'
 import { compactTransferMoney,transferMoney } from './transfer-currency.ts'
 
 export type TrophyGroup={name:string;count:number}
@@ -21,20 +22,47 @@ function careerChronology(career:Career):CareerChapter[]{
   return chapters.get(age)!
  }
  for(const season of career.seasonHistory??[])at(season.age).seasons.push(season)
- const covered=new Set<string>()
- for(const news of career.newsArchive??[]){
-  if(!news.choice)continue
-  covered.add(news.age+'|'+news.choice)
-  if(news.eventId==='transferencia')covered.add(news.age+'|transferencia')
+ // The compact press archive is read-only here: it has choices, but no exact impacts.
+ const detailed=career.newsArchive??[]
+ const sourceKey=(news:Pick<NewsOutcome,'id'|'choice'>)=>'news-'+news.id+'|'+news.choice
+ const sourceIds=new Set(detailed.map(sourceKey))
+ const seen=new Set<string>()
+ const representedMarket=new Set<string>()
+ const represented=new Map<string,{title:string;result:string}[]>()
+ const comparable=(s:string)=>s.normalize('NFC').replace(/\s+/g,' ').trim().toLocaleLowerCase('pt-BR')
+ function add(news:Pick<NewsOutcome,'id'|'age'|'eventId'|'choice'|'headline'|'summary'|'club'|'injury'|'impacts'>,id:string){
+  if(!news.choice.trim()||seen.has(id))return
+  seen.add(id)
+  const key=news.age+'|'+comparable(news.choice)
+  const entry={title:comparable(news.headline),result:comparable(news.summary)}
+  represented.set(key,[...(represented.get(key)??[]),entry])
+  if(news.eventId==='transferencia'&&news.club){
+   const marketChoice=news.choice.startsWith('Ficar em ')?'Permanecer em '+news.club:
+    news.choice.startsWith('Ir por empréstimo ao ')?'Empréstimo para '+news.club:news.choice
+   representedMarket.add(news.age+'|'+comparable(marketChoice))
+  }
   const labels=(direction:'up'|'down')=>(news.impacts??[]).filter(x=>x.direction===direction).map(x=>statData[x.stat]?.label).filter(Boolean)
   const costs=labels('down')
   if(news.injury)costs.push('Afastamento por lesão')
   at(news.age).decisions.push({id:news.id,label:news.choice,title:news.headline,club:news.club,
    result:limitText(news.summary),gains:labels('up'),costs})
  }
+ for(const news of detailed)add(news,sourceKey(news))
+ for(const [i,row] of (career.headlineArchive??[]).entries()){
+  if(sourceIds.has(row[0]))continue
+  const news=restoreHeadline(row,i).news
+  if(news?.eventId)add(news,row[0])
+ }
  for(const [i,log] of career.history.entries()){
-  if(!log.choice||/^Rodada |^(Destaques da temporada|Fim de temporada)$/.test(log.title)||
-   covered.has(log.age+'|'+log.choice)||(/^Mercado de transferências/.test(log.title)&&covered.has(log.age+'|transferencia')))continue
+  if(!log.choice||/^Rodada |^(Destaques da temporada|Fim de temporada)$/.test(log.title))continue
+  const key=log.age+'|'+comparable(log.choice),title=comparable(log.title),result=comparable(log.outcome)
+  if(/^Mercado de transferências/.test(log.title)&&representedMarket.has(key))continue
+  // Older logs don't have source IDs. A matching button label alone is not a match.
+  if(represented.get(key)?.some(n=>n.title===title||n.title===title+': '+comparable(log.choice)||
+   result.length>=32&&(n.result===result||n.result.startsWith(result+' ')||n.result.includes('. '+result))))continue
+  const fingerprint=JSON.stringify([key,title,result])
+  if(seen.has(fingerprint))continue
+  seen.add(fingerprint)
   at(log.age).decisions.push({id:'legacy-'+i,label:log.choice,title:log.title,result:limitText(log.outcome),gains:[],costs:[]})
  }
  return [...chapters.values()].sort((a,b)=>a.age-b.age).map(chapter=>({...chapter,seasons:chapter.seasons.sort((a,b)=>a.season-b.season)}))

@@ -42,7 +42,7 @@ import {
  retireCareer,rivalWindowFor,ROLE_CHOICES,totalSteps,validCareer,veteranEvent,
  type Career,type Event,type FeaturedParticipation,type NewsOutcome,type Offer,type RoleChoice,
 } from './engine.ts'
-import { SavedPreparationUnavailable, finalMatchReport, fullMatchView, offersLateChance,professionalFieldScene, offersSetPiece, prepareMatchView, previewSeasonChoice, professionalTactics, replaySeasonChoice, validMatchView, validPendingMatch,
+import { SavedPreparationUnavailable, finalMatchReport, fullMatchView, offersLateChance,professionalFieldScene, offersSetPiece, prepareMatchView, previewSeasonChoice, professionalTactics, veteranOpeningTactics, replaySeasonChoice, validMatchView, validPendingMatch,
  type PendingProfessionalMatch,type ProfessionalMatchView } from './professional-matches.ts'
 import { derbyPreparations, isDerbyPreparation, lateChanceOptions, setPieceOptions, type MatchAction,type MatchChoice,type SetPieceChoice } from './matches.ts'
 import { applyGoalCelebration, celebrationOptions, goalMomentFor, goalMomentStory, goalMomentTitle, validGoalMoment, type GoalMoment } from './goal-moments.ts'
@@ -433,11 +433,12 @@ function matchDecision(s:ProfessionalSave,plan:PendingProfessionalMatch):Interna
   title:'57 minutos: quem bate a falta?',
   context:'Falta na entrada da área. Você chega à bola na mesma hora do cobrador do time; também dá para chamar a jogada ensaiada.',
   actions:setPieceOptions.map(t=>option('match',t.id,t.label,t.detail,t.id)),match}
+ const veteran=!during?veteranOpeningTactics(prepared,prepared.pendingFixture!):undefined
  return {key:'partida-'+match.season+(during?'-durante':'-pre'),category:'clube',
-  title:during?'57 minutos: como ajustar o time?':'Antes do apito: qual é o plano?',
+  title:during?'57 minutos: como ajustar o time?':veteran?.title??'Antes do apito: qual é o plano?',
   context:during?'O primeiro lance já foi simulado. Defina o que o time fará na chance dos 57 minutos. O placar vai definir se ainda haverá uma decisão no fim.':
-   featuredLineupLine(prepared,prepared.pendingFixture!)+' Escolha a abordagem do primeiro lance ou deixe a comissão simular o jogo.',
-  actions:professionalTactics.filter(t=>!during||t.id!=='automatico').map(t=>option('match',t.id,t.label,t.detail,t.id)),
+   featuredLineupLine(prepared,prepared.pendingFixture!)+' '+(veteran?.story??'Escolha a abordagem do primeiro lance ou deixe a comissão simular o jogo.'),
+  actions:(veteran?.tactics??professionalTactics).filter(t=>!during||t.id!=='automatico').map(t=>option('match',t.id,t.label,t.detail,t.id)),
   match}
 }
 

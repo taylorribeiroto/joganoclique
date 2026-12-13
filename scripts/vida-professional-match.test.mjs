@@ -401,3 +401,22 @@ test('Profissional: DNP novo não acrescenta escolha nem espera; save antigo ign
  assert.deepEqual(row,result)
  assert.equal(resumed.career.fame,next.career.fame)
 })
+
+test('pré-jogo veterano varia por contexto no mesmo espaço e preserva IDs, inclusive simulação',async()=>{
+ const {veteranOpeningTactics,professionalTactics}=await import('../src/vida-de-craque/professional-matches.ts')
+ const base={club:'Criciúma',away:'Outro',season:17}
+ assert.equal(veteranOpeningTactics({age:31,position:'Centroavante'},base),undefined)
+ const cases=[
+  [{age:32,position:'Centroavante'},base],
+  [{age:33,position:'Centroavante'},{...base,away:'Criciúma'}],
+  [{age:34,position:'Centroavante'},{...base,season:18}],
+  [{age:34,position:'Goleiro'},{...base,season:18}],
+  [{age:34,position:'Goleiro'},{...base,season:18,competition:'cup'}],
+ ]
+ const menus=cases.map(([player,fixture])=>veteranOpeningTactics(player,fixture))
+ assert.equal(new Set(menus.map(m=>m.title)).size,menus.length)
+ for(const menu of menus){
+  assert.deepEqual(menu.tactics.map(x=>x.id),professionalTactics.map(x=>x.id))
+  assert.notDeepEqual(menu.tactics.slice(0,3).map(x=>x.label),professionalTactics.slice(0,3).map(x=>x.label))
+ }
+})

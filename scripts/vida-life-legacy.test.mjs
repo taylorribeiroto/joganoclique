@@ -80,3 +80,24 @@ test('legado mantém reputação esportiva e imagem pública independentes, sem 
  assert.equal(old.publicImage,undefined)
  assert.equal(old.sportingReputation,100)
 })
+
+test('o legado recupera uma decisão arquivada sem inventar impactos ou duplicar a edição completa',async()=>{
+ const {buildLegacy}=await import('../src/vida-de-craque/legacy-data.ts')
+ const c=career()
+ const news={id:'publico-19',age:19,eventId:'rede',club:'Botafogo',choice:'Rebater em público',
+  headline:'Resposta amplia a repercussão',summary:'O jogador rebateu, sem desembolsar R$ 5.000.',
+  impacts:[{stat:'reputacao',direction:'down'}],tone:'mista',future:'',injury:false}
+ const archived=['news-publico-19|Rebater em público',4,19,'controversy','Polêmicas','Botafogo','Brasil',news.headline,news.summary,'mista','press-room',0,{event:['rede',news.choice,false]}]
+ const incomplete=['outro',4,19,'award','Prêmios','Botafogo','Brasil','Um prêmio','Sem escolha registrada','boa','trophy',0]
+ const history=[{age:19,title:'Conversa com agente',choice:'Aceitar',outcome:'Ficou com seu representante.'},
+  {age:19,title:'Conversa com técnico',choice:'Aceitar',outcome:'Mudou seu plano de treino.'}]
+ const coach={...news,id:'coach-19',eventId:'treino',choice:'Aceitar',headline:'Conversa com técnico',summary:history[1].outcome}
+ const diary=extra=>buildLegacy({...c,...extra,headlineArchive:[archived,archived,incomplete],history}).chronology.find(s=>s.age===19).decisions
+ const restored=diary({newsArchive:[coach]})
+ assert.deepEqual(restored.map(x=>x.title),[coach.headline,news.headline,history[0].title])
+ assert.deepEqual(restored[1].costs,[])
+ assert.match(restored[1].result,/valor negociado/)
+ const complete=diary({newsArchive:[coach,news]})
+ assert.equal(complete.filter(x=>x.title===news.headline).length,1)
+ assert.deepEqual(complete.find(x=>x.title===news.headline).costs,['Reputação esportiva'])
+})
