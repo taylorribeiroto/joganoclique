@@ -9,13 +9,27 @@ export function localCareerSaveKeys(duelSeed?:number){
 }
 type LocalCareerStorage=Pick<Storage,'getItem'|'setItem'|'removeItem'>
 
-function readCareer(storage:LocalCareerStorage,key:string):Career|null {
+function parseCareer(raw:string|null):Career|null {
  try {
-  const raw=storage.getItem(key)
   if(!raw)return null
   const value:unknown=JSON.parse(raw)
   return validCareer(value)?value:null
- } catch {return null}
+ }catch{return null}
+}
+
+function readCareer(storage:LocalCareerStorage,key:string):Career|null {
+ try{return parseCareer(storage.getItem(key))}catch{return null}
+}
+
+// Keep the serialization itself, not a season, timestamp, or hash. Different
+// answers can have the same season, phase and even timestamp.
+export type DuelSaveRevision={active:string|null;legacy:string|null}
+export function readDuelSaveRevision(storage:LocalCareerStorage,seed:number):DuelSaveRevision{
+ const keys=localCareerSaveKeys(seed)
+ return {active:storage.getItem(keys.active),legacy:storage.getItem(keys.legacy)}
+}
+export function sameDuelSaveRevision(left:DuelSaveRevision,right:DuelSaveRevision){
+ return left.active===right.active&&left.legacy===right.legacy
 }
 
 const sameCareer=(left:Career,right:Career)=>left.seed===right.seed&&left.name===right.name&&left.mode===right.mode
@@ -28,20 +42,54 @@ function savedActivity(storage:LocalCareerStorage,career:Career,activityKey:stri
  }catch{/* A corrupt timestamp must not prevent resuming the career. */}
 }
 
-export function readLocalCareerSaves(storage:LocalCareerStorage,duelSeed?:number){
+export function readLocalCareerSaves(storage:LocalCareerStorage,duelSeed?:number,revision?:DuelSaveRevision){
  const keys=localCareerSaveKeys(duelSeed)
- const checked=(key:string)=>{
-  const c=readCareer(storage,key)
+ const checked=(c:Career|null)=>{
   return c&&(duelSeed===undefined||matchesCareerDuel(c,duelSeed))?c:null
  }
- const saved=checked(keys.active)
- const last=checked(keys.legacy)
+ const saved=checked(revision?parseCareer(revision.active):readCareer(storage,keys.active))
+ const last=checked(revision?parseCareer(revision.legacy):readCareer(storage,keys.legacy))
  const legacy=saved?.completed?saved:last?.completed?last:null
  // A second tab may retain the pre-retirement snapshot. An archived
  // journey must still not become a resumable career on the next load.
  const archived=!!legacy&&!!saved&&sameCareer(saved,legacy)
  const active=saved&&!saved.completed&&!archived?saved:null
  return {active,legacy,savedAtMs:active?savedActivity(storage,active,keys.activity):undefined}
+}
+
+// The caller holds the duel-specific Web Lock when available. The fallback
+// still compares against the saved revision and writes in one synchronous turn.
+export function writeDuelSaveIfCurrent(storage:LocalCareerStorage,seed:number,expected:DuelSaveRevision,career:Career|null,legacy:Career|null,recordActivity:boolean){
+ if(!sameDuelSaveRevision(expected,readDuelSaveRevision(storage,seed)))return null
+ writeLocalCareerSave(storage,career,legacy,recordActivity,seed)
+ return readDuelSaveRevision(storage,seed)
+}
+
+// IndexedDB read/write transactions also serialize across tabs. The store
+// is only a lock: the career remains in its original localStorage slots.
+export function withDuelSaveLock(seed:number,locks:LockManager|undefined,database:IDBFactory|undefined,write:()=>void):void|Promise<void>{
+ const key=localCareerSaveKeys(seed).active
+ if(locks?.request)return locks.request(key,write)
+ if(!database)return write()
+ return new Promise((resolve,reject)=>{
+  const request=database.open('jnc:duelo-save-lock',1)
+  let blocked=false
+  request.onupgradeneeded=()=>{request.result.createObjectStore('lock')}
+  request.onerror=()=>reject(request.error)
+  request.onblocked=()=>{blocked=true;reject(new Error('Gravação do duelo indisponível'))}
+  request.onsuccess=()=>{
+   const db=request.result
+   if(blocked){db.close();return}
+   try {
+    const tx=db.transaction('lock','readwrite')
+    tx.oncomplete=()=>{db.close();resolve()}
+    tx.onabort=()=>{db.close();reject(tx.error)}
+    tx.objectStore('lock').get(key).onsuccess=()=>{
+     try{write()}catch(error){reject(error);tx.abort()}
+    }
+   }catch(error){db.close();reject(error)}
+  }
+ })
 }
 
 export function writeLocalCareerSave(storage:LocalCareerStorage,career:Career|null,legacy:Career|null=null,recordActivity=true,duelSeed?:number){

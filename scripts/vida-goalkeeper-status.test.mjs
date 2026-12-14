@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {createCareer,resolveFixture,validCareer} from '../src/vida-de-craque/engine.ts'
+import {createCareer,previewFixtureMoment,resolveFixture,validCareer} from '../src/vida-de-craque/engine.ts'
 import {createFixture} from '../src/vida-de-craque/matches.ts'
-import {goalkeeperRecord,recordedCareerParticipation} from '../src/vida-de-craque/goalkeeper-record.ts'
+import {activateCareerLife} from '../src/vida-de-craque/life-career.ts'
+import {fullMatchView,validMatchView} from '../src/vida-de-craque/professional-matches.ts'
+import {goalkeeperAppearance,goalkeeperRecord,recordedCareerParticipation,validKeeperShotLine} from '../src/vida-de-craque/goalkeeper-record.ts'
 import {buildLegacy,legacyPrimaryNumbers,legacyShareText} from '../src/vida-de-craque/legacy-data.ts'
 import {professionalSeasonLabel,professionalStatus} from '../src/vida-de-craque/professional-status.ts'
 
@@ -111,4 +113,72 @@ test('o fechamento não apaga uma autoria explícita, e reler um placar antigo n
  const before=JSON.stringify(old)
  buildLegacy(old)
  assert.equal(JSON.stringify(old),before)
+})
+
+
+test('só a resposta à cabeçada marca uma defesa individual; fracasso explícito distingue zero de dado faltante',async()=>{
+ const {fieldMatchLine}=await import('../src/vida-de-craque/field-career.ts')
+ const {rapidPlayLine}=await import('../src/vida-de-craque/rapid-play-actions.ts')
+ const saved=fieldMatchLine('pos-goleiro-linha',57,false)
+ const conceded=fieldMatchLine('pos-goleiro-linha',57,false,undefined,true)
+ assert.match(saved.text,/Você defendeu a cabeçada/)
+ assert.equal(saved.keeperShot,'saved')
+ assert.equal(conceded.keeperShot,'conceded')
+ assert.equal(fieldMatchLine('pos-goleiro-linha',57,true).keeperShot,undefined)
+ for(const line of [
+  fieldMatchLine('pos-goleiro-sair',57,false),
+  fieldMatchLine('pos-goleiro-comando',57,false),
+  rapidPlayLine('sair-no-cruzamento',81,false,false,true),
+  rapidPlayLine('guardar-a-linha',81,false,false,false),
+  {minute:57,text:'A defesa se reorganiza.',kind:'save'},
+ ]){
+  assert.equal(line.keeperShot,undefined)
+  assert.deepEqual(goalkeeperAppearance('Goleiro',true,[line]),{appeared:true})
+ }
+ const quick=rapidPlayLine('guardar-a-linha',81,false,false,true)
+ assert.match(quick.text,/Você defendeu a cabeçada/)
+ assert.ok(validKeeperShotLine(quick))
+ assert.equal(quick.keeperShot,'saved')
+ assert.equal(rapidPlayLine('guardar-a-linha',57,false,true,true).keeperShot,'conceded')
+ assert.deepEqual(goalkeeperAppearance('Goleiro',true,[saved,saved,quick]),{appeared:true,saves:2})
+ assert.deepEqual(goalkeeperAppearance('Goleiro',true,[conceded]),{appeared:true,saves:0})
+ assert.equal(goalkeeperAppearance('Goleiro',false,[saved]),undefined)
+ assert.equal(goalkeeperAppearance('Centroavante',true,[saved]),undefined)
+ const falseMarker={minute:57,text:'O time afastou.',kind:'save',keeperShot:'saved'}
+ assert.equal(validKeeperShotLine(falseMarker),false)
+ assert.deepEqual(goalkeeperAppearance('Goleiro',true,[falseMarker]),{appeared:true})
+})
+
+test('fechamento da temporada registra defesa confirmada na partida e preserva o placar e o save antigo',()=>{
+ const source=activateCareerLife(career())
+ const f=createFixture(source.seed,1,source.club,source.level,source.clubId)
+ const first={...f,moment:1,positionalPlay:1,scoreUs:0,scoreThem:0}
+ let result
+ for(let seed=1;seed<=80;seed++){
+  const testState={...source,monthlySalary:5000,
+   squadRole:'titular',pendingFixture:{...first,seed}}
+  try {
+   const r=previewFixtureMoment(testState,testState.pendingFixture,'pos-goleiro-linha')
+   if(r.line.some(x=>x.keeperShot==='saved')){result=r;break}
+  } catch(error){if(error.message!=='Escolha indisponível para este lance')throw error}
+ }
+ assert.ok(result,'encontrar uma cabeçada defendida no simulador')
+ // Validação de um lance em andamento também aceita o novo metadado opcional.
+ const withShot={...source,squadRole:'titular',pendingFixture:result}
+ assert.ok(validCareer(JSON.parse(JSON.stringify(withShot))))
+ const prior={...withShot,pendingFixture:{...result,line:result.line.map(({keeperShot,...row})=>row)}}
+ const old=resolveFixture(prior,'segurar',false)
+ const next=resolveFixture(withShot,'segurar',false)
+ const prevMatch=old.matchHistory.at(-1),newMatch=next.matchHistory.at(-1)
+ assert.deepEqual([newMatch.scoreUs,newMatch.scoreThem,newMatch.playerGoals,newMatch.playerAssists],
+  [prevMatch.scoreUs,prevMatch.scoreThem,prevMatch.playerGoals,prevMatch.playerAssists])
+ assert.equal(old.pressMatches.at(-1).goalkeeping.saves,undefined)
+ assert.equal(next.pressMatches.at(-1).goalkeeping.saves,1)
+ assert.deepEqual(goalkeeperRecord(next),{matches:1,teamShutouts:Number(newMatch.scoreThem===0),saves:1,matchesWithSaves:1})
+ assert.equal(buildLegacy(next).goalkeeping.saves,1)
+ const view=fullMatchView({...newMatch,club:next.club,round:f.round})
+ assert.ok(validMatchView(view))
+ const forged=view.line.map(x=>x.keeperShot?{...x,fieldAction:'pos-goleiro-comando'}:x)
+ assert.equal(validMatchView({...view,line:forged}),false)
+ assert.ok(validCareer(JSON.parse(JSON.stringify(next))))
 })

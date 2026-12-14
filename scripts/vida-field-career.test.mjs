@@ -318,3 +318,55 @@ test('Profissional recarrega as escolhas da posição e mantém partidas antigas
  }
  assert.equal(checked,1)
 })
+
+test('a mesma janela da final oferece lances diferentes pelo placar e pela posição',async()=>{
+ const {resolveFixture}=await import('../src/vida-de-craque/engine.ts')
+ const {positionalPlay}=await import('../src/vida-de-craque/positional-play.ts')
+ let checked=0
+ for(const [position,kind,scorer,protect,chase] of [
+  ['Goleiro','keeper','teammate','pos-goleiro-socar-final','pos-goleiro-repor-final'],
+  ['Meia central','midfield','teammate','pos-volante-esfriar-final','pos-volante-acelerar-final'],
+ ]){
+  const c={...player(),position}
+  for(const ahead of [true,false]){
+   const id=ahead?protect:chase
+   for(let seed=1;seed<=70;seed++){
+    const initial=kickoff(c,seed)
+    const f={...initial,competition:'cup',positionalPlay:1,moment:1,scoreUs:Number(ahead),scoreThem:Number(!ahead),line:[
+     {minute:22,text:'Gol no primeiro lance.',kind:'goal',scorer:ahead?'teammate':'opponent'},
+    ]}
+    const event=fieldMatchScene(c,f)
+    if(event?.kind!==kind)continue
+    assert.equal(event.minute,57)
+    assert.ok(event.options.some(o=>o.id===id))
+    assert.equal(event.options.some(o=>o.id===(ahead?chase:protect)),false)
+    assert.match(event.story,ahead?/1 × 0/:/0 × 1/)
+    assert.equal(fieldMatchScene(c,{...f,competition:undefined})?.options.some(o=>o.id===id)??false,false)
+    const result=resolveFixture({...c,pendingFixture:f},id,true)
+    const line=result.pendingFixture.line.find(l=>l.fieldAction===id)
+    assert.ok(line)
+    assert.equal(result.pendingFixture.moment,2)
+    if(line.kind==='goal'){assert.equal(line.scorer,scorer);assert.equal(!!line.assisted,!ahead)}
+    assertSave(result)
+    assert.throws(()=>resolveFixture({...c,squadRole:'reserva',pendingFixture:f},id,true),/não entrou/)
+    checked++
+   }
+  }
+  const protectPlay=positionalPlay(protect,{opponentTier:3},70,70,70)
+  const chasePlay=positionalPlay(chase,{opponentTier:3},70,70,70)
+  assert.ok(chasePlay.attack>protectPlay.attack&&chasePlay.danger>protectPlay.danger)
+ }
+ assert.ok(checked>=20)
+})
+
+test('pré-jogo de final distingue função e edição, sem prometer ações de uma posição que o atleta não joga',async()=>{
+ const {finalOpeningTactics}=await import('../src/vida-de-craque/final-tactics.ts')
+ const f={competition:'cup',opponent:'Heerenveen',season:17}
+ const scenes=['Goleiro','Meia central','Zagueiro'].flatMap(p=>[f,{...f,season:18}].map(x=>finalOpeningTactics(p,x)))
+ assert.equal(new Set(scenes.map(x=>x.title)).size,6)
+ assert.equal(finalOpeningTactics('Goleiro',{...f,competition:undefined}),undefined)
+ for(const scene of scenes){
+  assert.equal(scene.labels.length,3)
+  assert.match(scene.story,/Heerenveen/)
+ }
+})

@@ -5,7 +5,7 @@ import {readCareerChallenge} from '../src/vida-de-craque/challenge.ts'
 import {needsFullCareerOnArrival} from '../src/vida-de-craque/career-entry-state.ts'
 import {careerDuelHref,careerDuelInviteText,readCareerDuel,DUEL_PLAYER} from '../src/vida-de-craque/career-duel.ts'
 import {duelResult,matchesCareerDuel,startCareerDuel} from '../src/vida-de-craque/career-duel-game.ts'
-import {localCareerSaveKeys,readLocalCareerSaves,writeLocalCareerSave} from '../src/vida-de-craque/local-career-save.ts'
+import {localCareerSaveKeys,readDuelSaveRevision,readLocalCareerSaves,writeDuelSaveIfCurrent,writeLocalCareerSave} from '../src/vida-de-craque/local-career-save.ts'
 import {rapidSeasonPersonal} from '../src/vida-de-craque/rapid-season.ts'
 import {finishDecisionResult} from '../src/vida-de-craque/decision-result.ts'
 
@@ -97,4 +97,39 @@ test('legado real de 24 temporadas, compartilha somente seu save e preserva o jo
  assert.ok(shared.text.includes(careerDuelHref(seed)))
  assert.ok(!shared.text.includes(normal.name))
  assert.equal(duelResult(checked,seed+1),undefined)
+})
+
+test('abas com o mesmo convite não sobrescrevem uma escolha diferente na mesma temporada',()=>{
+ const disk=storage(),seed=106,base=startCareerDuel(seed),other=startCareerDuel(seed+1)
+ const solo=E.createCareer('Solo','Zagueiro','rapido',seed)
+ writeLocalCareerSave(disk,solo)
+ writeLocalCareerSave(disk,other,null,true,other.seed)
+ writeLocalCareerSave(disk,base,null,true,seed)
+ const revA=readDuelSaveRevision(disk,seed),revB=readDuelSaveRevision(disk,seed)
+ const careerA=E.resolveRoleDecision(base,'disputar'),careerB=E.resolveRoleDecision(base,'reserva')
+ assert.equal(careerA.year,careerB.year)
+ assert.equal(careerA.phase,careerB.phase)
+ assert.ok(writeDuelSaveIfCurrent(disk,seed,revA,careerA,null,true))
+ assert.equal(writeDuelSaveIfCurrent(disk,seed,revB,careerB,null,true),null)
+ const latest=readDuelSaveRevision(disk,seed)
+ const resumed=readLocalCareerSaves(disk,seed,latest).active
+ assert.equal(resumed.squadRole,careerA.squadRole)
+ assert.ok(writeDuelSaveIfCurrent(disk,seed,latest,finishDecisionResult(resumed),null,true))
+ assert.equal(readLocalCareerSaves(disk,seed).active.pendingRoleDecision,false)
+ assert.equal(readLocalCareerSaves(disk,seed+1).active.seed,other.seed)
+ assert.equal(readLocalCareerSaves(disk).active.name,solo.name)
+})
+
+test('aba desatualizada não recria nem arquiva o mesmo convite após o encerramento em outra aba',()=>{
+ const disk=storage(),seed=107,base=startCareerDuel(seed),done=play(seed)
+ const emptyA=readDuelSaveRevision(disk,seed),emptyB=readDuelSaveRevision(disk,seed)
+ const activeRev=writeDuelSaveIfCurrent(disk,seed,emptyA,base,null,true)
+ assert.ok(activeRev)
+ assert.equal(writeDuelSaveIfCurrent(disk,seed,emptyB,base,null,true),null)
+ const archived=writeDuelSaveIfCurrent(disk,seed,activeRev,done,null,true)
+ assert.ok(archived)
+ assert.equal(writeDuelSaveIfCurrent(disk,seed,activeRev,base,null,true),null)
+ assert.equal(writeDuelSaveIfCurrent(disk,seed,activeRev,{...done,goals:done.goals+99},null,true),null)
+ assert.equal(readLocalCareerSaves(disk,seed).active,null)
+ assert.equal(readLocalCareerSaves(disk,seed).legacy.goals,done.goals)
 })

@@ -40,7 +40,7 @@ export function derbyFeedback(preparation:DerbyPreparation|undefined,ours:number
  if(preparation==='estudo-rival')return {fame:0,fans:0,text:'A leitura do adversário obtida no vídeo foi aplicada aos lances do clássico.'}
 }
 export type MatchLine={ minute:number; text:string; kind:'goal'|'save'|'chance'|'event';
- scorer?:'athlete'|'teammate'|'opponent'; assisted?:true; fieldAction?:FieldMatchAction; card?:'amarelo'|'vermelho'; setPiece?:SetPieceChoice; lateChance?:LateChance; distanceChance?:DistanceChance; rapidPlay?:RapidPlayAction }
+ scorer?:'athlete'|'teammate'|'opponent'; assisted?:true; keeperShot?:'saved'|'conceded'; fieldAction?:FieldMatchAction; card?:'amarelo'|'vermelho'; setPiece?:SetPieceChoice; lateChance?:LateChance; distanceChance?:DistanceChance; rapidPlay?:RapidPlayAction }
 export const setPieceOptions:{id:SetPieceChoice;label:string;detail:string}[]=[
  {id:'bater-falta',label:'Assumir a cobrança',detail:'Você bate direto. Se marcar, ganha força para virar opção nas próximas faltas; se perder a chance, custa confiança.'},
  {id:'ceder-falta',label:'Deixar com o cobrador do time',detail:'O especialista fica com a batida direta. Respeitar a ordem melhora a confiança da comissão.'},

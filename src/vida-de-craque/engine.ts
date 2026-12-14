@@ -8,7 +8,7 @@ import {knownFormerTeammate,recordFormerTeammateMatch,validFormerTeammates,type 
 import {agreedAppearanceIncentive,appearancePayment,seasonAppearancePayment,validAppearanceBonus,validAppearanceIncentive,type AppearanceIncentive} from './appearance-incentive.ts'
 import {clubProjectPreview,signedClubProject,validClubProject,type ClubProject} from './club-project.ts'
 import {trackPublicCase} from './public-reputation.ts'
-import { goalkeeperAppearance, validGoalkeepingAppearance, type GoalkeepingAppearance } from './goalkeeper-record.ts'
+import { goalkeeperAppearance, validGoalkeepingAppearance, validKeeperShotLine, type GoalkeepingAppearance } from './goalkeeper-record.ts'
 import {retirePersonalTeam,seasonRepresentativeCommission,settlePersonalTeam,validPersonalTeam,type PersonalTeam} from './personal-team.ts'
 import {rapidFinanceEvent} from './rapid-finance-flow.ts'
 import {validCommercialSceneHistory,type CommercialSceneHistory} from './commercial-event-stories.ts'
@@ -1880,7 +1880,7 @@ export function resolveFixture(c:Career,choice:MatchAction,manual=true):Career {
    next.newsArchive=[...(next.newsArchive??[]),...stories].slice(-NEWS_LIMIT)
   }
   next=recordFormerTeammateMatch(next,{...f,line},available)
-  const keeper=goalkeeperAppearance(c.position,available)
+  const keeper=goalkeeperAppearance(c.position,available,line)
   next.pressMatches=[...(c.pressMatches??[]).filter(m=>!(m.season===f.season&&m.round===f.round&&m.club===f.club&&m.opponent===f.opponent&&m.competition===f.competition)),
     {season:f.season,round:f.round,club:f.club,opponent:f.opponent,scoreUs:result.scoreUs,scoreThem:result.scoreThem,points:result.points,
       playerGoals:result.playerGoals,playerAssists:result.playerAssists,press:result.press,participated:available,...(keeper?{goalkeeping:keeper}:{}),
@@ -3093,6 +3093,6 @@ function validFixture(f:unknown): f is Fixture {
     Number.isInteger(x.scoreThem)&&x.scoreThem!>=0&&x.scoreThem!<=9&&
     typeof x.club==='string'&&x.club.length<=80&&
     typeof x.opponent==='string'&&x.opponent.length<=80&&
-    Array.isArray(x.line)&&x.line.length<=12&&
+    Array.isArray(x.line)&&x.line.length<=12&&x.line.every(l=>l?.keeperShot===undefined||validKeeperShotLine(l))&&
     Array.isArray(x.standings)&&x.standings.length<=10
 }

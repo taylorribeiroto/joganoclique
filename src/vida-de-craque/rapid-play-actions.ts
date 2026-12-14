@@ -138,12 +138,15 @@ export function rapidPlayLine(choice:RapidPlayAction,minute:number,attack:boolea
  const shot=option.credit==='gol',pass=option.credit==='assistencia'
  const defensive=track.options.some(o=>o.id===choice)||keeper.options.some(o=>o.id===choice)||closeBox.options.some(o=>o.id===choice)
  const subject=inAction&&(shot||pass||defensive)?'Você':'Seu time'
+ const keeperShot=choice==='guardar-a-linha'&&inAction&&!attack?(danger?'conceded':'saved'):undefined
  // Team goals from defensive recoveries are never attributed to the athlete.
  const text=attack?(defensive?'GOL do time! '+(subject==='Você'?'Você '+option.success.split(' e ')[0]+'. Seu time marcou na sequência.':'Seu time '+option.success):
   'GOL! '+subject+' '+option.success):subject+' '+option.missed+
   (defensive?(danger?' O rival aproveitou o espaço.':' A defesa resistiu à pressão.'):
    !shot&&!pass&&!option.missed.includes('gol')?' O lance não terminou em gol.':'')
- return {minute,text,rapidPlay:choice,kind:attack?'goal':defensive&&!danger?'save':'chance',
+ return {minute,text:keeperShot==='saved'?'Você defendeu a cabeçada na linha do gol.':
+   keeperShot==='conceded'?'Você ficou na linha, mas não alcançou a cabeçada.':text,
+  rapidPlay:choice,kind:attack?'goal':defensive&&!danger?'save':'chance',...(keeperShot?{keeperShot}:{}),
   ...(attack?{scorer:shot&&inAction?'athlete':'teammate',...(pass&&inAction?{assisted:true as const}:{})}:{})}
 }
 
