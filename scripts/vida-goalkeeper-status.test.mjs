@@ -73,3 +73,42 @@ test('ficha e cartinha de save antigo priorizam jogos e minutos conhecidos, sem 
  assert.equal(summary.minutes,1260)
  assert.match(legacyShareText(summary),/1\.260 minutos/)
 })
+
+test('goleiro não herda gol ou assistência genérica na liga nem na final; o placar é preservado',()=>{
+ const source=career()
+ for(const competition of [undefined,'cup']){
+  const base=createFixture(source.seed,1,source.club,source.level,source.clubId)
+  const f={...base,competition,moment:2,scoreUs:2,scoreThem:0,line:[
+   {minute:22,text:'GOOOL! O time aproveita a oportunidade no lance simulado.',kind:'goal'},
+   {minute:57,text:'GOOOL! O time aproveita a oportunidade após sua decisão.',kind:'goal'},
+  ]}
+  const close=p=>resolveFixture({...p,pendingFixture:f,squadRole:'titular'},'segurar',false)
+  const keeper=close(source),field=close(career('Centroavante'))
+  const out=keeper.matchHistory.at(-1), control=field.matchHistory.at(-1)
+  assert.deepEqual([out.scoreUs,out.scoreThem,out.finalWinner],[control.scoreUs,control.scoreThem,control.finalWinner])
+  assert.equal(keeper.pressMatches.at(-1).participated,true)
+  assert.equal(out.playerGoals,0)
+  assert.equal(out.playerAssists,0)
+  assert.equal(keeper.goals,0)
+  assert.equal(keeper.assists,0)
+  assert.ok(out.line.filter(l=>l.kind==='goal'&&l.scorer!=='opponent').every(l=>l.scorer==='teammate'&&!l.assisted))
+  assert.equal(control.playerGoals,1)
+  assert.equal(control.playerAssists,1)
+  assert.ok(validCareer(JSON.parse(JSON.stringify(keeper))))
+ }
+})
+
+test('o fechamento não apaga uma autoria explícita, e reler um placar antigo não recalcula a carreira',()=>{
+ const source=career()
+ const base=createFixture(source.seed,1,source.club,source.level,source.clubId)
+ const f={...base,moment:2,scoreUs:1,line:[
+  {minute:57,text:'GOL! Você acerta a cobrança direta.',kind:'goal',scorer:'athlete',setPiece:'bater-falta'},
+ ]}
+ const after=resolveFixture({...source,pendingFixture:f,squadRole:'titular'},'segurar',false)
+ assert.equal(after.matchHistory.at(-1).playerGoals,1)
+ assert.equal(after.matchHistory.at(-1).line[0].scorer,'athlete')
+ const old=JSON.parse(JSON.stringify({...after,completed:true}))
+ const before=JSON.stringify(old)
+ buildLegacy(old)
+ assert.equal(JSON.stringify(old),before)
+})
