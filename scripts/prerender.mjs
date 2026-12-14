@@ -13,6 +13,7 @@ let enrichedCount = 0
 const games = rawGames.map(g => { if (g.tipsPt?.length || !enrichment[g.slug]) return g; enrichedCount++; return { ...g, tipsPt: enrichment[g.slug].tipsPt, faqPt: enrichment[g.slug].faqPt } })
 const cats = JSON.parse(readFileSync('src/data/categories.json', 'utf8'))
 const guides = JSON.parse(readFileSync('src/data/guides.json', 'utf8'))
+const careerCopy = JSON.parse(readFileSync('src/vida-de-craque/career-page-copy.json', 'utf8'))
 const SITE = process.env.VITE_SITE_URL || 'https://joganoclique.top'
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;')
 // Preload da fonte principal (subset latin, o usado em pt-BR): o nome
@@ -166,13 +167,13 @@ for (const g of games) {
     false, g.thumbUrl, g.validatedAt || null, true, '<link rel="preconnect" href="https://html5.gamemonetize.co" crossorigin/>')
 }
 
-page('/vida-de-craque/', 'Vida de Craque: Simulador de Carreira de Futebol',
-  'Crie seu atleta, negocie propostas de clubes brasileiros e estrangeiros e construa sua carreira de jogador de futebol online grátis, sem baixar.',
-  '<nav aria-label="Trilha"><a href="/">Início</a> &gt; Vida de Craque</nav><h1>Vida de Craque — Simulador de Carreira de Futebol</h1><p>Crie seu atleta, negocie propostas de clubes brasileiros e estrangeiros e construa sua carreira: treine, jogue partidas, conquiste títulos e vire craque, grátis e sem baixar.</p><p><a href="/categoria/futebol/">Mais jogos de futebol</a></p>',
+const careerInfo = `<section aria-labelledby="vc-about-career"><h2 id="vc-about-career">${esc(careerCopy.heading)}</h2><p>${esc(careerCopy.intro)}</p><ul>${careerCopy.topics.map(({label,text}) => `<li><strong>${esc(label)}:</strong> ${esc(text)}</li>`).join('')}</ul><p>${esc(careerCopy.freePlay)}</p></section>`
+page('/vida-de-craque/', careerCopy.title, careerCopy.description,
+  `<nav aria-label="Trilha"><a href="/">Início</a> &gt; Vida de Craque</nav><h1>Vida de Craque — Simulador de Carreira de Futebol</h1>${careerInfo}<p><a href="/categoria/futebol/">Mais jogos de futebol</a></p>`,
   { '@context': 'https://schema.org', '@graph': [
-    { '@type': 'VideoGame', name: 'Vida de Craque', url: SITE + '/vida-de-craque/', image: SITE + '/vida-de-craque-media/cover-social.jpg', description: 'Simulador de carreira de jogador de futebol online grátis, sem baixar.', genre: ['Futebol', 'Simulador de carreira'], gamePlatform: 'Web browser', author: ORG, publisher: ORG, offers: { '@type': 'Offer', price: '0', priceCurrency: 'BRL', availability: 'https://schema.org/InStock' } },
+    { '@type': 'VideoGame', name: 'Vida de Craque', url: SITE + '/vida-de-craque/', image: SITE + '/vida-de-craque-media/cover-social.jpg', description: careerCopy.description, genre: ['Futebol', 'Simulador de carreira'], gamePlatform: 'Web browser', author: ORG, publisher: ORG, offers: { '@type': 'Offer', price: '0', priceCurrency: 'BRL', availability: 'https://schema.org/InStock' } },
     breadcrumb([['Início', '/'], ['Vida de Craque', '/vida-de-craque/']]),
-  ] }, false, SITE + '/vida-de-craque-media/cover-social.jpg', null, false, '<link rel="preload" as="image" href="' + (process.env.BASE_PATH || '/').replace(/\/?$/, '/') + 'vida-de-craque-media/estadio-carreira.webp" fetchpriority="high"/>')
+  ] }, false, SITE + '/vida-de-craque-media/cover-social.jpg', null, false)
 // GitHub Pages não oferece regras de redirect no servidor. A rota antiga
 // não carrega o jogo nem entra no sitemap; conserva consultas e âncoras.
 const retiredPenaltyPath = 'dist/jogo/vida-de-craque/index.html'

@@ -1,3 +1,4 @@
+import careerCopy from './career-page-copy.json'
 import {galleryCareerId} from './career-gallery'
 import CareerDuelResult from './CareerDuelResult'
 import {careerDuelHref,generateCareerDuelSeed,readCareerDuel} from './career-duel'
@@ -323,8 +324,7 @@ export default function VidaDeCraque({goHome,playFromEntry=false}:{goHome:()=>vo
  }
 
  useEffect(()=>{
-   const title='Vida de Craque — Simulador de Carreira de Futebol Grátis | Joga no Clique'
-   const description='Viva a carreira de um jogador de futebol: decisões, contratos, títulos e legado. Jogue grátis sem cadastro.'
+   const {title,description}=careerCopy
    document.title=title
    for(const [selector,attribute,value] of [
      ['meta[name="description"]','content',description],
