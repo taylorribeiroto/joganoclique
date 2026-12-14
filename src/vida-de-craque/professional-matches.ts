@@ -14,6 +14,30 @@ export type ProfessionalMatchView = {
 export const professionalTactics=[...matchChoices,{
  id:'automatico',label:'Simular automaticamente',detail:'O jogo segue a tática padrão. Você vê o placar e todos os lances decisivos no fim.',
 }] as const
+// Presentation for the existing tactical slot: stable action IDs keep old
+// pending matches, automatic play and the seeded match resolution unchanged.
+const veteranTactics={
+ final:{title:'Final: controlar o começo ou buscar o gol?',story:'Em uma final, a primeira abordagem pesa. Você pode buscar um gol cedo, circular a bola ou começar protegendo o time.',
+  labels:['Buscar o primeiro gol','Controlar o ritmo da final','Proteger o time no início']},
+ away:{title:'Fora de casa: assumir o risco ou fechar os espaços?',story:'Seu time joga fora. Escolha quanto espaço aceita deixar para tentar chegar ao gol na primeira jogada.',
+  labels:['Buscar o ataque mesmo fora','Disputar a posse sem se expor','Recuar e proteger os espaços']},
+ home:{title:'Em casa: acelerar a primeira jogada?',story:'Seu time começa em casa. Dá para acelerar o ataque, usar a posse para avançar ou começar com menos risco.',
+  labels:['Acelerar em busca do gol','Avançar mantendo a posse','Começar com a equipe protegida']},
+ measured:{title:'Em casa: quanto arriscar na saída?',story:'Você pode apressar a transição, buscar um passe com apoio ou manter a equipe atrás da bola no primeiro lance.',
+  labels:['Acelerar a transição','Sair com apoio e manter a posse','Manter o time atrás da bola']},
+ defense:{title:'Como organizar o time no primeiro lance?',story:'Da sua posição, você ajuda a decidir a postura coletiva: avançar, sair com calma ou ficar mais protegido.',
+  labels:['Apoiar a subida do time','Orientar uma saída segura','Organizar a cobertura']},
+ control:{title:'O primeiro lance pede pressa ou paciência?',story:'A equipe pode antecipar o ataque, avançar aos poucos ou vigiar o contra-ataque. O resultado ainda depende da jogada.',
+  labels:['Aumentar o ritmo do ataque','Dar sequência sem forçar a jogada','Priorizar a proteção contra o contra-ataque']},
+} as const
+
+export function veteranOpeningTactics(player:Pick<Career,'age'|'position'>,f:Pick<Fixture,'club'|'away'|'season'|'competition'>){
+ if(player.age<32)return
+ const defensive=/^(Goleiro|Zagueiro|Lateral|Líbero|Defensor|Meia defensivo|Volante)/.test(player.position)
+ const scene=f.competition==='cup'?veteranTactics.final: f.season%3===0?
+  (defensive?veteranTactics.defense:veteranTactics.control):f.club===f.away?veteranTactics.away:f.season%3===2?veteranTactics.measured:veteranTactics.home
+ return {title:scene.title,story:scene.story,tactics:professionalTactics.map((t,i)=>({...t,label:scene.labels[i]??t.label}))}
+}
 const validTactic=(value:unknown):value is MatchChoice=>matchChoices.some(x=>x.id===value)
 const numberIn=(value:unknown,min:number,max:number):value is number=>typeof value==='number'&&Number.isInteger(value)&&value>=min&&value<=max
 const short=(value:unknown,n:number):value is string=>typeof value==='string'&&value.length>0&&value.length<=n
