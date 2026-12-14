@@ -35,3 +35,18 @@
 .vc-goal-choices button>span{display:grid;gap:.2rem}
 .vc-goal-choices button strong{font-size:.94rem}
 .vc-goal-choices button small{color:#dae9db;font-size:.78rem}
+
+.vc-match-board[data-cup-final] .vc-match-hero{
+ border-color:color-mix(in srgb,var(--final-club,#bcd87d) 60%,#8d9cac);
+ border-block-start:3px solid color-mix(in srgb,var(--final-club,#bcd87d) 63%,#f3efe1)
+}
+.vc-match-board[data-cup-final] .vc-match-hero:after{
+ background:radial-gradient(ellipse at 20% 0%,color-mix(in srgb,var(--final-club,#bcd87d) 57%,#111a29) 0%,#101b2bba 68%),linear-gradient(#131e2aa0,#0b1522f4)
+}
+.vida-craque-shell .vc-final-masthead{
+ min-width:0;max-width:100%;display:flex;align-items:baseline;flex-wrap:wrap;gap:.22rem .44rem;margin:0;
+ color:#fff;line-height:1.05;text-wrap:balance
+}
+.vida-craque-shell .vc-final-masthead>svg{align-self:center;flex:none}
+.vida-craque-shell .vc-final-masthead strong{font-size:clamp(1.12rem,5vw,1.62rem);font-weight:950;letter-spacing:-.03em}
+.vida-craque-shell .vc-final-masthead span{font-size:.68rem;line-height:1.2;color:#f6eed2;font-weight:750}

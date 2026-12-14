@@ -1,6 +1,8 @@
 import {isPositionalAction,positionalPhoto} from './positional-play'
 import { ArrowUpRight,BarChart3,ChevronDown,Swords } from 'lucide-react'
 import { CraqueCrest } from './CareerHub'
+import { clubArrivalArt } from './club-arrival-presentation'
+import type { CSSProperties } from 'react'
 import CareerPhoto from './CareerPhoto'
 import TimedDecision from './TimedDecision'
 import type { PhotoScene } from './career-visuals'
@@ -51,10 +53,13 @@ export default function RapidMatchMoment({match,onChoose,paused=false,onSimulate
  const prompt=isRapidPlayAction(match.options[0]?.id)||isFieldMatchAction(match.options[0]?.id)?match.story:fixture.distanceScenario?(match.story.startsWith('Fora do lance')?'Do banco, qual jogada você recomenda?':'De fora da área, você chuta ou toca?'):
   match.minute===57&&match.options[0]?.id==='bater-falta'?'Quem vai cobrar?':
   match.options[0]?.id==='desviar-cruzamento'?'A bola vem no cruzamento. O que você faz?':'O que você faz neste lance?'
- return <section className="vc-rapid-match" aria-label="Lance decisivo da temporada">
+ const cup=fixture.competition==='cup'
+ const style=cup?{'--final-club':clubArrivalArt(fixture.club).clubColor} as CSSProperties:undefined
+ return <section className="vc-rapid-match" data-cup-final={cup||undefined} style={style} aria-label="Lance decisivo da temporada">
   <div className="vc-pro-decision-heading vc-arena-decision-heading">
    <span className="vc-pro-heading-art" aria-hidden="true"><CareerPhoto scene={sceneArt}/></span>
-   <span className="vc-pro-tag"><Swords size={14} aria-hidden="true"/> {fixture.competition==='cup'?'Final da copa':'Em campo'} · {match.minute}′</span>
+   {cup?<p className="vc-final-masthead"><Swords size={15} aria-hidden="true"/><strong>Final da copa</strong><span>{match.minute}′ · Temporada {fixture.season}</span></p>:
+    <span className="vc-pro-tag"><Swords size={14} aria-hidden="true"/> Em campo · {match.minute}′</span>}
    <div className="vc-rapid-score" role="group" aria-label="Placar no momento do lance">
     <span><CraqueCrest name={fixture.club} size={25}/>{fixture.club}</span>
     <strong>{fixture.scoreUs} × {fixture.scoreThem}</strong>

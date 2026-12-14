@@ -1,5 +1,7 @@
 import { ArrowRight, CircleDot, Clock3, Flag, Goal, ShieldCheck } from 'lucide-react'
 import { CraqueCrest } from './CareerHub'
+import { clubArrivalArt } from './club-arrival-presentation'
+import type { CSSProperties } from 'react'
 import type { ProfessionalMatchView } from './professional-matches'
 import type { ProfessionalChoice } from './professional-career'
 import './professional-match.css'
@@ -20,11 +22,14 @@ type Props={
 }
 export default function ProfessionalMatchBoard({match,title,detail,selected,disabled,choices,onSelect,onConfirm,onContinue}:Props){
  const outcome=match.finalWinner?(match.finalWinner==='athlete-club'?'Título':'Vice-campeonato')+(match.scoreUs===match.scoreThem?' nos pênaltis':''):match.scoreUs>match.scoreThem?'Vitória':match.scoreUs===match.scoreThem?'Empate':'Derrota'
- return <section className="vc-match-board" aria-labelledby="vc-match-title">
+ const cup=match.competition==='cup'
+ const style=cup?{'--final-club':clubArrivalArt(match.club).clubColor} as CSSProperties:undefined
+ return <section className="vc-match-board" data-cup-final={cup||undefined} style={style} aria-labelledby="vc-match-title">
   <div className="vc-match-hero" data-stage={match.status}>
    <img src={match.status==='week'?import.meta.env.BASE_URL+'vida-de-craque-media/opcoes/torcida-cobranca.webp':art} alt="" aria-hidden="true" className="vc-match-photo"/>
    <span className="vc-match-pill"><Clock3 size={15} aria-hidden="true"/> {stateLabel[match.status]}</span>
-   <p className="vc-match-kicker">{match.competition==='cup'?'Final da copa':match.derby??'Rodada em destaque'} · Temporada {match.season}</p>
+   {cup?<p className="vc-match-kicker vc-final-masthead"><Flag size={15} aria-hidden="true"/><strong>Final da copa</strong><span>Temporada {match.season}</span></p>:
+    <p className="vc-match-kicker">{match.derby??'Rodada em destaque'} · Temporada {match.season}</p>}
    <div className="vc-match-score" aria-label={match.status==='week'?match.club+' contra '+match.opponent:match.club+' '+match.scoreUs+' a '+match.scoreThem+' '+match.opponent}>
     <div><CraqueCrest name={match.club} size={43}/><strong>{match.club}</strong></div>
     <div className="vc-match-numbers" aria-hidden="true">{match.status==='week'?<span>×</span>:<>{match.scoreUs}<span>:</span>{match.scoreThem}</>}</div>

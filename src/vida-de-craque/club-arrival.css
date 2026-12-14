@@ -141,3 +141,10 @@
   to{opacity:1;translate:0 0}
  }
 }
+
+.vida-craque-shell .vc-arrival-hero{border-block-start:3px solid var(--arrival-glint)}
+.vida-craque-shell .vc-arrival-eyebrow{
+ display:table;max-width:100%;padding:.27rem .42rem;
+ border:1px solid #ffffff69;border-inline-start:3px solid var(--arrival-glint);border-radius:3px;
+ background:#101825df;overflow-wrap:anywhere
+}
