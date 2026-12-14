@@ -1,4 +1,5 @@
 import {effectivePosition} from './veteran-role.ts'
+import {finalLiveContext,situationalFinalOption} from './final-tactics.ts'
 import {isPositionalAction,isPositionalScene,positionalOptions,positionalPlay,positionalRole,positionalText,type PositionalAction,type PositionalScene} from './positional-play.ts'
 import {recordAudience} from './follower-audience.ts'
 import type { PressMeta } from './press-facts.ts'
@@ -133,7 +134,13 @@ export function fieldMatchScene(c:Career,f:Fixture){
   // Na frente ou atrás, os lances especializados já leem o placar por si.
   (c.mode!=='rapido'||f.scoreUs===f.scoreThem&&variance%3===1))kind='decisive'
  if(!kind)return
- if(isPositionalScene(kind))return {kind,minute:57,title:positionalText[kind][0],story:positionalText[kind][1],options:positionalOptions[kind]}
+ if(isPositionalScene(kind)){
+  const [title,story]=positionalText[kind]
+  const final=finalLiveContext(kind,f,story)
+  const special=situationalFinalOption(kind,f)
+  const options=special?[...positionalOptions[kind],special]:positionalOptions[kind]
+  return {kind,minute:57,title:final?.title??title,story:final?.story??story,options}
+ }
  const context=kind==='referee'?refereeContext(f):undefined
  const story=context==='final'?'A final está apertada. O árbitro viu o contato, mas mandou o jogo seguir. O banco e a arquibancada pedem a falta.':
   context==='clássico'?'O clássico está tenso. O árbitro não marca a falta e manda seguir. A torcida protesta enquanto você decide como reagir.':
@@ -171,9 +178,12 @@ export function fieldMatchLine(choice:FieldMatchAction,minute:number,attack:bool
  if(isPositionalAction(choice)){
   const play=positionalPlay(choice,{opponentTier:3},60,60,60)
   const goalkeeper=choice.startsWith('pos-goleiro-')
+  // Só reagir à cabeçada representa uma finalização contra o goleiro.
+  // Cortar o cruzamento ou ajeitar a marcação não é defesa individual.
+  const keeperShot=choice==='pos-goleiro-linha'&&!attack?(danger?'conceded':'saved'):undefined
   const text=attack?(play.personal?'GOL! Você marcou com a jogada.':play.assist?'GOL! Seu passe deixou o companheiro em condição de marcar.':'Seu time recuperou a bola e marcou na sequência.'):''
-  return {minute,text:(danger&&!attack?play.breakdown:play.clear)+(text?' '+text:!goalkeeper&&!danger?' A jogada não terminou em gol.':''),
-   kind:attack?'goal':goalkeeper&&!danger?'save':'event',fieldAction:choice,
+  return {minute,text:(keeperShot==='saved'?'Você defendeu a cabeçada na linha do gol.':danger&&!attack?play.breakdown:play.clear)+(text?' '+text:!goalkeeper&&!danger?' A jogada não terminou em gol.':''),
+   kind:attack?'goal':goalkeeper&&!danger?'save':'event',fieldAction:choice,...(keeperShot?{keeperShot}:{}),
    ...(attack?{scorer:play.personal?'athlete':'teammate',...(play.assist?{assisted:true}:{})}:{})}
  }
  const k=sceneOf(choice)

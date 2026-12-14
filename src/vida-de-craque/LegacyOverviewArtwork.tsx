@@ -71,7 +71,7 @@ export default function LegacyOverviewArtwork({summary,assets,svgRef}:{summary:L
    Time sem sofrer gol em {summary.goalkeeping.teamShutouts} de {summary.goalkeeping.matches} jogos da amostra em que atuou
   </text>}
   {summary.goalkeeping?.saves!==undefined&&<text x={480} y={405} textAnchor="middle" fill="#dcebf0" fontSize={15} fontWeight={700}>
-   {summary.goalkeeping.saves} defesas registradas em {summary.goalkeeping.matchesWithSaves} jogos da amostra
+   {summary.goalkeeping.saves} {summary.goalkeeping.saves===1?'defesa registrada':'defesas registradas'} em {summary.goalkeeping.matchesWithSaves} {summary.goalkeeping.matchesWithSaves===1?'jogo da amostra':'jogos da amostra'}
   </text>}
   <text x={480} y={clubStart} textAnchor="middle" fill="#d4e2ec" fontSize={24} fontWeight={900} letterSpacing={4}>TRAJETÓRIA</text>
   {clubs.map((club,i)=>{

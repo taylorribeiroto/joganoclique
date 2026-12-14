@@ -27,9 +27,16 @@ export const positionalOptions = {
   {id:'pos-ponta-servir',label:'Servir quem ataca o segundo pau',detail:'A jogada dá prioridade ao cruzamento. A assistência depende da finalização do companheiro.'},
  ],
 } as const
+export const finalPositionalOptions={
+ keeperProtect:{id:'pos-goleiro-socar-final',label:'Socar o cruzamento pela lateral',detail:'Evita tentar encaixar a bola no meio do tráfego. Cede a posse e quase elimina o contra-ataque do seu time.'},
+ keeperChase:{id:'pos-goleiro-repor-final',label:'Encaixar e repor rápido',detail:'Tenta pegar o rival desorganizado. Se o lançamento servir diretamente o companheiro que marcar, pode render assistência; errar expõe o time.'},
+ midfieldProtect:{id:'pos-volante-esfriar-final',label:'Prender a posse e trazer o time para perto',detail:'Reduz o espaço para o contra-ataque, mas deixa pouca chance de ampliar neste lance.'},
+ midfieldChase:{id:'pos-volante-acelerar-final',label:'Lançar de primeira para quem dispara',detail:'Um passe direto pode criar o gol antes de a defesa fechar. Se o passe for cortado, o adversário terá espaço na transição.'},
+} as const
 export type PositionalScene=keyof typeof positionalOptions
-export type PositionalAction=(typeof positionalOptions)[PositionalScene][number]['id']
-export const isPositionalAction=(v:unknown):v is PositionalAction=>Object.values(positionalOptions).some(list=>list.some(o=>o.id===v))
+export type PositionalAction=(typeof positionalOptions)[PositionalScene][number]['id']|(typeof finalPositionalOptions)[keyof typeof finalPositionalOptions]['id']
+export const isPositionalAction=(v:unknown):v is PositionalAction=>Object.values(positionalOptions).some(list=>list.some(o=>o.id===v))||
+ Object.values(finalPositionalOptions).some(o=>o.id===v)
 export const isPositionalScene=(v:unknown):v is PositionalScene=>typeof v==='string'&&Object.hasOwn(positionalOptions,v)
 
 export function positionalRole(position:string):PositionalScene{
@@ -54,6 +61,10 @@ export function positionalPlay(a:PositionalAction,f:Pick<Fixture,'opponentTier'>
   'pos-goleiro-sair':{attack:.07,danger:.36+rival-reach*2.25-reading*.25,clear:'Você saiu no tempo certo e interceptou o cruzamento.',breakdown:'Você saiu atrasado; o cruzamento passou por você.'},
   'pos-goleiro-linha':{attack:.06,danger:.24+rival-skill*.45-reading*1.45,clear:'Você ficou na linha e respondeu à cabeçada.',breakdown:'Você ficou na linha, mas não conseguiu chegar à cabeçada.'},
   'pos-goleiro-comando':{attack:.03,danger:.16+rival-reading*.85,clear:'Você orientou a marcação, e a defesa afastou o cruzamento.',breakdown:'A marcação não acompanhou o atacante no segundo pau.'},
+  'pos-goleiro-socar-final':{attack:.025,danger:.13+rival-reading*.9-reach*.8,clear:'Você socou o cruzamento para longe da pequena área.',breakdown:'O soco não tirou a bola do alcance do rival.'},
+  'pos-goleiro-repor-final':{attack:.16+skill+reading*.7,danger:.35+rival-reading*.9,assist:true,clear:'Você encaixou o cruzamento e fez a reposição longa.',breakdown:'O rival recuperou a bola antes de seu time se organizar.'},
+  'pos-volante-esfriar-final':{attack:.06+reading*.6,danger:.085+rival-reading*.64,clear:'Você protegeu a posse até a equipe encurtar os espaços.',breakdown:'O rival conseguiu recuperar a bola na pressão.'},
+  'pos-volante-acelerar-final':{attack:.37+skill+reading*.8,danger:.42+rival-reading*.6,assist:true,clear:'O lançamento de primeira encontrou a corrida do companheiro.',breakdown:'O passe direto foi cortado e deixou espaço para a transição rival.'},
   'pos-volante-quebrar':{attack:.30+skill+reading*.65,danger:.33+rival-reading*.70,assist:true,clear:'O passe vertical quebrou a primeira linha de marcação.',breakdown:'O passe forçado deixou um corredor para o contra-ataque.'},
   'pos-volante-cobrir':{attack:.10+reading*.40,danger:.10+rival-reading*.50,clear:'Você fechou o corredor antes que a jogada ganhasse força.',breakdown:'O rival conseguiu passar apesar da cobertura.'},
   'pos-volante-girar':{attack:.21+reading*.60+skill*.30,danger:.18+rival-reading*.50,clear:'Você encontrou o lado livre e manteve a circulação.',breakdown:'O rival antecipou a inversão e acelerou.'},
@@ -73,5 +84,6 @@ export function positionalPhoto(a:PositionalAction):PhotoScene{
  if(a.startsWith('pos-goleiro-')||a.startsWith('pos-zagueiro-')||a.endsWith('-cobrir')||a.endsWith('-pressao'))return 'jogo-defesa'
  if(a.endsWith('-atacar')||a.endsWith('-conduzir'))return 'jogo-finalizacao'
  if(a.endsWith('-servir'))return 'jogo-cruzamento'
+ if(a==='pos-volante-acelerar-final')return 'jogo-passe'
  return 'jogo-passe'
 }

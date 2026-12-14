@@ -35,7 +35,7 @@ import { pendingCelebrityPartyEvent } from './celebrity-world'
 import { finishDecisionResult } from './decision-result'
 import {activateCelebrityWorld} from './celebrity-world'
 import CareerFinishActions from './CareerFinishActions'
-import { readLocalCareerSaves,writeLocalCareerSave } from './local-career-save'
+import { localCareerSaveKeys,readDuelSaveRevision,readLocalCareerSaves,sameDuelSaveRevision,withDuelSaveLock,writeDuelSaveIfCurrent,writeLocalCareerSave,type DuelSaveRevision } from './local-career-save'
 import CareerLifeLegacy from './CareerLifeLegacy'
 import {takeCareerInvestment,takeLifeFinance} from './life-finance'
 import {activateCareerLife} from './life-career'
@@ -129,11 +129,12 @@ const statNames: Record<Stat,string> = {talento:'Técnica',fisico:'Físico',ment
 const colors: Record<Stat,string>={talento:'#22e6a0',fisico:'#38bdf8',mental:'#c084fc',reputacao:'#fbbf24',familia:'#fb7185',disciplina:'#a3e635'}
 function readSave(duelSeed?:number){
  try {
-  const saved=readLocalCareerSaves(window.localStorage,duelSeed)
+  const duelRevision=duelSeed===undefined?undefined:readDuelSaveRevision(window.localStorage,duelSeed)
+  const saved=readLocalCareerSaves(window.localStorage,duelSeed,duelRevision)
   const hydrate=(career:Career)=>activateCelebrityWorld(activateCareerLife(activateCareerEvolution(activateCareerChronology(career))))
   return {active:saved.active?activateSeasonFinance(enableRapidFinance(enableCareerCommercial(hydrate(finishAutomaticMatch(activateDilemmas(restoreRapidFormat(saved.active))))))):null,
-   legacy:saved.legacy?hydrate(saved.legacy):null,savedAtMs:saved.savedAtMs}
- } catch {return {active:null,legacy:null,savedAtMs:undefined}}
+   legacy:saved.legacy?hydrate(saved.legacy):null,savedAtMs:saved.savedAtMs,duelRevision}
+ } catch {return {active:null,legacy:null,savedAtMs:undefined,duelRevision:undefined}}
 }
 function StatCard({title,value,color}:{title:string;value:number;color:string}){return <div className="vc-stat rounded-xl bg-white/[.035] border border-white/10 p-3"><div className="flex items-center justify-between text-xs font-bold text-slate-200"><span>{title}</span><span>{value}</span></div><div className="mt-2 h-2 bg-white/10 rounded-full overflow-hidden"><div className="h-full rounded-full transition-all duration-300" style={{width:value+'%',backgroundColor:color}}/></div></div>}
 const newClubDraw=(country:string,league:string)=>({
@@ -167,6 +168,10 @@ export default function VidaDeCraque({goHome,playFromEntry=false}:{goHome:()=>vo
  const [dismissedResume,setDismissedResume]=useState(false)
  const lastSavedCareer=useRef(initialSave.active)
  const [recentLegacy,setRecentLegacy]=useState<Career|null>(initialSave.legacy)
+ const duelRevision=useRef<DuelSaveRevision|undefined>(initialSave.duelRevision)
+ const duelSaved=useRef({career:initialSave.active,legacy:initialSave.legacy})
+ const duelGeneration=useRef(0)
+ const [duelSaveIssue,setDuelSaveIssue]=useState<'conflict'|'unavailable'|null>(null)
  const [proOpen,setProOpen]=useState(()=>!inDuel&&professionalRequested())
  const [accountHistory,setAccountHistory]=useState(()=>!inDuel&&typeof window!=='undefined'&&new URLSearchParams(window.location.search).get('aba')==='historico')
  const onAccountHistory=()=>{
@@ -341,10 +346,57 @@ export default function VidaDeCraque({goHome,playFromEntry=false}:{goHome:()=>vo
   if(career?.completed)setRecentLegacy(career)
  },[career])
  useEffect(()=>{
-  if(proOpen)return
-  try {writeLocalCareerSave(window.localStorage,career,recentLegacy,lastSavedCareer.current!==career,duelSeed);lastSavedCareer.current=career}
+  if(proOpen||duelSeed!==undefined)return
+  try {writeLocalCareerSave(window.localStorage,career,recentLegacy,lastSavedCareer.current!==career);lastSavedCareer.current=career}
   catch {/* private browsing or storage quota */}
  },[career,recentLegacy,proOpen,duelSeed])
+ useEffect(()=>{
+  if(duelSeed===undefined)return
+  const keys=localCareerSaveKeys(duelSeed)
+  function observe(e:StorageEvent){
+   if(e.key!==null&&e.key!==keys.active&&e.key!==keys.legacy)return
+   const expected=duelRevision.current
+   try {
+    if(e.storageArea===window.localStorage&&expected&&!sameDuelSaveRevision(expected,readDuelSaveRevision(window.localStorage,duelSeed!)))setDuelSaveIssue('conflict')
+   }catch {/* The next write reports unavailable storage. */}
+  }
+  window.addEventListener('storage',observe)
+  return ()=>window.removeEventListener('storage',observe)
+ },[duelSeed])
+ useEffect(()=>{
+  if(duelSeed===undefined||duelSaveIssue)return
+  if(duelSaved.current.career===career&&duelSaved.current.legacy===recentLegacy)return
+  const generation=duelGeneration.current
+  let current=true
+  const unavailable=()=>{if(current&&generation===duelGeneration.current)setDuelSaveIssue('unavailable')}
+  function write(){
+   if(generation!==duelGeneration.current)return
+   const expected=duelRevision.current
+   if(!expected){unavailable();return}
+   const next=writeDuelSaveIfCurrent(window.localStorage,duelSeed!,expected,career,recentLegacy,duelSaved.current.career!==career)
+   if(!next){if(current)setDuelSaveIssue('conflict');return}
+   duelRevision.current=next
+   duelSaved.current={career,legacy:recentLegacy}
+  }
+  try{
+   const locks:LockManager|undefined='locks' in window.navigator?window.navigator.locks:undefined
+   const pending=withDuelSaveLock(duelSeed,locks,locks?undefined:window.indexedDB,write)
+   if(pending)void pending.catch(unavailable)
+  }catch{unavailable()}
+  return ()=>{current=false}
+ },[career,recentLegacy,duelSeed,duelSaveIssue])
+ const reopenDuel=()=>{
+  const latest=readSave(duelSeed)
+  if(!latest.duelRevision)return
+  duelGeneration.current++
+  duelRevision.current=latest.duelRevision
+  const next=latest.active??latest.legacy
+  // A reload is a read, not an invitation to overwrite another tab.
+  duelSaved.current={career:next,legacy:latest.legacy}
+  commitCareer(next);setRecentLegacy(latest.legacy);setArenaOptions(false)
+  setTab('central');setArenaNav('inicio');setHistoryOpen(false);setShowCover(!next)
+  setDuelSaveIssue(null)
+ }
  const {country,league}=clubDraw
  const clubOptions=starterClubs(country,league,clubDraw.page,clubDraw.seed)
  const selectedClub=clubOptions.find(c=>c.id===clubDraw.clubId)||clubOptions[0]
@@ -504,6 +556,24 @@ export default function VidaDeCraque({goHome,playFromEntry=false}:{goHome:()=>vo
  const galleryOverlay=gallery&&<Suspense fallback={<p role="status" className="vc-gallery-fallback">Abrindo galeria…</p>}>
   <CareerGallery legacy={career?.completed?career:recentLegacy} initialId={gallery.initialId} onClose={()=>setGallery(null)}/>
  </Suspense>
+ if(duelSaveIssue)return <div className="vc-console-scene vc-pro-arena"><main className="vida-craque-shell vc-compact-shell vc-gameface vc-console vc-arena-unified" aria-label="Duelo entre Amigos">
+  <section className="vc-return-card mx-auto mt-10 w-[min(92%,36rem)]" aria-labelledby="vc-duel-save-notice">
+   <div className="vc-return-head"><span><RotateCcw size={16} aria-hidden="true"/> DUELO ENTRE AMIGOS</span></div>
+   <h1 id="vc-duel-save-notice" role="alert">{duelSaveIssue==='conflict'?'Há um progresso mais recente deste duelo':'Não foi possível salvar o duelo'}</h1>
+   <p>{duelSaveIssue==='conflict'?'O progresso salvo deste convite mudou. Esta aba não substituiu o que já estava gravado.':'O navegador não confirmou a gravação. Tente novamente antes de fechar esta aba.'}</p>
+   <button type="button" autoFocus className="vc-life-action is-primary mt-3"
+    onClick={duelSaveIssue==='conflict'?reopenDuel:()=>{
+     if(!duelRevision.current){
+      const latest=readSave(duelSeed)
+      if(!latest.duelRevision)return
+      if(latest.active||latest.legacy){setDuelSaveIssue('conflict');return}
+      duelRevision.current=latest.duelRevision
+     }
+     setDuelSaveIssue(null)
+    }}>{duelSaveIssue==='conflict'?'Continuar do progresso mais recente':'Tentar salvar novamente'}</button>
+   <button type="button" className="vc-life-action mt-2" onClick={goHome}>Voltar ao portal</button>
+  </section>
+ </main></div>
  if(accountHistory)return <Suspense fallback={<main className="vida-craque-shell" role="status">Abrindo meu histórico…</main>}>
   <CareerHistoryPanel career={career?.completed?career:recentLegacy} onBack={closeAccountHistory}/>
  </Suspense>

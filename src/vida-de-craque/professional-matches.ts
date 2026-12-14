@@ -1,3 +1,4 @@
+import {validKeeperShotLine} from './goalkeeper-record.ts'
 import { canTakeFeaturedFreeKick, featuredMatchParticipation, currentEvent, decide, decideVeteran, previewFixtureMoment, veteranEvent, type Career, type SeasonFixtureControl } from './engine.ts'
 import { derbyFeedback, isDerbyPreparation, isLateChance, isSetPieceChoice, matchChoices, matchMoments, type DerbyPreparation, type Fixture, type MatchChoice, type SetPieceChoice, type MatchLine, type Result } from './matches.ts'
 import { fieldMatchScene, isFieldMatchAction, isOfficialKicker, scheduledOfficialSetPiece, type FieldMatchAction } from './field-career.ts'
@@ -57,7 +58,7 @@ export function validMatchView(value:unknown):value is ProfessionalMatchView{
   (x.competition!==undefined&&x.competition!=='cup')||(x.finalWinner!==undefined&&(x.status!=='full'||x.competition!=='cup'||!['athlete-club','opponent'].includes(x.finalWinner)))||
   !numberIn(x.scoreUs,0,3)||!numberIn(x.scoreThem,0,3)||(x.derby!==undefined&&!short(x.derby,80))||
   !Array.isArray(x.line)||x.line.length>7||!x.line.every(l=>!!l&&numberIn(l.minute,1,90)&&short(l.text,200)&&
-    (l.kind==='goal'||l.kind==='save'||l.kind==='chance'||l.kind==='event')&&
+    (l.kind==='goal'||l.kind==='save'||l.kind==='chance'||l.kind==='event')&&validKeeperShotLine(l)&&
     (l.scorer===undefined||(l.kind==='goal'&&['athlete','teammate','opponent'].includes(l.scorer)))&&
     (l.assisted===undefined||(l.assisted===true&&l.scorer==='teammate'))&&
     (l.setPiece===undefined||(l.minute===57&&isSetPieceChoice(l.setPiece)))&&
