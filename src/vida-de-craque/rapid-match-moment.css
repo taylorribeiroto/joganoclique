@@ -18,3 +18,19 @@
 /* Keep the actor and ball in frame on the square action chips. */
 .vida-craque-shell .vc-rapid-match .vc-play-image img[data-scene="jogo-passe"]{object-position:left center}
 .vida-craque-shell .vc-rapid-match .vc-play-image img[data-scene="jogo-cruzamento"]{object-position:right center}
+
+.vida-craque-shell .vc-rapid-match[data-cup-final] .vc-arena-decision-heading{
+ border-color:color-mix(in srgb,var(--final-club,#bcd87d) 58%,#8d9cac);
+ border-block-start:3px solid color-mix(in srgb,var(--final-club,#bcd87d) 63%,#f3efe1);
+ background:linear-gradient(126deg,color-mix(in srgb,var(--final-club,#bcd87d) 35%,#1d2737),#101c2d 74%)
+}
+.vida-craque-shell .vc-rapid-match[data-cup-final] .vc-rapid-score{
+ border-color:color-mix(in srgb,var(--final-club,#bcd87d) 46%,#93a7c6)
+}
+.vida-craque-shell .vc-rapid-match .vc-final-masthead{
+ position:relative;min-width:0;max-width:100%;display:flex;align-items:baseline;flex-wrap:wrap;gap:.22rem .44rem;
+ margin:0;color:#fff;line-height:1.05;text-wrap:balance
+}
+.vida-craque-shell .vc-rapid-match .vc-final-masthead>svg{align-self:center;flex:none}
+.vida-craque-shell .vc-rapid-match .vc-final-masthead strong{font-size:clamp(1.12rem,5vw,1.62rem);font-weight:950;letter-spacing:-.03em}
+.vida-craque-shell .vc-rapid-match .vc-final-masthead span{font-size:.68rem;line-height:1.2;color:#f6eed2;font-weight:750}

@@ -16,7 +16,7 @@ export default function RookieRolePicker({career,onPick}:{career:Career;onPick:(
  const confidence=career.coachTrust??28
  const opening=isGuidedFirstSeason(career)
  return <section className="vc-rookie-choice vc-entry-role" data-compact-opening={opening||undefined} aria-label="Definição de titularidade">
-  <CareerMomentHero kind="rookie" compactOpening={opening} title="Conquiste sua vaga" description={'A comissão do '+career.club+' quer saber como você pretende conquistar espaço. Escolha sua abordagem antes de entrar em campo.'} club={career.club} season={career.year+1}/>
+  <CareerMomentHero kind="rookie" compactOpening={opening} title="Conquiste sua vaga" description={opening?'Como você quer conquistar espaço? A escolha muda sua relação com a comissão.':'A comissão do '+career.club+' quer saber como você pretende conquistar espaço. Escolha sua abordagem antes de entrar em campo.'} club={career.club} season={career.year+1}/>
   <div className="vc-trust-strip"><span>Confiança do técnico</span><b>{confidence}/100</b>
     <progress value={confidence} max={100} aria-label="Confiança do técnico"/></div>
   <div className="vc-rookie-options vc-entry-role-options" role="group" aria-label="Seis caminhos para entrar no elenco">

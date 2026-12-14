@@ -10,3 +10,7 @@
 .vc-return-dismiss{display:grid;place-items:center;flex:0 0 44px;min-height:44px;border-radius:.5rem;background:transparent;color:inherit;cursor:pointer}
 .vc-return-dismiss:hover{background:#ffffff12}
 .vc-return-card button:focus-visible{outline:2px solid #99f6e4;outline-offset:2px}
+/* This button lives outside the Finanças skin, so give it its own contrast. */
+.vida-craque-shell .vc-return-card .vc-life-action.is-primary{
+ --life-accent:#e7fa9d;color:#101907;background:var(--life-accent);border-color:#e7fa9d
+}

@@ -52,3 +52,55 @@
 .vida-craque-shell .vc-result-sheet :is(.vc-result-tone[data-tone="boa"],.vc-result-tone[data-tone="ruim"]){font-weight:850}
 .vc-pro-base-offers{grid-column:1/-1;min-width:0}
 .vc-pro-fields .vc-pro-base-offers .vc-base-age input{min-height:0}
+
+/* Club masthead, using the crest atlas already loaded by the career. */
+.vida-craque-shell .vc-moment-hero[data-compact-opening]{
+ --moment-club: #cbea76;
+ min-height:0;align-items:stretch;margin-bottom:.48rem;border-color:#70819270;
+ background:radial-gradient(ellipse at right top,color-mix(in srgb,var(--moment-club) 22%,transparent),transparent 72%),#111f2a;
+}
+.vida-craque-shell .vc-moment-hero[data-compact-opening]::after{content:none}
+.vida-craque-shell .vc-moment-hero[data-compact-opening] .vc-moment-hero-copy{gap:.38rem;max-width:none;padding:.66rem .78rem .74rem}
+.vida-craque-shell .vc-opening-identity{
+ display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.52rem;
+ min-width:0;margin:0 0 .18rem;padding:0 0 .54rem;border-bottom:1px solid #c3d0dd36;
+ color:#d6e3eb;font-size:.71rem;line-height:1.23
+}
+.vida-craque-shell .vc-opening-identity>div{display:grid;gap:.11rem;min-width:0;overflow-wrap:anywhere}
+.vida-craque-shell .vc-opening-identity strong{font-size:.9rem;font-weight:850;color:#fff}
+.vida-craque-shell .vc-opening-identity>small{
+ padding:.23rem .38rem;border:1px solid #c3d0dd51;border-radius:.35rem;
+ background:#0a1520b0;color:#fff;font-size:.72rem;font-weight:800;white-space:nowrap
+}
+.vida-craque-shell .vc-opening-identity>small>small{
+ position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap
+}
+.vida-craque-shell .vc-opening-emblem{
+ display:grid;place-items:center;inline-size:34px;block-size:34px;background:#0c1422c9;border-radius:7px;overflow:hidden
+}
+.vida-craque-shell .vc-moment-hero[data-compact-opening] h2{
+ font-size:clamp(1.48rem,5vw,2.6rem);font-style:normal;text-shadow:none;margin:0;letter-spacing:-.041em
+}
+.vida-craque-shell .vc-moment-hero[data-compact-opening] .vc-moment-summary{
+ color:#dfeaf0;font-size:clamp(.81rem,1.35vw,.94rem);max-width:60ch
+}
+.vida-craque-shell .vc-moment-hero[data-moment="debut"]{
+ min-height:clamp(150px,23vw,270px);border-color:color-mix(in srgb,var(--moment-club,#86ad68) 44%,#4e6572)
+}
+.vida-craque-shell .vc-moment-hero[data-moment="debut"]::after{
+ background:linear-gradient(90deg,#07101bea 4%,#111b2bc9 60%,#0a142042),
+  linear-gradient(0deg,#0a1320 0%,color-mix(in srgb,var(--moment-club,#86ad68) 66%,#090d18) 110%)
+}
+.vida-craque-shell .vc-moment-hero[data-moment="debut"] .vc-moment-label{
+ color:#fff;background:#0d1824e8;border:1px solid #a9c0cf75;border-inline-start:3px solid var(--moment-club,#86ad68)
+}
+.vida-craque-shell .vc-moment-hero[data-moment="debut"] .vc-moment-season{color:#edf4fc}
+.vida-craque-shell .vc-moment-emblem{
+ position:absolute;z-index:0;right:6%;top:50%;transform:translateY(-50%) rotate(-12deg);opacity:.19;pointer-events:none
+}
+.vida-craque-shell .vc-moment-hero[data-moment="debut"] .vc-moment-hero-copy{position:relative;z-index:1}
+@media(max-width:720px){
+ /* The opening masthead already contains the same club, step and purpose. */
+ .vida-craque-shell :is(.vc-career-step,.vc-pro-decision):has(.vc-moment-hero[data-compact-opening])>.vc-first-season{display:none}
+ .vida-craque-shell .vc-moment-hero[data-moment="debut"] .vc-moment-hero-copy{padding:.7rem .76rem}
+}

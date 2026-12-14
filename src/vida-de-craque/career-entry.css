@@ -42,3 +42,15 @@
 @media (min-width:580px) and (max-width:690px),(min-width:890px){
  .vida-craque-shell.vc-console .vc-entry-role .vc-entry-role-options{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+@media(max-width:720px){
+ .vida-craque-shell.vc-console .vc-entry-role[data-compact-opening] .vc-entry-role-options{gap:.42rem}
+ .vida-craque-shell.vc-console .vc-entry-role[data-compact-opening] .vc-role-option{
+  min-height:3.65rem;grid-template-columns:2rem minmax(0,1fr) .86rem;gap:.48rem;padding:.45rem .52rem
+ }
+ .vida-craque-shell.vc-console .vc-entry-role[data-compact-opening] .vc-entry-role-text{gap:.13rem}
+ .vida-craque-shell.vc-console .vc-entry-role[data-compact-opening] .vc-entry-role-text>strong{font-size:.96rem;line-height:1.2}
+ .vida-craque-shell.vc-console .vc-entry-role[data-compact-opening] .vc-entry-role-description{font-size:.83rem;line-height:1.33}
+ .vida-craque-shell.vc-console .vc-entry-role[data-compact-opening] .vc-entry-role-text>small{font-size:.7rem}
+ .vida-craque-shell.vc-console .vc-entry-role[data-compact-opening] .vc-trust-strip{margin-block:.36rem .48rem}
+}
