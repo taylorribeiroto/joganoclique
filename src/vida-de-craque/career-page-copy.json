@@ -1,0 +1,12 @@
+{
+  "title": "Vida de Craque: Simulador de Carreira de Futebol Grátis",
+  "description": "Crie seu jogador e simule sua carreira de futebol no navegador. Dispute uma vaga, negocie com clubes, cuide do dinheiro e construa seu legado.",
+  "heading": "Como funciona o modo carreira do Vida de Craque?",
+  "intro": "Vida de Craque é um simulador de carreira de jogador de futebol grátis, em português, para jogar no navegador do celular ou do computador. Você cria o atleta e toma as decisões; o jogo simula as partidas e registra as consequências temporada por temporada.",
+  "topics": [
+    { "label": "Futebol", "text": "Escolha sua posição, dispute minutos, negocie transferências e tente chegar à seleção." },
+    { "label": "Dinheiro", "text": "Compare salários e patrocínios, escolha como gastar e veja os efeitos no seu patrimônio." },
+    { "label": "Fama", "text": "Lide com a imprensa e os seguidores. Suas escolhas fora de campo também entram no legado." }
+  ],
+  "freePlay": "Para começar sem conta, toque em Jogar agora e escolha um modo local. No Duelo entre amigos, todos começam com o mesmo atleta e cada pessoa joga no próprio ritmo."
+}

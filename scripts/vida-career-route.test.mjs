@@ -30,3 +30,14 @@ test('home, Futebol e guias levam diretamente à carreira completa',()=>{
  assert.match(html('vida-de-craque/'),/estadio-carreira\.webp/)
  assert.match(html('categoria/penaltis/'),/Jogos de [Pp]ênaltis/)
 })
+
+test('a carreira publica intro acessível, título claro e a URL canônica indexável',()=>{
+ const doc=html('vida-de-craque/')
+ const copy=JSON.parse(readFileSync('src/vida-de-craque/career-page-copy.json','utf8'))
+ assert.ok(doc.includes('<title>'+copy.title+'</title>'))
+ assert.match(doc,/<meta name="robots" content="index,follow"/)
+ assert.match(doc,/<link rel="canonical" href="https?:\/\/[^"]+\/vida-de-craque\/"\/>/)
+ for(const text of [copy.heading,copy.intro,copy.freePlay,...copy.topics.map(x=>x.text)]) assert.ok(doc.includes(text),text)
+ const preloads=doc.match(/<link rel="preload" as="image" href="[^"]*estadio-carreira\.webp"/g)
+ assert.equal(preloads?.length,1)
+})

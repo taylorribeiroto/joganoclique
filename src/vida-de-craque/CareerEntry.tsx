@@ -3,6 +3,7 @@ import {lazy,Suspense,useEffect,useState,type ComponentType} from 'react'
 import {Heart} from 'lucide-react'
 import {accountsEnabled} from '../use-player-account'
 import GameCover from './GameCover'
+import careerCopy from './career-page-copy.json'
 import {readCareerChallenge} from './challenge'
 import {needsFullCareerOnArrival} from './career-entry-state'
 import './career-light-cover.css'
@@ -58,6 +59,12 @@ export default function CareerEntry({goHome}:Pick<Props,'goHome'>){
     onPrepare={()=>{void preloadCareer().catch(()=>{})}}
     entryLoading={pending} entryFeedback={issue}/>
   {gallery&&<Suspense fallback={<p role="status">Abrindo galeria…</p>}><CareerGallery onClose={()=>setGallery(false)}/></Suspense>}
+  {challenge===undefined&&<section aria-labelledby="vc-about-career" className="mx-auto my-5 max-w-3xl px-4 text-sm leading-relaxed text-slate-200 sm:px-6">
+   <h2 id="vc-about-career" className="mb-2 text-lg font-bold text-white">{careerCopy.heading}</h2>
+   <p>{careerCopy.intro}</p>
+   <ul className="my-3 space-y-1 pl-4 marker:text-lime-300 list-disc">{careerCopy.topics.map(({label,text})=><li key={label}><strong>{label}:</strong> {text}</li>)}</ul>
+   <p>{careerCopy.freePlay}</p>
+  </section>}
   <footer className="vc-console-foot"><span><Heart size={14} aria-hidden="true"/> Simulação independente. Clubes reais são apenas referências.</span></footer>
  </main></div>
 }
