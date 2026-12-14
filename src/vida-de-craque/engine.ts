@@ -1797,7 +1797,9 @@ export function resolveFixture(c:Career,choice:MatchAction,manual=true):Career {
   const line=f.line.map(l=>{
    if(l.kind!=='goal'||l.scorer==='opponent'||authored(l))return l
    const roll=rng()
-   const onPitch=available&&!f.line.some(x=>x.card==='vermelho'&&x.minute<=l.minute)
+   // Gols genéricos representam o time. Um goleiro só recebe autoria
+   // individual nos lances explícitos já tratados acima, nunca por sorteio.
+   const onPitch=c.position!=='Goleiro'&&available&&!f.line.some(x=>x.card==='vermelho'&&x.minute<=l.minute)
    const ownGoal=onPitch&&(newCalendar&&latest?roll<goalRate&&playerGoals<(forCup?latest.goals:(leagueProduction?.goals??latest.goals)):playerGoals<raw.playerGoals)
    const assisted=onPitch&&!ownGoal&&(newCalendar&&latest?roll>=goalRate&&roll<goalRate+assistRate&&playerAssists<(forCup?latest.assists:(leagueProduction?.assists??latest.assists)):playerAssists<raw.playerAssists)
    if(ownGoal)playerGoals++
