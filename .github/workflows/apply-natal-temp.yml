@@ -1,0 +1,50 @@
+name: apply-natal-temp
+on:
+  push:
+    branches: [feat/jogos-de-natal]
+    paths: ['.github/workflows/apply-natal-temp.yml']
+permissions:
+  contents: write
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/jogos-de-natal
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Aplicar script aditivo
+        run: node apply-natal.mjs .
+      - name: Diff-check obrigatorio
+        run: |
+          set -e
+          git diff --stat
+          git diff --name-only
+          echo "--- ficheiros alterados (esperados 6) ---"
+          test "$(git diff --name-only | sort | tr '\n' ' ')" = "scripts/prerender.mjs src/App.tsx src/catalog.ts src/data/categories.json src/data/games.json src/data/guides.json "
+          total=$(git diff --numstat | awk '{a+=$1; d+=$2} END {print a+d}')
+          echo "linhas alteradas: $total"
+          test "$total" -lt 5000
+
+          grep -q "'natal': \['jogos-de-natal'\]" src/catalog.ts
+          grep -q "CATEGORY_GAME_ORDER" src/catalog.ts
+          grep -q "Jogos de Natal</Link>" src/App.tsx
+          grep -q "NATAL_ORDER" scripts/prerender.mjs
+          node -e "const g=require('./src/data/games.json');const c=require('./src/data/categories.json');const u=require('./src/data/guides.json');const n=g.filter(x=>x.categories.includes('jogos-de-natal')).length;console.log('jogos natal:',n,'categorias:',c.length);if(n!==30)process.exit(1);if(!c.some(x=>x.slug==='jogos-de-natal'))process.exit(1);if(!u.some(x=>x.slug==='jogos-de-natal-online-gratis'))process.exit(1)"
+      - name: Build
+        run: |
+          npm ci
+          npm run build
+      - name: Commit das alteracoes e remocao dos temporarios
+        run: |
+          set -e
+          rm apply-natal.mjs .github/workflows/apply-natal-temp.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/data/categories.json src/data/games.json src/data/guides.json src/catalog.ts src/App.tsx scripts/prerender.mjs apply-natal.mjs .github/workflows/apply-natal-temp.yml
+          git status --short
+          git commit -m "feat: categoria Jogos de Natal (30 jogos) + guia"
+          git push origin HEAD:feat/jogos-de-natal
