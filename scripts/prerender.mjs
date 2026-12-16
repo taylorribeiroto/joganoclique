@@ -62,7 +62,8 @@ const RELATED = {
   futebol: ['penaltis','jogos-de-futebol-2-jogadores','esportes','dois-jogadores'],
   'dois-jogadores': ['jogos-para-dois-jogadores-no-mesmo-teclado','jogos-de-futebol-2-jogadores','futebol','multiplayer'],
   acao: ['tiro','jogos-de-tiro-3d','guerra','aventura','zumbis'],
-  infantis: ['educativos','jogos-de-colorir','jogos-de-cozinhar','maquiagem','matematica'],
+  infantis: ['jogos-de-natal','educativos','jogos-de-colorir','jogos-de-cozinhar','maquiagem','matematica'],
+  'jogos-de-natal': ['infantis','educativos','jogos-de-colorir','jogos-de-cozinhar','memoria'],
   maquiagem: ['moda','jogos-de-vestir','jogos-de-princesa','infantis'],
   moda: ['maquiagem','jogos-de-vestir','jogos-de-princesa'],
   terror: ['zumbis','sobrevivencia','acao','aventura'],
@@ -116,7 +117,10 @@ page('/', 'Jogos Online Grátis Sem Baixar — 5.000 Jogos | Joga no Clique',
   ] }, false, curated[0]?.thumbUrl)
 let catsWithGames = 0
 for (const c of cats) {
-  const list = games.filter(g => g.categories.includes(c.slug)).sort((a, b) => (a.editorRank ?? 9999) - (b.editorRank ?? 9999) || a.feedOrder - b.feedOrder)
+  const NATAL_ORDER = ["santa-matching-game","santa-cooking","christmas-girls-dress-up","fashion-girls-christmas-party","christmas-coloring-game-2","hippo-christmas-calendar","cooking-golden-santa-bread","baking-with-santa","christmas-cupcake-maker","pony-sisters-christmas","baby-taylor-christmas-reindeer-fun","santa-match-game","xmas-memory-match","christmas-girl-dressup","christmas-fashion-nail","fashion-box-christmas-diva","christmas-onet-connect","duo-family-santa","mr-santa-run-2","christmas-bridge-runner","christmas-furious","ski-xmas","christmas-truck-run-festive-endless-racing-fun","huggybros-christmas","xmas-rooftop-battles","santa-fiity-special","grench-vs-santa","xmas-candy-survival-game","kick-the-snowman-xmas","xmas-war-multiplayer"]
+  const list = games.filter(g => g.categories.includes(c.slug)).sort((a, b) => c.slug === 'jogos-de-natal'
+    ? NATAL_ORDER.indexOf(a.slug) - NATAL_ORDER.indexOf(b.slug)
+    : (a.editorRank ?? 9999) - (b.editorRank ?? 9999) || a.feedOrder - b.feedOrder)
   if (list.length) catsWithGames++
   // Mesma FAQ no corpo visível, no app (CategoryPage) e no schema:
   // FAQPage sem conteúdo visível correspondente viola a diretriz do Google.

@@ -125,7 +125,8 @@ export const RELATED_CATEGORIES: Record<string, string[]> = {
   futebol: ['penaltis', 'jogos-de-futebol-2-jogadores', 'esportes', 'dois-jogadores'],
   'dois-jogadores': ['jogos-para-dois-jogadores-no-mesmo-teclado', 'jogos-de-futebol-2-jogadores', 'futebol', 'multiplayer'],
   acao: ['tiro', 'jogos-de-tiro-3d', 'guerra', 'aventura', 'zumbis'],
-  infantis: ['educativos', 'jogos-de-colorir', 'jogos-de-cozinhar', 'maquiagem', 'matematica'],
+  infantis: ['jogos-de-natal', 'educativos', 'jogos-de-colorir', 'jogos-de-cozinhar', 'maquiagem', 'matematica'],
+  'jogos-de-natal': ['infantis', 'educativos', 'jogos-de-colorir', 'jogos-de-cozinhar', 'memoria'],
   maquiagem: ['moda', 'jogos-de-vestir', 'jogos-de-princesa', 'infantis'],
   moda: ['maquiagem', 'jogos-de-vestir', 'jogos-de-princesa'],
   terror: ['zumbis', 'sobrevivencia', 'acao', 'aventura'],
@@ -136,8 +137,15 @@ export const RELATED_CATEGORIES: Record<string, string[]> = {
 }
 export const relatedCategories = (slug: string): string[] =>
   (RELATED_CATEGORIES[slug] || []).filter(s => s !== slug && categories.some(c => c.slug === s))
-export const gamesIn = <T extends { categories: string[] }>(slug: string, list: T[]): T[] =>
-  list.filter(g => g.categories.includes(slug))
+// Ordem editorial por categoria (família/crianças primeiro no Natal).
+export const CATEGORY_GAME_ORDER: Record<string, string[]> = {
+  'jogos-de-natal': ["santa-matching-game","santa-cooking","christmas-girls-dress-up","fashion-girls-christmas-party","christmas-coloring-game-2","hippo-christmas-calendar","cooking-golden-santa-bread","baking-with-santa","christmas-cupcake-maker","pony-sisters-christmas","baby-taylor-christmas-reindeer-fun","santa-match-game","xmas-memory-match","christmas-girl-dressup","christmas-fashion-nail","fashion-box-christmas-diva","christmas-onet-connect","duo-family-santa","mr-santa-run-2","christmas-bridge-runner","christmas-furious","ski-xmas","christmas-truck-run-festive-endless-racing-fun","huggybros-christmas","xmas-rooftop-battles","santa-fiity-special","grench-vs-santa","xmas-candy-survival-game","kick-the-snowman-xmas","xmas-war-multiplayer"],
+}
+export const gamesIn = <T extends { categories: string[]; slug: string }>(slug: string, list: T[]): T[] => {
+  const found = list.filter(g => g.categories.includes(slug))
+  const order = CATEGORY_GAME_ORDER[slug]
+  return order ? [...found].sort((a, b) => order.indexOf(a.slug) - order.indexOf(b.slug)) : found
+}
 export const SITE_URL = (import.meta.env.VITE_SITE_URL as string | undefined) || 'https://joganoclique.top'
 export const isAllowedEmbed = (url: string) => {
   try { const h = new URL(url).hostname; return h === 'html5.gamemonetize.co' || h.endsWith('.gamemonetize.com') || h === 'gamemonetize.com' }
@@ -219,4 +227,6 @@ export const SEARCH_ALIASES: Record<string, string[]> = {
   'goleiro': ['penaltis', 'futebol'], 'futebol de cabeca': ['futebol'], 'drift': ['carros', 'corrida'],
   'sobrevivencia': ['sobrevivencia'], 'mundo aberto': ['mundo-aberto'], 'plataforma': ['plataforma'],
   'educativo': ['educativos'], 'escola': ['educativos'], 'infantil': ['infantis'],
+  'natal': ['jogos-de-natal'], 'papai noel': ['jogos-de-natal'], 'noel': ['jogos-de-natal'],
+  'christmas': ['jogos-de-natal'], 'santa': ['jogos-de-natal'], 'xmas': ['jogos-de-natal'], 'neve': ['jogos-de-natal'],
 }

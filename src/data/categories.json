@@ -1235,5 +1235,32 @@
     "a": "Sim. Use o filtro Celular nesta página para ver só os jogos compatíveis com toque, ou o filtro PC fraco para aparelhos mais simples."
    }
   ]
- }
+ },
+  {
+    "slug": "jogos-de-natal",
+    "label": "Jogos de Natal",
+    "seo": "jogos de Natal online grátis",
+    "collection": true,
+    "intro": "Jogos de Natal online grátis para entrar no clima: jogo do Papai Noel, memória, colorir, cozinhar, vestir e corrida na neve, sem baixar, no celular ou no computador.",
+    "body": [
+      "Reunimos os jogos de Natal que já estavam espalhados pelo catálogo do Joga no Clique numa coleção só. Para as crianças, comece pelos jogos de memória do Papai Noel, de colorir a árvore, de cozinhar biscoitos e cupcakes natalinos e de vestir para a festa. São partidas curtas, coloridas e fáceis de jogar no toque, perfeitas para a véspera e para as férias de dezembro.",
+      "Quem prefere ação também tem vez: corrida infinita com o Papai Noel, ponte de Natal, esqui na neve, caminhão natalino e batalhas de neve para dois jogadores. Todos rodam direto no navegador, sem baixar e sem cadastro — use o filtro Celular para ver só os compatíveis com o seu aparelho e compartilhe a categoria com a família pelo WhatsApp."
+    ],
+    "metaTitle": "Jogos de Natal Online Grátis — Jogo do Papai Noel Sem Baixar | Joga no Clique",
+    "metaDescription": "{count} jogos de natal online grátis: Papai Noel, memória, colorir, cozinhar e corrida na neve para crianças e família. Sem baixar, no celular ou PC.",
+    "faq": [
+      {
+        "q": "Os jogos de Natal são grátis?",
+        "a": "Sim, todos os jogos desta categoria são gratuitos, sem baixar e sem cadastro, direto no navegador do celular ou do computador."
+      },
+      {
+        "q": "Tem jogo do Papai Noel para crianças?",
+        "a": "Tem vários: memória do Papai Noel, colorir, cozinhar biscoitos e cupcakes de Natal e vestir para a festa, todos no topo da lista."
+      },
+      {
+        "q": "Dá para jogar no celular?",
+        "a": "Sim. Use o filtro Celular nesta página para ver só os jogos de Natal compatíveis com toque."
+      }
+    ]
+  }
 ]
