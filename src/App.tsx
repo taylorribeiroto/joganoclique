@@ -1228,7 +1228,7 @@ function CategoryPage({ slug, ...ctx }: Ctx) {
   const [show, setShow] = useState(60)
   const [device, setDevice] = useState<'todos' | 'celular' | 'pc-fraco'>('todos')
   useEffect(() => { setShow(60); setDevice('todos') }, [slug])
-  const all = cat ? curatedFirst(gamesIn(slug, ctx.visible as GameLight[])) : []
+  const all = cat ? (slug === 'jogos-de-natal' ? gamesIn(slug, ctx.visible as GameLight[]) : curatedFirst(gamesIn(slug, ctx.visible as GameLight[]))) : []
   const list = device === 'celular' ? all.filter(g => g.mobile)
     : device === 'pc-fraco' ? all.filter(g => g.light) : all
   useEffect(() => {
