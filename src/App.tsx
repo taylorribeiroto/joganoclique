@@ -4,7 +4,7 @@ import {
   Crosshair, Crown, Download, Flag, Flame, Footprints, Gamepad2, Ghost, Globe, GraduationCap, Hammer, Heart, History,
   Home as HomeIcon, Joystick, Laptop, Layers, LayoutGrid, Lightbulb, Link2, Map, Maximize, Menu, MessageCircle, Monitor,
   Minimize, MonitorCog, MousePointerClick, PanelLeftClose, PanelLeftOpen, Play, Puzzle, Rocket, RotateCcw, Search, Share, Share2, Shapes, Shield, Shirt, Shuffle, Siren, Skull, Smartphone, Spade, SquarePlus, Trash2, Upload, UserRound,
-  Sparkles, SquareParking, BookOpen, Star, Swords, Target, Tent, Tractor, Trophy, Truck, Users, Volleyball, X, Zap, Award, CalendarCheck, ChefHat, CircleDot, Feather, Keyboard, Layers3, Paintbrush, type LucideIcon,
+  Sparkles, SquareParking, TreePine, BookOpen, Star, Swords, Target, Tent, Tractor, Trophy, Truck, Users, Volleyball, X, Zap, Award, CalendarCheck, ChefHat, CircleDot, Feather, Keyboard, Layers3, Paintbrush, type LucideIcon,
 } from 'lucide-react'
 import { byEditorRank, categories, categoryAnchor, categoryLabel, categoryMeta, curatedFirst, FAMOUS_SLUGS, gamesIn, guideGames, guides, guidesForCategories, guidesForCategory, isAllowedEmbed, loadCatalogDetails, loadCatalogIndex, PRIORITY_CATEGORIES, relatedCategories, relatedGuides, SEARCH_ALIASES, SITE_URL, type Game, type GameDetail, type GameLight } from './catalog'
 const FullCareer = lazy(() => import('./vida-de-craque/CareerEntry'))
@@ -91,7 +91,7 @@ const CATEGORY_ICONS: Record<string, LucideIcon> = {
   'jogos-de-paciencia': Spade, 'jogos-de-obby': Layers, 'jogos-de-tiro-3d': Crosshair,
   'jogos-de-futebol-2-jogadores': Users, 'jogos-para-dois-jogadores-no-mesmo-teclado': Keyboard,
   'jogos-de-vestir': Shirt, 'jogos-de-princesa': Crown, 'jogos-de-colorir': Paintbrush,
-  'jogos-de-cozinhar': ChefHat, 'jogos-leves': Feather,
+  'jogos-de-cozinhar': ChefHat, 'jogos-leves': Feather, 'jogos-de-natal': TreePine,
 }
 // Categorias ilustradas em destaque logo abaixo do banner (só as com jogos).
 const POPULAR_CATEGORIES = ['carros', 'motos', 'futebol', 'corrida', 'acao', 'aventura', 'tiro', 'terror',
@@ -1063,6 +1063,7 @@ function Home(ctx: Ctx) {
         <Link to="/categoria/jogos-para-celular" className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-white/[.06] border border-white/10 px-4 py-2 min-h-11 text-sm font-bold hover:border-[#22E6A0]/60"><Smartphone className="w-4 h-4 text-[#22E6A0]" /> Para celular</Link>
         <Link to="/categoria/jogos-para-pc-fraco" className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-white/[.06] border border-white/10 px-4 py-2 min-h-11 text-sm font-bold hover:border-[#22E6A0]/60"><Laptop className="w-4 h-4 text-[#22E6A0]" /> PC fraco</Link>
         <Link to="/categoria/dois-jogadores" className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-white/[.06] border border-white/10 px-4 py-2 min-h-11 text-sm font-bold hover:border-[#22E6A0]/60"><Users className="w-4 h-4 text-[#22E6A0]" /> Dois jogadores</Link>
+        <Link to="/categoria/jogos-de-natal" className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-white/[.06] border border-white/10 px-4 py-2 min-h-11 text-sm font-bold hover:border-[#22E6A0]/60"><TreePine className="w-4 h-4 text-[#22E6A0]" /> Jogos de Natal</Link>
         <button onClick={ctx.surprise} className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-[#7C3AED] px-4 py-2 min-h-11 text-sm font-extrabold hover:brightness-110"><Shuffle className="w-4 h-4" /> Surpreenda-me</button>
       </nav>
       {jogoDoDia || nextAchievement ? (
